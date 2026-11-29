@@ -4,50 +4,50 @@ id: cpp-jni-critical-array-unchecked
 language: cpp
 severity: warning
 message: >-
-  GetPrimitiveArrayCritical returns NULL when the array cannot be pinned or
-  memory runs out, and the result is used here without a NULL test. Check the
-  pointer before use and return early on failure; ReleasePrimitiveArrayCritical
-  must still pair only with a successful pin.
+  A JNI call that can return NULL (GetPrimitiveArrayCritical, or an allocation
+  such as NewByteArray, NewStringUTF, NewObject or New*Array) has its result
+  used here without a NULL test. Check the result before use and return early
+  on failure; Release calls must still pair only with a successful pin.
 note: >-
-  Syntactic approximation for the JNI C++ call form env->GetPrimitiveArrayCritical.
-  Flags a declaration or assignment of the call result to a variable that is
-  later dereferenced, indexed or passed to a call other than Release*, when no
-  later sibling statement tests the variable in an if condition or a ternary.
-  An operand inside a subscript, pointer or field expression is a use, not a
-  test; any other mention, including a call argument such as if (process(p)),
-  counts as a test. Only a bare argument counts as a call use, so a cast or
-  offset argument such as memcpy(buf, (char *)p, n) is not reported. The C
-  form (*env)->GetPrimitiveArrayCritical in C sources is covered by
-  c-jni-critical-array-unchecked.
+  Syntactic approximation for the JNI C++ call form env->Method(...) where
+  Method is GetPrimitiveArrayCritical, NewObject, NewObjectArray, NewStringUTF
+  or a primitive New*Array. Flags a declaration or assignment of the call
+  result to a variable that is later dereferenced, indexed or passed as a bare
+  argument to a call other than Release* or Delete*, when no later sibling
+  statement tests the variable in an if condition or a ternary. An operand
+  inside a subscript, pointer or field expression is a use, not a test; any
+  other mention in an if condition or ternary counts as a test. A cast or
+  offset argument is not reported. Aliasing, other control flow and the C form
+  (*env)->Method are not resolved.
 rule:
   all:
     - any:
         - pattern:
-            context: 'void f() { $T *$P = $E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $T *$P = $E->$M($$$A); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $T $P = $E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $T $P = $E->$M($$$A); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $T *$P = ($C)$E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $T *$P = ($C)$E->$M($$$A); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $T $P = ($C)$E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $T $P = ($C)$E->$M($$$A); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $T *$P = static_cast<$C>($E->GetPrimitiveArrayCritical($$$A)); }'
+            context: 'void f() { $T *$P = static_cast<$C>($E->$M($$$A)); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $T $P = static_cast<$C>($E->GetPrimitiveArrayCritical($$$A)); }'
+            context: 'void f() { $T $P = static_cast<$C>($E->$M($$$A)); }'
             selector: declaration
         - pattern:
-            context: 'void f() { $P = $E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $P = $E->$M($$$A); }'
             selector: expression_statement
         - pattern:
-            context: 'void f() { $P = ($C)$E->GetPrimitiveArrayCritical($$$A); }'
+            context: 'void f() { $P = ($C)$E->$M($$$A); }'
             selector: expression_statement
         - pattern:
-            context: 'void f() { $P = static_cast<$C>($E->GetPrimitiveArrayCritical($$$A)); }'
+            context: 'void f() { $P = static_cast<$C>($E->$M($$$A)); }'
             selector: expression_statement
     - precedes:
         stopBy: end
@@ -63,11 +63,11 @@ rule:
               not:
                 has:
                   field: function
-                  regex: 'Release'
+                  regex: 'Release|Delete'
               has:
                 field: arguments
                 has:
-                  pattern: $P
+                  pattern: '$P'
     - not:
         precedes:
           stopBy: end
@@ -77,7 +77,7 @@ rule:
                 field: condition
                 has:
                   stopBy: end
-                  pattern: $P
+                  pattern: '$P'
                   not:
                     inside:
                       any:
@@ -90,23 +90,24 @@ rule:
                 has:
                   field: condition
                   any:
-                    - pattern: $P
+                    - pattern: '$P'
                     - has:
                         stopBy: end
-                        pattern: $P
+                        pattern: '$P'
                         not:
                           inside:
                             any:
                               - kind: subscript_expression
                               - kind: pointer_expression
                               - kind: field_expression
+constraints:
+  M:
+    regex: >-
+      ^(GetPrimitiveArrayCritical|NewStringUTF|NewObject|NewObjectArray|New(Boolean|Byte|Char|Short|Int|Long|Float|Double)Array)$
 metadata:
-  cwe: 'CWE-476'
-  known_false_positives: 'A NULL test expressed only through a loop condition, an assert or a logical && operand is not recognised and the use is reported'
-  known_false_negatives: 'A use that precedes the NULL test in the same block, a later if condition that only passes the pointer to a call, and a cast or offset call argument are not reported'
-  rule_modified_at: '2026-11-19'
+  rule_modified_at: '2026-11-29'
   ast_grep_tested_version: 0.51.3
-  validated_at: '2026-11-19'
+  validated_at: '2026-11-29'
   created_at: '2026-11-19'
   source: 'MyGuard'
   modified_by: MyGuard
