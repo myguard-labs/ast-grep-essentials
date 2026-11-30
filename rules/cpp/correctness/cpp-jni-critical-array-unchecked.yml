@@ -12,7 +12,8 @@ note: >-
   Syntactic approximation for the JNI C++ call form env->Method(...) where
   Method is GetPrimitiveArrayCritical, NewObject, NewObjectArray, NewStringUTF
   or a primitive New*Array. Flags a declaration or assignment of the call
-  result to a variable that is later dereferenced, indexed or passed as a bare
+  result (bare, or wrapped in a C-style cast, static_cast or reinterpret_cast)
+  to a variable that is later dereferenced, indexed or passed as a bare
   argument to a call other than Release* or Delete*, when no later sibling
   statement tests the variable in an if condition or a ternary. An operand
   inside a subscript, pointer or field expression is a use, not a test; any
@@ -41,6 +42,12 @@ rule:
             context: 'void f() { $T $P = static_cast<$C>($E->$M($$$A)); }'
             selector: declaration
         - pattern:
+            context: 'void f() { $T *$P = reinterpret_cast<$C>($E->$M($$$A)); }'
+            selector: declaration
+        - pattern:
+            context: 'void f() { $T $P = reinterpret_cast<$C>($E->$M($$$A)); }'
+            selector: declaration
+        - pattern:
             context: 'void f() { $P = $E->$M($$$A); }'
             selector: expression_statement
         - pattern:
@@ -48,6 +55,9 @@ rule:
             selector: expression_statement
         - pattern:
             context: 'void f() { $P = static_cast<$C>($E->$M($$$A)); }'
+            selector: expression_statement
+        - pattern:
+            context: 'void f() { $P = reinterpret_cast<$C>($E->$M($$$A)); }'
             selector: expression_statement
     - precedes:
         stopBy: end
@@ -105,9 +115,9 @@ constraints:
     regex: >-
       ^(GetPrimitiveArrayCritical|NewStringUTF|NewObject|NewObjectArray|New(Boolean|Byte|Char|Short|Int|Long|Float|Double)Array)$
 metadata:
-  rule_modified_at: '2026-11-29'
+  rule_modified_at: '2026-11-30'
   ast_grep_tested_version: 0.51.3
-  validated_at: '2026-11-29'
+  validated_at: '2026-11-30'
   created_at: '2026-11-19'
   source: 'MyGuard'
   modified_by: MyGuard

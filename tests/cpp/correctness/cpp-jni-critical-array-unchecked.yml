@@ -66,6 +66,13 @@ valid:
   - >-
     void f(JNIEnv *env, jbyteArray arr, int n, const jbyte *buf) { jsize len =
     env->GetArrayLength(arr); env->SetByteArrayRegion(arr, 0, n, buf); }
+  - >-
+    void f(JNIEnv *env, jbyteArray arr) { jbyte *p = reinterpret_cast<jbyte
+    *>(env->GetPrimitiveArrayCritical(arr, nullptr)); if (!p) return; p[0] = 1;
+    env->ReleasePrimitiveArrayCritical(arr, p, 0); }
+  - >-
+    int f(JNIEnv *env, jbyteArray arr) { jbyte *p = reinterpret_cast<jbyte
+    *>(env->GetPrimitiveArrayCritical(arr, nullptr)); return p ? p[0] : -1; }
 invalid:
   - >-
     void f(JNIEnv *env, jbyteArray arr, int n) { jbyte *p =
@@ -136,6 +143,18 @@ invalid:
     void f(JNIEnv *env, jclass cls, jmethodID ctor, jobject other, jmethodID
     mid) { jobject o = env->NewObject(cls, ctor); env->CallVoidMethod(other,
     mid, o); }
+  - >-
+    void f(JNIEnv *env, jbyteArray arr) { jbyte *p = reinterpret_cast<jbyte
+    *>(env->GetPrimitiveArrayCritical(arr, nullptr)); p[0] = 1;
+    env->ReleasePrimitiveArrayCritical(arr, p, 0); }
+  - >-
+    void f(JNIEnv *env, jbyteArray arr) { jbyte *p; p = reinterpret_cast<jbyte
+    *>(env->GetPrimitiveArrayCritical(arr, nullptr)); *p = 1;
+    env->ReleasePrimitiveArrayCritical(arr, p, 0); }
+  - >-
+    void f(JNIEnv *env, jbyteArray arr) { auto p = reinterpret_cast<jbyte
+    *>(env->GetPrimitiveArrayCritical(arr, nullptr)); memset(p, 0, 4);
+    env->ReleasePrimitiveArrayCritical(arr, p, 0); }
 near_miss:
   - >-
     void f(JNIEnv *env, int n, const jbyte *buf) { jbyteArray arr =
