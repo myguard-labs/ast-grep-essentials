@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Require >=3 valid and >=3 invalid fixture cases for every changed rule.
 
-Mirrors the count part of the harness fixture-depth gate (issue #410). Rules
+Checks counts only: the harness fixture-depth gate (issue #410) also requires a
+near-miss valid case and a comment/string valid case, which are intentionally not
+checked here because the anchor logic lives in the private harness and public CI
+cannot read it. The harness rule-probe enforces those before a rule ships. Rules
 listed in ``ci/fixture-depth-grandfather.txt`` are exempt; every other changed
 rule needs a mirrored fixture with at least MIN_CASES valid and invalid cases.
 
