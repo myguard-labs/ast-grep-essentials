@@ -1,0 +1,45 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-port-poll-exhaustion-unchecked
+language: bash
+severity: warning
+message: >-
+  A for loop polls a /dev/tcp port and only breaks on success. Nothing records
+  the success, so exhausting every attempt falls through as if the port were ready.
+note: >-
+  Syntactic approximation only. It flags a for loop that contains /dev/tcp and a
+  break, but no variable assignment and no return inside the loop, and no later
+  /dev/tcp re-probe among the following siblings. It does not see a readiness
+  check that uses a flag set outside the loop, nor a re-probe in another scope.
+rule:
+  kind: for_statement
+  all:
+    - has:
+        stopBy: end
+        regex: '/dev/tcp/'
+    - has:
+        stopBy: end
+        kind: command
+        regex: '^break$'
+    - not:
+        has:
+          stopBy: end
+          kind: variable_assignment
+    - not:
+        has:
+          stopBy: end
+          kind: command
+          regex: '^return\b'
+    - not:
+        precedes:
+          stopBy: end
+          regex: '/dev/tcp/'
+metadata:
+  rule_modified_at: '2026-12-10'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-10'
+  created_at: '2026-12-10'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  known_false_positives: 'a loop whose exhaustion is checked only by a counter or unrelated state outside the loop is reported; a loop with any unrelated variable assignment or return in its body is not reported'
