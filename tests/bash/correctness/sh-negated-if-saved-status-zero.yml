@@ -1,0 +1,65 @@
+id: sh-negated-if-saved-status-zero
+valid:
+  - |-
+      if make check; then
+        :
+      else
+        status=$?
+        exit "$status"
+      fi
+  - |-
+      cmd || rc=$?
+  - |-
+      if ! cmd; then
+        other
+        rc=$?
+        exit "$rc"
+      fi
+  - |-
+      if ! cmd; then
+        echo "failed"
+        exit 1
+      fi
+  - |-
+      if ! cmd; then
+        :
+      else
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        pid=$$
+        echo "$pid"
+      fi
+  - |-
+      if ! cmd; then
+        x=1
+        rc=$?
+      fi
+  - |-
+      f() {
+        if ! cmd; then
+          local x=1
+          rc=$?
+        fi
+      }
+invalid:
+  - |-
+      if ! nginx -t -c "$conf"; then
+        rc=$?
+        echo "config test failed"
+        exit "$rc"
+      fi
+  - |-
+      f() {
+        if ! make check; then
+          local rc=$?
+          return "$rc"
+        fi
+      }
+  - |-
+      if ! make check; then
+        exit $?
+      fi
+  - |-
+      if ! make check; then echo "failed: $?"; fi
