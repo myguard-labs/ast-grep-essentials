@@ -1,0 +1,57 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-negated-if-saved-status-zero
+language: bash
+severity: warning
+message: >-
+  The first statement of this negated if reads $?, but after `if ! cmd` the
+  status is the negation's (0), not cmd's real exit code. Capture the status
+  with `cmd || rc=$?` or test cmd without the negation.
+note: >-
+  Single-file syntactic match: an if statement whose condition is a negated
+  command and whose first then-body statement (a command, assignment or
+  declaration) expands $?. A later statement that reads $? is not matched,
+  because it sees that statement's own status. Only the then-body is checked;
+  else and elif branches are not. Conditions that are lists or pipelines other
+  than a plain `! cmd` are not analysed.
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        kind: negated_command
+    - has:
+        any:
+          - kind: command
+          - kind: variable_assignment
+          - kind: declaration_command
+        has:
+          kind: special_variable_name
+          regex: '^\?$'
+          stopBy: end
+        not:
+          follows:
+            any:
+              - kind: command
+              - kind: variable_assignment
+              - kind: declaration_command
+            stopBy: end
+metadata:
+  rule_modified_at: '2026-12-10'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-10'
+  created_at: '2026-12-10'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  known_false_positives:
+    - 'if ! cmd; then echo "negation status: $?"; fi where the 0 is intended'
+  todo_cases:
+    - |-
+      if ! nginx -t; then
+        rc=$?
+        exit "$rc"
+      fi
+  cwe: 'CWE-253'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/253.html'
+  taxonomy_cited_keys: 'cwe'
