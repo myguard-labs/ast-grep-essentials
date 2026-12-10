@@ -1,0 +1,72 @@
+id: sh-port-poll-exhaustion-unchecked
+snapshots:
+  "for i in $(seq 1 30); do\n  (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break\n  sleep 0.1\ndone":
+    labels:
+    - source: |-
+        for i in $(seq 1 30); do
+          (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break
+          sleep 0.1
+        done
+      style: primary
+      start: 0
+      end: 97
+    - source: |-
+        do
+          (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break
+          sleep 0.1
+        done
+      style: secondary
+      start: 22
+      end: 97
+    - source: break
+      style: secondary
+      start: 75
+      end: 80
+  "for i in 1 2 3 4 5; do\n  if timeout 1 bash -c \"</dev/tcp/127.0.0.1/8080\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\necho started":
+    labels:
+    - source: |-
+        for i in 1 2 3 4 5; do
+          if timeout 1 bash -c "</dev/tcp/127.0.0.1/8080" 2>/dev/null; then break; fi
+          sleep 0.2
+        done
+      style: primary
+      start: 0
+      end: 117
+    - source: |-
+        do
+          if timeout 1 bash -c "</dev/tcp/127.0.0.1/8080" 2>/dev/null; then break; fi
+          sleep 0.2
+        done
+      style: secondary
+      start: 20
+      end: 117
+    - source: break
+      style: secondary
+      start: 91
+      end: 96
+  "srv &\nPID=$!\nfor _i in $(seq 1 50); do\n  if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then\n    break\n  fi\n  sleep 0.1\ndone\nkill -0 \"$PID\" || exit 1":
+    labels:
+    - source: |-
+        for _i in $(seq 1 50); do
+          if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+            break
+          fi
+          sleep 0.1
+        done
+      style: primary
+      start: 13
+      end: 127
+    - source: |-
+        do
+          if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+            break
+          fi
+          sleep 0.1
+        done
+      style: secondary
+      start: 36
+      end: 127
+    - source: break
+      style: secondary
+      start: 100
+      end: 105
