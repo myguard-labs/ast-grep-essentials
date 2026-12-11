@@ -7,6 +7,36 @@ valid:
     if [ -d "$d" ]; then find "$d"/ -type f -name '*.sh'; fi
   - |-
     if [ -d "$d" ]; then find -H "$d" -type f -print0 | xargs -0 rm -f --; fi
+  - |-
+    optional_find() {
+      d=$1
+      shift
+      if [ -L "$d" ]; then
+        echo "refusing symlink: $d" >&2
+        return 1
+      fi
+      if [ -d "$d" ]; then
+        find "$d" "$@" -print0
+        return
+      fi
+    }
+  - |-
+    if [ -L "$d" ]; then
+      echo "symlink: $d" >&2
+      exit 1
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f -name '*.sh'
+    fi
+  - |-
+    if [ -L "$d" ]; then
+      echo "symlink: $d" >&2
+      exit 1
+    fi
+    mkdir -p -- "$out"
+    if [ -d "$d" ]; then
+      find "$d" -type f -name '*.sh'
+    fi
 invalid:
   - 'if [ -d "$d" ]; then find "$d" -type f -name ''*.sh''; fi'
   - |-
@@ -18,3 +48,18 @@ invalid:
     fi
   - |-
     if [ -d /etc/app.d ]; then find /etc/app.d -type f -print; fi
+  - |-
+    if [ -L "$d" ]; then
+      echo "warning: $d is a symlink" >&2
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f -name '*.sh'
+    fi
+  - |-
+    if [ -L "$other" ]; then
+      echo "symlink: $other" >&2
+      exit 1
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f -name '*.sh'
+    fi
