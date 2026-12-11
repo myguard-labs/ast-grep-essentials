@@ -10,20 +10,38 @@ note: >-
   Syntactic check only. It matches a literal -d test on a variable followed by
   a find whose starting path is that variable and that has no -H or -L flag in
   the matched command. It does not resolve whether the variable is a symlink
-  at runtime or whether the test and find use the same value.
+  at runtime or whether the test and find use the same value. It stays
+  silent when the -d if-statement follows an earlier sibling
+  if [ -L ] statement on the same variable whose body contains return or exit. The guard
+  must be a preceding sibling if-statement written with [ -L ]; [ -h ], [[ -L ]],
+  elif/else chains and short forms like [ -L "$d" ] && return 1 are not
+  recognised, so the find still fires.
 rule:
-  pattern: 'find $ARG $$$REST'
-  inside:
-    pattern: 'if [ -d $ARG ]; then $$$BODY; fi'
-    stopBy: end
-  not:
-    has:
-      pattern: '$FLAG'
-      regex: '^-[HL]$'
+  all:
+    - pattern: 'find $ARG $$$REST'
+    - inside:
+        pattern: 'if [ -d $ARG ]; then $$$BODY; fi'
+        stopBy: end
+    - not:
+        has:
+          pattern: '$FLAG'
+          regex: '^-[HL]$'
+    - not:
+        inside:
+          pattern: 'if [ -d $ARG ]; then $$$BODY; fi'
+          stopBy: end
+          follows:
+            stopBy: end
+            pattern: 'if [ -L $ARG ]; then $$$REJECT; fi'
+            has:
+              stopBy: end
+              any:
+                - pattern: 'return $$$CODE'
+                - pattern: 'exit $$$CODE'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-11'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-11'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
