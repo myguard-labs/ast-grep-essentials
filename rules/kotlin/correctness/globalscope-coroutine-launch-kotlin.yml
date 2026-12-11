@@ -1,0 +1,48 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: globalscope-coroutine-launch-kotlin
+language: kotlin
+severity: warning
+message: >-
+  GlobalScope.launch and GlobalScope.async start an unstructured coroutine that
+  is not cancelled with its owner, so the work leaks past the owner's lifetime
+  and its failures go unobserved. Launch from an owned CoroutineScope or a
+  lifecycle scope (viewModelScope, lifecycleScope), or mark a truly
+  app-lifetime job with @OptIn(DelicateCoroutinesApi::class).
+note: >-
+  Matches a navigation expression GlobalScope.launch or GlobalScope.async,
+  with or without the kotlinx.coroutines. prefix and whitespace around the dot;
+  matching the navigation expression also covers a trailing-lambda call that
+  a call-argument pattern misses. A call inside a declaration
+  annotated with an OptIn or DelicateCoroutinesApi annotation, or in a file
+  with a file-level @file:OptIn naming DelicateCoroutinesApi, is the
+  documented deliberate opt-in and is skipped. Known false positives and misses: an
+  import alias for GlobalScope under another name is not resolved (a false
+  negative), and a local class or object named GlobalScope is matched by name.
+  Other GlobalScope members (produce, actor) and an opt-in granted by compiler
+  flag (-opt-in) are not covered.
+rule:
+  kind: navigation_expression
+  regex: '^(kotlinx\.coroutines\.)?GlobalScope\s*\.\s*(launch|async)$'
+  not:
+    inside:
+      stopBy: end
+      any:
+        - has:
+            kind: modifiers
+            regex: 'DelicateCoroutinesApi'
+        - kind: source_file
+          has:
+            kind: file_annotation
+            regex: 'DelicateCoroutinesApi'
+metadata:
+  rule_modified_at: '2026-12-11'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-11'
+  created_at: '2026-12-11'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  category: 'correctness'
+  subcategory: 'concurrency'
+  known_false_positives: 'a local class or object named GlobalScope is matched by name; an import alias of GlobalScope is missed; an opt-in granted by the -opt-in compiler flag is not seen'

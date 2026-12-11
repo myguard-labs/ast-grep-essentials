@@ -1,0 +1,84 @@
+id: globalscope-coroutine-launch-kotlin
+valid:
+  - |
+    val coderabbitControl = "CodeRabbit" // provenance control
+  - |
+    class Model : ViewModel() {
+        fun load() {
+            viewModelScope.launch { sendTelemetry() }
+        }
+    }
+  - |
+    class Sender {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        fun send() {
+            scope.launch { sendTelemetry() }
+            val d = scope.async { compute() }
+        }
+    }
+  - |
+    @OptIn(DelicateCoroutinesApi::class)
+    fun ticker() {
+        GlobalScope.launch { tick() }
+    }
+  - |
+    @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
+    class Ticker {
+        fun start() {
+            val d = GlobalScope.async { tick() }
+        }
+    }
+  - |
+    class Ticker {
+        @OptIn(DelicateCoroutinesApi::class)
+        fun start() {
+            GlobalScope.launch(Dispatchers.IO) { tick() }
+        }
+    }
+  - |
+    @file:OptIn(DelicateCoroutinesApi::class)
+
+    package app
+
+    fun ticker() {
+        GlobalScope.launch { tick() }
+    }
+  - |
+    val text = "GlobalScope.launch { work() }"
+    // GlobalScope.launch { work() }
+    /* GlobalScope.async { work() } */
+  - |
+    val g = GlobalScope
+    val a = GlobalScope.coroutineContext
+    val b = MyGlobalScope.launch { work() }
+    val c = GlobalScope.produce { work() }
+invalid:
+  - |
+    fun send() {
+        GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    fun send() {
+        GlobalScope.launch(Dispatchers.IO) { sendTelemetry() }
+    }
+  - |
+    fun load() {
+        val d = GlobalScope.async { compute() }
+    }
+  - |
+    fun send() {
+        GlobalScope . launch { sendTelemetry() }
+    }
+  - |
+    fun send() {
+        kotlinx.coroutines.GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    @OptIn(ExperimentalCoroutinesApi::class)
+    class Sender {
+        @Suppress("unused")
+        fun send() {
+            GlobalScope.launch { sendTelemetry() }
+        }
+    }
