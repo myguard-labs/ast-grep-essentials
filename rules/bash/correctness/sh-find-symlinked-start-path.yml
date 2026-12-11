@@ -11,11 +11,13 @@ note: >-
   a find whose starting path is that variable and that has no -H or -L flag in
   the matched command. It does not resolve whether the variable is a symlink
   at runtime or whether the test and find use the same value. It stays
-  silent when the -d if-statement follows an earlier sibling
-  if [ -L ] statement on the same variable whose body contains return or exit. The guard
-  must be a preceding sibling if-statement written with [ -L ]; [ -h ], [[ -L ]],
-  elif/else chains and short forms like [ -L "$d" ] && return 1 are not
-  recognised, so the find still fires.
+  silent when the -d if-statement follows an earlier sibling if [ -L ]
+  statement on the same variable whose body runs return or exit as a
+  top-level statement. A return or exit nested deeper in that body (for
+  example under another if) is treated as conditional, so the find still
+  fires. The guard must be a preceding sibling if-statement written with
+  [ -L ]; [ -h ], [[ -L ]], elif/else chains and short forms like
+  [ -L "$d" ] && return 1 are not recognised, so the find still fires.
 rule:
   all:
     - pattern: 'find $ARG $$$REST'
@@ -34,7 +36,6 @@ rule:
             stopBy: end
             pattern: 'if [ -L $ARG ]; then $$$REJECT; fi'
             has:
-              stopBy: end
               any:
                 - pattern: 'return $$$CODE'
                 - pattern: 'exit $$$CODE'
