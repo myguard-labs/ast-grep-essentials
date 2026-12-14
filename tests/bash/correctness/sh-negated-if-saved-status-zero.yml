@@ -1,0 +1,258 @@
+id: sh-negated-if-saved-status-zero
+valid:
+  - |-
+      if make check; then
+        :
+      else
+        status=$?
+        exit "$status"
+      fi
+  - |-
+      cmd || rc=$?
+  - |-
+      if ! cmd; then
+        other
+        rc=$?
+        exit "$rc"
+      fi
+  - |-
+      if ! cmd; then
+        echo "failed"
+        exit 1
+      fi
+  - |-
+      if ! cmd; then
+        pid=$$
+        echo "$pid"
+      fi
+  - |-
+      if ! cmd; then
+        x=1
+        rc=$?
+      fi
+  - |-
+      f() {
+        if ! cmd; then
+          local x=1
+          rc=$?
+        fi
+      }
+  - |-
+      if ! cmd; then
+        [[ -f /nonexistent ]]
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false && true
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false | false
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        ( false )
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        { false; }
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false >/dev/null
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        ! true
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        if true; then false; fi
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        case x in x) false;; esac
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        for i in 1; do false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        for ((i=0;i<1;i++)); do false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        while [ -z "$w" ]; do w=1; false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(x=$(false); echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(declare y=1; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$([[ -f /nonexistent ]]; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false && true; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false | false; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$( ( false ); echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false >/dev/null; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(! true; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(
+          # note
+          false
+          echo $?
+        )
+      fi
+  - |-
+      if ! cmd; then
+        rc=$({ false; }; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(if true; then false; fi; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(case x in x) false;; esac; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(for i in 1; do false; done; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(for ((i=0;i<1;i++)); do false; done; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(while [ -z "$w" ]; do w=1; false; done; echo $?)
+      fi
+  - |-
+      if ! false; then
+        rc=$(if false; then :; else echo "$?"; fi)
+      fi
+  - |-
+      if ! false; then
+        cat <(false; echo $?)
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)" "$?"
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)$?"
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)" "$(echo $?)"
+      fi
+  - |-
+      if ! false; then
+        rc=$(echo $(false; echo $?))
+      fi
+  - |-
+      if ! false; then
+        { false; echo $?; } >&2
+      fi
+invalid:
+  - |-
+      if ! nginx -t -c "$conf"; then
+        rc=$?
+        echo "config test failed"
+        exit "$rc"
+      fi
+  - |-
+      f() {
+        if ! make check; then
+          local rc=$?
+          return "$rc"
+        fi
+      }
+  - |-
+      if ! make check; then
+        exit $?
+      fi
+  - |-
+      if ! make check; then echo "failed: $?"; fi
+  - |-
+      if ! cmd; then
+        # note
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(
+          # note
+          echo $?
+        )
+      fi
+  - |-
+      if ! false; then
+        exit "$?" >&2
+      fi
+  - |-
+      if ! false; then
+        echo "failed: $?" >&2
+      fi
+  - |-
+      f() {
+        if ! false; then
+          local rc=$? 2>/dev/null
+          return "$rc"
+        fi
+      }
+  - |-
+      if ! false; then
+        cat <(echo $?)
+      fi
+  - |-
+      if ! false; then
+        rc=$(echo $?; false)
+      fi
+  - |-
+      if ! false; then
+        echo "$?" "$(false)"
+      fi

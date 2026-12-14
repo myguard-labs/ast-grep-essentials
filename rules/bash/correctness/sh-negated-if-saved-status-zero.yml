@@ -1,0 +1,133 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-negated-if-saved-status-zero
+language: bash
+severity: warning
+message: >-
+  The first statement of this negated if reads $?, but after `if ! cmd` the
+  status is the negation's (0), not cmd's real exit code. Capture the status
+  with `cmd || rc=$?` or test cmd without the negation.
+note: >-
+  Single-file syntactic match: an if statement whose condition is a negated
+  command and whose first then-body statement (a command, assignment or
+  declaration; a command or declaration may carry redirections) expands $?, with no earlier
+  status-setting statement in the then-body (comments are ignored). A later
+  statement that reads $? is not matched, because it sees the status of the
+  statement before it. The $? must appear directly in that statement's own
+  words, strings, expansions or redirections, or directly in the first
+  statement (comments aside) of a command or process substitution when that
+  statement is a simple command; a $? that follows a substitution earlier in
+  the same statement is skipped, because that substitution sets the status.
+  Known false negatives: a $? inside a substitution whose first statement is a
+  list, pipeline, compound or control statement, a subshell, a redirected
+  command, an assignment or a declaration; a $? nested two or more
+  substitutions deep; a redirected statement whose body is a compound command;
+  and a bare multi-assignment such as `a=1 rc=$?`. Only the then-body is
+  checked; else and elif branches are not. Conditions that are lists or
+  pipelines other than a plain `! cmd` are not analysed.
+utils:
+  status-setting-statement:
+    any:
+      - kind: command
+      - kind: variable_assignment
+      - kind: declaration_command
+      - kind: test_command
+      - kind: list
+      - kind: pipeline
+      - kind: subshell
+      - kind: compound_statement
+      - kind: redirected_statement
+      - kind: negated_command
+      - kind: if_statement
+      - kind: case_statement
+      - kind: while_statement
+      - kind: for_statement
+      - kind: c_style_for_statement
+  substitution:
+    any:
+      - kind: command_substitution
+      - kind: process_substitution
+  then-body-child:
+    inside:
+      kind: if_statement
+      stopBy: neighbor
+  direct-saved-status:
+    has:
+      kind: special_variable_name
+      regex: '^\?$'
+      stopBy:
+        matches: substitution
+      not:
+        inside:
+          stopBy:
+            matches: then-body-child
+          not:
+            matches: then-body-child
+          follows:
+            stopBy: end
+            any:
+              - matches: substitution
+              - has:
+                  matches: substitution
+                  stopBy: end
+  reads-saved-status:
+    any:
+      - matches: direct-saved-status
+      - has:
+          matches: substitution
+          stopBy:
+            matches: substitution
+          has:
+            kind: command
+            matches: direct-saved-status
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        kind: negated_command
+    - has:
+        any:
+          - kind: command
+          - kind: variable_assignment
+          - kind: declaration_command
+          - kind: redirected_statement
+            has:
+              field: body
+              any:
+                - kind: command
+                - kind: declaration_command
+        matches: reads-saved-status
+        not:
+          follows:
+            stopBy: end
+            all:
+              - matches: status-setting-statement
+              - not:
+                  follows:
+                    regex: '^if$'
+                    stopBy: neighbor
+metadata:
+  rule_modified_at: '2026-12-15'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-15'
+  created_at: '2026-12-10'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  known_false_positives: 'if ! cmd; then echo "negation status: $?"; fi where the 0 is intended'
+  todo_cases:
+    - |-
+      if ! cmd; then
+        :
+      else
+        rc=$?
+      fi
+  cwe: 'CWE-253'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/253.html'
+  taxonomy_cited_keys: 'cwe'
