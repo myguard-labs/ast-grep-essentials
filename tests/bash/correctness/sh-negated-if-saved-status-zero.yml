@@ -37,6 +37,110 @@ valid:
           rc=$?
         fi
       }
+  - |-
+      if ! cmd; then
+        [[ -f /nonexistent ]]
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false && true
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false | false
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        ( false )
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        { false; }
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        false >/dev/null
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        ! true
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        if true; then false; fi
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        case x in x) false;; esac
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        for i in 1; do false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        for ((i=0;i<1;i++)); do false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        while [ -z "$w" ]; do w=1; false; done
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(x=$(false); echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(declare y=1; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$([[ -f /nonexistent ]]; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false && true; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false | false; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$( ( false ); echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(false >/dev/null; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(! true; echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(
+          # note
+          false
+          echo $?
+        )
+      fi
 invalid:
   - |-
       if ! nginx -t -c "$conf"; then
@@ -57,3 +161,19 @@ invalid:
       fi
   - |-
       if ! make check; then echo "failed: $?"; fi
+  - |-
+      if ! cmd; then
+        # note
+        rc=$?
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(echo $?)
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(
+          # note
+          echo $?
+        )
+      fi
