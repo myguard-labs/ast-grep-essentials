@@ -7,17 +7,35 @@ message: >-
   A for loop polls a /dev/tcp port and only breaks on success. Nothing records
   the success, so exhausting every attempt falls through as if the port were ready.
 note: >-
-  Syntactic approximation only. It flags a for loop that contains /dev/tcp and a
-  break, but no variable assignment and no return inside the loop, and no later
-  /dev/tcp re-probe among the following siblings. It does not see a readiness
-  check that uses a flag set outside the loop, nor a re-probe in another scope,
-  and it does not report a loop with any variable assignment or return in its body.
+  Syntactic approximation only. It flags a for loop that opens a /dev/tcp
+  connection (a file redirect to /dev/tcp/, or a bash -c / sh -c string naming
+  /dev/tcp/) and contains a break, but no variable assignment and no return
+  inside the loop, and no later /dev/tcp/ text among the following siblings.
+  Known false negatives: any later sibling naming /dev/tcp/ suppresses the
+  report even when its status is ignored, and any variable assignment in the
+  loop body suppresses it even when unrelated to readiness (for example
+  last=$i). It does not see a readiness check that uses a flag set outside the
+  loop, nor a re-probe in another scope.
 rule:
   kind: for_statement
   all:
     - has:
         stopBy: end
-        regex: '/dev/tcp/'
+        any:
+          - kind: file_redirect
+            regex: '/dev/tcp/'
+          - kind: command
+            all:
+              - has:
+                  regex: '^(\S*/)?(ba)?sh$'
+              - has:
+                  kind: word
+                  regex: '^-c$'
+              - has:
+                  any:
+                    - kind: string
+                    - kind: raw_string
+                  regex: '/dev/tcp/'
     - has:
         stopBy: end
         kind: command
@@ -36,9 +54,9 @@ rule:
           stopBy: end
           regex: '/dev/tcp/'
 metadata:
-  rule_modified_at: '2026-12-10'
+  rule_modified_at: '2026-12-15'
   ast_grep_tested_version: 0.51.3
-  validated_at: '2026-12-10'
+  validated_at: '2026-12-15'
   created_at: '2026-12-10'
   source: 'MyGuard'
   modified_by: MyGuard

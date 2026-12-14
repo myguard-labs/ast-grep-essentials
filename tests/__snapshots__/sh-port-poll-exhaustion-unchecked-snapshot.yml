@@ -10,18 +10,50 @@ snapshots:
       style: primary
       start: 0
       end: 97
-    - source: |-
-        do
-          (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break
-          sleep 0.1
-        done
+    - source: "> /dev/tcp/127.0.0.1/8000"
       style: secondary
-      start: 22
-      end: 97
+      start: 33
+      end: 58
     - source: break
       style: secondary
       start: 75
       end: 80
+  "for i in 1 2 3 4 5; do\n  : </dev/tcp/127.0.0.1/8080 && break\n  sleep 0.2\ndone":
+    labels:
+    - source: |-
+        for i in 1 2 3 4 5; do
+          : </dev/tcp/127.0.0.1/8080 && break
+          sleep 0.2
+        done
+      style: primary
+      start: 0
+      end: 77
+    - source: </dev/tcp/127.0.0.1/8080
+      style: secondary
+      start: 27
+      end: 51
+    - source: break
+      style: secondary
+      start: 55
+      end: 60
+  "for i in 1 2 3 4 5; do\n  exec 3<>/dev/tcp/127.0.0.1/8080 2>/dev/null && break\n  sleep 0.2\ndone":
+    labels:
+    - source: |-
+        for i in 1 2 3 4 5; do
+          exec 3<>/dev/tcp/127.0.0.1/8080 2>/dev/null && break
+          sleep 0.2
+        done
+      style: primary
+      start: 0
+      end: 94
+    - source: 3<>/dev/tcp/127.0.0.1/8080
+      style: secondary
+      start: 30
+      end: 56
+    - source: break
+      style: secondary
+      start: 72
+      end: 77
   "for i in 1 2 3 4 5; do\n  if timeout 1 bash -c \"</dev/tcp/127.0.0.1/8080\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\necho started":
     labels:
     - source: |-
@@ -32,18 +64,56 @@ snapshots:
       style: primary
       start: 0
       end: 117
-    - source: |-
-        do
-          if timeout 1 bash -c "</dev/tcp/127.0.0.1/8080" 2>/dev/null; then break; fi
-          sleep 0.2
-        done
+    - source: bash
       style: secondary
-      start: 20
-      end: 117
+      start: 38
+      end: 42
+    - source: -c
+      style: secondary
+      start: 43
+      end: 45
+    - source: "\"</dev/tcp/127.0.0.1/8080\""
+      style: secondary
+      start: 46
+      end: 72
+    - source: timeout 1 bash -c "</dev/tcp/127.0.0.1/8080"
+      style: secondary
+      start: 28
+      end: 72
     - source: break
       style: secondary
       start: 91
       end: 96
+  "for i in 1 2 3 4 5; do\n  sh -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null && break\n  sleep 0.2\ndone":
+    labels:
+    - source: |-
+        for i in 1 2 3 4 5; do
+          sh -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null && break
+          sleep 0.2
+        done
+      style: primary
+      start: 0
+      end: 102
+    - source: sh
+      style: secondary
+      start: 25
+      end: 27
+    - source: -c
+      style: secondary
+      start: 28
+      end: 30
+    - source: "'exec 3<>/dev/tcp/127.0.0.1/8080'"
+      style: secondary
+      start: 31
+      end: 64
+    - source: sh -c 'exec 3<>/dev/tcp/127.0.0.1/8080'
+      style: secondary
+      start: 25
+      end: 64
+    - source: break
+      style: secondary
+      start: 80
+      end: 85
   "srv &\nPID=$!\nfor _i in $(seq 1 50); do\n  if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then\n    break\n  fi\n  sleep 0.1\ndone\nkill -0 \"$PID\" || exit 1":
     labels:
     - source: |-
@@ -56,16 +126,10 @@ snapshots:
       style: primary
       start: 13
       end: 127
-    - source: |-
-        do
-          if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then
-            break
-          fi
-          sleep 0.1
-        done
+    - source: 3<>/dev/tcp/127.0.0.1/8080
       style: secondary
-      start: 36
-      end: 127
+      start: 50
+      end: 76
     - source: break
       style: secondary
       start: 100

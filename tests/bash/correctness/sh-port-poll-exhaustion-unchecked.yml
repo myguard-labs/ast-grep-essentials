@@ -46,6 +46,16 @@ valid:
     for f in a b c; do
       echo "check /dev/tcp then break: $f"
     done
+  - |-
+    for i in 1 2 3; do
+      echo "/dev/tcp/127.0.0.1/8080"
+      [ -f /run/stop ] && break
+    done
+  - |-
+    for i in 1 2 3; do
+      printf '%s\n' /dev/tcp/x/1
+      [ -f /run/stop ] && break
+    done
 invalid:
   - |-
     srv &
@@ -68,3 +78,18 @@ invalid:
       sleep 0.2
     done
     echo started
+  - |-
+    for i in 1 2 3 4 5; do
+      exec 3<>/dev/tcp/127.0.0.1/8080 2>/dev/null && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3 4 5; do
+      : </dev/tcp/127.0.0.1/8080 && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3 4 5; do
+      sh -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null && break
+      sleep 0.2
+    done
