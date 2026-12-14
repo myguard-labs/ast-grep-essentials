@@ -14,9 +14,27 @@ note: >-
   then-body (comments are ignored). A later statement that reads $? is not
   matched, because it sees the status of the statement before it. A $? inside
   a command substitution is skipped when an earlier statement of that
-  substitution runs first. Only the then-body is checked; else and elif
+  substitution (same kinds as the then-body guard) runs first. Only the then-body is checked; else and elif
   branches are not. Conditions that are lists or pipelines other than a plain
   `! cmd` are not analysed.
+utils:
+  status-setting-statement:
+    any:
+      - kind: command
+      - kind: variable_assignment
+      - kind: declaration_command
+      - kind: test_command
+      - kind: list
+      - kind: pipeline
+      - kind: subshell
+      - kind: compound_statement
+      - kind: redirected_statement
+      - kind: negated_command
+      - kind: if_statement
+      - kind: case_statement
+      - kind: while_statement
+      - kind: for_statement
+      - kind: c_style_for_statement
 rule:
   kind: if_statement
   all:
@@ -37,38 +55,14 @@ rule:
               stopBy: end
               follows:
                 stopBy: end
-                any:
-                  - kind: command
-                  - kind: variable_assignment
-                  - kind: declaration_command
-                  - kind: test_command
-                  - kind: list
-                  - kind: pipeline
-                  - kind: subshell
-                  - kind: redirected_statement
-                  - kind: negated_command
+                matches: status-setting-statement
               inside:
                 kind: command_substitution
         not:
           follows:
             stopBy: end
             all:
-              - any:
-                  - kind: command
-                  - kind: variable_assignment
-                  - kind: declaration_command
-                  - kind: test_command
-                  - kind: list
-                  - kind: pipeline
-                  - kind: subshell
-                  - kind: compound_statement
-                  - kind: redirected_statement
-                  - kind: negated_command
-                  - kind: if_statement
-                  - kind: case_statement
-                  - kind: while_statement
-                  - kind: for_statement
-                  - kind: c_style_for_statement
+              - matches: status-setting-statement
               - not:
                   follows:
                     regex: '^if$'
