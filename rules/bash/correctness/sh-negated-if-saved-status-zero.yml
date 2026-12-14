@@ -10,13 +10,21 @@ message: >-
 note: >-
   Single-file syntactic match: an if statement whose condition is a negated
   command and whose first then-body statement (a command, assignment or
-  declaration) expands $?, with no earlier status-setting statement in the
-  then-body (comments are ignored). A later statement that reads $? is not
-  matched, because it sees the status of the statement before it. A $? inside
-  a command substitution is skipped when an earlier statement of that
-  substitution (same kinds as the then-body guard) runs first. Only the then-body is checked; else and elif
-  branches are not. Conditions that are lists or pipelines other than a plain
-  `! cmd` are not analysed.
+  declaration; a command or declaration may carry redirections) expands $?, with no earlier
+  status-setting statement in the then-body (comments are ignored). A later
+  statement that reads $? is not matched, because it sees the status of the
+  statement before it. The $? must appear directly in that statement's own
+  words, strings, expansions or redirections, or directly in the first
+  statement (comments aside) of a command or process substitution when that
+  statement is a simple command; a $? that follows a substitution earlier in
+  the same statement is skipped, because that substitution sets the status.
+  Known false negatives: a $? inside a substitution whose first statement is a
+  list, pipeline, compound or control statement, a subshell, a redirected
+  command, an assignment or a declaration; a $? nested two or more
+  substitutions deep; a redirected statement whose body is a compound command;
+  and a bare multi-assignment such as `a=1 rc=$?`. Only the then-body is
+  checked; else and elif branches are not. Conditions that are lists or
+  pipelines other than a plain `! cmd` are not analysed.
 utils:
   status-setting-statement:
     any:
@@ -35,6 +43,48 @@ utils:
       - kind: while_statement
       - kind: for_statement
       - kind: c_style_for_statement
+  substitution:
+    any:
+      - kind: command_substitution
+      - kind: process_substitution
+  then-body-child:
+    inside:
+      kind: if_statement
+      stopBy: neighbor
+  direct-saved-status:
+    has:
+      kind: special_variable_name
+      regex: '^\?$'
+      stopBy:
+        matches: substitution
+      not:
+        inside:
+          stopBy:
+            matches: then-body-child
+          not:
+            matches: then-body-child
+          follows:
+            stopBy: end
+            any:
+              - matches: substitution
+              - has:
+                  matches: substitution
+                  stopBy: end
+  reads-saved-status:
+    any:
+      - matches: direct-saved-status
+      - has:
+          matches: substitution
+          stopBy:
+            matches: substitution
+          has:
+            kind: command
+            matches: direct-saved-status
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
 rule:
   kind: if_statement
   all:
@@ -46,18 +96,13 @@ rule:
           - kind: command
           - kind: variable_assignment
           - kind: declaration_command
-        has:
-          kind: special_variable_name
-          regex: '^\?$'
-          stopBy: end
-          not:
-            inside:
-              stopBy: end
-              follows:
-                stopBy: end
-                matches: status-setting-statement
-              inside:
-                kind: command_substitution
+          - kind: redirected_statement
+            has:
+              field: body
+              any:
+                - kind: command
+                - kind: declaration_command
+        matches: reads-saved-status
         not:
           follows:
             stopBy: end

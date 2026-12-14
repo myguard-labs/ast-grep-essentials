@@ -165,6 +165,34 @@ valid:
       if ! cmd; then
         rc=$(while [ -z "$w" ]; do w=1; false; done; echo $?)
       fi
+  - |-
+      if ! false; then
+        rc=$(if false; then :; else echo "$?"; fi)
+      fi
+  - |-
+      if ! false; then
+        cat <(false; echo $?)
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)" "$?"
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)$?"
+      fi
+  - |-
+      if ! false; then
+        echo "$(false)" "$(echo $?)"
+      fi
+  - |-
+      if ! false; then
+        rc=$(echo $(false; echo $?))
+      fi
+  - |-
+      if ! false; then
+        { false; echo $?; } >&2
+      fi
 invalid:
   - |-
       if ! nginx -t -c "$conf"; then
@@ -200,4 +228,31 @@ invalid:
           # note
           echo $?
         )
+      fi
+  - |-
+      if ! false; then
+        exit "$?" >&2
+      fi
+  - |-
+      if ! false; then
+        echo "failed: $?" >&2
+      fi
+  - |-
+      f() {
+        if ! false; then
+          local rc=$? 2>/dev/null
+          return "$rc"
+        fi
+      }
+  - |-
+      if ! false; then
+        cat <(echo $?)
+      fi
+  - |-
+      if ! false; then
+        rc=$(echo $?; false)
+      fi
+  - |-
+      if ! false; then
+        echo "$?" "$(false)"
       fi
