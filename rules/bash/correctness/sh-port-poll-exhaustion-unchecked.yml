@@ -1,0 +1,109 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-port-poll-exhaustion-unchecked
+language: bash
+severity: warning
+message: >-
+  A for loop polls a /dev/tcp port and only breaks on success. Nothing records
+  the success, so exhausting every attempt falls through as if the port were ready.
+note: >-
+  Syntactic approximation only. It flags a for loop that opens a /dev/tcp
+  connection (a file redirect to /dev/tcp/, or a sh/bash -c string naming
+  /dev/tcp/ where the shell is the command name or the first word after a
+  timeout/env/nice/nohup/sudo/stdbuf/command/exec wrapper, past only option
+  and number/duration words) and contains a break, but no variable assignment
+  and no return inside the loop, and no later /dev/tcp/ text among the
+  following siblings. A loop that is an operand of a && or || list, an if or
+  while condition, or is directly followed by a statement reading $? counts
+  as checked. tree-sitter-bash does not parse `! for ...` as a loop, so a
+  negated loop is never reported. Known false negatives: any later sibling
+  naming /dev/tcp/ suppresses the report even when its status is ignored; any
+  variable assignment in the loop body suppresses it even when unrelated to
+  readiness (for example last=$i); with an `if probe; then break; fi` body the
+  loop exits 0 on exhaustion, so a following || exit does not guard, yet the
+  loop is excluded; a wrapper argument such as env FOO=1 before the shell
+  word hides the probe. It does not see a readiness check that uses a flag set
+  outside the loop, nor a re-probe in another scope.
+rule:
+  kind: for_statement
+  all:
+    - has:
+        stopBy: end
+        any:
+          - kind: file_redirect
+            regex: '/dev/tcp/'
+          - kind: command
+            all:
+              - any:
+                  - has:
+                      kind: command_name
+                      regex: '^(\S*/)?(ba)?sh$'
+                  - all:
+                      - has:
+                          kind: command_name
+                          regex: '^(\S*/)?(timeout|env|nice|nohup|sudo|stdbuf|command|exec)$'
+                      - has:
+                          kind: word
+                          regex: '^(\S*/)?(ba)?sh$'
+                          not:
+                            follows:
+                              stopBy: end
+                              not:
+                                any:
+                                  - kind: command_name
+                                  - kind: number
+                                  - kind: word
+                                    regex: '^(-\S*|[0-9.]+[smhd]?)$'
+              - has:
+                  kind: word
+                  regex: '^-[a-zA-Z]*c[a-zA-Z]*$'
+              - has:
+                  any:
+                    - kind: string
+                    - kind: raw_string
+                  regex: '/dev/tcp/'
+    - has:
+        stopBy: end
+        kind: command
+        regex: '^break$'
+    - not:
+        has:
+          stopBy: end
+          kind: variable_assignment
+    - not:
+        has:
+          stopBy: end
+          kind: command
+          regex: '^return\b'
+    - not:
+        precedes:
+          stopBy: end
+          regex: '/dev/tcp/'
+    - not:
+        any:
+          - inside:
+              kind: list
+          - inside:
+              kind: if_statement
+              field: condition
+          - inside:
+              kind: while_statement
+              field: condition
+    - not:
+        precedes:
+          stopBy:
+            not:
+              regex: '^;$'
+          has:
+            stopBy: end
+            kind: special_variable_name
+            regex: '^\?$'
+metadata:
+  rule_modified_at: '2026-12-15'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-15'
+  created_at: '2026-12-10'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  known_false_positives: 'a loop whose exhaustion is checked only by a counter or unrelated state outside the loop is reported'

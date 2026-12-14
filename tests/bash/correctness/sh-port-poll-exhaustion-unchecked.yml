@@ -1,0 +1,134 @@
+id: sh-port-poll-exhaustion-unchecked
+valid:
+  - |-
+    ready=0
+    for i in $(seq 1 50); do
+      if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then ready=1; break; fi
+      sleep 0.1
+    done
+    [ "$ready" = 1 ] || exit 1
+  - |-
+    wait_port() {
+      for n in 1 2 3 4 5; do
+        (exec 3<>/dev/tcp/127.0.0.1/9000) 2>/dev/null && return 0
+        sleep 0.25
+      done
+      return 1
+    }
+  - |-
+    wait_ready() {
+      for n in 1 2 3 4 5; do
+        (exec 3<>/dev/tcp/127.0.0.1/9000) 2>/dev/null && return 0
+        [ -f /run/stop ] && break
+        sleep 0.25
+      done
+      return 1
+    }
+  - |-
+    for i in 1 2 3 4 5; do
+      (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null && break
+      sleep 0.2
+    done
+    (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null || exit 1
+  - |-
+    for i in 1 2 3; do
+      if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then exit 0; fi
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3; do
+      echo "attempt $i"
+      sleep 0.2
+    done
+    echo done
+  - |-
+    # poll /dev/tcp and break when it connects
+    for f in a b c; do
+      echo "check /dev/tcp then break: $f"
+    done
+  - |-
+    for i in 1 2 3; do
+      echo "/dev/tcp/127.0.0.1/8080"
+      [ -f /run/stop ] && break
+    done
+  - |-
+    for i in 1 2 3; do
+      printf '%s\n' /dev/tcp/x/1
+      [ -f /run/stop ] && break
+    done
+  - |-
+    for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done || exit 1
+  - |-
+    for i in 1 2 3; do
+      : </dev/tcp/127.0.0.1/8080 2>/dev/null && break
+      sleep 0.2
+    done && start_app
+  - |-
+    if ! for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done; then exit 1; fi
+  - |-
+    if for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done; then start_app; fi
+  - |-
+    while for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done; do sleep 1; done
+  - |-
+    for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done; rc=$?
+  - |-
+    for i in 1 2 3; do
+      : </dev/tcp/127.0.0.1/8080 2>/dev/null && break
+    done
+    [ $? -eq 0 ] || exit 1
+  - |-
+    for i in 1 2 3; do printf '%s\n' bash -c '/dev/tcp/127.0.0.1/8080' && break; done
+invalid:
+  - |-
+    srv &
+    PID=$!
+    for _i in $(seq 1 50); do
+      if (exec 3<>/dev/tcp/127.0.0.1/8080) 2>/dev/null; then
+        break
+      fi
+      sleep 0.1
+    done
+    kill -0 "$PID" || exit 1
+  - |-
+    for i in $(seq 1 30); do
+      (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break
+      sleep 0.1
+    done
+  - |-
+    for i in 1 2 3 4 5; do
+      if timeout 1 bash -c "</dev/tcp/127.0.0.1/8080" 2>/dev/null; then break; fi
+      sleep 0.2
+    done
+    echo started
+  - |-
+    for i in 1 2 3 4 5; do
+      exec 3<>/dev/tcp/127.0.0.1/8080 2>/dev/null && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3 4 5; do
+      : </dev/tcp/127.0.0.1/8080 && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3 4 5; do
+      sh -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3; do
+      bash -lc "</dev/tcp/h/p" && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3; do
+      env bash -c ': </dev/tcp/h/p' && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3; do
+      timeout -k 2 1s bash -ec ': </dev/tcp/h/p' && break
+      sleep 0.2
+    done
+  - |-
+    for i in 1 2 3; do : </dev/tcp/127.0.0.1/8080 2>/dev/null && break; done; start_app
