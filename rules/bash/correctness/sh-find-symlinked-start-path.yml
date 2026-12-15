@@ -12,9 +12,10 @@ note: >-
   the matched command. It does not resolve whether the variable is a symlink
   at runtime or whether the test and find use the same value. It stays
   silent when the -d if-statement follows an earlier sibling if [ -L ]
-  statement on the same variable whose body runs return or exit as a
-  top-level statement. A return or exit nested deeper in that body (for
-  example under another if) is treated as conditional, so the find still
+  statement on the same variable whose body runs return or exit directly or
+  directly inside a { ...; } brace group. A return or exit nested deeper in
+  that body (for example under another if) is treated as conditional, and
+  cmd && return 1 inside the body is conditional too, so the find still
   fires. The guard must be a preceding sibling if-statement written with
   [ -L ]; [ -h ], [[ -L ]], elif/else chains and short forms like
   [ -L "$d" ] && return 1 are not recognised, so the find still fires.
@@ -24,10 +25,6 @@ rule:
     - inside:
         pattern: 'if [ -d $ARG ]; then $$$BODY; fi'
         stopBy: end
-    - not:
-        has:
-          pattern: '$FLAG'
-          regex: '^-[HL]$'
     - not:
         inside:
           pattern: 'if [ -d $ARG ]; then $$$BODY; fi'
@@ -39,10 +36,15 @@ rule:
               any:
                 - pattern: 'return $$$CODE'
                 - pattern: 'exit $$$CODE'
+                - kind: compound_statement
+                  has:
+                    any:
+                      - pattern: 'return $$$CODE'
+                      - pattern: 'exit $$$CODE'
 metadata:
-  rule_modified_at: '2026-12-11'
+  rule_modified_at: '2026-12-15'
   ast_grep_tested_version: 0.51.3
-  validated_at: '2026-12-11'
+  validated_at: '2026-12-15'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
