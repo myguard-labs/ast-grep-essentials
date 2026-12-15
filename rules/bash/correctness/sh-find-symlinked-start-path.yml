@@ -18,7 +18,9 @@ note: >-
   cmd && return 1 inside the body is conditional too, so the find still
   fires. The guard must be a preceding sibling if-statement written with
   [ -L ]; [ -h ], [[ -L ]], elif/else chains and short forms like
-  [ -L "$d" ] && return 1 are not recognised, so the find still fires.
+  [ -L "$d" ] && return 1 are not recognised, so the find still fires. A return
+  or exit sent to the background with & (directly, inside the brace group, or
+  as the whole group) is not treated as a leave, so the find still fires.
 rule:
   all:
     - pattern: 'find $ARG $$$REST'
@@ -33,14 +35,22 @@ rule:
             stopBy: end
             pattern: 'if [ -L $ARG ]; then $$$REJECT; fi'
             has:
-              any:
-                - pattern: 'return $$$CODE'
-                - pattern: 'exit $$$CODE'
-                - kind: compound_statement
-                  has:
-                    any:
-                      - pattern: 'return $$$CODE'
-                      - pattern: 'exit $$$CODE'
+              all:
+                - any:
+                    - pattern: 'return $$$CODE'
+                    - pattern: 'exit $$$CODE'
+                    - kind: compound_statement
+                      has:
+                        all:
+                          - any:
+                              - pattern: 'return $$$CODE'
+                              - pattern: 'exit $$$CODE'
+                          - not:
+                              precedes:
+                                regex: '^&$'
+                - not:
+                    precedes:
+                      regex: '^&$'
 metadata:
   rule_modified_at: '2026-12-15'
   ast_grep_tested_version: 0.51.3

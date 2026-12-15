@@ -58,6 +58,18 @@ valid:
         find "$d" -type f
       fi
     }
+  - |-
+    if [ -L "$d" ]; then echo a & exit 1; fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
+  - |-
+    if [ -L "$d" ]; then
+      exit 1; echo z &
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
 invalid:
   - 'if [ -d "$d" ]; then find "$d" -type f -name ''*.sh''; fi'
   - |-
@@ -104,6 +116,32 @@ invalid:
     fi
   - |-
     if [ -L "$d" ]; then { echo bad; }; fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
+  - |-
+    if [ -L "$d" ]; then
+      exit 1 &
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
+  - |-
+    if [ -L "$d" ]; then
+      { echo bad; exit 1; } &
+    fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
+  - |-
+    if [ -L "$d" ]; then { exit 1 & }; fi
+    if [ -d "$d" ]; then
+      find "$d" -type f
+    fi
+  - |-
+    if [ -L "$d" ]; then
+      return 1 &
+    fi
     if [ -d "$d" ]; then
       find "$d" -type f
     fi
