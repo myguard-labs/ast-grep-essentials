@@ -9,8 +9,9 @@ message: >-
   with `cmd || rc=$?` or test cmd without the negation.
 note: >-
   Single-file syntactic match: an if statement whose condition is a negated
-  command and whose first then-body statement (a command, assignment or
-  declaration; a command or declaration may carry redirections) expands $?, with no earlier
+  command and whose first then-body statement (a command, assignment,
+  declaration, `[ ]`/`[[ ]]` test or `(( ))` arithmetic command; a command or
+  declaration may carry redirections) expands $?, with no earlier
   status-setting statement in the then-body (comments are ignored). A later
   statement that reads $? is not matched, because it sees the status of the
   statement before it. The $? must appear directly in that statement's own
@@ -22,7 +23,8 @@ note: >-
   list, pipeline, compound or control statement, a subshell, a redirected
   command, an assignment or a declaration; a $? nested two or more
   substitutions deep; a redirected statement whose body is a compound command;
-  and a bare multi-assignment such as `a=1 rc=$?`. Only the then-body is
+  a bare multi-assignment such as `a=1 rc=$?`; and a first statement that is a
+  list or pipeline, such as `[[ $? -eq 1 ]] && echo x`. Only the then-body is
   checked; else and elif branches are not. Conditions that are lists or
   pipelines other than a plain `! cmd` are not analysed.
 utils:
@@ -96,6 +98,9 @@ rule:
           - kind: command
           - kind: variable_assignment
           - kind: declaration_command
+          - kind: test_command
+          - kind: compound_statement
+            regex: '^\(\('
           - kind: redirected_statement
             has:
               field: body

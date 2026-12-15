@@ -193,6 +193,37 @@ valid:
       if ! false; then
         { false; echo $?; } >&2
       fi
+  - |-
+      if ! cmd; then
+        { false; rc=$?; }
+      fi
+  - |-
+      if ! cmd; then
+        false
+        [[ $? -eq 1 ]]
+      fi
+  - |-
+      if ! cmd; then
+        (( n++ ))
+      fi
+  - |-
+      if ok; then
+        rc=$?
+      elif ! other; then
+        :
+      fi
+  - |-
+      if ! cmd; then
+        rc=$(( ${x:-$(false)} + $? ))
+      fi
+  - |-
+      if ! cmd; then
+        rc=${v:-$(false)}$?
+      fi
+  - |-
+      if ! cmd; then
+        cat <<< "$(false)$?"
+      fi
 invalid:
   - |-
       if ! nginx -t -c "$conf"; then
@@ -256,3 +287,21 @@ invalid:
       if ! false; then
         echo "$?" "$(false)"
       fi
+  - |-
+      if ! cmd; then
+        [[ $? -eq 1 ]]
+      fi
+  - |-
+      if ! cmd; then
+        [ "$?" -ne 0 ]
+      fi
+  - |-
+      if ! cmd; then
+        (( rc = $? ))
+      fi
+  - |-
+      out=$(false
+        if ! cmd; then
+          rc=$?
+        fi
+      )
