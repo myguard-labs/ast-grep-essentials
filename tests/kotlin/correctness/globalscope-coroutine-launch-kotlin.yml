@@ -53,6 +53,29 @@ valid:
     val a = GlobalScope.coroutineContext
     val b = MyGlobalScope.launch { work() }
     val c = GlobalScope.produce { work() }
+  - |
+    @kotlin.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    fun work() {
+        GlobalScope.async { tick() }
+    }
+  - |
+    @OptIn(markerClass = [DelicateCoroutinesApi::class])
+    fun work() {
+        GlobalScope.launch { tick() }
+    }
+  - |
+    @DelicateCoroutinesApi
+    fun work() {
+        GlobalScope.launch { tick() }
+    }
+  - |
+    @file:OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+
+    package app
+
+    fun work() {
+        GlobalScope.launch { tick() }
+    }
 invalid:
   - |
     fun send() {
@@ -81,4 +104,49 @@ invalid:
         fun send() {
             GlobalScope.launch { sendTelemetry() }
         }
+    }
+  - |
+    @Suppress("DelicateCoroutinesApi")
+    fun send() {
+        GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    @file:Suppress("DelicateCoroutinesApi")
+
+    package app
+
+    fun send() {
+        GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    @file:OptIn(ExperimentalCoroutinesApi::class)
+
+    package app
+
+    fun send() {
+        GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    @SubclassOptInRequired(DelicateCoroutinesApi::class)
+    class Sender {
+        fun send() {
+            GlobalScope.launch { sendTelemetry() }
+        }
+    }
+  - |
+    @file:SubclassOptInRequired(DelicateCoroutinesApi::class)
+
+    package app
+
+    fun send() {
+        GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    fun send() {
+        kotlinx.coroutines . GlobalScope.launch { sendTelemetry() }
+    }
+  - |
+    fun send() {
+        kotlinx
+        .coroutines.GlobalScope.async { compute() }
     }
