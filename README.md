@@ -1,36 +1,72 @@
-# astgrep-rules
+# ast-grep-essentials
 
-[ast-grep security rules pack](https://deb.myguard.nl/articles/ast-grep-security-rules-pack/)
-
-Public, curated ast-grep security and correctness rules with their fixtures,
-scan configuration, licenses, and a pinned ast-grep engine.
-
-The pack covers Bash, C, C++, C#, Go, HTML, Java, JavaScript, Kotlin, Lua, PHP,
-Python, Ruby, Rust, Scala, Swift, and TypeScript, including checks for nginx
-code. A match identifies code that deserves review; it does not by itself prove
-that the code is vulnerable.
+Use this [ast-grep](https://ast-grep.github.io/) rule pack to check your code
+for common mistakes and security problems. Each rule comes with examples of
+code it should catch and code it should leave alone.
 
 ## Run a scan
 
-Install the pinned engine and scan a source tree:
+From the root of this repository, install the pinned version of ast-grep and
+run a scan. Replace `/path/to/source` with the directory you want to check.
 
 ```sh
 npm ci
 npx ast-grep scan -c sgconfig.yml /path/to/source
 ```
 
-Warnings and informational findings are advisory. Verify a rule ID against
-known positive and negative examples before making it block commits or CI.
+A match tells you where to look. It doesn't prove the code is vulnerable.
+If a match surprises you, look up the rule ID in [`tests/`](tests/). In the
+YAML fixture, examples under `invalid` should match. Those under `valid`
+should pass without a match.
+
+Warnings and informational findings are advisory. Before you let a rule block
+a commit or fail a build, try it on examples of both kinds from your project.
+
+Read more about [the ast-grep security rules pack](https://deb.myguard.nl/articles/ast-grep-security-rules-pack/).
+
+## Use the rules in your project
+
+The default configuration covers Bash, C, C++, C#, Go, HTML, Java, JavaScript,
+Kotlin, Lua, PHP, Python, Ruby, Rust, Scala, Swift and TypeScript. It includes
+checks for nginx code. The pinned engine has no built-in Perl parser, so the
+pack skips Perl.
+
+If you already have an ast-grep configuration, copy the `ruleDirs` and
+`utilDirs` entries from [`sgconfig.yml`](sgconfig.yml) and adjust the paths
+to point to this checkout. For PHP, copy `languageGlobs` too so ast-grep
+parses both `.php` and `.phtml` files as PHP.
+
+Keep the individual language directories in `ruleDirs`. Pointing ast-grep at
+all of `rules/` also loads the PowerShell rules. Without their parser, the
+whole scan fails.
+
+We support ast-grep 0.45.2 and later. The
+[`host-loadability` CI job](.github/workflows/validate-rules.yml) loads every
+rule in the default configuration with 0.45.2.
+
+### PowerShell
+
+PowerShell needs a compiled Tree-sitter parser. Put a trusted build of the
+library at the path for your platform in
+[`sgconfig.powershell.yml`](sgconfig.powershell.yml). Allow ast-grep to load
+it each time you run a PowerShell test or scan.
+
+```sh
+node_modules/.bin/ast-grep test -c sgconfig.powershell.yml --custom-languages allow
+node_modules/.bin/ast-grep scan -c sgconfig.powershell.yml --custom-languages allow /path/to/source
+```
+
+Without `--custom-languages allow`, ast-grep ignores the library and can't
+load the PowerShell rules. The default configuration needs no extra flag.
 
 ## Enriched SARIF for code scanning
 
-`ast-grep scan --format sarif` emits no `tool.driver.rules[]`, so GitHub code
-scanning cannot label or rank an alert. The ast-grep-harness repository's
-`tools/sarif-enrich.py` turns the JSON scan into SARIF whose rule descriptors
-carry `properties.tags` (`security`, `external/owasp/aNN-2025`,
-`external/cwe/cwe-N`) taken from each rule's note tags or metadata. That
-repository is private, so Essentials CI does not fetch it; run the tool from a
-checkout of it:
+The pinned version of ast-grep omits `tool.driver.rules[]` from its SARIF
+output. GitHub code scanning uses those rule descriptions to label and rank
+alerts.
+
+To add the missing descriptions, you need `sarif-enrich.py` from a checkout
+of the private `ast-grep-harness` repository. Essentials CI skips this step.
 
 ```sh
 npx ast-grep scan -c sgconfig.yml --json --include-metadata /path/to/source > scan.json
@@ -38,115 +74,104 @@ python3 /path/to/ast-grep-harness/tools/sarif-enrich.py scan.json \
   --min-severity warning -o enriched.sarif
 ```
 
-`--min-severity` (`info`, `warning`, `error`; default `info`) drops results
-below that level; rule descriptors are kept. A rule with no CWE or OWASP tag in
-its note or metadata gets a descriptor without `tags`. Upload `enriched.sarif`
-with `github/codeql-action/upload-sarif` where code scanning is wanted.
+Use `--min-severity` to choose which results to keep. The default is `info`
+(all results). The example keeps warnings and errors. Use `error` for errors
+alone. The filter leaves rule descriptions intact.
 
-CI also loads every non-PowerShell rule on ast-grep 0.45.2, the lowest consumer
-version this pack supports, in the `host-loadability` job of
-`.github/workflows/validate-rules.yml`; a rule that version cannot load fails
-that job.
-
-Native rules live under `rules/<language>/<category>/<id>.yml`; matching YAML
-fixtures live under `tests/<language>/<category>/<id>.yml`. Import the explicit
-native-language `ruleDirs` from `sgconfig.yml`, not the parent `rules/`
-directory. The latter also contains PowerShell rules, which require the custom
-parser configured separately in `sgconfig.powershell.yml`.
-
-For PHP consumers, copy the `languageGlobs` mapping too, so both `.php` and
-`.phtml` files use the PHP parser. The pinned ast-grep release has no built-in
-Perl parser, so this pack does not parse Perl as another language.
+The script reads each rule's metadata and notes to fill in `properties.tags`.
+Tags can include `security`, `external/owasp/aNN-2025` and `external/cwe/cwe-N`.
+If the rule has no tags, it still gets a description. Upload `enriched.sarif`
+with `github/codeql-action/upload-sarif`.
 
 ## Contribute a rule
 
-A rule change should contain one stable, globally unique rule ID and its YAML
-fixture. Fixtures need positive examples, near misses, comment and string
-lookalikes, and relevant boundary cases. Keep every example inert: validation
-parses fixtures and never needs to execute them.
+Give each rule a stable ID that's unique across the pack. Keep each pull
+request to one rule, its fixture and its snapshot. Use matching paths for the rule
+and its examples.
 
-A rule that should match some code but does not yet records it in
-`metadata.todo_cases`, a known-miss ledger of 1 to 16 non-empty source
-snippets in the rule's language (ast-grep has no `todoruleid`). The harness PR
-gate runs `tools/rule-todo-cases.py <corpus>/rules --check` against the pinned
-corpus and fails, naming the rule ID and snippet index, when a ledger is
-malformed or a todo case starts matching; promote such a snippet to a real
-fixture case and drop it from the ledger.
+- `rules/<language>/<category>/<id>.yml`
+- `tests/<language>/<category>/<id>.yml`
 
-Rule enrichment uses one pull request per rule ID. A rule PR may include that
-rule's fixture and snapshot, but never a second rule.
+Start with an example the rule should catch. Then write the closest example
+you can think of that it should leave alone. Include lookalikes in comments
+and strings, along with any relevant boundary cases. Keep the examples inert.
+The tests parse them but never run them.
+
+If the rule still misses a case, save it in `metadata.todo_cases`. This field
+takes 1 to 16 non-empty snippets in the rule's language. The harness runs
+`tools/rule-todo-cases.py <corpus>/rules --check` on the pinned rules. It
+reports the rule ID and snippet index if an entry is malformed or starts
+matching. Once a snippet matches, move it to `invalid` in the fixture and
+remove it from `metadata.todo_cases`. The test will catch a regression.
 
 ## Reviewed packs
 
-A reviewed pack is a commit that carries a signed annotated tag named
-`reviewed-YYYYMMDD-N` (N starts at 1 per day). Consumers that need a reviewed
-pack pin such a tag's commit, not an arbitrary `main` commit.
-`ci/promote.py` owns the gates:
+If you need a reviewed pack, pin the commit behind a signed, annotated
+`reviewed-YYYYMMDD-N` tag. The counter `N` starts at 1 each day. The tip of
+`main` can be newer than the latest reviewed pack.
+
+### Check a pack
+
+The checks need the engine installed by `npm ci` and Python with PyYAML.
 
 ```sh
-python3 ci/promote.py check            # gates over the working tree
-python3 ci/promote.py check --rev REF  # gates over one commit
-python3 ci/promote.py baseline         # rewrite ci/baselines/promotion.json
-python3 ci/promote.py tag              # clean tree, HEAD == origin/main only
+python3 ci/promote.py check            # Check the working tree
+python3 ci/promote.py check --rev REF  # Check a specific commit
 ```
 
-`check` blocks when any of these fails:
+[`ci/promote.py`](ci/promote.py) runs the tests and compares the results
+with the [promotion baseline](ci/baselines/promotion.json). To pass, a pack
+must meet these conditions.
 
-- `ast-grep test` with snapshots, or `python -m unittest discover -s ci/tests`;
-- a rule added or changed since the previous `reviewed-*` tag (every rule
-  when none exists) has no mirrored fixture with both `valid` and `invalid`
-  cases; such rules are listed as withheld;
-- the pinned engine differs from `package.json` or the baseline, or the
-  pinned corpus `ci/corpus` no longer matches the baseline digest;
-- a rule reports more corpus findings than its baseline count plus
-  `fp.new_rule_threshold` (a rule absent from the baseline counts from 0),
-  unless `fp.acknowledged` lists that rule with a count at least that high;
-- the median wall time of the timed corpus scans exceeds
-  `median_seconds * (1 + tolerance_ratio) + tolerance_seconds` from the
-  baseline (defaults 50% plus 0.25 s; timings are host-specific, so rebaseline
-  on the host that tags).
+- The ast-grep snapshot tests and `python -m unittest discover -s ci/tests`
+  pass. PowerShell snapshots run only when the parser is available.
+- Every rule added or changed since the previous reviewed tag has a fixture
+  with both `valid` and `invalid` examples. This includes PowerShell rules.
+  The first review covers all rules. The report lists rules missing either
+  kind of example as withheld.
+- The engine version matches both `package.json` and the baseline. The
+  digest of `ci/corpus` matches the baseline too.
+- Each rule's finding count stays within its baseline count plus
+  `fp.new_rule_threshold`. A new rule starts at zero. To accept a higher
+  count, record at least that count for the rule in `fp.acknowledged`.
+- The median scan time stays within
+  `median_seconds * (1 + tolerance_ratio) + tolerance_seconds`. By default,
+  that allows 50% over the baseline plus 0.25 seconds.
 
-`baseline` keeps the tolerances and threshold, absorbs current counts, and
-clears acknowledgements. `tag` reruns `check` on HEAD, creates the signed tag
-with the gate summary as its message, and prints the push command; it never
-pushes. PowerShell rules get the fixture gate but their snapshot tests need
-the separately built parser (`sgconfig.powershell.yml`). With ast-grep 0.50.0,
-load that trusted native parser explicitly for each invocation:
+The corpus contains [MyGuard source files](ci/corpus/SOURCES.md) and
+[small samples](ci/corpus/samples/). The checks scan this code with
+`sgconfig.yml` and never build or run it. PowerShell contributes neither
+findings nor time to the corpus scan.
 
-```bash
-node_modules/.bin/ast-grep test -c sgconfig.powershell.yml --custom-languages allow
-node_modules/.bin/ast-grep scan -c sgconfig.powershell.yml --custom-languages allow <path>
-```
+### Update the baseline or tag a pack
 
-Without this opt-in, ast-grep ignores native custom-language libraries and the
-PowerShell configuration fails to parse its rules. The default native-language
-configuration needs no custom-language opt-in.
+Scan times depend on the machine. When you need a new baseline, run
+`python3 ci/promote.py baseline` on the host you use for tagging. It records
+the current counts and timings, keeps the tolerances and threshold, and
+clears acknowledgements.
 
-The corpus is MyGuard-authored source, copied from the commits listed in
-`ci/corpus/SOURCES.md` or written for it under `ci/corpus/samples/`; it is
-scan input only and is never built or run. PowerShell sources are not part of
-the corpus scan, which uses the default `sgconfig.yml`.
+To tag a pack, start with a clean working tree and `HEAD` at `origin/main`.
+Run `python3 ci/promote.py tag`. It checks that commit again, creates a
+signed tag with the results in its message and prints the push command.
+It leaves the tag local until you push it.
 
 ## Rule sources
 
-The active pack incorporates 184 rules from
-[CodeRabbit's ast-grep essentials](https://github.com/coderabbitai/ast-grep-essentials),
-copied at commit `73120109bf45c284d0cd8a37bdd7082e80e92e87`. That upstream
-project is now archived and no longer maintained, so those rules are carried
-forward here.
+We maintain 184 rules from
+[CodeRabbit's archived ast-grep-essentials repository](https://github.com/coderabbitai/ast-grep-essentials).
+We copied them at commit `73120109bf45c284d0cd8a37bdd7082e80e92e87`.
+Each rule's opening comments and `metadata` record its source, its Apache-2.0
+notice and any changes MyGuard made.
 
-The incorporated rules remain under the
-[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), and the
-upstream license text is retained verbatim at
-[`LICENSES/CodeRabbit-ast-grep-essentials-Apache-2.0.txt`](LICENSES/CodeRabbit-ast-grep-essentials-Apache-2.0.txt).
-Each incorporated rule records its exact upstream source, its Apache-2.0
-notice, and any MyGuard modification in its leading comments and `metadata`
-block. Rules original to this pack are covered by the repository license
-described below.
+These rules remain under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The
+[original license text](LICENSES/CodeRabbit-ast-grep-essentials-Apache-2.0.txt)
+is included verbatim.
 
 ## License
 
-The [MyGuard Internal Use License 1.0](LICENSE) permits internal use, including
-internal commercial use. Outside GitHub, distribution to third parties is
-prohibited. GitHub users retain applicable on-service rights, and the license
-defines a limited fork and branch workflow for pull-request contributions.
+The [MyGuard Internal Use License 1.0](LICENSE) covers rules written for this
+pack. It allows internal use, including internal commercial use, and prohibits
+distribution to third parties outside GitHub. GitHub users retain their
+on-service rights. The license also lets you create a fork or branch on
+GitHub to prepare and submit a pull request to this repository.
