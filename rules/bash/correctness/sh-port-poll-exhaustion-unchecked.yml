@@ -23,7 +23,9 @@ note: >-
   loop exits 0 on exhaustion, so a following || exit does not guard, yet the
   loop is excluded; a wrapper argument such as env FOO=1 before the shell
   word hides the probe. It does not see a readiness check that uses a flag set
-  outside the loop, nor a re-probe in another scope.
+  outside the loop, nor a re-probe in another scope. A break with a literal
+  numeric level (`break 2`) counts as a break, while a variable level such as
+  `break $n` is not recognised (a known false negative).
 rule:
   kind: for_statement
   all:
@@ -65,7 +67,7 @@ rule:
     - has:
         stopBy: end
         kind: command
-        regex: '^break$'
+        regex: '^break(\s+[0-9]+)?$'
     - not:
         has:
           stopBy: end
