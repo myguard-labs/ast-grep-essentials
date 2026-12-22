@@ -76,6 +76,12 @@ valid:
     fun work() {
         GlobalScope.launch { tick() }
     }
+  - |-
+    fun f() { MyGlobalScope /* owned */ .launch { println(1) } }
+  - |-
+    @kotlin.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    fun f() { GlobalScope /* app scope */ .launch { println(1) } }
+
 invalid:
   - |
     fun send() {
@@ -150,3 +156,16 @@ invalid:
         kotlinx
         .coroutines.GlobalScope.async { compute() }
     }
+  - |-
+    fun f() { GlobalScope /* app scope */ .launch { println(1) } }
+  - |-
+    fun f() { kotlinx.coroutines.GlobalScope /* app scope */ .async { 1 } }
+  - |-
+    object Local { annotation class OptIn(val marker: kotlin.reflect.KClass<*>) }
+    @Local.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    fun f() { GlobalScope.launch { println(1) } }
+  - |-
+    @file:Local.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    package demo
+    object Local { annotation class OptIn(val marker: kotlin.reflect.KClass<*>) }
+    fun f() { GlobalScope.launch { println(1) } }
