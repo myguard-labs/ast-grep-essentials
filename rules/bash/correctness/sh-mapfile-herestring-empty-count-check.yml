@@ -4,8 +4,9 @@ id: sh-mapfile-herestring-empty-count-check
 language: bash
 severity: warning
 message: >-
-  Array-length emptiness check after mapfile from a here-string never sees an
-  empty array; test the source variable instead.
+  A here-string appends a newline even when its source is empty, so mapfile
+  normally reads one empty line. Test the source variable for emptiness before
+  calling mapfile.
 note: >-
   Matches a test containing an array-length expansion within a statement
   directly after a mapfile line that uses a here-string; it does not verify
@@ -13,16 +14,19 @@ note: >-
 rule:
   kind: test_command
   regex: '\$\{#[A-Za-z_][A-Za-z0-9_]*\[@\]\}'
-  inside:
-    stopBy: end
-    follows:
-      regex: '^mapfile\b.*<<<'
+  any:
+    - follows:
+        regex: '^mapfile\b.*<<<'
+    - inside:
+        stopBy: end
+        follows:
+          regex: '^mapfile\b.*<<<'
 metadata:
   rule_modified_at: '2026-10-18'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-18'
   created_at: '2026-10-18'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
