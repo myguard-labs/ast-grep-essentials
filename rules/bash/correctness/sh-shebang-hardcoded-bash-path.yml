@@ -4,15 +4,17 @@ id: sh-shebang-hardcoded-bash-path
 language: bash
 severity: warning
 message: >-
-  Shebang hardcodes /bin/bash; use #!/usr/bin/env bash so bash is resolved
-  from PATH.
+  Shebang hardcodes /bin/bash or /usr/bin/bash. Use #!/usr/bin/env bash
+  to resolve Bash from PATH. If the shebang passes options, preserve them
+  with #!/usr/bin/env -S bash followed by the options where env supports -S.
 note: >-
-  Syntactic check only: flags a first-child comment whose text is exactly
-  #!/bin/bash. It cannot confirm where bash is installed on the target system
-  or how the file is executed.
+  Syntactic check only. Flags a first-child comment with /bin/bash or
+  /usr/bin/bash as the shebang interpreter, optionally followed by
+  whitespace and arguments. It cannot confirm where Bash is installed on
+  the target system or how the file is executed.
 rule:
   kind: comment
-  regex: '^#!/bin/bash$'
+  regex: '^#!/(?:usr/)?bin/bash(?:[ \t].*)?$'
   nthChild: 1
 metadata:
   rule_modified_at: '2026-10-10'
@@ -22,10 +24,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      #!/bin/bash -e
-      echo hi
-    - |-
-      #!/usr/bin/bash
-      echo hi
