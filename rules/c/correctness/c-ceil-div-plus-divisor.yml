@@ -4,24 +4,28 @@ id: c-ceil-div-plus-divisor
 language: c
 severity: warning
 message: >-
-  Parenthesised sum with the same literal as the divisor is divided by that
-  divisor; this overcounts by one when the base value is a multiple of the
-  divisor. Review whether this is intentional.
+  Adding the divisor before integer division can overcount by one when the
+  base value is an exact multiple of the divisor. Review whether ceiling
+  division or extra headroom is intended.
 note: >-
-  Syntactic check only. Matches a division whose left operand is a
-  parenthesised sum of any expression and the same integer literal as the
-  divisor. It does not verify the left operand's value, types, or whether
-  headroom is intended.
+  Syntactic check only. Matches a parenthesised sum with the same unsuffixed
+  positive decimal integer literal as the divisor, in either operand order. It
+  does not verify types, values, or arithmetic overflow.
 rule:
-  pattern: '($E + 8) / 8'
+  any:
+    - pattern: '($E + $D) / $D'
+    - pattern: '($D + $E) / $D'
 metadata:
   todo_cases:
-    - 'size_t f(size_t n) { return (8 + n) / 8; }'
     - 'size_t g(size_t n) { return (n + 8u) / 8; }'
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  D:
+    kind: number_literal
+    regex: '^[1-9][0-9]*$'
