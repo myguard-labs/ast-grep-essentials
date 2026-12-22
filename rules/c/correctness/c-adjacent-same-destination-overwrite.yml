@@ -4,12 +4,14 @@ id: c-adjacent-same-destination-overwrite
 language: c
 severity: warning
 message: >-
-  Consecutive calls write the same first argument; the first write may be dead
-  or a copy-paste target error.
+  Consecutive SET_RESULT calls use the same destination expression. Check for
+  an unintended overwrite or a copy-paste target error.
 note: >-
-  Single-file syntactic check for two adjacent SET_RESULT calls sharing a
-  literal identical first argument. It does not prove the first write is dead,
-  and intentional overwrites need review.
+  This syntactic check compares the first arguments of adjacent SET_RESULT
+  calls. Identical expressions can designate different locations when
+  evaluated twice, for example out[i++]. The second call may also read the
+  first result. Verify that both writes are intentional before removing either
+  one.
 rule:
   all:
     - pattern: 'SET_RESULT($DEST, $_);'
@@ -21,6 +23,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
