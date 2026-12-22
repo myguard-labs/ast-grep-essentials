@@ -1,0 +1,28 @@
+id: sh-escaped-quotes-in-option-string-variable
+valid:
+  - 'for h in "" "gzip"; do curl -s -H "Accept-Encoding: $h" "$URL"; done'
+  - 'for m in "say \"hi\""; do echo "$m"; done'
+  - 'for opt in "--header \"X-Test: 1\""; do curl $opt "$URL"'
+  - 'for h in "-H ''Accept: text/html''"; do curl $h "$URL"; done'
+  - |
+    # for f in "-e \"KEY=value\"" "-q"; do docker run $f img; done
+  - |
+    snippet=$'for f in "-e \\"KEY=value\\"" "-q"; do docker run $f img; done'
+  - |
+    # for h in "" "-H \"Accept-Encoding:gzip\""; do curl -s $h "$URL"; done
+  - |
+    snippet=$'for h in "" "-H \\"Accept-Encoding:gzip\\""; do curl -s $h "$URL"; done'
+  - |
+    # for opt in "--header \"X-Test: 1\"" ""; do curl $opt "$URL"; done
+  - |
+    snippet=$'for opt in "--header \\"X-Test: 1\\"" ""; do curl $opt "$URL"; done'
+invalid:
+  - 'for h in "" "-H \"Accept-Encoding:gzip\""; do curl -s $h "$URL"; done'
+  - 'for opt in "--header \"X-Test: 1\"" ""; do curl $opt "$URL"; done'
+  - 'for f in "-e \"KEY=value\"" "-q"; do docker run $f img; done'
+near_miss:
+  - 'for m in "say \"hi\""; do echo "$m"; done'
+malformed:
+  - 'for opt in "--header \"X-Test: 1\""; do curl $opt "$URL"'
+boundary:
+  - 'for h in "-H ''Accept: text/html''"; do curl $h "$URL"; done'

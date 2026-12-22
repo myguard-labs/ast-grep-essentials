@@ -1,0 +1,32 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-escaped-quotes-in-option-string-variable
+language: bash
+severity: warning
+message: >-
+  This for-loop value holds an option with escaped double quotes, so the loop
+  variable carries literal quote characters.
+note: >-
+  Syntactic check only; it does not track how the loop variable is expanded or
+  whether it is later re-evaluated.
+rule:
+  all:
+    - kind: string
+    - regex: '^"--?[A-Za-z][\s\S]*\\"'
+    - inside:
+        kind: for_statement
+        has:
+          kind: do_group
+          regex: 'done$'
+    - not:
+        inside:
+          kind: ERROR
+          stopBy: end
+metadata:
+  rule_modified_at: '2026-12-22'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-22'
+  created_at: '2026-12-22'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
