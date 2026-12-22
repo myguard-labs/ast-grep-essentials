@@ -7,18 +7,30 @@ message: >-
   A cast is applied to the left-hand side of an assignment; move the cast to
   the right-hand side expression.
 note: >-
-  Syntactic check only. It matches an assignment whose left operand is a
-  parenthesized cast node and does not evaluate types, aliasing, or runtime
+  Syntactic check only. It matches a cast written directly before an
+  assignment target and does not evaluate types, aliasing, or runtime
   behavior.
+utils:
+  # Each engine produces only one of these shapes, so the other arm is always
+  # unused on the pinned engine. The double negation keeps labels equal.
+  cast-before-assignment:
+    any:
+      # Before ast-grep 0.51.4 the cast is the assignment's left operand.
+      - kind: assignment_expression
+        not:
+          not:
+            has: {field: left, kind: cast_expression}
+      # From 0.51.4 on, the cast wraps the whole assignment.
+      - kind: cast_expression
+        not:
+          not:
+            has: {field: value, kind: assignment_expression}
 rule:
-  kind: assignment_expression
-  has:
-    field: left
-    kind: cast_expression
+  matches: cast-before-assignment
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-22'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-22'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
