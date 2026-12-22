@@ -2,25 +2,27 @@ id: sh-mapfile-process-substitution-status-lost
 valid:
   - 'mapfile -t files < "$list"'
   - |-
-      set -e
-      out=$(find . -name '*.sh')
-      files=()
-      if [ -n "$out" ]; then mapfile -t files <<< "$out"; fi
+    set -e
+    out=$(find . -name '*.sh')
+    files=()
+    if [ -n "$out" ]; then mapfile -t files <<< "$out"; fi
   - |-
-      tmp=$(mktemp) || exit 1
-      trap 'rm -f "$tmp"' EXIT
-      find . -name '*.sh' > "$tmp" || exit 1
-      mapfile -t files < "$tmp"
-  - |-
-      readarray -t files < "$list"
-  - |-
-      read -r line < <(printf '%s\n' ready)
+    tmp=$(mktemp) || exit 1
+    trap 'rm -f "$tmp"' EXIT
+    find . -name '*.sh' > "$tmp" || exit 1
+    mapfile -t files < "$tmp"
+  - 'readarray -t files < "$list"'
+  - 'read -r line < <(printf ''%s\n'' ready)'
+  - 'mapfile -t lines <<< "$(printf ''%s\n'' ready)"'
 invalid:
   - 'mapfile -t files < <(find . -name ''*.sh'')'
-  - |-
-      mapfile -t files < <(git ls-files)
-  - |-
-      mapfile -d '' -t files < <(find . -print0)
-  - |-
-      mapfile -t lines < <(curl -fsS "$url")
+  - 'mapfile -t files < <(git ls-files)'
+  - 'mapfile -d '''' -t files < <(find . -print0)'
+  - 'mapfile -t lines < <(curl -fsS "$url")'
   - 'readarray -t f < <(git ls-files)'
+  - 'mapfile -t lines < <(printf ''%s\n'' first; printf ''%s\n'' second)'
+  - |-
+    readarray -t lines < <(
+      printf '%s\n' first
+      printf '%s\n' second
+    )
