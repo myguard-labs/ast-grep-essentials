@@ -7,20 +7,27 @@ message: >-
   A keyed composite-literal field with a WEI name is assigned a STRK or FRI
   selector; review the unit mismatch.
 note: >-
-  Purely syntactic name-suffix heuristic. It does not resolve types, values,
-  or unit semantics, so it can produce false positives in codebases without
-  consistent unit suffixes.
+  This naming heuristic checks identifier keys and direct selector values.
+  It recognises unit suffixes and prefixes followed by a mixed-case name,
+  such as WEIPerGas and STRKPerGas. Treat a finding as a prompt to verify
+  the units.
 rule:
   kind: keyed_element
   all:
     - has:
         field: key
         kind: literal_element
-        regex: WEI
+        has:
+          kind: identifier
+          regex: '^.*WEI$|^WEI\p{Lu}\p{Ll}.*$'
     - has:
         field: value
         kind: literal_element
-        regex: 'STRK|InFri'
+        has:
+          kind: selector_expression
+          has:
+            field: field
+            regex: '^.*(?:STRK|InFri)$|^STRK\p{Lu}\p{Ll}.*$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -29,4 +36,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'L1GasPriceWEI: strkToWei(b.STRKPrice) is reported although the STRK value is converted to WEI by the call'
