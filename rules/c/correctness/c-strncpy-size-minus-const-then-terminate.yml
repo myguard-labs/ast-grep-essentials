@@ -1,0 +1,49 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: c-strncpy-size-minus-const-then-terminate
+language: c
+severity: warning
+message: >-
+  strncpy length subtracts more than 1 from the destination size, but the
+  terminator is written at the last element.
+note: >-
+  Syntactic check of adjacent statements with a literal offset and the same
+  destination spelling; types and buffer sizes are not resolved.
+rule:
+  kind: expression_statement
+  all:
+    - has:
+        kind: call_expression
+        pattern:
+          context: 'void f(void) { strncpy($DST, $SRC, sizeof($DST) - $N); }'
+          selector: call_expression
+        regex: '-\s*[0-9]+[uUlL]*\s*\)$'
+    - precedes:
+        kind: expression_statement
+        has:
+          kind: assignment_expression
+          all:
+            - has:
+                field: left
+                any:
+                  - pattern:
+                      context: 'void f(void) { x = $DST[sizeof($DST) - 1]; }'
+                      selector: subscript_expression
+                  - pattern:
+                      context: 'void f(void) { x = *($DST + (sizeof($DST) - 1)); }'
+                      selector: pointer_expression
+            - has:
+                field: right
+                regex: '^(0|''\\0'')$'
+constraints:
+  'N':
+    kind: number_literal
+    regex: '^([2-9]|[1-9][0-9]+)[uUlL]*$'
+metadata:
+  rule_modified_at: '2026-12-22'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-22'
+  created_at: '2026-12-22'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0

@@ -1,0 +1,47 @@
+id: c-strncpy-size-minus-const-then-terminate
+valid:
+  - |-
+    strncpy(ip_strv4, buffer, sizeof(ip_strv4));
+    *(ip_strv4 + (sizeof(ip_strv4) - 1)) = '\0';
+  - |-
+    strncpy(name, src, sizeof(name) - 1);
+    name[sizeof(name) - 1] = '\0';
+  - |-
+    strncpy(name, src, sizeof(name) - 2;
+    name[sizeof(name) - 1] = '\0';
+  - 'strncpy(title, text, sizeof(title) - 2);'
+  - |
+    // strncpy(ip_strv4, buffer, sizeof(ip_strv4) - 2);
+    // *(ip_strv4 + (sizeof(ip_strv4) - 1)) = '\0';
+  - |
+    static const char *snippet = "strncpy(ip_strv4, buffer, sizeof(ip_strv4) - 2);\n*(ip_strv4 + (sizeof(ip_strv4) - 1)) = '\\0';";
+  - |
+    // strncpy(name, src, sizeof(name) - 2);
+    // name[sizeof(name) - 1] = '\0';
+  - |
+    static const char *snippet = "strncpy(name, src, sizeof(name) - 2);\nname[sizeof(name) - 1] = '\\0';";
+  - |
+    // strncpy(path, arg, sizeof(path) - 4);
+    // path[sizeof(path) - 1] = 0;
+  - |
+    static const char *snippet = "strncpy(path, arg, sizeof(path) - 4);\npath[sizeof(path) - 1] = 0;";
+invalid:
+  - |-
+    strncpy(ip_strv4, buffer, sizeof(ip_strv4) - 2);
+    *(ip_strv4 + (sizeof(ip_strv4) - 1)) = '\0';
+  - |-
+    strncpy(name, src, sizeof(name) - 2);
+    name[sizeof(name) - 1] = '\0';
+  - |-
+    strncpy(path, arg, sizeof(path) - 4);
+    path[sizeof(path) - 1] = 0;
+near_miss:
+  - |-
+    strncpy(name, src, sizeof(name) - 1);
+    name[sizeof(name) - 1] = '\0';
+malformed:
+  - |-
+    strncpy(name, src, sizeof(name) - 2;
+    name[sizeof(name) - 1] = '\0';
+boundary:
+  - 'strncpy(title, text, sizeof(title) - 2);'
