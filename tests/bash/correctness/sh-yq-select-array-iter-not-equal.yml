@@ -1,0 +1,28 @@
+id: sh-yq-select-array-iter-not-equal
+valid:
+  - 'jq ''.items[] | select(.name != "beta")'' data.json'
+  - 'jq ''.items[] | select(.tags[] == "beta")'' data.json'
+  - 'jq ''.items[] | select(.tags[] != "beta")'
+  - 'jq ''.items[] | select(.tags | index("beta") | not)'' data.json'
+  - |
+    # OPERATOR_EXPLICIT=$(yq eval '.rules[] | select(.verbs[] != "*") | .resources[]' "$OPERATOR_RBAC" | sort -u)
+  - |
+    snippet=$'OPERATOR_EXPLICIT=$(yq eval \'.rules[] | select(.verbs[] != "*") | .resources[]\' "$OPERATOR_RBAC" | sort -u)'
+  - |
+    # jq '.items[] | select(.tags[] != "beta")' data.json
+  - |
+    # yq '.users[] | select(.roles[] != "admin") | .name' users.yml
+  - |
+    snippet=$'yq \'.users[] | select(.roles[] != "admin") | .name\' users.yml'
+invalid:
+  - >-
+    OPERATOR_EXPLICIT=$(yq eval '.rules[] | select(.verbs[] != "*") |
+    .resources[]' "$OPERATOR_RBAC" | sort -u)
+  - 'jq ''.items[] | select(.tags[] != "beta")'' data.json'
+  - 'yq ''.users[] | select(.roles[] != "admin") | .name'' users.yml'
+near_miss:
+  - 'jq ''.items[] | select(.name != "beta")'' data.json'
+malformed:
+  - 'jq ''.items[] | select(.tags[] != "beta")'
+boundary:
+  - 'jq ''.items[] | select(.tags | index("beta") | not)'' data.json'
