@@ -32,6 +32,9 @@ valid:
   - |-
     set -o pipefail
     if grep -qE -- "$re" <(printf '%s\n' "$changed"); then :; fi
+  - 'producer -q | grep foo'
+  - 'grep -q foo | grep bar'
+  - 'producer <(grep -q foo input) | grep bar'
 invalid:
   - 'printf ''%s\n'' "$changed" | grep -qvE ''^#'''
   - |-
@@ -67,3 +70,7 @@ invalid:
   - |-
     set -o pipefail
     printf '%s\n' "$list" | grep -qxF "$item"
+  - 'producer | grep -iq foo'
+  - 'producer | grep -q foo | cat'
+  - 'producer | grep foo | grep -q bar'
+  - '(echo foo) | grep -q foo'

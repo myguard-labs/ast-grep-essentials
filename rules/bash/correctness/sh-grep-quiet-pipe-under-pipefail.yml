@@ -7,19 +7,29 @@ message: >-
   Piping a producer such as printf or echo into grep -q can cause SIGPIPE
   failures under pipefail; use a here-string instead.
 note: >-
-  Purely syntactic match on a pipeline whose right side is grep with a -q flag;
-  the left side can be any producer. It does not verify that pipefail is
-  set, that the input is large, or the runtime behavior of grep.
+  Purely syntactic match on a grep pipeline stage with a short option containing
+  q; the preceding stage can be any producer. It does not verify that pipefail
+  is set, that the input is large, or the runtime behavior of grep.
 rule:
   pattern: '$LEFT | grep $$$FLAGS'
   inside:
     kind: program
     stopBy: end
   has:
-    pattern: '$FLAG'
-    regex: '^-[A-Za-z]*q[A-Za-z]*$'
-    kind: word
-    stopBy: end
+    kind: command
+    follows:
+      stopBy: end
+      regex: '(?s).+'
+      not:
+        kind: comment
+    all:
+      - has:
+          field: name
+          regex: '^grep$'
+      - has:
+          field: argument
+          kind: word
+          regex: '^-[A-Za-z]*q[A-Za-z]*$'
 metadata:
   rule_modified_at: '2026-11-18'
   ast_grep_tested_version: 0.50.0
@@ -28,4 +38,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a -q option on the producer (ssh -q host cmd | grep foo) is reported; the -q check searches the whole pipeline, not only the grep command'
