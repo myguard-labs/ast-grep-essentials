@@ -7,17 +7,16 @@ message: >-
   Exception caught and discarded — the failure is invisible and the code
   continues in an unknown state (OWASP A10:2025 Mishandling of Exceptional
   Conditions, CWE-390). If a security check raised, swallowing it fails open.
-  Log the exception with context, or narrow the clause to the one error that is
-  genuinely expected and act on it.
+  Log the exception with context, or narrow the clause to the one error that
+  is genuinely expected and act on it.
 note: >-
-  Fires on an except body whose only statement is `pass` or `...`; a body
-  that does anything else, including a `pass` followed by real work or a
-  `pass` nested in a loop, does not match. A narrow clause with a comment explaining the
-  deliberate ignore is the routine dismissal; keep it narrow. Info severity
-  because that dismissal is common: measured across labs/nginx-cache-turbo-module
-  and labs/nginx-http-shield-module, all 34 first-party hits were narrowly typed
-  clauses (BrokenPipeError, SystemExit, OSError), mostly in CI tooling. The bare
-  form is the dangerous one and lives in py-bare-except at warning.
+  Fires on an except body whose only statement is `pass`, `...` or a single
+  parenthesized `(...)`; a body that does anything else, including a `pass`
+  followed by real work or a `pass` nested in a loop, does not match. A narrow
+  clause with a comment explaining the deliberate ignore is the routine
+  dismissal; keep it narrow. Info severity because that dismissal is common.
+  The bare form is the dangerous one and lives in py-bare-except at warning.
+  Purely syntactic; it does not resolve what the try body can raise.
 rule:
   any:
     - all:
@@ -28,7 +27,7 @@ rule:
               except:
                   pass
             selector: pass_statement
-        - inside: &only-except-body
+        - inside:
             stopBy: neighbor
             kind: block
             inside:
@@ -38,18 +37,35 @@ rule:
               has:
                 nthChild:
                   position: 2
-                  ofRule: {not: {kind: comment}}
+                  ofRule:
+                    not:
+                      kind: comment
     - all:
         - kind: expression_statement
-        - regex: '^\.\.\.$'
-        - inside: *only-except-body
+        - regex: '^(\.\.\.|\(\s*\.\.\.\s*\))$'
+        - inside:
+            stopBy: neighbor
+            kind: block
+            inside:
+              stopBy: neighbor
+              kind: except_clause
+            not:
+              has:
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      kind: comment
 metadata:
+  rule_modified_at: '2026-12-22'
+  ast_grep_tested_version: 0.51.3
+  validated_at: '2026-12-22'
   created_at: '2026-09-05'
   source: 'MyGuard'
-  modified_by: 'MyGuard'
-  license: 'MyGuard Internal Use License 1.0'
-  cwe: 'CWE-390'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/390.html'
-  taxonomy_source_ids: 'CWE-390'
-  taxonomy_cited_keys: 'cwe'
+  taxonomy_cited_keys: cwe
+  cwe: CWE-390
+  taxonomy_source_ids: CWE-390
   owasp: 'A10:2025'
