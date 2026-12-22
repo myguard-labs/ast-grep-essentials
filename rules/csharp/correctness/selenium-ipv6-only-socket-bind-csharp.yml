@@ -4,15 +4,19 @@ id: selenium-ipv6-only-socket-bind-csharp
 language: csharp
 severity: warning
 message: >-
-  Socket is constructed with AddressFamily.InterNetworkV6 and no IPv4
-  fallback; this can break on hosts without IPv6 support.
+  This constructor selects IPv6 explicitly. Check platform support and the
+  IPv4 path if the application needs to run on hosts without IPv6.
 note: >-
-  Matches the literal AddressFamily.InterNetworkV6 argument in a Socket
-  constructor call. It does not check whether a bind occurs, whether an IPv4
-  path or fallback exists, or whether dual-mode IPv6 is intended, and it does
-  not resolve types or runtime values.
+  Matches Socket construction with the literal AddressFamily.InterNetworkV6
+  argument, including qualified .NET type names. Assess fallback and dual-mode
+  behaviour in the surrounding code.
 rule:
-  pattern: 'new Socket(AddressFamily.InterNetworkV6, $$$ARGS)'
+  pattern: 'new $TYPE($FAMILY.InterNetworkV6, $$$ARGS)'
+constraints:
+  TYPE:
+    regex: '^(?:(?:global\s*::\s*)?System\s*\.\s*Net\s*\.\s*Sockets\s*\.\s*)?Socket$'
+  FAMILY:
+    regex: '^(?:(?:global\s*::\s*)?System\s*\.\s*Net\s*\.\s*Sockets\s*\.\s*)?AddressFamily$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
