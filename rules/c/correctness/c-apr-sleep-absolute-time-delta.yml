@@ -4,9 +4,10 @@ id: c-apr-sleep-absolute-time-delta
 language: c
 severity: warning
 message: >-
-  apr_sleep() receives a difference that subtracts apr_time_now() directly
-  from a duration, yielding a large negative value; reduce the epoch time
-  modulo APR_USEC_PER_SEC first.
+  Check that the value before subtracting apr_time_now() is an absolute
+  deadline. If it is a duration, subtracting the current epoch time can
+  produce a large negative delay. For a fixed delay, pass the duration
+  directly to apr_sleep().
 note: >-
   Purely syntactic check for a literal apr_time_now() call as the right
   operand of a subtraction inside apr_sleep(); it does not resolve types,
@@ -18,7 +19,10 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'void f(apr_time_t deadline) { apr_sleep(deadline - apr_time_now()); } is reported although subtracting now from an absolute deadline is the intended relative delay'
+  known_false_positives: >-
+    void f(apr_time_t deadline) { apr_sleep(deadline - apr_time_now()); } is
+    reported although subtracting now from an absolute deadline is the intended
+    relative delay
