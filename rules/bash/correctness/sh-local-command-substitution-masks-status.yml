@@ -4,15 +4,14 @@ id: sh-local-command-substitution-masks-status
 language: bash
 severity: warning
 message: >-
-  A local declaration whose value is a command substitution hides the
-  substitution's exit status. Declare the local first, then assign it in a
-  separate statement.
+  A local declaration with a command substitution in its assignment hides
+  the substitution's exit status. Declare the local first, assign it in a
+  separate statement, then mark it readonly if needed.
 note: >-
-  Single-file syntactic check only. It matches a local declaration whose
-  variable assignment value is a command substitution. It cannot determine
-  whether the exit status is checked afterwards, whether set -e is active, or
-  whether the output is used; those require control-flow context outside this
-  syntax.
+  Single-file syntactic check only. It matches a local assignment whose value
+  is a command substitution or a double-quoted string containing one. It
+  cannot determine whether the exit status is checked afterwards, whether
+  set -e is active, or whether the output is used.
 rule:
   all:
     - kind: declaration_command
@@ -20,7 +19,12 @@ rule:
     - has:
         kind: variable_assignment
         has:
-          kind: command_substitution
+          field: value
+          any:
+            - kind: command_substitution
+            - kind: string
+              has:
+                kind: command_substitution
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
@@ -30,14 +34,6 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - |-
-      f() {
-        local -r out="$(git rev-parse HEAD)"
-      }
-    - |-
-      f() {
-        local out="prefix-$(date +%s)"
-      }
     - |-
       f() {
         declare out=$(date +%s)
