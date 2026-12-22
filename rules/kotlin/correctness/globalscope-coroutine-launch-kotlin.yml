@@ -13,7 +13,7 @@ note: >-
   Matches a navigation expression GlobalScope.launch or GlobalScope.async,
   with or without the kotlinx.coroutines. prefix; the prefix may have whitespace
   (including newlines) around its dots. Matching the navigation expression also
-  covers a trailing-lambda call that a call-argument pattern misses. The skipped
+  covers trailing-lambda calls and comments between the receiver and member. The skipped
   opt-ins are exactly @OptIn(...) (also @kotlin.OptIn) whose arguments contain a
   DelicateCoroutinesApi::class literal (simple or qualified), a
   @DelicateCoroutinesApi annotation on an enclosing declaration, and
@@ -26,7 +26,37 @@ note: >-
   flag (-opt-in) are not covered.
 rule:
   kind: navigation_expression
-  regex: '^(kotlinx\s*\.\s*coroutines\s*\.\s*)?GlobalScope\s*\.\s*(launch|async)$'
+  all:
+    - has:
+        any:
+          - kind: simple_identifier
+            regex: ^GlobalScope$
+          - kind: navigation_expression
+            all:
+              - has:
+                  kind: navigation_expression
+                  all:
+                    - has:
+                        kind: simple_identifier
+                        regex: ^kotlinx$
+                    - has:
+                        kind: navigation_suffix
+                        regex: ^\.
+                        has:
+                          kind: simple_identifier
+                          regex: ^coroutines$
+              - has:
+                  kind: navigation_suffix
+                  regex: ^\.
+                  has:
+                    kind: simple_identifier
+                    regex: ^GlobalScope$
+    - has:
+        kind: navigation_suffix
+        regex: ^\.
+        has:
+          kind: simple_identifier
+          regex: ^(launch|async)$
   not:
     inside:
       stopBy: end
@@ -38,19 +68,19 @@ rule:
               any:
                 - has:
                     kind: user_type
-                    regex: '(^|\.)\s*DelicateCoroutinesApi$'
+                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi$'
                 - has:
                     kind: constructor_invocation
                     all:
                       - has:
                           kind: user_type
-                          regex: '(^|\.)\s*OptIn$'
+                          regex: '^(?:kotlin\s*\.\s*)?OptIn$'
                       - has:
                           stopBy: end
                           any:
                             - kind: callable_reference
                             - kind: navigation_expression
-                          regex: '(^|\.)\s*DelicateCoroutinesApi\s*::\s*class$'
+                          regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
         - kind: source_file
           has:
             kind: file_annotation
@@ -59,13 +89,13 @@ rule:
               all:
                 - has:
                     kind: user_type
-                    regex: '(^|\.)\s*OptIn$'
+                    regex: '^(?:kotlin\s*\.\s*)?OptIn$'
                 - has:
                     stopBy: end
                     any:
                       - kind: callable_reference
                       - kind: navigation_expression
-                    regex: '(^|\.)\s*DelicateCoroutinesApi\s*::\s*class$'
+                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
 metadata:
   rule_modified_at: '2026-12-15'
   ast_grep_tested_version: 0.51.3
