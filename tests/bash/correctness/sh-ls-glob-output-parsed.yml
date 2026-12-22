@@ -5,15 +5,17 @@ valid:
     shopt -s nullglob
     patches=("$PATCHES_DIR"/*.patch)
     echo "${#patches[@]}"
-  - |-
-    while IFS= read -r -d '' f; do echo "$f"; done < <(find "$d" -name '*.log' -print0)
-  - |-
-    for f in /var/log/*.log; do [ -e "$f" ] || continue; echo "$f"; done
+  - >-
+    while IFS= read -r -d '' f; do echo "$f"; done < <(find "$d" -name '*.log'
+    -print0)
+  - 'for f in /var/log/*.log; do [ -e "$f" ] || continue; echo "$f"; done'
+  - 'mapfile -t p < <(ls ''*.log'')'
+  - 'mapfile -t p < <(ls "*.log")'
+  - 'mapfile -t p < <(ls \*.log)'
 invalid:
   - 'mapfile -t patches < <(ls "$PATCHES_DIR"/*.patch)'
-  - |-
-    while read -r f; do echo "$f"; done < <(ls -1 /var/log/*.log)
-  - |-
-    mapfile -t p < <(ls -1 "$d"/*.patch | sort)
-  - |-
-    mapfile -t p < <(ls -d /var/log/*/)
+  - 'while read -r f; do echo "$f"; done < <(ls -1 /var/log/*.log)'
+  - 'mapfile -t p < <(ls -1 "$d"/*.patch | sort)'
+  - 'mapfile -t p < <(ls -d /var/log/*/)'
+  - 'mapfile -t p < <(ls *.log)'
+  - 'mapfile -t p < <(ls "prefix"*.log)'
