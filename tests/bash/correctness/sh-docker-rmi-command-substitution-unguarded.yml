@@ -1,0 +1,38 @@
+id: sh-docker-rmi-command-substitution-unguarded
+valid:
+  - |
+    docker rm "$container"
+  - |
+    docker ps -aq | xargs -r docker rm
+  - |
+    docker rm $(docker ps -aq
+  - |
+    docker rmi $IMAGE_IDS
+  - |
+    # docker rm $(docker ps -aq)
+  - |
+    snippet=$'docker rm $(docker ps -aq)'
+  - |
+    # docker rm -f $(docker ps -q --filter name=test)
+  - |
+    snippet=$'docker rm -f $(docker ps -q --filter name=test)'
+  - |
+    # docker rmi -f $(docker images --filter=label=stage=builder --quiet)
+  - |
+    snippet=$'docker rmi -f $(docker images --filter=label=stage=builder --quiet)'
+invalid:
+  - |
+    docker rmi -f $(docker images --filter=label=stage=builder --quiet)
+  - |
+    docker rm $(docker ps -aq)
+  - |
+    docker rm -f $(docker ps -q --filter name=test)
+near_miss:
+  - |
+    docker ps -aq | xargs -r docker rm
+malformed:
+  - |
+    docker rm $(docker ps -aq
+boundary:
+  - |
+    docker rmi $IMAGE_IDS

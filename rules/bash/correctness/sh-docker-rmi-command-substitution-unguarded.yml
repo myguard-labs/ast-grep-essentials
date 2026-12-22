@@ -1,0 +1,31 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-docker-rmi-command-substitution-unguarded
+language: bash
+severity: warning
+message: >-
+  docker rm/rmi takes its arguments from a docker ps/images substitution
+  without a || true guard.
+note: >-
+  Syntax only: matches literal docker commands and an enclosing || true; does
+  not check set -e or whether the list can be empty.
+rule:
+  all:
+    - kind: command
+    - regex: '^docker\s+rmi?\s'
+    - has:
+        kind: command_substitution
+        regex: '^\$\(\s*docker\s+(images|ps)\b[\s\S]*\)$'
+    - not:
+        inside:
+          kind: list
+          regex: '\|\|\s*true$'
+          stopBy: end
+metadata:
+  rule_modified_at: '2026-12-22'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-22'
+  created_at: '2026-12-22'
+  source: 'MyGuard'
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
