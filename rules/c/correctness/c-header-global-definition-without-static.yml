@@ -4,18 +4,35 @@ id: c-header-global-definition-without-static
 language: c
 severity: warning
 message: >-
-  File-scope object definition without static or extern storage class; each
-  includer defines the same symbol.
+  File-scope object definition without static or extern. If this declaration
+  appears in a shared header, it can cause multiple definitions.
 note: >-
-  Purely syntactic single-file check. It matches a top-level declaration with
-  a primitive type and no storage-class specifier; it does not verify that the
-  file is a header, that the object is defined elsewhere, or that the
-  declaration is not an extern/static one written in another form.
+  This syntactic check matches selected file-scope object declarations with
+  primitive or sized types and no storage-class specifier, including tentative
+  definitions. It does not verify header context or linkage across translation
+  units. For a shared object, declare it extern in the header and define it in
+  one translation unit. Use static only when each translation unit should have
+  its own object.
 rule:
   kind: translation_unit
   has:
     kind: declaration
-    pattern: 'long $NAME;'
+    all:
+      - has:
+          field: type
+          any:
+            - kind: primitive_type
+            - kind: sized_type_specifier
+      - has:
+          field: declarator
+          any:
+            - kind: identifier
+            - kind: init_declarator
+            - kind: array_declarator
+            - kind: pointer_declarator
+              has:
+                field: declarator
+                kind: identifier
     not:
       has:
         kind: storage_class_specifier
@@ -24,6 +41,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
