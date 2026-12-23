@@ -4,22 +4,28 @@ id: c-inline-asm-percent-equals-local-label
 language: c
 severity: warning
 message: >-
-  Inline asm template uses the GCC-specific %= operand; prefer portable
-  numeric local labels (Nf/Nb).
+  Inline asm template contains %=. For local labels, consider numeric labels
+  with forward (Nf) or backward (Nb) references where supported.
 note: >-
-  Matches the literal %= text in a string inside a GNU asm expression; it does
-  not check whether the use forms a label.
+  Matches literal %= text in the assembly template, including adjacent string
+  literals. It does not verify label usage or distinguish basic asm from
+  extended asm. GCC expands %= to a unique number in extended asm and passes
+  basic asm text through unchanged.
 rule:
   kind: string_literal
   regex: '%='
-  inside:
-    kind: gnu_asm_expression
-    stopBy: end
+  any:
+    - inside:
+        kind: gnu_asm_expression
+    - inside:
+        kind: concatenated_string
+        inside:
+          kind: gnu_asm_expression
 metadata:
   rule_modified_at: '2026-10-20'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-20'
   created_at: '2026-10-20'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
