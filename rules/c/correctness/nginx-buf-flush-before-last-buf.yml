@@ -4,20 +4,21 @@ id: nginx-buf-flush-before-last-buf
 language: c
 severity: warning
 message: >-
-  flush is tested before last_buf in an else-if chain. A chain link can carry
-  both bits, and the else drops the last_buf branch, so the stream is flushed
-  but never finished. Test last_buf first, as ngx_http_gzip_filter_module does.
+  When both flush and last_buf are set on the same buffer, the flush branch
+  runs and the else-if skips the last_buf branch. This can prevent stream
+  finalization. Test last_buf first if finalization takes precedence, or use
+  independent checks if both branches must run.
 note: >-
-  Real: nginx-zstd-module 9c964ab (#44). Only the direct else-if shape on
-  the same buffer is matched; two independent ifs are fine and not flagged.
+  Real: nginx-zstd-module 9c964ab (#44). Only the direct else-if shape on the
+  same buffer is matched; two independent ifs are fine and not flagged.
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
         any:
-          - pattern: ($B->flush)
-          - pattern: ($B.flush)
+          - pattern: '($B->flush)'
+          - pattern: '($B.flush)'
     - has:
         field: alternative
         kind: else_clause
@@ -26,10 +27,10 @@ rule:
           has:
             field: condition
             any:
-              - pattern: ($B->last_buf)
-              - pattern: ($B.last_buf)
+              - pattern: '($B->last_buf)'
+              - pattern: '($B.last_buf)'
 metadata:
   created_at: '2026-09-05'
-  source: 'MyGuard'
-  modified_by: 'MyGuard'
-  license: 'MyGuard Internal Use License 1.0'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
