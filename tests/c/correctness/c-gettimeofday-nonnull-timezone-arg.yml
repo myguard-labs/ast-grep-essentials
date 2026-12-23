@@ -4,8 +4,23 @@ valid:
   - 'int f(void) { struct timeval tv; return gettimeofday(&tv, NULL); }'
   - 'int f(void) { struct timeval tv; return gettimeofday(&tv, 0); }'
   - 'int f(struct timeval *tv) { return gettimeofday(tv, NULL); }'
+  - >-
+    int f(struct timeval *tv, struct timezone *tz) { return gettimeofday(tv,
+    tz); }
+  - >-
+    int f(struct timeval *tv, int (*clock_fn)(struct timeval *, struct timezone
+    *)) { struct timezone tz; return clock_fn(tv, &tz); }
 invalid:
   - 'struct timezone tz; gettimeofday(&tp, &tz);'
-  - 'int f(void) { struct timeval tv; struct timezone tz; return gettimeofday(&tv, &tz); }'
-  - 'int f(struct timeval *tv) { struct timezone tz; if (gettimeofday(tv, &tz) != 0) return -1; return 0; }'
-  - 'struct timezone gtz; int f(struct timeval *tv) { return gettimeofday(tv, &gtz); }'
+  - >-
+    int f(void) { struct timeval tv; struct timezone tz; return
+    gettimeofday(&tv, &tz); }
+  - >-
+    int f(struct timeval *tv) { struct timezone tz; if (gettimeofday(tv, &tz) !=
+    0) return -1; return 0; }
+  - >-
+    struct timezone gtz; int f(struct timeval *tv) { return gettimeofday(tv,
+    &gtz); }
+  - >-
+    int f(struct timeval *tv, struct timezone *tz) { return gettimeofday(tv,
+    &*tz); }
