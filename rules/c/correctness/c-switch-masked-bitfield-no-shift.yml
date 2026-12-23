@@ -9,12 +9,12 @@ message: >-
 note: >-
   Single-file syntactic match on a switch with a compound body whose condition
   is `A & B` (any operand shapes, either side). It is not reported when either
-  operand, after stripping parentheses and casts, is an integer literal that is
-  zero or has bit 0 set (hex, octal, decimal or binary, any u/l suffix), e.g.
-  `v & 0x3`, or when either operand is a right shift, parenthesised or not,
-  e.g. `(v >> 8) & 0xf`. Variables, macros, members and even-literal masks stay
-  reported. It does not resolve types or macro values, and it does not check
-  case label semantics beyond the operand shape.
+  operand, after stripping parentheses and casts, is an integer literal that
+  is zero or has bit 0 set (hex, octal, decimal or binary, any u/l suffix),
+  e.g. `v & 0x3`, or when either operand is a right shift, parenthesised or
+  not, e.g. `(v >> 8) & 0xf`. Variables, macros, members and even-literal
+  masks stay reported. It does not resolve types or macro values, and it does
+  not check case label semantics beyond the operand shape.
 utils:
   low-bit-or-zero-literal:
     all:
@@ -54,6 +54,9 @@ rule:
         field: condition
         kind: parenthesized_expression
         has:
+          stopBy:
+            not:
+              kind: parenthesized_expression
           kind: binary_expression
           all:
             - has:
@@ -72,7 +75,10 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'switch (v & MASK) { ... } where the macro or variable MASK has bit 0 set (or is a low-bit mask) is still reported although correct; macro and variable values are not resolved'
+  known_false_positives: >-
+    switch (v & MASK) { ... } where the macro or variable MASK has bit 0 set (or
+    is a low-bit mask) is still reported although correct; macro and variable
+    values are not resolved

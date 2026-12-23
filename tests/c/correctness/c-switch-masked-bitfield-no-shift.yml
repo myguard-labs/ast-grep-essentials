@@ -74,6 +74,16 @@ valid:
         default: return 0;
       }
     }
+  - 'int f(unsigned v) { switch (((v & 0x3))) { case 2: return 1; } return 0; }'
+  - >-
+    int f(unsigned v) { switch (((v & 0xf0) >> 4)) { case 2: return 1; } return
+    0; }
+  - >-
+    int f(unsigned v) { switch ((((v >> 8)) & 0xf0)) { case 2: return 1; }
+    return 0; }
+  - >-
+    int f(unsigned v) { switch ((v & 0xf0) + 1) { case 1: return 1; } return 0;
+    }
 invalid:
   - 'int f(unsigned v) { switch (v & 0xf00) { case 6: return 1; } return 0; }'
   - |-
@@ -168,3 +178,7 @@ invalid:
         default: return 0;
       }
     }
+  - 'int f(unsigned v) { switch ((v & 0xf0)) { case 2: return 1; } return 0; }'
+  - >-
+    int f(unsigned v) { switch ((((0xf00u & v)))) { case 6: return 1; } return
+    0; }
