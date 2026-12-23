@@ -4,14 +4,20 @@ id: c-always-true-inequality-or
 language: c
 severity: warning
 message: >-
-  Condition is always true because the same operand is compared with !=
-  against two constants joined by ||.
+  The same operand is compared with != against two literals joined by ||.
+  Check whether both comparisons can be false, or whether you meant to use &&.
 note: >-
-  Matches the literal syntax only. It does not check that the two constants
-  differ, or that the operand has no side effects.
+  Checks repeated variable or member expressions and numeric literals with
+  different spellings. It does not evaluate literal values or resolve macros,
+  volatile objects, or aliases.
 rule:
-  pattern: '$X != $A || $X != $B'
+  all:
+    - pattern: '$X != $A || $X != $B'
+    - not:
+        pattern: '$X != $A || $X != $A'
 constraints:
+  X:
+    regex: '^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*$'
   A:
     kind: number_literal
   B:
