@@ -4,8 +4,8 @@ id: c-product-accumulator-init-zero
 language: c
 severity: warning
 message: >-
-  Variable initialized to 0 is later multiplied with *=, so the product stays
-  0.
+  A variable initialized to 0 appears in a later *= expression. If this is a
+  product accumulator, initialize it to 1 unless zero is intentional.
 note: >-
   Syntactic only; matches a later sibling statement containing the same name
   with *= and does not check for reassignment in between.
@@ -18,11 +18,13 @@ rule:
           stopBy: end
           pattern: '$V *= $E'
 metadata:
-  known_false_positives: '`long p = 0; p = 1; p *= a[0];` is reported although p is reassigned to 1 before the multiply'
+  known_false_positives: >-
+    `long p = 0; p = 1; p *= a[0];` is reported although p is reassigned to 1
+    before the multiply
   rule_modified_at: '2026-10-20'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-20'
   created_at: '2026-10-20'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
