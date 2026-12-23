@@ -4,22 +4,25 @@ id: c-hash-find-user-string-key-not-symtable
 language: c
 severity: warning
 message: >-
-  zend_hash_find is called with a string offset from Z_STRVAL; numeric-string
-  keys are not normalised here, so use zend_symtable_find instead.
+  zend_hash_find does not normalise numeric-string keys. If PHP array key
+  semantics are required, use zend_symtable_find instead.
 note: >-
   Purely syntactic match on a zend_hash_find call whose key argument is
-  Z_STRVAL_P(...). It does not verify the offset is user-supplied, the hash
-  type, or whether normalisation is needed at runtime.
+  Z_STRVAL_P(...) or Z_STRVAL_PP(...). It does not verify the offset is
+  user-supplied, the hash type, or whether normalisation is needed at runtime.
 rule:
-  pattern: 'zend_hash_find($HT, Z_STRVAL_P($OFF), $$$ARGS)'
+  any:
+    - pattern: 'zend_hash_find($HT, Z_STRVAL_P($OFF), $$$ARGS)'
+    - pattern: 'zend_hash_find($HT, Z_STRVAL_PP($OFF), $$$ARGS)'
 metadata:
   todo_cases:
-    - 'void f(HashTable *ht, zval *offset) { char *k = Z_STRVAL_P(offset); zend_hash_find(ht, k, 3); }'
-    - 'void g(HashTable *ht, zval **offset) { zend_hash_find(ht, Z_STRVAL_PP(offset), 3); }'
+    - >-
+      void f(HashTable *ht, zval *offset) { char *k = Z_STRVAL_P(offset);
+      zend_hash_find(ht, k, 3); }
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0

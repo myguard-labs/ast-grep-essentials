@@ -22,6 +22,12 @@ valid:
         zval *tmp = zend_hash_index_find(ht, Z_LVAL_P(offset));
         use(tmp);
     }
+  - >-
+    void f(HashTable *ht, zval **offset) { zval **tmp; zend_symtable_find(ht,
+    Z_STRVAL_PP(offset), Z_STRLEN_PP(offset) + 1, (void **)&tmp); }
+  - >-
+    void f(HashTable *ht, zval **offset) { zval **tmp; zend_hash_find(ht,
+    "fixed", Z_STRLEN_PP(offset) + 1, (void **)&tmp); }
 invalid:
   - |-
     zval **tmp;
@@ -47,3 +53,9 @@ invalid:
             return;
         }
     }
+  - >-
+    void g(HashTable *ht, zval **offset) { zend_hash_find(ht,
+    Z_STRVAL_PP(offset), 3); }
+  - >-
+    void f(HashTable *ht, zval **offset) { zval **tmp; zend_hash_find(ht,
+    Z_STRVAL_PP(offset), Z_STRLEN_PP(offset) + 1, (void **)&tmp); }
