@@ -5,23 +5,33 @@ language: c
 severity: warning
 message: This exit check tests ngx_terminate and ngx_quit but not ngx_exiting.
 note: >-
-  Syntactic match on the literal identifiers ngx_terminate || ngx_quit in a
-  condition without ngx_exiting; it does not resolve types, values, or whether
-  the condition is in a worker loop.
+  Matches a direct logical OR of ngx_terminate and ngx_quit in either order,
+  including in initializers. An enclosing logical OR with ngx_exiting as a
+  direct operand suppresses the finding. The rule does not resolve types,
+  values, or whether the expression is in a worker loop.
 rule:
-  pattern: 'ngx_terminate || ngx_quit'
+  any:
+    - pattern: 'ngx_terminate || ngx_quit'
+    - pattern: 'ngx_quit || ngx_terminate'
   not:
     inside:
-      pattern: 'ngx_terminate || ngx_quit || ngx_exiting'
-      stopBy: end
+      any:
+        - pattern: '$LEFT || ngx_exiting'
+        - pattern: 'ngx_exiting || $RIGHT'
+      stopBy:
+        not:
+          any:
+            - pattern: '$A || $B'
+            - kind: parenthesized_expression
 metadata:
   todo_cases:
-    - 'void f(void) { if (ngx_quit || ngx_terminate) { return; } }'
-    - 'void g(void) { while (!ngx_terminate && !ngx_quit) { ngx_process_events(); } }'
+    - >-
+      void g(void) { while (!ngx_terminate && !ngx_quit) { ngx_process_events(); }
+      }
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
