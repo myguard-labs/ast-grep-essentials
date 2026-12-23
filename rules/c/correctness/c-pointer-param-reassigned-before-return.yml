@@ -7,8 +7,9 @@ message: >-
   Pointer parameter is reassigned to an address; the caller will not see the
   change. Write through the pointer instead.
 note: >-
-  Syntactic only; does not check that the function returns without writing
-  through the pointer, nor shadowing or types.
+  Syntactic only. Requires an explicit pointer or array declarator and misses
+  pointers declared solely through typedefs. Does not check shadowing or
+  whether the function returns without writing through the pointer.
 rule:
   all:
     - pattern: '$P = &$X'
@@ -16,17 +17,26 @@ rule:
         stopBy: end
         kind: function_definition
         has:
-          stopBy: end
+          stopBy:
+            any:
+              - kind: compound_statement
+              - kind: parameter_declaration
           kind: parameter_declaration
           has:
-            stopBy: end
-            kind: identifier
-            pattern: '$P'
+            field: declarator
+            any:
+              - kind: pointer_declarator
+              - kind: array_declarator
+            has:
+              stopBy:
+                kind: parameter_list
+              kind: identifier
+              pattern: '$P'
 metadata:
   rule_modified_at: '2026-10-20'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-20'
   created_at: '2026-10-20'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0

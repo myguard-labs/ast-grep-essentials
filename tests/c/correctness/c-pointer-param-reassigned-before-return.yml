@@ -16,6 +16,13 @@ valid:
         return;
       }
     }
+  - 'static void set(_Bool flag, int value) { flag = &value; }'
+  - >-
+    static void set(void (*callback)(int *out)) { int value; int *out; out =
+    &value; }
+  - >-
+    static void set(void) { void helper(int *out); int value; int *out; out =
+    &value; }
 invalid:
   - >-
     static void fetch(zval *result, int bad) { if (bad) { result = &error_zval;
@@ -30,3 +37,5 @@ invalid:
       ZVAL_NULL(&err);
       result = &err;
     }
+  - 'static void set(int out[], int value) { out = &value; }'
+  - 'static void set(int *restrict out, int value) { out = &value; }'
