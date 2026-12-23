@@ -4,25 +4,36 @@ id: c-timeval-usec-unnormalized-assign
 language: c
 severity: warning
 message: >-
-  Assignment to tv_usec from a non-constant expression without modulo 1000000
-  reduction; verify the value is normalized below one million.
+  Assignment to tv_usec without recognized normalization. Verify that the
+  value is between 0 and 999999 inclusive.
 note: >-
-  Syntactic check only. Matches a literal tv.tv_usec assignment whose
-  right-hand side is not a modulo expression; it does not resolve types, prove
-  the value is unnormalized, or track upstream normalization.
+  Syntactic check only. Matches dot-member assignments to tv_usec except for
+  unsuffixed decimal literals from 0 through 999999 and direct modulo
+  expressions with divisor 1000000, 1000000L, or 1000000l. It does not resolve
+  types, evaluate constant expressions, or track upstream normalization.
 rule:
   all:
     - pattern: '$TV.tv_usec = $VAL'
     - not:
-        pattern: '$TV.tv_usec = $X % 1000000'
+        any:
+          - pattern: '$TV.tv_usec = $X % 1000000'
+          - pattern: '$TV.tv_usec = $X % 1000000L'
+          - pattern: '$TV.tv_usec = $X % 1000000l'
 metadata:
-  known_false_positives: '`tv.tv_usec = u % 1000000L;` matches because the exclusion pattern is the literal `1000000` without the L suffix; constant assignments `tv.tv_usec = 0;` and `tv.tv_usec = 999999;` match although the message says non-constant'
+  known_false_positives: >-
+    `tv.tv_usec = u % 1000000L;` matches because the exclusion pattern is the
+    literal `1000000` without the L suffix; constant assignments `tv.tv_usec =
+    0;` and `tv.tv_usec = 999999;` match although the message says non-constant
   todo_cases:
     - 'void f(struct timeval *tv, long u) { tv->tv_usec = u; }'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  VAL:
+    not:
+      regex: '^(0|[1-9][0-9]{0,5})$'
