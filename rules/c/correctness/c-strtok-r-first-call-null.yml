@@ -4,45 +4,61 @@ id: c-strtok-r-first-call-null
 language: c
 severity: warning
 message: >-
-  The only strtok_r call on this save pointer passes NULL as the string, while
-  the save pointer is merely initialized from the unparsed input. NULL selects
-  the continuation mode, in which strtok_r resumes from whatever the save
-  pointer already holds instead of starting a fresh tokenization, so the first
-  token is taken from an unowned state rather than from the input (CWE-665,
-  CWE-628). Pass the string itself to the first call and NULL only to the
-  subsequent ones.
+  This strtok_r call passes NULL as the string, but the enclosing block
+  contains no call that starts tokenization with a string and the same save
+  pointer. Initializing the save pointer from the input does not establish the
+  continuation state required by strtok_r. Pass the input string to the first
+  call and NULL only to subsequent calls.
 note: >-
   The shape requires all of it in one enclosing block: the save pointer is
-  initialized or assigned from a bare identifier, it is passed by address as the
-  third argument, the first argument is the literal NULL, and no other strtok_r
-  call in that block passes a non-NULL first argument with the same save
-  pointer. A correct first call anywhere in the block therefore suppresses every
-  continuation call, which is the intended near miss. It cannot see a first call
-  made in another function or behind a helper, so a split parse loop is the
-  routine dismissal.
+  initialized or assigned from a bare identifier, it is passed by address as
+  the third argument, the first argument is the literal NULL, and no other
+  strtok_r call in that block passes a non-NULL first argument with the same
+  save pointer. A correct first call anywhere in the block therefore
+  suppresses every continuation call, which is the intended near miss. It
+  cannot see a first call made in another function or behind a helper, so a
+  split parse loop is the routine dismissal.
 utils:
   saveptr-from-input:
     any:
       - kind: init_declarator
         all:
-          - has: {field: declarator, stopBy: end, kind: identifier, pattern: $SAVE}
-          - has: {field: value, kind: identifier}
+          - has:
+              field: declarator
+              stopBy: end
+              kind: identifier
+              pattern: '$SAVE'
+          - has:
+              field: value
+              kind: identifier
       - kind: assignment_expression
         all:
-          - has: {field: left, kind: identifier, pattern: $SAVE}
-          - has: {field: right, kind: identifier}
+          - has:
+              field: left
+              kind: identifier
+              pattern: '$SAVE'
+          - has:
+              field: right
+              kind: identifier
   strtok-r-with-string:
     kind: call_expression
     all:
-      - has: {field: function, regex: '^strtok_r$'}
+      - has:
+          field: function
+          regex: '^strtok_r$'
       - has:
           field: arguments
           all:
-            - not: {has: {kind: 'null', nthChild: 1}}
+            - not:
+                has:
+                  kind: 'null'
+                  nthChild: 1
             - has:
                 kind: pointer_expression
                 nthChild: 3
-                has: {kind: identifier, pattern: $SAVE}
+                has:
+                  kind: identifier
+                  pattern: '$SAVE'
 rule:
   kind: call_expression
   all:
@@ -52,11 +68,15 @@ rule:
     - has:
         field: arguments
         all:
-          - has: {kind: 'null', nthChild: 1}
+          - has:
+              kind: 'null'
+              nthChild: 1
           - has:
               kind: pointer_expression
               nthChild: 3
-              has: {kind: identifier, pattern: $SAVE}
+              has:
+                kind: identifier
+                pattern: '$SAVE'
     - inside:
         stopBy: end
         kind: compound_statement
@@ -70,6 +90,6 @@ rule:
                 matches: strtok-r-with-string
 metadata:
   created_at: '2026-09-07'
-  source: 'MyGuard'
-  modified_by: 'MyGuard'
-  license: 'MyGuard Internal Use License 1.0'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
