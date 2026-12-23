@@ -4,16 +4,16 @@ id: c-implicit-int-function-definition
 language: c
 severity: warning
 message: >-
-  Function definition has a static, extern or inline specifier but no return
-  type, so it relies on implicit int.
+  Function definition with static, extern or inline appears to omit its return
+  type. Specify the intended return type explicitly. C99 and later do not
+  permit implicit int.
 note: >-
-  Purely syntactic match on a file-scope static, extern or inline definition
-  with no visible return type; a lone identifier before a parenthesized
-  declarator, as in 'static f(void)', is read as the function name unless it is an
-  all-caps macro name such as 'static MACRO(name) { ... }', while a
-  type identifier before a function declarator is read as a typedef return
-  type. It does not check types, macros, or whether the declaration is in a
-  header or a call site.
+  This syntactic check does not verify file scope or expand macros. A lone
+  identifier before a parenthesized declarator is treated as the function name
+  unless it matches the all-caps macro naming pattern. A type identifier
+  before a function declarator is treated as a typedef return type.
+  Macro-based return types can produce false positives, so check the macro
+  expansion before adding a return type.
 rule:
   kind: function_definition
   all:
@@ -48,10 +48,15 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`static MACRO(int) f(void) { return 0; }` is reported; macro_type_specifier cannot be excluded because implicit-int definitions such as `static f(int x)` also parse as macro_type_specifier; a function-like macro definition with a lowercase or mixed-case name, such as `static alloc_func(name) { ... }`, is reported; only all-caps names are read as macros'
+  known_false_positives: >-
+    `static MACRO(int) f(void) { return 0; }` is reported; macro_type_specifier
+    cannot be excluded because implicit-int definitions such as `static f(int
+    x)` also parse as macro_type_specifier; a function-like macro definition
+    with a lowercase or mixed-case name, such as `static alloc_func(name) { ...
+    }`, is reported; only all-caps names are read as macros
   todo_cases:
     - 'static F(void) { return 0; }'
     - 'static f(int x, int y) { return x + y; }'
