@@ -3,8 +3,7 @@ valid:
   - >-
     PHP_METHOD(Foo, bar) { if (!ok) { zend_throw_error(NULL, "x");
     RETURN_THROWS(); } RETURN_NULL(); }
-  - |-
-    PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); RETURN_THROWS(); }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); RETURN_THROWS(); }'
   - |-
     PHP_FUNCTION(f) {
       if (bad) {
@@ -24,14 +23,14 @@ valid:
       }
       RETURN_NULL();
     }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); return; }'
+  - 'int f(void) { zend_throw_error(NULL, "x"); return 0; }'
 invalid:
   - >-
     PHP_METHOD(Foo, bar) { if (!ok) { zend_throw_error(NULL, "x"); }
     RETURN_NULL(); }
-  - |-
-    PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); }
-  - |-
-    PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do_more(); RETURN_NULL(); }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do_more(); RETURN_NULL(); }'
   - |-
     PHP_FUNCTION(f) {
       if (ok) {
@@ -42,3 +41,10 @@ invalid:
       do_more();
       RETURN_NULL();
     }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do_more(); RETURN_THROWS(); }'
+  - >-
+    PHP_FUNCTION(f) { if (ok) { RETURN_THROWS(); } zend_throw_error(NULL, "x");
+    }
+  - 'PHP_FUNCTION(f) { return; zend_throw_error(NULL, "x"); }'
+  - 'PHP_FUNCTION(f) { RETURN_THROWS(); zend_throw_error(NULL, "x"); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } return; }'
