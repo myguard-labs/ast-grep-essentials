@@ -5,29 +5,34 @@ language: c
 severity: warning
 message: >-
   This if returns early when offset is at or past the total or length exceeds
-  the total, so an overlong length yields an empty result instead of being
-  clamped.
+  the total. Check whether an overlong length should be clamped to the
+  remaining range instead.
 note: >-
-  Purely syntactic match on an if condition ORing an offset-vs-total check
-  with a length-vs-total check, whose consequence is a return statement. It
-  does not resolve types, values, or whether the total is the same buffer; it
-  may flag intentional error returns.
+  Matches a return statement directly in the true branch, either alone or as
+  an immediate statement in a compound block. Both comparisons must use the
+  same syntactic total expression. The rule does not resolve types, values, or
+  return semantics and may flag intentional error returns.
 rule:
   kind: if_statement
   all:
     - has:
+        field: condition
         kind: parenthesized_expression
         has:
           kind: binary_expression
           pattern: '$OFF >= $TOTAL || $LEN > $TOTAL'
     - has:
-        kind: return_statement
-        stopBy: end
+        field: consequence
+        any:
+          - kind: return_statement
+          - kind: compound_statement
+            has:
+              kind: return_statement
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
