@@ -27,6 +27,31 @@ valid:
     if (p == NULL) { return FAILURE; }
     return SUCCESS;
     }
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+      puts("debug");
+    #else
+      if (p == NULL) return FAILURE;
+    #endif
+      return SUCCESS;
+    }
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+      puts("debug");
+    #elif HAVE_FOO
+      if (p == NULL) return FAILURE;
+    #endif
+      return SUCCESS;
+    }
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+      if (p == NULL) return 0;
+    #endif
+      return SUCCESS;
+    }
 invalid:
   - |-
     static int f(void *p) {
@@ -57,4 +82,15 @@ invalid:
     puts("x");
     #endif
     return SUCCESS;
+    }
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+    #if HAVE_FOO
+      puts("foo");
+    #else
+      if (p == NULL) return FAILURE;
+    #endif
+    #endif
+      return SUCCESS;
     }

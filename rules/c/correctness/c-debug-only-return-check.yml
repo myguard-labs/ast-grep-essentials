@@ -7,9 +7,9 @@ message: >-
   This error-returning if block is inside a preprocessor guard that release
   builds may compile out.
 note: >-
-  Single-file syntactic match on an if statement whose body contains a return
-  inside a preprocessor block; it does not resolve macro definitions or prove
-  that ZEND_DEBUG is undefined in release builds.
+  Matches an if statement containing return FAILURE; in the primary branch of
+  an exact #if ZEND_DEBUG guard. It does not resolve macro definitions or
+  determine which branches a release build includes.
 rule:
   all:
     - kind: if_statement
@@ -17,18 +17,30 @@ rule:
         pattern: 'return FAILURE;'
         stopBy: end
     - inside:
-        kind: preproc_if
-        has:
-          field: condition
-          regex: '^ZEND_DEBUG$'
-        stopBy: end
+        matches: debug-guard
+        stopBy:
+          all:
+            - any:
+                - kind: preproc_else
+                - kind: preproc_elif
+            - inside:
+                matches: debug-guard
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "#if ZEND_DEBUG > 1\nint f(void) { if (g()) { return FAILURE; } return SUCCESS; }\n#endif"
+    - |-
+      #if ZEND_DEBUG > 1
+      int f(void) { if (g()) { return FAILURE; } return SUCCESS; }
+      #endif
+utils:
+  debug-guard:
+    kind: preproc_if
+    has:
+      field: condition
+      regex: '^ZEND_DEBUG$'
