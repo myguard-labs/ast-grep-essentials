@@ -4,11 +4,14 @@ id: c-constant-assign-then-contradicting-test
 language: c
 severity: warning
 message: >-
-  Variable is assigned a nonzero constant immediately before a condition
-  testing its negation; the branch is dead.
+  This condition negates a target just assigned a nonzero decimal literal.
+  Check whether the branch can run.
 note: >-
-  Matches only adjacent statements syntactically; it does not track aliasing,
-  macros, or other dataflow.
+  Syntactic check for adjacent statements that assign to a named variable or
+  member. Looks for the negation directly or inside parentheses and chained
+  conjunctions. The condition is skipped if it can assign a new value,
+  increment or decrement an operand, call a function, or evaluate a GNU
+  statement expression. The check does not resolve macros, types, or aliases.
 rule:
   all:
     - kind: if_statement
@@ -16,12 +19,27 @@ rule:
         pattern: '$V = $N;'
     - has:
         field: condition
-        has:
-          pattern: '!$V'
-          stopBy: end
+        all:
+          - has:
+              pattern: '!$V'
+              stopBy:
+                not:
+                  any:
+                    - kind: parenthesized_expression
+                    - pattern: '$A && $B'
+          - not:
+              has:
+                stopBy: end
+                any:
+                  - kind: assignment_expression
+                  - kind: update_expression
+                  - kind: call_expression
+                  - kind: compound_statement
 constraints:
   'N':
     regex: '^[1-9][0-9]*$'
+  'V':
+    regex: '^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*$'
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
@@ -33,7 +51,6 @@ metadata:
   cwe: 'CWE-570'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/570.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: '`ret = 1; if (x || !ret) { ... }` is reported although the branch still depends on x, so it is not dead'
   todo_cases:
     - 'void f(void) { int ret = 1; if (!ret) { g(); } }'
     - 'void h(void) { int ret; ret = -1; if (!ret) { g(); } }'
