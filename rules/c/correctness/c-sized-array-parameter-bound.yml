@@ -4,26 +4,33 @@ id: c-sized-array-parameter-bound
 language: c
 severity: warning
 message: >-
-  This parameter declares a fixed-size array bound, which decays to a pointer
-  and does not enforce the declared size at call sites.
+  This array parameter is adjusted to a pointer. Its first dimension does not
+  enforce the declared size at call sites.
 note: >-
-  Matches a function parameter declared with a numeric array bound
-  syntactically; it does not check what callers actually pass or resolve types
-  across files.
+  Matches a numeric first dimension on a named array parameter. Subsequent
+  dimensions remain part of the element type. A static array bound specifies a
+  minimum number of accessible elements and is excluded. The rule does not
+  inspect callers or resolve types across files.
 rule:
   kind: array_declarator
   all:
     - has:
         field: size
         kind: number_literal
+    - has:
+        field: declarator
+        kind: identifier
     - inside:
         kind: parameter_declaration
-        stopBy: end
+        stopBy:
+          kind: field_declaration
+    - not:
+        regex: '\[[^\]]*\bstatic\b'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
