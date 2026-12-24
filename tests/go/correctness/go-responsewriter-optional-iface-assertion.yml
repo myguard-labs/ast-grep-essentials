@@ -1,80 +1,15 @@
 id: go-responsewriter-optional-iface-assertion
 valid:
   - "package p\nimport (\n\t\"io\"\n\t\"net/http\"\n)\nfunc f(w http.ResponseWriter) {\n\tif c, ok := w.(io.Closer); ok {\n\t\t_ = c\n\t}\n\t_ = http.NewResponseController(w).Flush()\n}"
-  - |-
-    package p
-
-    import "net/http"
-
-    func f(w http.ResponseWriter) http.ResponseWriter {
-    	if u, ok := w.(interface{ Unwrap() http.ResponseWriter }); ok {
-    		return u.Unwrap()
-    	}
-    	return w
-    }
-  - |-
-    package p
-
-    import (
-    	"errors"
-    	"net/http"
-    )
-
-    func f(w http.ResponseWriter) error {
-    	err := http.NewResponseController(w).Flush()
-    	if err != nil && !errors.Is(err, http.ErrNotSupported) {
-    		return err
-    	}
-    	return nil
-    }
-  - |-
-    package p
-
-    import (
-    	"fmt"
-    	"net/http"
-    )
-
-    func f(w http.ResponseWriter) {
-    	if s, ok := w.(fmt.Stringer); ok {
-    		if _, err := w.Write([]byte(s.String())); err != nil {
-    			return
-    		}
-    	}
-    }
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) http.ResponseWriter {\n\tif u, ok := w.(interface{ Unwrap() http.ResponseWriter }); ok {\n\t\treturn u.Unwrap()\n\t}\n\treturn w\n}"
+  - "package p\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n)\n\nfunc f(w http.ResponseWriter) error {\n\terr := http.NewResponseController(w).Flush()\n\tif err != nil && !errors.Is(err, http.ErrNotSupported) {\n\t\treturn err\n\t}\n\treturn nil\n}"
+  - "package p\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc f(w http.ResponseWriter) {\n\tif s, ok := w.(fmt.Stringer); ok {\n\t\tif _, err := w.Write([]byte(s.String())); err != nil {\n\t\t\treturn\n\t\t}\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) error {\n\t_, _, err := http.NewResponseController(w).Hijack()\n\treturn err\n}"
 invalid:
   - "package p\nimport \"net/http\"\nfunc f(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
-  - |-
-    package p
-
-    import "net/http"
-
-    func f(w http.ResponseWriter) bool {
-    	_, ok := w.(http.Flusher)
-    	return ok
-    }
-  - |-
-    package p
-
-    import "net/http"
-
-    func f(w http.ResponseWriter) {
-    	fl, ok := w.(http.Flusher)
-    	if !ok {
-    		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
-    		return
-    	}
-    	fl.Flush()
-    }
-  - |-
-    package p
-
-    import "net/http"
-
-    type wrap struct{ http.ResponseWriter }
-
-    func (s wrap) Flush() {
-    	if fl, ok := s.ResponseWriter.(http.Flusher); ok {
-    		fl.Flush()
-    	}
-    }
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Flusher)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tfl, ok := w.(http.Flusher)\n\tif !ok {\n\t\thttp.Error(w, \"streaming unsupported\", http.StatusInternalServerError)\n\t\treturn\n\t}\n\tfl.Flush()\n}"
+  - "package p\n\nimport \"net/http\"\n\ntype wrap struct{ http.ResponseWriter }\n\nfunc (s wrap) Flush() {\n\tif fl, ok := s.ResponseWriter.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Hijacker)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Pusher)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tw.(http.Flusher).Flush()\n}"
