@@ -3,22 +3,31 @@
 id: php-mysql-error-missing-link
 language: php
 severity: warning
-message: >-
+message: |-
   mysql_error() is called without a connection handle, so it reads the error
-  of the default link rather than the link that ran the query.
-note: >-
-  Matches the literal zero-argument mysql_error() call syntax only. It does
-  not resolve which connection ran the query, whether a default link exists,
-  or any runtime state.
+  of the last opened link, which may not be the link that ran the query.
+note: |-
+  Matches zero-argument calls to mysql_error or \mysql_error in any letter
+  case. It does not resolve imports or namespace fallback, which connection
+  ran the query, whether a link is open, or any runtime state.
 rule:
-  pattern: 'mysql_error()'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:mysql_error)$'
+    - has:
+        field: arguments
+        not:
+          has:
+            any:
+              - kind: argument
+              - kind: variadic_placeholder
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php \\mysql_error();"
