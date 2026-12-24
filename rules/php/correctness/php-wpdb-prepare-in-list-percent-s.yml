@@ -6,23 +6,24 @@ severity: warning
 message: >-
   This $wpdb->prepare() call puts a %s placeholder inside an IN( ) list; a
   single quoted value will not match each ID separately.
-note: >-
-  Syntactic match only on a literal $wpdb->prepare call whose query string
-  contains IN(%s). It does not resolve types, runtime values, or whether the
-  query is otherwise safe.
+note: |-
+  Syntactic match only on a literal $wpdb->prepare call whose first argument
+  text contains IN(%s), in any keyword case and with optional whitespace. A
+  first argument that is itself a sprintf or vsprintf call is skipped, since
+  that call consumes the %s before prepare() sees it. It does not resolve types,
+  runtime values, or whether the query is otherwise safe.
 rule:
   pattern: '$wpdb->prepare($QUERY, $$$ARGS)'
-  has:
-    regex: 'IN\(%s\)'
-    stopBy: end
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $wpdb->prepare( \"SELECT ID FROM $wpdb->posts WHERE ID IN (%s)\", $csv );"
-    - "<?php $wpdb->prepare( \"SELECT ID FROM $wpdb->posts WHERE ID in(%s)\", $csv );"
+constraints:
+  QUERY:
+    regex: '(\b|\\[nrt])(?i:in)\s*\(\s*%s\s*\)'
+    not:
+      regex: '^\\?(?i:v?sprintf)\s*\('
