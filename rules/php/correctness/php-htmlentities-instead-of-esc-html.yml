@@ -3,20 +3,25 @@
 id: php-htmlentities-instead-of-esc-html
 language: php
 severity: warning
-message: 'Use WordPress esc_html() instead of calling htmlentities() directly.'
-note: >-
-  Syntactic match on a literal htmlentities(...) call only; does not resolve
-  whether the call is a WordPress context or whether the result is used for
-  output.
+message: >-
+  For WordPress output, use the escaper that fits the context, such as
+  esc_html() for element text or esc_attr() for attribute values, instead of
+  htmlentities().
+note: |-
+  Syntactic match on direct htmlentities() calls, unqualified or with a leading
+  backslash, in any letter case. It does not resolve namespaces, WordPress
+  context or output usage. The WordPress escapers are not exact equivalents of
+  htmlentities(), so check the expected output when replacing a call.
 rule:
-  pattern: 'htmlentities($$$ARGS)'
+  kind: function_call_expression
+  has:
+    field: function
+    regex: '^\\?(?i:htmlentities)$'
 metadata:
-  todo_cases:
-    - "<?php $t = \\htmlentities($x);"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
