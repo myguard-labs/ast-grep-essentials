@@ -4,34 +4,52 @@ id: wp-schedule-single-event-without-clear
 language: php
 severity: warning
 message: >-
-  wp_schedule_single_event() is called in a function body with no preceding
-  wp_clear_scheduled_hook() for the same hook.
+  wp_schedule_single_event() is called in a function or method that has no
+  wp_clear_scheduled_hook() call. If the new event should replace a pending
+  one, first clear it using the same hook and args.
 note: >-
-  Syntactic single-file check only. It looks for a literal
-  wp_schedule_single_event call inside a function with no
-  wp_clear_scheduled_hook call anywhere in that function body; it does not
-  check argument equality, call order, control flow, or runtime cron state.
+  Syntactic single-file check only. It covers calls written with or without a
+  leading backslash inside named functions and class methods. Any
+  wp_clear_scheduled_hook() call in an enclosing function or method body
+  suppresses the finding; hook and argument equality, call order, control flow
+  and runtime cron state are not checked. Top-level code, including closures
+  and arrow functions outside a named function or method, is not checked.
 rule:
   all:
-    - pattern: 'wp_schedule_single_event($$$ARGS)'
+    - kind: function_call_expression
+    - has:
+        field: function
+        regex: '^\\?wp_schedule_single_event$'
     - inside:
-        kind: function_definition
+        matches: function-scope
         stopBy: end
     - not:
         inside:
-          kind: function_definition
+          matches: function-scope
           stopBy: end
           has:
-            pattern: 'wp_clear_scheduled_hook($$$CLEAR)'
             stopBy: end
+            kind: function_call_expression
+            has:
+              field: function
+              regex: '^\\?wp_clear_scheduled_hook$'
 metadata:
   todo_cases:
-    - "<?php function f($id) { wp_schedule_single_event( time() + 60, 'h' ); wp_clear_scheduled_hook( 'h' ); }"
-    - "<?php namespace Foo; function f($id) { \\wp_schedule_single_event( time() + 60, 'h' ); }"
+    - >-
+      <?php function f($id) { wp_schedule_single_event( time() + 60, 'h' );
+      wp_clear_scheduled_hook( 'h' ); }
+    - >-
+      <?php add_action( 'init', function () { wp_schedule_single_event( time() +
+      60, 'h' ); } );
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  function-scope:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
