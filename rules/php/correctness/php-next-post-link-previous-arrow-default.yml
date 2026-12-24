@@ -6,11 +6,12 @@ severity: warning
 message: >-
   Function named with 'next' has a default $format containing the
   previous-arrow entity &laquo;; check the arrow direction.
-note: >-
+note: |-
   Single-file syntactic match on a function declaration whose name contains
-  'next' and whose default string contains the literal &laquo; entity. It does
-  not verify that the function is a WordPress adjacent-post helper or that the
-  arrow is wrong for its output.
+  'next' and whose $format parameter has a default expression containing the
+  literal &laquo; entity. Other parameters and the function body are not
+  checked. It does not verify that the function is a WordPress adjacent-post
+  helper or that the arrow is wrong for its output.
 rule:
   all:
     - kind: function_definition
@@ -18,16 +19,21 @@ rule:
         field: name
         regex: next
     - has:
-        kind: string
-        regex: '&laquo;'
-        stopBy: end
+        field: parameters
+        has:
+          kind: simple_parameter
+          all:
+            - has:
+                field: name
+                regex: '^\$format$'
+            - has:
+                field: default_value
+                regex: '&laquo;'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php function get_next_post_link( $format = \"&laquo; %link\" ) {}"
