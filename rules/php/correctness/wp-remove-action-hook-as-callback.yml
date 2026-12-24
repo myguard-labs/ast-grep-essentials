@@ -6,19 +6,24 @@ severity: warning
 message: >-
   remove_action is called with the same variable as hook name and callback;
   this removal likely matches nothing.
-note: >-
-  Single-file syntactic check only. It matches a literal remove_action call
-  whose first two arguments are the same metavariable; it does not resolve
-  registered callbacks or runtime values.
+note: |-
+  Single-file syntactic check only. It matches a remove_action call, with or
+  without further arguments, whose first two arguments are identical
+  expressions starting with a dollar sign. Identical string literals are not
+  reported because a callback function can share its name with the hook.
+  Registered callbacks and runtime values are not resolved.
 rule:
-  pattern: 'remove_action($HOOK, $HOOK, $$$ARGS)'
+  any:
+    - pattern: 'remove_action($HOOK, $HOOK)'
+    - pattern: 'remove_action($HOOK, $HOOK, $$$ARGS)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php remove_action( $hook, $hook );"
+constraints:
+  HOOK:
+    regex: '^\$'
