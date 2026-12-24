@@ -6,27 +6,35 @@ severity: warning
 message: >-
   This method body is a fatal trigger_error stub standing in for an abstract
   method declaration. Prefer a real abstract declaration.
-note: >-
-  Single-file syntactic match on a method whose body is exactly one
-  trigger_error call with E_USER_ERROR and the literal message 'Abstract
-  method'. It does not verify inheritance, subclass overrides, or runtime
-  behavior.
+note: |-
+  Single-file syntactic match on a method whose only statement (comments
+  aside) is a trigger_error call with E_USER_ERROR and the literal message
+  'Abstract method' in single or double quotes. It does not verify
+  inheritance, subclass overrides, or runtime behavior.
 rule:
   kind: method_declaration
   has:
     kind: compound_statement
-    has:
-      kind: expression_statement
-      has:
-        kind: function_call_expression
-        pattern: 'trigger_error(''Abstract method'', E_USER_ERROR)'
+    all:
+      - has:
+          kind: expression_statement
+          has:
+            kind: function_call_expression
+            any:
+              - pattern: 'trigger_error(''Abstract method'', E_USER_ERROR)'
+              - pattern: 'trigger_error("Abstract method", E_USER_ERROR)'
+      - not:
+          has:
+            nthChild:
+              position: 2
+              ofRule:
+                not:
+                  kind: comment
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php class Op { public static function reverse($x) { trigger_error(\"Abstract method\", E_USER_ERROR); } }"
