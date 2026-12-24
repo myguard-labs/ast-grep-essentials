@@ -3,22 +3,27 @@
 id: wp-hand-built-delete-post-url
 language: php
 severity: warning
-message: >-
-  Build the delete-post link with get_delete_post_link() instead of
+message: |-
+  Build the post trash or delete link with get_delete_post_link() instead of
   hand-assembling it with add_query_arg() and wp_nonce_url().
-note: >-
-  Syntactic match only. Flags a wp_nonce_url() call whose first argument is a
-  direct add_query_arg() call; it does not verify the action names, the post
-  ID source, or runtime values.
+note: |-
+  Syntactic match only. Flags a wp_nonce_url() call, with or without the nonce
+  field name argument, whose first argument is a direct add_query_arg() call and
+  whose action argument starts with a quoted delete-post_ or trash-post_ prefix.
+  Actions held in variables or constants are not matched, and the URL arguments
+  and runtime values are not checked.
 rule:
-  pattern: 'wp_nonce_url(add_query_arg($$$ARGS), $NONCE)'
+  any:
+    - pattern: 'wp_nonce_url(add_query_arg($$$ARGS), $NONCE)'
+    - pattern: 'wp_nonce_url(add_query_arg($$$ARGS), $NONCE, $NAME)'
 metadata:
-  todo_cases:
-    - "<?php wp_nonce_url( add_query_arg( array( 'action' => 'delete', 'post' => $p->ID ), 'post.php' ), 'delete-post_' . $p->ID, '_wpnonce' );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  NONCE:
+    regex: '^["''](delete|trash)-post_'
