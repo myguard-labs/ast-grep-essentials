@@ -3,24 +3,27 @@
 id: php-xml-prolog-without-encoding
 language: php
 severity: warning
-message: >-
-  This XML declaration has no encoding attribute, so the response charset is
-  left implicit.
-note: >-
-  Matches the literal single-quoted string syntax of an XML declaration with
-  only version="1.0" and no encoding attribute. It does not verify the
-  response charset, the runtime value, or how the string is used.
+message: |-
+  This XML declaration has no encoding attribute. State the actual encoding of
+  the document bytes, for example encoding="UTF-8".
+note: |-
+  Matches a single-quoted or double-quoted PHP string that consists only of an
+  XML 1.0 declaration with double-quoted attribute values and no encoding
+  attribute, with or without standalone. Without a byte order mark or external
+  charset information, XML parsers read such a document as UTF-8. The
+  declaration does not set the HTTP Content-Type charset. Longer strings that
+  contain a declaration, heredocs, and runtime values are not checked.
 rule:
-  pattern: '''<?xml version="1.0"?>'''
+  any:
+    - kind: string
+      regex: '^''<\?xml\s+version="1\.0"(\s+standalone="(yes|no)")?\s*\?>''$'
+    - kind: encapsed_string
+      regex: '^"<\?xml\s+version=\\"1\.0\\"(\s+standalone=\\"(yes|no)\\")?\s*\?>"$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $xml = \"<?xml version=\\\"1.0\\\"?>\" . $body;"
-    - "<?php $xml = '<?xml version=\"1.0\" standalone=\"yes\"?>' . $body;"
-    - "<?php $xml = '<?xml version=\"1.0\" ?>' . $body;"
