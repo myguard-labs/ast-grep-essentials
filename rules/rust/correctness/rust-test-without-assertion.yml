@@ -13,12 +13,12 @@ rule:
   kind: function_item
   follows:
     kind: attribute_item
-    regex: '^#\[(tokio::)?test\]$'
+    regex: '(?s)^#\[(test|tokio::test(\s*\(.*\))?)\]$'
   all:
     - not:
         has:
           kind: macro_invocation
-          regex: '^assert(_eq|_ne)?!'
+          regex: '^(::)?([A-Za-z_][A-Za-z_0-9]*::)*assert(_eq|_ne)?!'
           stopBy: end
     - not:
         all:
@@ -51,11 +51,18 @@ rule:
             not:
               kind: attribute_item
 metadata:
-  known_false_positives: '#[test] fn t() -> TestResult { parse("1")?; Ok(()) } with a type alias for Result is still flagged, since the return type must be spelled Result<..>; #[test] fn t() -> Result<(), String> { let v = vec![parse("1")?]; Ok(()) } whose only ? sits inside a macro argument is still flagged; #[should_panic] then a line comment then #[test] is still flagged (a comment ends the attribute walk); a Result test fn nested in another fn body is still flagged even with a ? in its own body'
+  known_false_positives: >-
+    #[test] fn t() -> TestResult { parse("1")?; Ok(()) } with a type alias for
+    Result is still flagged, since the return type must be spelled Result<..>;
+    #[test] fn t() -> Result<(), String> { let v = vec![parse("1")?]; Ok(()) }
+    whose only ? sits inside a macro argument is still flagged; #[should_panic]
+    then a line comment then #[test] is still flagged (a comment ends the
+    attribute walk); a Result test fn nested in another fn body is still flagged
+    even with a ? in its own body
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-09'
   created_at: '2026-10-09'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
