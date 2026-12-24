@@ -6,23 +6,26 @@ severity: warning
 message: >-
   Hand-rolled main-site comparison of site and blog domain plus path; consider
   is_main_site().
-note: >-
-  Purely syntactic match on the literal concatenated receiver expressions
-  $current_site->domain.$current_site->path compared with
-  $current_blog->domain.$current_blog->path using ==. It does not resolve
-  types, aliases, or whether the values come from the multisite lookup, so it
-  may flag equivalent checks written differently.
+note: |-
+  Purely syntactic match of $current_site->domain.$current_site->path on the
+  left and $current_blog->domain.$current_blog->path on the right, compared
+  with == or ===. It does not resolve types, aliases, or whether the values come
+  from the multisite lookup, so it can flag unrelated data held in variables
+  with these names. It misses checks written differently, such as reversed
+  operands, negated comparisons or other variable names.
 rule:
-  pattern: >-
-    $current_site->domain.$current_site->path ==
-    $current_blog->domain.$current_blog->path
+  any:
+    - pattern: >-
+        $current_site->domain.$current_site->path ==
+        $current_blog->domain.$current_blog->path
+    - pattern: >-
+        $current_site->domain.$current_site->path ===
+        $current_blog->domain.$current_blog->path
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $current_site->domain . $current_site->path === $current_blog->domain . $current_blog->path;"
