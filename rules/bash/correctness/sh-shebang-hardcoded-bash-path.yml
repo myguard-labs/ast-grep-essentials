@@ -4,23 +4,31 @@ id: sh-shebang-hardcoded-bash-path
 language: bash
 severity: warning
 message: >-
-  Shebang hardcodes /bin/bash or /usr/bin/bash. Use #!/usr/bin/env bash
-  to resolve Bash from PATH. If the shebang passes options, preserve them
-  with #!/usr/bin/env -S bash followed by the options where env supports -S.
-note: >-
-  Syntactic check only. Flags a first-child comment with /bin/bash or
-  /usr/bin/bash as the shebang interpreter, optionally followed by
-  whitespace and arguments. It cannot confirm where Bash is installed on
-  the target system or how the file is executed.
+  Shebang hardcodes /bin/bash or /usr/bin/bash. Use #!/usr/bin/env bash to
+  resolve Bash from PATH. If the shebang passes options, preserve them with
+  #!/usr/bin/env -S bash followed by the options where env supports -S.
+note: |-
+  Syntactic check only. Flags a comment that is the first child of the
+  program and names /bin/bash or /usr/bin/bash as the interpreter, allowing
+  spaces or tabs after #! and optional arguments. It does not check that the
+  comment starts at the first byte of the file, so such a comment after blank
+  lines or indentation is also flagged. It cannot confirm where Bash is
+  installed on the target system or how the file is executed.
 rule:
   kind: comment
-  regex: '^#!/(?:usr/)?bin/bash(?:[ \t].*)?$'
+  regex: '^#![ \t]*/(?:usr/)?bin/bash(?:[ \t].*)?$'
   nthChild: 1
+  inside:
+    kind: program
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-10'
   created_at: '2026-10-10'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+  todo_cases:
+    - >-
+      A #!/bin/bash comment preceded by blank lines or indentation is not a
+      shebang and should not be flagged.
