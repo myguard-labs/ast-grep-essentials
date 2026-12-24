@@ -6,30 +6,58 @@ severity: warning
 message: >-
   This gzip-enable condition checks ob_gzhandler and zlib.output_compression
   but does not check output_handler, so output may be double-encoded.
-note: >-
-  Single-file syntactic match on the literal function_exists and ini_get calls
-  in an if condition; it does not resolve runtime ini values, aliasing, or
-  whether output_handler is set elsewhere.
+note: |-
+  Single-file syntactic match on literal function_exists and ini_get calls, with
+  single- or double-quoted names, in an if or elseif condition. An output_handler
+  read within that statement or clause, or in the parent if condition of an
+  elseif, suppresses the finding. It does not resolve runtime ini values or
+  aliasing, or whether output_handler is checked elsewhere.
 rule:
-  kind: if_statement
   all:
+    - any:
+        - kind: if_statement
+        - kind: else_if_clause
     - has:
-        pattern: 'function_exists(''ob_gzhandler'')'
-        stopBy: end
+        field: condition
+        has:
+          matches: checks-gzhandler
+          stopBy: end
     - has:
-        pattern: '!ini_get(''zlib.output_compression'')'
-        stopBy: end
+        field: condition
+        has:
+          matches: checks-zlib-off
+          stopBy: end
     - not:
         has:
-          pattern: 'ini_get(''output_handler'')'
+          matches: reads-output-handler
           stopBy: end
+    - not:
+        kind: else_if_clause
+        inside:
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              matches: reads-output-handler
+              stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php if ( function_exists(\"ob_gzhandler\") && !ini_get(\"zlib.output_compression\") ) { }"
+utils:
+  checks-gzhandler:
+    any:
+      - pattern: 'function_exists(''ob_gzhandler'')'
+      - pattern: 'function_exists("ob_gzhandler")'
+  checks-zlib-off:
+    any:
+      - pattern: '!ini_get(''zlib.output_compression'')'
+      - pattern: '!ini_get("zlib.output_compression")'
+  reads-output-handler:
+    any:
+      - pattern: 'ini_get(''output_handler'')'
+      - pattern: 'ini_get("output_handler")'
