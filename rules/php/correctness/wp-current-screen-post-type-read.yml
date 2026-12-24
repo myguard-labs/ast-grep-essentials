@@ -3,20 +3,24 @@
 id: wp-current-screen-post-type-read
 language: php
 severity: warning
-message: >-
-  Reading post_type directly from a get_current_screen() call may yield an
-  empty value during AJAX requests.
-note: >-
-  Matches only the literal inline chain get_current_screen()->post_type in a
-  single file. It does not track assignments, types, or whether the code runs
-  during AJAX.
+message: |-
+  get_current_screen() can return null, for example during AJAX requests, so
+  reading post_type directly from the call may yield no value. Check that a
+  screen was returned before reading the property.
+note: |-
+  Matches only the inline chain get_current_screen()->post_type, with or without
+  a leading backslash on the function name. The nullsafe ?-> form is not
+  matched. It does not track assignments, types, or whether the code runs during
+  AJAX.
 rule:
-  pattern: 'get_current_screen()->post_type'
+  any:
+    - pattern: 'get_current_screen()->post_type'
+    - pattern: '\get_current_screen()->post_type'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
