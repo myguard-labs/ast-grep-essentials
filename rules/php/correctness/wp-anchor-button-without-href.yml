@@ -6,24 +6,47 @@ severity: warning
 message: >-
   Anchor element with onclick but no href is not keyboard-focusable; use a
   button element instead.
-note: >-
-  Single-file syntactic check on literal string content only. It looks for an
-  anchor tag containing onclick and lacking href in the string text; it does
-  not resolve runtime HTML or verify that the string is output.
+note: |-
+  Single-file syntactic check of single-quoted and double-quoted PHP string
+  literals. Each anchor tag is checked on its own for an onclick attribute
+  without an href attribute. A literal that ends before the tag closes is
+  reported if no href appears in that part, even if concatenation adds one
+  later. Heredoc and nowdoc text is not checked, and the rule does not verify
+  that the string is output.
 rule:
-  kind: string
-  regex: '<a\s[^>]*onclick='
-  not:
-    regex: '<a\s[^>]*href='
+  any:
+    - kind: string
+    - kind: encapsed_string
+  regex: |-
+    (?ix)
+    <a
+    (?: (?:[\s/]|\\[nrt])+
+        (?: [^h\s"'=<>/\\] [^\s"'=<>/\\]*
+          | h (?:[^r\s"'=<>/\\] [^\s"'=<>/\\]*)?
+          | hr (?:[^e\s"'=<>/\\] [^\s"'=<>/\\]*)?
+          | hre (?:[^f\s"'=<>/\\] [^\s"'=<>/\\]*)?
+          | href [^\s"'=<>/\\]+ )
+        (?: \s*=\s* (?: "[^"]*" | '[^']*' | \\"[^"]*\\" | \\'[^']*\\' | [^\s"'<>\\]+ ) )?
+    )*
+    (?:[\s/]|\\[nrt])+ onclick \s*=\s*
+    (?: (?: "[^"]*" | '[^']*' | \\"[^"]*\\" | \\'[^']*\\' | [^\s"'<>\\]+ )
+        (?: (?:[\s/]|\\[nrt])+
+            (?: [^h\s"'=<>/\\] [^\s"'=<>/\\]*
+              | h (?:[^r\s"'=<>/\\] [^\s"'=<>/\\]*)?
+              | hr (?:[^e\s"'=<>/\\] [^\s"'=<>/\\]*)?
+              | hre (?:[^f\s"'=<>/\\] [^\s"'=<>/\\]*)?
+              | href [^\s"'=<>/\\]+ )
+            (?: \s*=\s* (?: "[^"]*" | '[^']*' | \\"[^"]*\\" | \\'[^']*\\' | [^\s"'<>\\]+ ) )?
+        )*
+        (?:[\s/]|\\[nrt])*
+        (?: > | (?: =\s* (?: \\?"[^"]* | \\?'[^']* )? )? ["']$ )
+      | (?: \\?"[^"]* | \\?'[^']* )? ["']$
+    )
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $h = \"<a onclick='go();'>Go</a>\";"
-    - "<?php $h = '<a data-href=\"/x\" onclick=\"go();\">Go</a>';"
-    - "<?php $h = '<a onclick=\"go();\">Go</a> <a href=\"/y\">Y</a>';"
