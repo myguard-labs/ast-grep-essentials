@@ -4,18 +4,20 @@ id: php-tostring-missing-return-type
 language: php
 severity: warning
 message: >-
-  The __toString method is declared without a return type; declare the string
-  return type explicitly.
+  The __toString method does not declare a simple built-in return type;
+  declare its return type as string.
 note: >-
-  Syntactic check only. Matches a method_declaration named __toString with no
-  return_type child; it does not verify class hierarchy, Stringable
-  implementation, or runtime behavior.
+  Syntactic check only. Matches a method_declaration named __toString, in any
+  letter case, whose return type is absent or is not a primitive_type node.
+  Nullable, union and class-like return types are therefore reported too,
+  while other primitive types such as int are not. It does not verify class
+  hierarchy, Stringable implementation, or runtime behavior.
 rule:
   all:
     - kind: method_declaration
     - has:
         field: name
-        regex: '^__toString$'
+        regex: '(?i)^__toString$'
     - not:
         has:
           field: return_type
@@ -25,9 +27,9 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'typed but wrong returns `__toString(): ?string` and `__toString(): string|int` are reported (only primitive_type counts as typed)'
-  todo_cases:
-    - "<?php class A { public function __tostring() { return ''; } }"
+  known_false_positives: >-
+    typed but wrong returns `__toString(): ?string` and `__toString():
+    string|int` are reported (only primitive_type counts as typed)
