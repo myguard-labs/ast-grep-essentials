@@ -3,25 +3,32 @@
 id: ts-combined-boolean-expect-hides-failure
 language: typescript
 severity: warning
-message: >-
+message: |-
   This expect call asserts a combined && or || condition to be true, so a
-  failure does not show which comparison failed. Split it into separate expect
-  calls.
-note: >-
-  Syntactic check only. It matches a literal expect(...) call whose first
-  argument is a binary && or || expression and whose matcher chain ends in
-  toBe(true). It does not resolve types, runtime values, or whether the
+  failure does not show the operand values behind it. For &&, check each operand
+  in its own expect call. For ||, do not split it that way, because that would
+  require every operand to pass; assert on the underlying value or report the
+  operand values in the failure message.
+note: |-
+  Syntactic check only. It matches expect(...).toBe(true), with or without
+  further expect arguments, when the first argument is itself a binary && or ||
+  expression. It does not match .not.toBe(true) or a condition wrapped in extra
+  parentheses. It does not resolve types, runtime values, or whether the
   assertion is intended.
 rule:
-  pattern: 'expect($A && $B, $$$ARGS).toBe(true)'
+  any:
+    - pattern: 'expect($COND).toBe(true)'
+    - pattern: 'expect($COND, $$$ARGS).toBe(true)'
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'expect(a > 0 && b > 0).toBe(true); // no message argument'
-    - 'expect(a || b, out).toBe(true); // || form'
+constraints:
+  COND:
+    any:
+      - pattern: '$A && $B'
+      - pattern: '$A || $B'
