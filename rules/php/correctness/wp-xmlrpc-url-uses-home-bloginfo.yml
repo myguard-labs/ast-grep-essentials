@@ -6,21 +6,47 @@ severity: warning
 message: >-
   This builds an xmlrpc.php URL from get_bloginfo('url'); xmlrpc.php lives
   under the WordPress install URL, so use get_bloginfo('wpurl').
-note: >-
-  Syntactic match only on a literal get_bloginfo('url') concatenated with
-  '/xmlrpc.php'. It does not resolve whether the install's home and WordPress
-  URLs differ at runtime.
+note: |-
+  Syntactic match on get_bloginfo with a literal 'url' argument, in either quote
+  style, directly followed in a concatenation by a string literal that starts
+  with /xmlrpc.php and then ends or continues with a quote, ? or #. It does not
+  follow variables or resolve whether the home and WordPress URLs differ at
+  runtime.
 rule:
-  pattern:
-    context: '<?php get_bloginfo(''url'') . ''/xmlrpc.php'';'
-    selector: binary_expression
+  matches: concat
+  all:
+    - has:
+        field: right
+        any:
+          - kind: string
+          - kind: encapsed_string
+        regex: '^["'']/xmlrpc\.php["''?#]'
+    - has:
+        field: left
+        any:
+          - matches: home-url-call
+          - matches: concat
+            has:
+              field: right
+              matches: home-url-call
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $u = '<link href=\"' . get_bloginfo( 'url' ) . '/xmlrpc.php\">';"
+utils:
+  home-url-call:
+    any:
+      - pattern:
+          context: '<?php get_bloginfo(''url'');'
+          selector: function_call_expression
+      - pattern:
+          context: '<?php get_bloginfo("url");'
+          selector: function_call_expression
+  concat:
+    pattern:
+      context: '<?php $_L . $_R;'
+      selector: binary_expression
