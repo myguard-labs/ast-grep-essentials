@@ -6,25 +6,48 @@ severity: warning
 message: >-
   tarfile.open with mode 'w:gz' writes a gzip header timestamp, so the output
   may not be byte-stable across runs.
-note: >-
-  Matches only the literal receiver syntax tarfile.open(...) with a keyword
-  argument mode='w:gz' in the same call. It does not resolve whether tarfile
-  is the standard library module, does not track aliases or imports, and does
-  not check whether the timestamp matters to the output.
+note: |-
+  Matches calls written as tarfile.open(...) where the literal 'w:gz' or "w:gz"
+  is passed as the mode keyword or as the second positional argument. It does
+  not resolve whether tarfile is the standard library module, does not track
+  aliases, imports or variables, does not cover other gzip write modes such as
+  'x:gz' or 'w|gz', and does not check whether the timestamp matters to the
+  output.
 rule:
-  pattern: 'tarfile.open($$$ARGS, mode=''w:gz'')'
+  kind: call
+  all:
+    - has:
+        field: function
+        pattern: tarfile.open
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: keyword_argument
+              all:
+                - has:
+                    field: name
+                    regex: '^mode$'
+                - has:
+                    field: value
+                    kind: string
+                    regex: '^["'']w:gz["'']$'
+            - kind: string
+              regex: '^["'']w:gz["'']$'
+              nthChild:
+                position: 2
+                ofRule:
+                  not:
+                    kind: comment
+              not:
+                follows:
+                  kind: list_splat
+                  stopBy: end
 metadata:
-  todo_cases:
-    - |-
-      import tarfile
-
-      tarfile.open(path, 'w:gz')
-      tarfile.open(path, mode="w:gz")
-      tarfile.open(path, mode='w:gz', compresslevel=9)
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
