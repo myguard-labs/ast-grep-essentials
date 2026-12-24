@@ -6,24 +6,25 @@ severity: warning
 message: >-
   This href string appears to contain a raw ampersand in its query string;
   encode it as &amp;.
-note: >-
-  Single-file syntactic match on a PHP string literal whose text contains
-  href= followed later by a raw ampersand. Uses a regex without look-around,
-  so the not-followed-by-amp check is approximated by a separate pattern arm;
-  it does not resolve whether the string is emitted as HTML or whether the URL
-  is otherwise valid.
+note: |-
+  Single-file syntactic match on a single-quoted or double-quoted PHP string
+  literal whose text contains href=, then a question mark, then a raw ampersand.
+  Heredoc and nowdoc strings are not checked. Text shaped like a character
+  reference (letters or digits followed by a semicolon, or an ampersand followed
+  by #) is not reported, and reference names are not validated. The match is
+  textual: it does not resolve whether the string is emitted as HTML, where the
+  href value ends in every quoting style, or whether the URL is otherwise valid.
 rule:
-  kind: string
-  regex: 'href=[^>]*\?[^"]*&[^a]'
+  any:
+    - kind: string
+    - kind: encapsed_string
+  regex: 'href=[^>]*\?[^"]*&([A-Za-z0-9]*[^A-Za-z0-9;#]|[A-Za-z0-9]+#)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   known_false_positives: '<a href="/x?a=1&#038;b=2"> (numeric entity, already encoded) is reported'
-  todo_cases:
-    - "<?php echo '<a href=\"/x?a=1&apple=2\">x</a>';"
-    - "<?php echo \"<a href=\\\"/x?a=1&b=2\\\">x</a>\";"
