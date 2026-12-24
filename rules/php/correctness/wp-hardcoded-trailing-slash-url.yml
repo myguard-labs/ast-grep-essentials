@@ -4,13 +4,16 @@ id: wp-hardcoded-trailing-slash-url
 language: php
 severity: warning
 message: >-
-  Page URL appends a hardcoded slash after a dynamic segment; pass the number
-  through user_trailingslashit() instead.
+  A literal slash is appended after a dynamic URL part. If this builds a page
+  or archive link, pass the URL through user_trailingslashit() and drop the
+  literal slash, so the site's permalink setting is followed.
 note: >-
-  Single-file syntactic match on a concatenation whose final operand is a
-  literal string beginning with '/' following a variable. It does not resolve
-  whether the variable is a page number or whether the site uses a
-  trailing-slash setting.
+  Single-file syntactic match on a concatenation of at least three operands
+  that ends in exactly the single-quoted literal '/">', where the operand
+  before it is not itself a single-quoted literal. Other closing literals,
+  double-quoted closers and two-operand concatenations are not reported. It
+  does not resolve whether the dynamic part is a page number or whether the
+  site uses trailing slashes.
 rule:
   pattern:
     context: '<?php $OUT . $N . ''/">'';'
@@ -20,6 +23,10 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  'N':
+    not:
+      kind: string
