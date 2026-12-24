@@ -6,20 +6,37 @@ severity: warning
 message: >-
   Assigning to $.summary does not set a Pipedream step summary; use
   $.export("$summary", ...) instead.
-note: >-
-  Matches the literal syntax of an assignment whose left side is the property
-  $.summary. It does not resolve whether the receiver is a Pipedream step
-  context or check runtime behavior.
+note: |-
+  Matches plain, compound and logical assignments whose left side is $.summary,
+  $['summary'] or $["summary"]. It does not evaluate other computed keys,
+  resolve whether the receiver is a Pipedream step context, or check runtime
+  behavior.
 rule:
-  pattern: '$.summary = $VALUE'
+  any:
+    - kind: assignment_expression
+    - kind: augmented_assignment_expression
+  has:
+    field: left
+    matches: summary-target
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '$.summary += ''x''; // compound assignment'
-    - '$[''summary''] = ''x''; // bracket assignment'
+utils:
+  summary-target:
+    any:
+      - pattern: '$.summary'
+      - kind: subscript_expression
+        all:
+          - has:
+              field: object
+              kind: identifier
+              regex: '^\$$'
+          - has:
+              field: index
+              kind: string
+              regex: '^(''summary''|"summary")$'
