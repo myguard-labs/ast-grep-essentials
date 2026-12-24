@@ -6,11 +6,13 @@ severity: warning
 message: >-
   The keypress type check and the keyCode check read different identifiers;
   verify the key check uses the same event object.
-note: >-
-  Syntactic only. Matches a literal && expression whose left side compares a
-  literal 'keypress' with <a>.type and whose right side compares the keyCode
-  of a different identifier; does not resolve scope, aliases, or runtime event
-  objects.
+note: |-
+  Syntactic only. Matches a && expression whose left side is
+  'keypress' == <a>.type and whose right side is <value> != <b>.keyCode, where
+  <a> and <b> are each a plain identifier or this, and differ. Member chains
+  such as e.originalEvent are not reported, since they may wrap the same event.
+  Does not match === or !==, reversed type operands, or .which, and does not
+  resolve scope, aliases, or runtime event objects.
 rule:
   pattern: '''keypress'' == $A.type && $_ != $B.keyCode'
   not:
@@ -20,6 +22,15 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  A:
+    any:
+      - kind: identifier
+      - kind: this
+  B:
+    any:
+      - kind: identifier
+      - kind: this
