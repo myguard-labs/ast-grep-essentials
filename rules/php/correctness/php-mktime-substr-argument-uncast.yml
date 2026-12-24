@@ -4,20 +4,33 @@ id: php-mktime-substr-argument-uncast
 language: php
 severity: warning
 message: 'A bare substr() call is passed to mktime() without an (int) cast.'
-note: >-
-  Matches only the literal syntax mktime(substr(...), ...) with a direct
-  substr call as an argument; it does not resolve function identity, types, or
-  whether the cast is applied elsewhere.
+note: |-
+  Matches a call written as mktime() where any argument, in any position, is
+  directly a call written as substr(). Cast that argument with (int) to make
+  the conversion explicit. The check is syntactic: it does not resolve function
+  identity or types, or track values converted or assigned elsewhere.
 rule:
-  pattern: 'mktime(substr($$$SUBARGS), $$$REST)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        kind: name
+        regex: '^mktime$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          has:
+            kind: function_call_expression
+            has:
+              field: function
+              kind: name
+              regex: '^substr$'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php mktime( 0, 0, 0, substr( $m, 5, 2 ), 1, 2000 );"
-    - "<?php mktime( substr( $m, 11, 2 ) );"
