@@ -3,32 +3,38 @@
 id: wp-get-page-templates-without-post-type-guard
 language: php
 severity: warning
-message: >-
-  This if condition calls get_page_templates() without a post_type comparison
-  in the same condition.
-note: >-
-  Syntactic single-node check only. It looks for an if statement whose
-  condition contains a get_page_templates() call and no post_type comparison
-  in that condition; it does not resolve types, dataflow, or whether a guard
-  exists elsewhere.
+message: |-
+  This if or elseif condition calls get_page_templates() without reading a
+  ->post_type property in the same condition.
+note: |-
+  Syntactic check of one condition at a time. It reports an if or elseif whose
+  condition contains a get_page_templates() call with no arguments and no
+  ->post_type property access. Branch bodies and other conditions are not
+  considered, and it does not resolve types or dataflow.
 rule:
   all:
-    - kind: if_statement
+    - any:
+        - kind: if_statement
+        - kind: else_if_clause
     - has:
-        pattern: 'get_page_templates()'
-        stopBy: end
+        field: condition
+        has:
+          pattern: 'get_page_templates()'
+          stopBy: end
     - not:
         has:
-          pattern: '$POST->post_type'
-          stopBy: end
+          field: condition
+          has:
+            pattern: '$POST->post_type'
+            stopBy: end
 metadata:
-  known_false_positives: 'a get_post_type() === ''page'' comparison in the same condition is a guard but is reported (only a ->post_type property access counts)'
-  todo_cases:
-    - "<?php if ( get_page_templates() ) { echo $post->post_type; }"
+  known_false_positives: >-
+    a get_post_type() === 'page' comparison in the same condition is a guard but
+    is reported (only a ->post_type property access counts)
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
