@@ -4,22 +4,30 @@ id: wp-cache-key-ambient-post-id
 language: php
 severity: warning
 message: >-
-  Cache write keys on the ambient $post->ID instead of the function's own id
-  argument.
-note: >-
+  Cache write is keyed on the ambient $post->ID; check that it identifies the
+  same object as the cached data, not a different id passed to the function.
+note: |-
   Syntactic match only. Flags a wp_cache_add call whose key is literally
-  $post->ID inside a function; it does not resolve whether $id differs from
-  the current post or whether the function has an $id parameter.
+  $post->ID inside a function, method, closure or arrow function; calls outside
+  these are not flagged. It does not resolve whether $id differs from the
+  current post or whether the enclosing function has an $id parameter.
 rule:
   pattern: 'wp_cache_add($post->ID, $$$ARGS)'
+  inside:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+      - kind: anonymous_function
+      - kind: arrow_function
+    stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php function f( $id ) { wp_cache_set( $post->ID, $v, 'g' ); }"
-    - "<?php function f( $id ) { wp_cache_add( 'k_' . $post->ID, $v, 'g' ); }"
+    - '<?php function f( $id ) { wp_cache_set( $post->ID, $v, ''g'' ); }'
+    - '<?php function f( $id ) { wp_cache_add( ''k_'' . $post->ID, $v, ''g'' ); }'
