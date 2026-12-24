@@ -11,15 +11,33 @@ note: >-
   argument is the literal string '0.0'. It does not resolve the function
   identity, imports, or runtime values.
 rule:
-  pattern: '_deprecated_file($$$ARGS, ''0.0'', $$$REST)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?_deprecated_file$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 2
+            ofRule:
+              kind: argument
+          not:
+            has:
+              field: name
+              regex: '^(file|replacement|message)$'
+          has:
+            any:
+              - kind: string
+              - kind: encapsed_string
+            regex: '^(''0\.0''|"0\.0")$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php _deprecated_file( __FILE__, '0.0' );"
-    - "<?php _deprecated_file( __FILE__, \"0.0\", 'new.php' );"
