@@ -6,19 +6,50 @@ severity: warning
 message: >-
   The singular and plural arguments of __ngettext() are identical, so
   translators get no distinct plural string.
-note: >-
-  Syntactic check only. It matches a literal __ngettext call whose first two
-  arguments are the same metavariable; it does not resolve the function or
-  verify that the strings are literal in every case.
+note: |-
+  Syntactic check only. It reports a __ngettext call whose first two arguments
+  are written identically, or are quoted strings with the same plain text and
+  no separately parsed escapes or interpolation, even if the quote styles
+  differ. It does not resolve the function or evaluate expressions.
 rule:
-  pattern: '__ngettext($SAME, $SAME, $$$ARGS)'
+  any:
+    - pattern: '__ngettext($SAME, $SAME, $$$ARGS)'
+    - all:
+        - pattern: '__ngettext($A, $B, $$$ARGS)'
+        - has:
+            field: arguments
+            all:
+              - has:
+                  nthChild: 1
+                  has:
+                    any:
+                      - kind: string
+                      - kind: encapsed_string
+                    has:
+                      kind: string_content
+                      nthChild: 1
+                      pattern: '$TEXT'
+                    not:
+                      has:
+                        nthChild: 2
+              - has:
+                  nthChild: 2
+                  has:
+                    any:
+                      - kind: string
+                      - kind: encapsed_string
+                    has:
+                      kind: string_content
+                      nthChild: 1
+                      pattern: '$TEXT'
+                    not:
+                      has:
+                        nthChild: 2
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php __ngettext( \"%d item\", '%d item', $n );"
