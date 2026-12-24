@@ -4,24 +4,35 @@ id: php-untranslated-ellipsis-literal
 language: php
 severity: warning
 message: >-
-  This HTML string hardcodes an ellipsis in a span without a translation
-  wrapper.
+  This HTML string hardcodes "..." in a page-numbers dots span and is not
+  passed directly to a recognized translation function.
 note: >-
-  Syntactic match only. It flags a literal string node containing a bare
-  three-dot ellipsis span and does not verify that the string is displayed to
-  users, resolve translation wrappers across files, or check the surrounding
-  expression.
+  Syntactic match only. Flags single-quoted and double-quoted PHP strings
+  containing this span, unless the string is a direct argument of a recognized
+  WordPress translation function such as __() or esc_html__(). It does not
+  verify that the string is displayed to users, inspect heredocs, or recognize
+  custom or indirect translation wrappers.
 rule:
-  kind: string
-  regex: '<span class=\"page-numbers dots\">\.\.\.</span>'
+  any:
+    - kind: string
+    - kind: encapsed_string
+  regex: '<span class=\\?"page-numbers dots\\?">\.\.\.</span>'
+  not:
+    inside:
+      kind: argument
+      inside:
+        kind: arguments
+        inside:
+          kind: function_call_expression
+          has:
+            field: function
+            regex: >-
+              ^\\?(__|_e|_x|_ex|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)$
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $l = \"<span class=\\\"page-numbers dots\\\">...</span>\";"
-    - "<?php $l = '<span class=\"page-numbers current\">...</span>';"
