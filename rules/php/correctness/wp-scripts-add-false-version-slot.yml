@@ -3,23 +3,28 @@
 id: wp-scripts-add-false-version-slot
 language: php
 severity: warning
-message: >-
-  A five-argument add() call passes literal false as the fourth argument,
-  placing a version value in the args slot.
-note: >-
-  Purely syntactic match on a literal receiver and method name add with five
-  arguments whose fourth argument is literal false. It does not verify that
-  the receiver is WP_Scripts or resolve types, aliases, or imports.
+message: |-
+  A five-argument add() call passes literal false as the fourth argument. On
+  WP_Scripts that is the version slot, so confirm that the fifth value is meant
+  as args and is not a misplaced version.
+note: |-
+  Purely syntactic match on a ->add() or ?->add() call with five arguments
+  whose fourth argument is literal false in any letter case. It does not verify
+  that the receiver is WP_Scripts or resolve types, aliases, or imports. False
+  as the version followed by an args value such as 1 is a valid WP_Scripts
+  call, so treat a finding as a prompt to check the fifth argument.
 rule:
-  pattern: '$RECV->add($A, $B, $C, false, $E)'
+  any:
+    - pattern: '$RECV->add($A, $B, $C, $VER, $E)'
+    - pattern: '$RECV?->add($A, $B, $C, $VER, $E)'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $scripts->add( $h, $p, $d, FALSE, 1 );"
-    - "<?php $scripts?->add( $h, $p, $d, false, 1 );"
+constraints:
+  VER:
+    regex: '(?i)^false$'
