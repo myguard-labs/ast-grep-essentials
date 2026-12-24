@@ -4,28 +4,44 @@ id: wp-translatable-string-embedded-url
 language: php
 severity: warning
 message: >-
-  Translatable string embeds a hardcoded http URL in markup; move the URL into
-  a placeholder so it can be localized.
+  Translatable string passed to __() embeds a hardcoded http or https URL; use
+  a placeholder such as %s and supply the URL through sprintf() or printf().
 note: >-
-  Syntactic match only. Flags a single-quoted string literal passed directly
-  to __() whose text contains an http:// URL; it does not resolve function
-  identity, imports, or whether the call is a WordPress translation function.
-  Only __() is covered by this proposal.
+  Syntactic match only. Checks the first argument of a call written as __()
+  when it is a single-quoted or double-quoted string containing http:// or
+  https://, with or without a text domain. A string that is only a URL is not
+  flagged, so the URL itself can be translated. Heredoc, nowdoc and
+  concatenated arguments are not checked, and other translation functions are
+  not covered. It does not resolve whether __() is the WordPress translation
+  function.
 rule:
-  pattern: '__(''$A'')'
-  has:
-    regex: 'http://'
-    kind: string_content
-    stopBy: end
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^__$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            any:
+              - kind: string
+              - kind: encapsed_string
+            has:
+              kind: string_content
+              regex: 'https?://'
+            not:
+              regex: '^[''"]https?://[^\s''"<>]*[''"]$'
 metadata:
-  todo_cases:
-    - "<?php $m = __( 'See http://example.com', 'domain' );"
-    - "<?php $m = __( \"See http://example.com\" );"
-    - "<?php $m = __( 'See https://example.com' );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
