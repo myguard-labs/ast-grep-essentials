@@ -16,10 +16,27 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '$scripts->add( ''a'', ''/a.js'', array() ); and $scripts->add( ''a'', ''/a.js'', $deps ); are matched although the third argument is an array or variable, not a string literal'
+  known_false_positives: >-
+    $scripts->add( 'a', '/a.js', array() ); and $scripts->add( 'a', '/a.js',
+    $deps ); are matched although the third argument is an array or variable,
+    not a string literal
   todo_cases:
-    - "<?php $wp_scripts->add( 'a', '/a.js', '1.5.4' );"
-    - "<?php $this->add( 'a', '/a.js', '2.0' );"
+    - '<?php $wp_scripts->add( ''a'', ''/a.js'', ''1.5.4'' );'
+    - '<?php $this->add( ''a'', ''/a.js'', ''2.0'' );'
+utils:
+  string-literal:
+    any:
+      - kind: string
+      - kind: encapsed_string
+      - kind: heredoc
+      - kind: nowdoc
+constraints:
+  STR:
+    any:
+      - matches: string-literal
+      - kind: argument
+        has:
+          matches: string-literal
