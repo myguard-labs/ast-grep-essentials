@@ -3,24 +3,25 @@
 id: sh-mapfile-herestring-empty-count-check
 language: bash
 severity: warning
-message: >-
+message: |-
   A here-string appends a newline even when its source is empty, so mapfile
-  normally reads one empty line. Test the source variable for emptiness before
-  calling mapfile.
-note: >-
-  Matches a test containing an array-length expansion within a statement
-  directly after a mapfile line that uses a here-string; it does not verify
-  the array name matches or whether the source variable can be empty.
+  (also named readarray) normally reads one empty line. Test the source
+  variable for emptiness before reading it into the array.
+note: |-
+  Matches a test containing an array-length expansion ([@] or [*]) within a
+  statement directly after a mapfile or readarray line that uses a
+  here-string; it does not verify the array name matches or whether the source
+  variable can be empty.
 rule:
   kind: test_command
-  regex: '\$\{#[A-Za-z_][A-Za-z0-9_]*\[@\]\}'
+  regex: '\$\{#[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}'
   any:
     - follows:
-        regex: '^mapfile\b.*<<<'
+        regex: '^(mapfile|readarray)\b.*<<<'
     - inside:
         stopBy: end
         follows:
-          regex: '^mapfile\b.*<<<'
+          regex: '^(mapfile|readarray)\b.*<<<'
 metadata:
   rule_modified_at: '2026-10-18'
   ast_grep_tested_version: 0.51.0
@@ -30,9 +31,6 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - |-
-      readarray -t FILES <<<"$FILES_LIST"
-      [ "${#FILES[@]}" -gt 0 ]
     - |-
       mapfile -t FILES <<<"$FILES_LIST"
       (( ${#FILES[@]} > 0 )) || exit 0
