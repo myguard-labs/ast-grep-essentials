@@ -6,20 +6,39 @@ severity: warning
 message: >-
   wp_http_supports expects an array of capability names; a bare string literal
   is passed here.
-note: >-
+note: |-
   Syntactic check only. Matches a direct wp_http_supports call whose first
-  argument is a single string literal; does not resolve the function identity
-  or verify runtime behavior.
+  positional argument is a quoted string literal without interpolation, with or
+  without further arguments. Pass capability names in an array, such as
+  array( 'ssl' ). Does not verify function identity or runtime behavior.
 rule:
-  pattern: 'wp_http_supports(''$S'')'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?wp_http_supports$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          not:
+            has:
+              field: name
+              kind: name
+          has:
+            any:
+              - kind: string
+              - kind: encapsed_string
+                regex: '^[^$]*$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php wp_http_supports( 'ssl', $url );"
-    - "<?php wp_http_supports( \"ssl\" );"
