@@ -6,10 +6,13 @@ severity: warning
 message: >-
   Bash separates array elements with whitespace. A comma after a double-quoted
   element becomes part of an element or a separate element.
-note: >-
+note: |-
   Remove the comma if it was intended as a separator. This check looks for a
   comma following a double-quoted string, with or without intervening
-  whitespace. It can miss commas after unquoted or single-quoted elements.
+  whitespace. It skips a word that starts with unquoted text containing a
+  comma, such as type=bind,source="$dir",readonly, where commas are usually
+  deliberate. It can miss mistakes in such words, and commas after unquoted or
+  single-quoted elements.
 rule:
   kind: array
   has:
@@ -24,6 +27,13 @@ rule:
           kind: concatenation
           inside:
             kind: array
+    not:
+      inside:
+        kind: concatenation
+        has:
+          nthChild: 1
+          kind: word
+          regex: ','
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
