@@ -18,11 +18,31 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'remove_all_filters( $hook ); (non-literal hook) is reported although the message says literal hook'
+  known_false_positives: >-
+    remove_all_filters( $hook ); (non-literal hook) is reported although the
+    message says literal hook
   todo_cases:
-    - "<?php \\remove_all_filters( 'wp_head' );"
-    - "<?php remove_all_filters( 'init', 20 );"
-    - "<?php remove_all_actions( 'init' );"
+    - '<?php \remove_all_filters( ''wp_head'' );'
+    - '<?php remove_all_filters( ''init'', 20 );'
+    - '<?php remove_all_actions( ''init'' );'
+utils:
+  literal-string:
+    any:
+      - kind: string
+      - kind: encapsed_string
+        not:
+          has:
+            stopBy: end
+            any:
+              - kind: variable_name
+              - kind: dynamic_variable_name
+constraints:
+  HOOK:
+    any:
+      - matches: literal-string
+      - kind: argument
+        has:
+          matches: literal-string
