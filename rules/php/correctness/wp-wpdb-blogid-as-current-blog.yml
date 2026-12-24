@@ -4,18 +4,25 @@ id: wp-wpdb-blogid-as-current-blog
 language: php
 severity: warning
 message: >-
-  Reading $wpdb->blogid does not give the current blog ID; use
-  get_current_blog_id() instead.
+  $wpdb->blogid stays 0 on single-site installs, unlike get_current_blog_id(),
+  which returns 1 there. Use get_current_blog_id() to read the current blog
+  ID.
 note: >-
-  Matches the literal property read $wpdb->blogid only. It does not resolve
-  that $wpdb is the WordPress global or check runtime values.
+  Matches reads of the literal property $wpdb->blogid, not direct assignment
+  to it. On multisite, WordPress keeps this property updated across
+  switch_to_blog() calls. The rule does not resolve that $wpdb is the
+  WordPress global or check whether the site is multisite.
 rule:
   pattern: '$wpdb->blogid'
+  not:
+    inside:
+      kind: assignment_expression
+      field: left
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
