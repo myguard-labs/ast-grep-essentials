@@ -1,81 +1,57 @@
 id: go-resource-definition-missing-sensitivity
 valid:
   - "func (E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\treturn meta.ResourceDefinitionSpec{\n\t\tType: T,\n\t\tDefaultNamespace: NS,\n\t\tSensitivity: meta.Sensitive,\n\t}\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\treturn meta.ResourceDefinitionSpec{\n\t\tSensitivity: meta.Sensitive,\n\t\tType:        \"db\",\n\t}\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (e *E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\treturn meta.ResourceDefinitionSpec{\n\t\tType:        \"db\",\n\t\tSensitivity : meta.Sensitive,\n\t}\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (E) ResourceDefinitions() []meta.ResourceDefinitionSpec {\n\treturn []meta.ResourceDefinitionSpec{\n\t\t{Type: \"db\", Sensitivity: meta.Sensitive},\n\t\t{Type: \"cache\", Sensitivity: meta.Public},\n\t}\n}"
   - |-
     package p
 
-    import "example.com/x/meta"
-
-    type E struct{}
+    func ResourceDefinition() meta.ResourceDefinitionSpec {
+        return meta.ResourceDefinitionSpec{Type: "x", Sensitivity: meta.Sensitive}
+    }
+  - |-
+    package p
 
     func (E) ResourceDefinition() meta.ResourceDefinitionSpec {
-    	return meta.ResourceDefinitionSpec{
-    		Sensitivity: meta.Sensitive,
-    		Type:        "db",
-    	}
+        return meta.ResourceDefinitionSpec{
+            Extra:       Options{Name: "a"},
+            Sensitivity: meta.Sensitive,
+        }
     }
-  - |-
-    package p
-
-    import "example.com/x/meta"
-
-    type E struct{}
-
-    func (e *E) ResourceDefinition() meta.ResourceDefinitionSpec {
-    	return meta.ResourceDefinitionSpec{
-    		Type:        "db",
-    		Sensitivity : meta.Sensitive,
-    	}
-    }
-  - |-
-    package p
-
-    import "example.com/x/meta"
-
-    type E struct{}
-
-    func (E) ResourceDefinitions() []meta.ResourceDefinitionSpec {
-    	return []meta.ResourceDefinitionSpec{
-    		{Type: "db", Sensitivity: meta.Sensitive},
-    		{Type: "cache", Sensitivity: meta.Public},
-    	}
-    }
-
 invalid:
   - "func (E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\treturn meta.ResourceDefinitionSpec{\n\t\tType: T,\n\t\tDefaultNamespace: NS,\n\t}\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (e *E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\treturn meta.ResourceDefinitionSpec{\n\t\tType:             \"db\",\n\t\tDefaultNamespace: \"prod\",\n\t}\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (E) ResourceDefinition() meta.ResourceDefinitionSpec {\n\tspec := meta.ResourceDefinitionSpec{Type: \"db\"}\n\treturn spec\n}"
+  - "package p\n\nimport \"example.com/x/meta\"\n\ntype E struct{}\n\nfunc (E) ResourceDefinition() *meta.ResourceDefinitionSpec {\n\treturn &meta.ResourceDefinitionSpec{\n\t\tType: \"queue\",\n\t}\n}"
   - |-
     package p
 
-    import "example.com/x/meta"
-
-    type E struct{}
-
-    func (e *E) ResourceDefinition() meta.ResourceDefinitionSpec {
-    	return meta.ResourceDefinitionSpec{
-    		Type:             "db",
-    		DefaultNamespace: "prod",
-    	}
+    func ResourceDefinition() meta.ResourceDefinitionSpec {
+        return meta.ResourceDefinitionSpec{Type: "x"}
     }
   - |-
     package p
-
-    import "example.com/x/meta"
-
-    type E struct{}
 
     func (E) ResourceDefinition() meta.ResourceDefinitionSpec {
-    	spec := meta.ResourceDefinitionSpec{Type: "db"}
-    	return spec
+        if ok {
+            return meta.ResourceDefinitionSpec{Type: "a", Sensitivity: meta.Sensitive}
+        }
+        return meta.ResourceDefinitionSpec{Type: "b"}
     }
   - |-
     package p
 
-    import "example.com/x/meta"
+    func (E) ResourceDefinition() meta.ResourceDefinitionSpec {
+        return meta.ResourceDefinitionSpec{
+            Extra: Options{Sensitivity: meta.Sensitive},
+        }
+    }
+  - |-
+    package p
 
-    type E struct{}
-
-    func (E) ResourceDefinition() *meta.ResourceDefinitionSpec {
-    	return &meta.ResourceDefinitionSpec{
-    		Type: "queue",
-    	}
+    func (E) ResourceDefinition() meta.ResourceDefinitionSpec {
+        spec := meta.ResourceDefinitionSpec{Type: "db"}
+        spec.Sensitivity = meta.Sensitive
+        return spec
     }
