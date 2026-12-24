@@ -4,13 +4,17 @@ id: php-gmdate-of-strtotime-local-date
 language: php
 severity: warning
 message: >-
-  gmdate() is given a strtotime() timestamp; strtotime() parses local time, so
-  the GMT value may be shifted. Review the input source or use a GMT-aware
-  conversion.
+  gmdate() formats in UTC, but strtotime() reads a date string that has no
+  zone or offset in PHP's default timezone. If the string was written in a
+  different zone, the result is shifted. Confirm the input's zone, or parse it
+  with DateTimeImmutable and an explicit DateTimeZone.
 note: >-
   Syntactic match only on a literal gmdate() call whose second argument is a
-  literal strtotime() call. It does not verify that the input string is local
-  time, nor resolve aliases or wrappers.
+  literal strtotime() call. It does not check the input's zone or the default
+  timezone, nor resolve aliases or wrappers, so correct calls (such as input
+  with an explicit UTC offset) are also reported. WordPress normally sets the
+  default timezone to UTC, so a site-local string such as post_date is read as
+  UTC and is not converted.
 rule:
   pattern: 'gmdate($FMT, strtotime($$$ARGS))'
 metadata:
@@ -18,6 +22,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
