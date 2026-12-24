@@ -7,18 +7,18 @@ message: >-
   The first statement of this negated if reads $?, but after `if ! cmd` the
   status is the negation's (0), not cmd's real exit code. Capture the status
   with `cmd || rc=$?` or test cmd without the negation.
-note: >-
+note: |-
   Single-file syntactic match: an if statement whose condition is a negated
-  command and whose first then-body statement (a command, assignment,
-  declaration, `[ ]`/`[[ ]]` test or `(( ))` arithmetic command; a command or
-  declaration may carry redirections) expands $?, with no earlier
-  status-setting statement in the then-body (comments are ignored). A later
-  statement that reads $? is not matched, because it sees the status of the
-  statement before it. The $? must appear directly in that statement's own
-  words, strings, expansions or redirections, or directly in the first
-  statement (comments aside) of a command or process substitution when that
-  statement is a simple command; a $? that follows a substitution earlier in
-  the same statement is skipped, because that substitution sets the status.
+  command, with or without trailing redirections, and whose first then-body
+  statement (a command, assignment, declaration, `[ ]`/`[[ ]]` test or `(( ))`
+  arithmetic command; a command or declaration may carry redirections) expands
+  $?, with no earlier status-setting statement in the then-body (comments are
+  ignored). A later statement that reads $? is not matched, because it sees the
+  status of the statement before it. The $? must appear directly in that
+  statement's own words, strings, expansions or redirections, or directly in the
+  first statement (comments aside) of a command or process substitution when
+  that statement is a simple command; a $? that follows a substitution earlier
+  in the same statement is skipped, because that substitution sets the status.
   Known false negatives: a $? inside a substitution whose first statement is a
   list, pipeline, compound or control statement, a subshell, a redirected
   command, an assignment or a declaration; a $? nested two or more
@@ -32,7 +32,9 @@ utils:
     any:
       - kind: command
       - kind: variable_assignment
+      - kind: variable_assignments
       - kind: declaration_command
+      - kind: unset_command
       - kind: function_definition
       - kind: test_command
       - kind: list
@@ -93,7 +95,12 @@ rule:
   all:
     - has:
         field: condition
-        kind: negated_command
+        any:
+          - kind: negated_command
+          - kind: redirected_statement
+            has:
+              field: body
+              kind: negated_command
     - has:
         any:
           - kind: command
