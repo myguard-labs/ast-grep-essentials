@@ -6,20 +6,24 @@ severity: warning
 message: >-
   Unqualified ID column in a concatenated SQL WHERE fragment; qualify it with
   the table name to avoid ambiguity in joined queries.
-note: >-
-  Purely syntactic check for a string literal ending in an unqualified " AND
-  ID = " concatenated with a variable. It does not resolve joins, schema, or
-  runtime values, so it cannot confirm that the query is actually joined or
-  that ambiguity occurs.
+note: |-
+  Purely syntactic check for the exact string literal " AND ID = " (single- or
+  double-quoted) followed by a concatenated expression, including inside a
+  longer concatenation chain. Longer literals that only end in this text and
+  other spacing are not matched. It does not resolve joins, schema, or runtime
+  values, so it cannot confirm that the query is actually joined or that
+  ambiguity occurs.
 rule:
-  pattern: ''' AND ID = '' . $VAR'
+  any:
+    - pattern: ''' AND ID = '' . $VAR'
+    - pattern: '" AND ID = " . $VAR'
+    - pattern: '$PREFIX . '' AND ID = '' . $VAR'
+    - pattern: '$PREFIX . " AND ID = " . $VAR'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $q = \" AND ID = \" . $id;"
