@@ -3,9 +3,9 @@
 id: php-intval-superglobal-no-isset
 language: php
 severity: warning
-message: >-
-  intval() is applied directly to a request superglobal index without an
-  isset()/empty() guard in the same expression.
+message: |-
+  intval() is applied directly to a request superglobal index, and no
+  enclosing ternary contains an isset() or empty() call.
 note: >-
   Syntactic only; a guard in a separate statement is not recognized, and the
   check only looks for isset/empty text inside an enclosing ternary.
@@ -16,7 +16,7 @@ rule:
         inside:
           kind: conditional_expression
           stopBy: end
-          regex: '(isset|empty)\s*\('
+          regex: '\b(isset|empty)\s*\('
 constraints:
   A:
     regex: '^\$_(REQUEST|GET|POST)$'
@@ -25,11 +25,13 @@ metadata:
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-18'
   created_at: '2026-10-18'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a guard in the same expression but not in a ternary ($id = isset( $_GET["id"] ) && intval( $_GET["id"] );) is reported'
+  known_false_positives: >-
+    a guard in the same expression but not in a ternary ($id = isset(
+    $_GET["id"] ) && intval( $_GET["id"] );) is reported
   todo_cases:
-    - "<?php $n = intval( $_GET[\"a\"][\"b\"] );"
-    - "<?php $n = intval( $_COOKIE[\"id\"] );"
-    - "<?php $n = intval( $_GET[\"id\"], 10 );"
+    - '<?php $n = intval( $_GET["a"]["b"] );'
+    - '<?php $n = intval( $_COOKIE["id"] );'
+    - '<?php $n = intval( $_GET["id"], 10 );'
