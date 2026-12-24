@@ -3,17 +3,24 @@
 id: wp-ajax-validation-die-minus-one
 language: php
 severity: warning
-message: >-
-  die('-1') is used after a failed preg_match validation; -1 signals an
-  authentication failure to admin-ajax clients.
+message: |-
+  die or exit with the string -1 appears in an if or elseif construct whose
+  condition calls preg_match; admin-ajax clients conventionally read -1 as a
+  nonce or permission failure.
 note: >-
   Syntactic match only; it does not verify that the preg_match input comes
   from request data or that the handler is an AJAX handler.
 rule:
   all:
-    - pattern: 'die(''-1'')'
+    - any:
+        - pattern: 'die(''-1'')'
+        - pattern: 'die("-1")'
+        - pattern: 'exit(''-1'')'
+        - pattern: 'exit("-1")'
     - inside:
-        kind: if_statement
+        any:
+          - kind: if_statement
+          - kind: else_if_clause
         stopBy: end
         has:
           field: condition
@@ -25,9 +32,6 @@ metadata:
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-18'
   created_at: '2026-10-18'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php function f() { if ( ! preg_match( '/^[a-z_-]+$/', $p ) ) { die(\"-1\"); } }"
-    - "<?php function f() { if ( ! preg_match( '/^[a-z_-]+$/', $p ) ) { exit('-1'); } }"
