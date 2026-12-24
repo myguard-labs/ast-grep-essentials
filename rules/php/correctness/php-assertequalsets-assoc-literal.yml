@@ -6,22 +6,39 @@ severity: warning
 message: >-
   assertEqualSets ignores array keys; this associative array literal's keys
   are not checked.
-note: >-
-  Syntactic match only on a literal assertEqualSets call whose first argument
-  is an array(...) literal containing a key => value pair. It does not verify
-  the assertion helper's identity, inheritance, or whether keys are actually
-  meant to matter.
+note: |-
+  Syntactic match only on a $this->assertEqualSets call whose first argument
+  is an array(...) or [...] literal with a top-level key => value pair, in any
+  position. It does not verify the assertion helper's identity, inheritance,
+  or whether keys are actually meant to matter.
 rule:
-  pattern: '$this->assertEqualSets(array($$$BEFORE, $K => $V, $$$AFTER), $$$ARGS)'
+  kind: member_call_expression
+  all:
+    - has:
+        field: object
+        regex: '^\$this$'
+    - has:
+        field: name
+        regex: '^assertEqualSets$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            kind: array_creation_expression
+            has:
+              kind: array_element_initializer
+              has:
+                regex: '^=>$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $this->assertEqualSets( array( 'x' => 1 ), $actual );"
-    - "<?php $this->assertEqualSets( array( 'a', 'b' => 2 ), $actual );"
-    - "<?php $this->assertEqualSets( [ 'a' => 1 ], $actual );"
