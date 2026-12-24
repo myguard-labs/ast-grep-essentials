@@ -4,21 +4,23 @@ id: php-single-quoted-interpolation-placeholder
 language: php
 severity: warning
 message: >-
-  A single-quoted string literal contains a {$variable} placeholder that PHP
-  will not interpolate.
+  A single-quoted string literal contains a {$...} placeholder that PHP will
+  not interpolate.
 note: >-
-  Syntactic check only. Matches single-quoted string literals whose text
-  contains a {$...} placeholder; it does not resolve whether the string is
-  later used as a hook name or key, and does not check types or runtime
-  values.
+  Syntactic check only. Matches single-quoted string literals containing
+  {$name}, optionally followed by property accesses (-> or ?->) or simple
+  array offsets before the closing brace. Other forms, such as method calls,
+  static access, nested brackets or braces inside an offset, and non-ASCII
+  names, are not matched. It does not resolve how the string is later used, so
+  intentional literal template placeholders are also reported.
 rule:
   pattern: '''$$$TEXT'''
-  regex: '\{\$[A-Za-z_][A-Za-z0-9_]*\}'
+  regex: '\{\$[A-Za-z_][A-Za-z0-9_]*(?:\??->[A-Za-z_][A-Za-z0-9_]*|\[[^\]{}]*\])*\}'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
