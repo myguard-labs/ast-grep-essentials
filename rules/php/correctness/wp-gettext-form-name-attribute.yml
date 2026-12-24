@@ -6,17 +6,30 @@ severity: warning
 message: >-
   A translated value is concatenated into an HTML name attribute, so the form
   field name changes with locale.
-note: >-
-  Single-file syntactic match on a string literal ending in name="
-  concatenated with a __() call. It does not resolve whether __ is gettext or
-  check markup context beyond the literal text.
+note: |-
+  Syntactic match on a single-quoted literal that leaves an input, button, select
+  or textarea tag open at name=", concatenated directly with a __() call.
+  Double-quoted strings, sprintf, other translation functions and literals held
+  in variables are not matched. It does not resolve whether __ is gettext.
 rule:
-  pattern: '''<input type="submit" name="'' . __($$$ARGS)'
+  pattern: '$LEFT . __($$$ARGS)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  open-form-name-literal:
+    kind: string
+    regex: '<(input|button|select|textarea)(\s[^<>]*)?\sname="''$'
+constraints:
+  LEFT:
+    any:
+      - matches: open-form-name-literal
+      - kind: binary_expression
+        has:
+          field: right
+          matches: open-form-name-literal
