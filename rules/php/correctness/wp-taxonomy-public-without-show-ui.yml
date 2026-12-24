@@ -6,21 +6,24 @@ severity: warning
 message: >-
   This taxonomy guard skips on public alone without checking show_ui, so
   public-false taxonomies with show_ui enabled may be missed.
-note: >-
-  Single-file syntactic match on a bare negated $t['public'] guard; it does
-  not resolve taxonomy registration, types, or runtime values, and cannot
-  confirm show_ui semantics.
+note: |-
+  Single-file syntactic match on a negated public-key guard on $t, $tax, or
+  $taxonomy whose body is only continue; it does not resolve taxonomy
+  registration, types, or runtime values, and cannot confirm show_ui semantics.
 rule:
-  pattern: 'if ( ! $t[''public''] ) continue;'
+  any:
+    - pattern: 'if ( ! $V[''public''] ) continue;'
+    - pattern: 'if ( ! $V[''public''] ) { continue; }'
+    - pattern: 'if ( ! $V["public"] ) continue;'
+    - pattern: 'if ( ! $V["public"] ) { continue; }'
 metadata:
-  todo_cases:
-    - "<?php foreach ( $taxes as $t ) { if ( ! $t['public'] ) { continue; } }"
-    - "<?php foreach ( $taxes as $tax ) { if ( ! $tax['public'] ) continue; }"
-    - "<?php foreach ( $taxes as $t ) { if ( ! $t[\"public\"] ) continue; }"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  V:
+    regex: '^\$(t|tax|taxonomy)$'
