@@ -13,6 +13,27 @@ valid:
     Parser.prototype._transform = function (chunk, encoding, callback) {
       this.push(new TypeError('oops'))
     }
+  - |-
+    Decoder.prototype._transform = function (buf, enc, done) {
+      done(new Error('bad'))
+    }
+  - |-
+    Decoder.prototype._transform = function (buf, enc, done) {
+      this.emit('data', buf)
+    }
+  - |-
+    Decoder.prototype._transform = function (buf, enc, done) {
+      this.emit("data", buf)
+    }
+  - |-
+    Decoder.prototype._transform = function (buf, enc, done) {
+      this.emit('error', new Error('bad'))
+      done()
+    }
+  - |-
+    Decoder.prototype._transform = function (buf, enc, done) {
+      this.emit('error', new Error('bad'), buf)
+    }
 invalid:
   - |-
     Decoder.prototype._transform = function (buf, enc, done) {
@@ -21,4 +42,12 @@ invalid:
   - |-
     Parser.prototype._transform = function (chunk, encoding, callback) {
       this.emit('error', new TypeError('oops'))
+    }
+  - |-
+    Encoder.prototype._transform = function (chunk, encoding, callback) {
+      this.emit("error", new Error("bad"))
+    }
+  - |-
+    Encoder.prototype._transform = function (chunk, encoding, callback) {
+      this.emit("error", new RangeError("bad"));
     }

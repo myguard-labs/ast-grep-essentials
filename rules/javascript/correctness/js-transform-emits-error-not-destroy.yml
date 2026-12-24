@@ -2,18 +2,25 @@ id: js-transform-emits-error-not-destroy
 language: javascript
 severity: warning
 message: >-
-  A _transform method calls this.emit('error', ...) directly instead of
-  this.destroy(...).
+  A _transform method calls this.emit('error', ...) directly. Pass the error
+  to the transform callback instead, for example callback(err).
 note: >-
-  Syntactic match only. Any X.prototype._transform function whose sole
-  statement is this.emit('error', ...) with one argument is reported. It does
-  not check that X is a Transform stream or resolve types, aliases, or
-  inheritance.
+  Syntactic match only. Reports an X.prototype._transform function expression
+  whose sole statement is this.emit('error', value), in single or double
+  quotes, with exactly one value after the event name. It does not check that
+  X is a Transform stream or resolve types, aliases, or inheritance. The
+  Node.js stream documentation says processing errors should be passed to the
+  callback rather than emitted manually.
 rule:
-  pattern: |
-    $CLS.prototype._transform = function ($$$ARGS) {
-      this.emit('error', $ERR)
-    }
+  any:
+    - pattern: |
+        $CLS.prototype._transform = function ($$$ARGS) {
+          this.emit('error', $ERR)
+        }
+    - pattern: |
+        $CLS.prototype._transform = function ($$$ARGS) {
+          this.emit("error", $ERR)
+        }
 metadata:
   rule_modified_at: '2026-10-13'
   ast_grep_tested_version: 0.50.0
