@@ -6,19 +6,26 @@ severity: warning
 message: >-
   This expect(...).toBe(...) compares against a joined string; assert the
   exact array elements instead.
-note: >-
-  Matches a literal expect(...).toBe(...) chain with a direct join or a
-  join on an optional receiver. The rule does not resolve receiver types
-  or aliases.
+note: |-
+  Matches a literal expect(...).toBe(...) chain whose expected value is a
+  join call with no argument or one non-spread argument, on a direct or
+  optional receiver. This skips calls such as path.join(dir, name). The
+  rule does not resolve receiver types or aliases.
 rule:
   any:
-    - pattern: 'expect($ACTUAL).toBe($RECV.join($$$ARGS))'
-    - pattern: 'expect($ACTUAL).toBe($RECV?.join($$$ARGS))'
+    - pattern: 'expect($ACTUAL).toBe($RECV.join())'
+    - pattern: 'expect($ACTUAL).toBe($RECV.join($SEP))'
+    - pattern: 'expect($ACTUAL).toBe($RECV?.join())'
+    - pattern: 'expect($ACTUAL).toBe($RECV?.join($SEP))'
 metadata:
   rule_modified_at: '2026-12-20'
-  ast_grep_tested_version: '0.51.3'
+  ast_grep_tested_version: 0.51.3
   validated_at: '2026-12-20'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  SEP:
+    not:
+      kind: spread_element
