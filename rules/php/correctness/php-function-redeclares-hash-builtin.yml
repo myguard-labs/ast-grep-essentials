@@ -6,15 +6,17 @@ severity: warning
 message: >-
   This top-level function is named hash, which redeclares the ext/hash
   builtin.
-note: >-
-  Matches only a top-level function declaration whose literal name is hash. It
-  does not check namespaces, whether ext/hash is loaded, or any other file;
-  namespaced declarations are not excluded by this syntax alone.
+note: |-
+  Matches a function declaration named hash in any letter case, because PHP
+  function names are case-insensitive. Declarations inside a brace block,
+  including a braced namespace, are skipped. It does not check namespaces,
+  whether ext/hash is loaded, or any other file; a declaration after a
+  semicolon-style namespace statement is still reported.
 rule:
   kind: function_definition
   has:
     field: name
-    regex: '^hash$'
+    regex: '^[Hh][Aa][Ss][Hh]$'
   not:
     inside:
       kind: compound_statement
@@ -28,9 +30,9 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'namespace Foo; function hash($n) { return $n; } is reported although a namespaced hash does not redeclare the builtin'
-  todo_cases:
-    - "<?php function Hash() { return 1; }"
+  known_false_positives: >-
+    namespace Foo; function hash($n) { return $n; } is reported although a
+    namespaced hash does not redeclare the builtin
