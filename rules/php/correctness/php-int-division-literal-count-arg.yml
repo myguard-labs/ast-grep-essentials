@@ -4,17 +4,19 @@ id: php-int-division-literal-count-arg
 language: php
 severity: warning
 message: >-
-  Integer literal division inside the count argument of array_fill() yields a
-  float; use intdiv() instead.
-note: >-
+  Integer literal division in the array_fill() count argument yields a float
+  when the result is not exact; use intdiv() for a truncated integer quotient.
+note: |-
   Syntactic only. Matches an integer-literal-by-integer-literal `/` expression
   that is the second (count) argument of a direct array_fill() call, bare,
-  parenthesized, or as the left operand of a `+`; it does not resolve types,
-  imports, or runtime values, does not flag variable operands, and does not
-  check other int-typed builtins.
+  parenthesized, or as the left operand of a `+`. It does not check exact
+  divisibility, so exact divisions such as 10 / 2, which yield an int, are also
+  flagged. It does not resolve types, imports, or runtime values, does not flag
+  variable operands, and does not check other int-typed builtins.
 rule:
   any:
     - pattern: 'array_fill($A, ($B / $C) + $D, $$$AFTER)'
+    - pattern: 'array_fill($A, $B / $C + $D, $$$AFTER)'
     - pattern: 'array_fill($A, ($B / $C), $$$AFTER)'
     - pattern: 'array_fill($A, $B / $C, $$$AFTER)'
 constraints:
@@ -27,6 +29,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
