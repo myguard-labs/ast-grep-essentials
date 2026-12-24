@@ -3,29 +3,42 @@
 id: ts-playwright-count-used-as-branch-condition
 language: typescript
 severity: warning
-message: >-
-  Playwright locator.count() is used directly as an if condition; it does not
-  wait for rendering, so this branch may take the wrong UI path.
-note: >-
-  Syntactic match only. Matches an awaited .count() call with zero arguments
-  used as the whole if-condition on a literal receiver; it does not verify the
-  receiver is a Playwright locator or check for surrounding waits.
+message: |-
+  Playwright locator.count() is used as an if condition, directly or in a
+  comparison; it does not wait for rendering, so this branch may take the wrong
+  UI path.
+note: |-
+  Syntactic match only. Matches an awaited .count() call with zero arguments, on
+  any receiver expression, that is the whole if-condition or an operand of a
+  comparison there, including extra parentheses and ?.count(). It does not
+  verify the receiver is a Playwright locator or check for surrounding waits.
 rule:
   kind: if_statement
   has:
     field: condition
     kind: parenthesized_expression
     has:
-      pattern: 'await $RECV.count()'
+      matches: count-condition
 metadata:
-  todo_cases:
-    - 'if (await loc.count() > 0) doThing(); // comparison condition'
-    - 'if ((await loc.count())) doThing(); // doubly parenthesised'
-    - 'if (await loc?.count()) doThing(); // optional-chained'
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  count-condition:
+    any:
+      - pattern: 'await $RECV.count()'
+      - pattern: 'await $RECV?.count()'
+      - kind: parenthesized_expression
+        has:
+          matches: count-condition
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^([<>]=?|[!=]==?)$'
+          - has:
+              matches: count-condition
