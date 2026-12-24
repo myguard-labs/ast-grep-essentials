@@ -4,20 +4,26 @@ id: ts-namespace-import-process-module
 language: typescript
 severity: warning
 message: 'Namespace import of the Node process module; review this binding.'
-note: >-
-  Matches the literal namespace import syntax from the module specifier
-  "process" only; it does not resolve module identity, aliasing, or runtime
-  behavior.
+note: |-
+  Matches static namespace imports whose module specifier is written as
+  "process" or "node:process", in either quote style. It does not resolve
+  aliases, re-exports, or runtime behavior.
 rule:
-  pattern: 'import * as $NS from "process"'
+  kind: import_statement
+  all:
+    - has:
+        kind: import_clause
+        has:
+          kind: namespace_import
+    - has:
+        field: source
+        kind: string
+        regex: '^["''](node:)?process["'']$'
 metadata:
-  todo_cases:
-    - 'import * as process from ''process''; // single quotes'
-    - 'import * as process from "node:process"; // node: prefix'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
