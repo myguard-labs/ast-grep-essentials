@@ -5,7 +5,13 @@ valid:
     $cron_array['wp_batch_split_terms'] ); _set_cron_array( $cron_array );
   - '<?php wp_unschedule_event( $ts, ''my_hook'', $args );'
   - '<?php foreach ( $hooks as $hook ) { wp_clear_scheduled_hook( $hook ); }'
-  - '<?php foreach ( $events as $ts => $ev ) { echo 1; } wp_unschedule_event( $ts, ''h'' );'
+  - >-
+    <?php foreach ( $events as $ts => $ev ) { echo 1; } wp_unschedule_event(
+    $ts, 'h' );
+  - >-
+    <?php foreach ( $events as $ev ) { $scheduler->wp_unschedule_event( $ev, 'h'
+    ); }
+  - '<?php foreach ( $events as $ev ) { Acme\wp_unschedule_event( $ev, ''h'' ); }'
 invalid:
   - >-
     <?php foreach ( $cron_array['wp_batch_split_terms'] as $timestamp_hook =>
@@ -13,5 +19,15 @@ invalid:
     wp_unschedule_event( 'wp_batch_split_terms', $timestamp_hook, $args['args']
     ); } }
   - '<?php foreach ( $events as $ts => $ev ) { wp_unschedule_event( $ts, ''h'' ); }'
-  - '<?php foreach ( $events as $ts => $ev ) { if ( $ev ) { wp_unschedule_event( $ts, ''h'' ); } }'
-  - '<?php function f() { foreach ( $events as $ts => $ev ) { wp_unschedule_event( $ts, ''h'' ); } }'
+  - >-
+    <?php foreach ( $events as $ts => $ev ) { if ( $ev ) { wp_unschedule_event(
+    $ts, 'h' ); } }
+  - >-
+    <?php function f() { foreach ( $events as $ts => $ev ) {
+    wp_unschedule_event( $ts, 'h' ); } }
+  - '<?php foreach ( $events as $ev ) { wp_unschedule_event( $ev, ''h'' ); }'
+  - >-
+    <?php foreach ( $events as $k => $ev ): wp_unschedule_event( $ev, 'h' );
+    endforeach;
+  - '<?php foreach ( $events as $k => $ev ) wp_unschedule_event( $ev, ''h'' );'
+  - '<?php foreach ( $events as $k => $ts ) { \wp_unschedule_event( $ts, ''h'' ); }'

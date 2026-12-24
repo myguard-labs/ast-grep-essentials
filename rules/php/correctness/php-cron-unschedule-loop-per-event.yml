@@ -11,21 +11,18 @@ note: >-
   foreach loop and does not verify the loop iterates cron data, resolve types,
   or prove performance impact.
 rule:
-  all:
-    - pattern: 'wp_unschedule_event($$$ARGS)'
-    - inside:
-        pattern: 'foreach ($ITER as $K => $V) { $$$BODY }'
-        stopBy: end
+  kind: function_call_expression
+  has:
+    field: function
+    regex: '^\\?wp_unschedule_event$'
+  inside:
+    kind: foreach_statement
+    stopBy: end
 metadata:
-  todo_cases:
-    - "<?php foreach ( $events as $ev ) { wp_unschedule_event( $ev, 'h' ); }"
-    - "<?php foreach ( $events as $k => $ev ): wp_unschedule_event( $ev, 'h' ); endforeach;"
-    - "<?php foreach ( $events as $k => $ev ) wp_unschedule_event( $ev, 'h' );"
-    - "<?php foreach ( $events as $k => $ts ) { \\wp_unschedule_event( $ts, 'h' ); }"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
