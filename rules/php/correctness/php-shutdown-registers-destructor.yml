@@ -6,23 +6,48 @@ severity: warning
 message: >-
   Shutdown callback registers __destruct, so the destructor may run a second
   time at shutdown.
-note: >-
-  Matches the literal syntax of a register_shutdown_function call whose array
-  argument contains the string '__destruct'. It does not resolve the callee,
-  the class hierarchy, or whether the destructor's effects are actually
-  repeated.
+note: |-
+  Matches a call to register_shutdown_function, with or without a leading
+  backslash, whose first argument is an array literal (long or short syntax)
+  ending in a quoted __destruct string. These names are compared without regard
+  to case. It does not resolve the callee, variables or constants, the class
+  hierarchy, or whether the destructor's effects are actually repeated.
 rule:
-  pattern: 'register_shutdown_function(array($$$A, ''__destruct''))'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?register_shutdown_function$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            kind: array_creation_expression
+            has:
+              kind: array_element_initializer
+              nthChild:
+                position: 1
+                reverse: true
+                ofRule:
+                  kind: array_element_initializer
+              has:
+                any:
+                  - kind: string
+                  - kind: encapsed_string
+                regex: '(?i)^[''"]__destruct[''"]$'
+                nthChild:
+                  position: 1
+                  reverse: true
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php register_shutdown_function(array($this, \"__destruct\"));"
-    - "<?php register_shutdown_function([$this, '__destruct']);"
-    - "<?php register_shutdown_function(array($this, '__destruct'), $arg);"
-    - "<?php \\register_shutdown_function(array($this, '__destruct'));"
