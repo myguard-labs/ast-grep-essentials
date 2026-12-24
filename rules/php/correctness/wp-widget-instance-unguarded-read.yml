@@ -3,9 +3,12 @@
 id: wp-widget-instance-unguarded-read
 language: php
 severity: warning
-message: >-
-  Subscript read of $instance used directly as a ternary condition without an
-  empty() or isset() guard.
+message: |-
+  A $instance subscript is the ternary condition itself. If the key can be
+  missing, PHP reports an undefined array key (a notice before PHP 8). Test it
+  with !empty() to keep the same truthiness result without that report. For a
+  short ternary, use the full form with !empty() as the condition. Note that ??
+  is not equivalent because it keeps falsy values that are not null.
 note: >-
   Purely syntactic match on a literal $instance subscript used as a ternary
   condition; it does not verify that the key is absent at runtime, the array
@@ -13,13 +16,17 @@ note: >-
 rule:
   kind: conditional_expression
   has:
-    pattern: '$instance[$KEY]'
     field: condition
+    any:
+      - pattern: '$instance[$KEY]'
+      - kind: parenthesized_expression
+        has:
+          pattern: '$instance[$KEY]'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
