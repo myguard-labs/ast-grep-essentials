@@ -6,17 +6,25 @@ severity: warning
 message: >-
   This defined() check is used as a bare condition, so the constant counts as
   enabled whenever it exists, even if its value is false.
-note: >-
-  Syntactic check only. It matches a bare defined('NAME') call inside a
-  parenthesized condition that is not combined with a further && operand in
-  the same expression. It does not evaluate the constant's value, resolve
-  definitions, or track aliasing.
+note: |-
+  Syntactic check only, limited to the constant FTP_SSL. It reports
+  defined('FTP_SSL'), written with single quotes, inside parentheses unless
+  the call is directly negated with ! or an enclosing binary expression has
+  FTP_SSL itself as a direct operand. An unrelated && operand does not
+  suppress the finding. Negated checks are skipped so that default guards
+  are not reported. To test the value as well as existence, use
+  defined('FTP_SSL') && FTP_SSL. The rule does not evaluate the value,
+  resolve definitions, or track aliasing.
 rule:
   all:
     - pattern: 'defined(''FTP_SSL'')'
     - inside:
         kind: parenthesized_expression
         stopBy: end
+    - not:
+        inside:
+          kind: unary_op_expression
+          regex: '^!'
     - not:
         inside:
           kind: binary_expression
@@ -28,9 +36,12 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'defined( ''FTP_SSL'' ) && true === FTP_SSL (value tested via a nested comparison) is reported; defined( ''FTP_SSL'' ) && ! empty( FTP_SSL ) (value tested via empty()) is reported'
+  known_false_positives: >-
+    defined( 'FTP_SSL' ) && true === FTP_SSL (value tested via a nested
+    comparison) is reported; defined( 'FTP_SSL' ) && ! empty( FTP_SSL ) (value
+    tested via empty()) is reported
   todo_cases:
-    - "<?php if ( defined( 'FTP_TLS' ) ) { run(); }"
+    - '<?php if ( defined( ''FTP_TLS'' ) ) { run(); }'
