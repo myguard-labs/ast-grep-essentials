@@ -6,34 +6,48 @@ severity: warning
 message: >-
   This preg_* call uses a literal pattern with \s and no u modifier; review
   whether byte-wise matching is intended.
-note: >-
-  Syntactic check only. Matches a preg_ call whose first argument is a literal
-  string containing \s and whose literal pattern does not end with the u
-  modifier before the closing delimiter; it does not verify delimiter parsing,
-  runtime input encoding, or whether the call processes UTF-8 text.
+note: |-
+  Syntactic check only. Looks at the first argument of preg_match, preg_match_all,
+  preg_replace, preg_replace_callback, preg_replace_callback_array, preg_split and
+  preg_grep: a single-quoted literal, or literal patterns listed in an array
+  literal. Reports a pattern containing \s whose trailing modifiers do not include
+  u. It does not parse delimiters fully, follow concatenation or variables, or
+  verify runtime input encoding or whether the call processes UTF-8 text.
 rule:
+  kind: function_call_expression
   all:
-    - kind: function_call_expression
     - has:
-        kind: name
-        regex: '^preg_'
-        stopBy: end
+        field: function
+        regex: >-
+          ^\\?preg_(match|match_all|replace|replace_callback|replace_callback_array|split|grep)$
     - has:
-        kind: string
-        regex: '\\s'
-        stopBy: end
-    - not:
+        field: arguments
         has:
-          kind: string
-          regex: 'u[\"''"''"'']?$|#u$'
-          stopBy: end
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            any:
+              - matches: bare-whitespace-pattern
+              - kind: array_creation_expression
+                has:
+                  kind: array_element_initializer
+                  has:
+                    nthChild: 1
+                    matches: bare-whitespace-pattern
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php preg_replace( '/\\s+/', 'u', $s );"
+utils:
+  bare-whitespace-pattern:
+    kind: string
+    regex: '\\s'
+    not:
+      regex: '[^a-zA-Z0-9\\\s][imsxuADSUXJn]*u[imsxuADSUXJn]*[''"]$'
