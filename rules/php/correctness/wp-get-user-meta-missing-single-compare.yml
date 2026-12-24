@@ -4,29 +4,37 @@ id: wp-get-user-meta-missing-single-compare
 language: php
 severity: warning
 message: >-
-  get_user_meta() called with two arguments returns an array; comparing it
-  with == to a scalar will not behave as intended. Pass true as the third
-  argument.
+  get_user_meta() returns an array for a meta key unless the third argument is
+  true, so comparing it with == or != to a scalar value will not behave as
+  intended. Pass true as the third argument.
 note: >-
-  Syntactic check only. It matches a two-argument get_user_meta call written
-  directly as the left operand of ==; it does not resolve the function, check
-  types, or verify the comparison value at runtime.
+  Syntactic check only. It matches a get_user_meta call with two arguments, or
+  with a literal false third argument, written directly as the left operand of
+  == or !=. For != it skips an array, boolean or null literal on the right. It
+  does not resolve the function, check types, or verify values at runtime.
 rule:
-  all:
-    - kind: binary_expression
-    - has:
-        pattern: 'get_user_meta($$$ARGS)'
-        field: left
+  any:
     - pattern: 'get_user_meta($A, $B) == $C'
+    - pattern: 'get_user_meta($A, $B, false) == $C'
+    - all:
+        - any:
+            - pattern: 'get_user_meta($A, $B) != $C'
+            - pattern: 'get_user_meta($A, $B, false) != $C'
+        - not:
+            has:
+              field: right
+              any:
+                - kind: array_creation_expression
+                - kind: boolean
+                - kind: 'null'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'get_user_meta( $u, ''k'' ) == array() is flagged although it compares array to array on purpose'
-  todo_cases:
-    - "<?php if ( get_user_meta( $u, 'k' ) != 'x' ) { }"
-    - "<?php if ( get_user_meta( $u, 'k', false ) == 'x' ) { }"
+  known_false_positives: >-
+    get_user_meta( $u, 'k' ) == array() is flagged although it compares array to
+    array on purpose
