@@ -4,23 +4,22 @@ id: php-comment-anchor-post-id
 language: php
 severity: warning
 message: >-
-  Comment row DOM id is built from comment_post_ID; the comment's own
+  Comment element DOM id is built from comment_post_ID; the comment's own
   comment_ID is expected.
 note: >-
-  Syntactic match only on a string literal containing the literal property
-  access $comment->comment_post_ID inside a comment- anchor. It does not
-  verify the variable's type or that the value is a comment object, and it
-  does not check runtime values.
+  Textual match on an interpolating double-quoted string where an id attribute
+  value starts with comment- followed directly by a ->comment_post_ID access
+  on a simple variable, with or without braces. The variable's type and
+  runtime values are not checked. Concatenation, heredoc, format strings and
+  longer access chains are not covered.
 rule:
-  pattern: '"<tr id=''comment-$comment->comment_post_ID''>"'
+  kind: encapsed_string
+  regex: '[\s"]id=(''|\\")comment-\{?\$[A-Za-z_][A-Za-z0-9_]*->comment_post_ID\b'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php echo \"<tr id='comment-{$comment->comment_post_ID}'>\";"
-    - "<?php echo \"<tr id='comment-$c->comment_post_ID'>\";"
