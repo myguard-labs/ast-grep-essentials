@@ -6,23 +6,30 @@ severity: warning
 message: >-
   string_agg call without ORDER BY produces nondeterministic ordering; add
   ORDER BY inside the aggregate.
-note: >-
+note: |-
   Text-based check on template literals only. It flags a template that
-  contains string_agg( where no ORDER BY appears before the first closing
-  parenthesis. Nested parentheses, SQL built from several strings, and a
-  template that has both an ordered and an unordered string_agg may be
-  misjudged. Plain quoted strings are not covered.
+  contains string_agg( unless an ORDER BY appears among the arguments of a
+  string_agg call. Up to three levels of nested parentheses and single-quoted
+  SQL literals are skipped, so an ORDER BY inside them does not count. Deeper
+  nesting, quotes or parentheses in SQL comments or quoted identifiers, SQL
+  built from several strings, and a template that has both an ordered and an
+  unordered string_agg may be misjudged. Plain quoted strings are not covered.
 rule:
   kind: template_string
   all:
     - regex: '(?i)string_agg\s*\('
     - not:
-        regex: '(?i)string_agg\s*\([^)]*\bORDER\s+BY\b'
+        regex: >-
+          (?i)string_agg\s*\((?:[^()']|'[^']*'|\((?:[^()']|'[^']*'|\((?:[^()']|'[^']*'|\((?:[^()']|'[^']*')*\))*\))*\))*?\bORDER\s+BY\b
 metadata:
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-09'
   created_at: '2026-10-09'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+  todo_cases:
+    - >-
+      invalid: a template with one ordered and one unordered string_agg call
+      should be reported
