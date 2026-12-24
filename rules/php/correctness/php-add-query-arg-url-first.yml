@@ -6,28 +6,54 @@ severity: warning
 message: >-
   add_query_arg() appears to receive a URL-producing call as its first
   argument, which reverses the (key, value, url) order.
-note: >-
-  Purely syntactic check. It matches a direct add_query_arg call whose first
-  argument is a function call and whose second argument is a string literal.
-  It does not resolve the callee's return value, types, or whether the call is
-  the WordPress function.
+note: |-
+  Purely syntactic check. It matches a direct add_query_arg call with at least
+  three arguments, where the first is a call to one of a fixed list of
+  URL-returning function names and the second is a quoted string. Other callees,
+  such as custom URL helpers, are not reported. It does not resolve types or
+  whether the call is the WordPress function.
 rule:
-  pattern: 'add_query_arg($URL, $KEY, $$$REST)'
-  has:
-    kind: function_call_expression
-    field: arguments
-    stopBy: end
+  kind: function_call_expression
   all:
-    - pattern: 'add_query_arg($CALL($$$CARGS), $STR, $$$REST)'
-    - pattern: 'add_query_arg($CALL($$$CARGS), ''preview'', $$$REST)'
+    - has:
+        field: function
+        regex: '^add_query_arg$'
+    - has:
+        field: arguments
+        all:
+          - has:
+              kind: argument
+              nthChild:
+                position: 1
+                ofRule:
+                  kind: argument
+              has:
+                kind: function_call_expression
+                has:
+                  field: function
+                  regex: >-
+                    ^(get_permalink|get_the_permalink|get_term_link|get_author_posts_url|get_post_type_archive_link|get_pagenum_link|home_url|get_home_url|site_url|get_site_url|admin_url|get_admin_url|network_home_url|network_site_url|network_admin_url|rest_url|content_url|plugins_url|wp_get_referer|wp_login_url|wp_logout_url|wp_registration_url|remove_query_arg|add_query_arg|esc_url|esc_url_raw)$
+          - has:
+              kind: argument
+              nthChild:
+                position: 2
+                ofRule:
+                  kind: argument
+              has:
+                any:
+                  - kind: string
+                  - kind: encapsed_string
+          - has:
+              kind: argument
+              nthChild:
+                position: 3
+                ofRule:
+                  kind: argument
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php add_query_arg(get_permalink($id), \"preview\", \"true\");"
-    - "<?php add_query_arg(get_permalink($id), 'page', '2');"
