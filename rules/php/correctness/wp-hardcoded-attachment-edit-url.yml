@@ -6,20 +6,24 @@ severity: warning
 message: >-
   Hand-built media edit URL; use get_edit_post_link() so filters and admin
   routing apply.
-note: >-
-  Matches only the literal single-quoted string syntax
-  'media.php?action=edit&attachment_id=' concatenated with a value. It does
-  not resolve runtime values, imports, or whether the string is used as an
-  admin URL.
+note: |-
+  Matches the literal media.php?action=edit&attachment_id= in single or double
+  quotes when a value is concatenated after it, with or without a concatenated
+  prefix before it. Does not match strings that interpolate the value, and does
+  not resolve runtime values or whether the string is used as an admin URL.
 rule:
-  pattern: '''media.php?action=edit&attachment_id='' . $POST'
+  any:
+    - pattern: '''media.php?action=edit&attachment_id='' . $POST'
+    - pattern: '"media.php?action=edit&attachment_id=" . $POST'
+    - pattern: '$PRE . ''media.php?action=edit&attachment_id='' . $POST'
+    - pattern: '$PRE . "media.php?action=edit&attachment_id=" . $POST'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php $u = \"media.php?action=edit&attachment_id=\" . $post->ID;"
+    - '<?php $u = "media.php?action=edit&attachment_id={$post->ID}";'
