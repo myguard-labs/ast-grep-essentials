@@ -3,25 +3,41 @@
 id: wp-wpdb-tables-call-in-loop
 language: php
 severity: warning
-message: >-
-  This $wpdb->tables() call with a constant argument is inside a loop; hoist
-  it out so the list is not rebuilt on every iteration.
-note: >-
-  Syntactic check only. It matches a literal $wpdb->tables( ... ) call inside
-  a foreach body and does not verify the receiver's type, the argument's
-  runtime value, or that the result is unchanged across iterations.
+message: |-
+  This $wpdb->tables() call with a literal scope is repeated by a loop; if the
+  blog context does not change, call it once before the loop and reuse the result.
+note: |-
+  Syntactic check only. It matches $wpdb->tables() with a single string literal
+  in a foreach or for body, or anywhere in a while or do-while loop. A foreach
+  iterable and a for initializer run once and are not reported unless an outer
+  loop repeats them. It does not verify the receiver type or that the result is
+  unchanged across iterations. Keep the call in the loop if the loop changes the
+  blog context, for example with switch_to_blog().
 rule:
   pattern: '$wpdb->tables($ARG)'
-  inside:
-    kind: foreach_statement
-    stopBy: end
+  any:
+    - inside:
+        kind: foreach_statement
+        field: body
+        stopBy: end
+    - inside:
+        kind: for_statement
+        field: body
+        stopBy: end
+    - inside:
+        kind: while_statement
+        stopBy: end
+    - inside:
+        kind: do_statement
+        stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php for ( $i = 0; $i < 3; $i++ ) { $t = $wpdb->tables( 'blog' ); }"
+constraints:
+  ARG:
+    regex: '^(''[a-z_]+''|"[a-z_]+")$'
