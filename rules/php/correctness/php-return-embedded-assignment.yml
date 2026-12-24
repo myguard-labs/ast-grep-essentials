@@ -6,27 +6,34 @@ severity: warning
 message: >-
   Return statement contains an embedded assignment; assign the value to a
   variable first and return it separately.
-note: >-
+note: |-
   Syntactic single-file check only. It matches a return statement whose
-  returned expression is literally an assignment expression; it does not
-  resolve types, aliasing, or runtime values.
+  returned expression is itself a plain, compound or by-reference assignment,
+  optionally wrapped in parentheses. Assignments nested inside calls, arrays,
+  other operators or function bodies are not reported. It does not resolve
+  types, aliasing, or runtime values.
 rule:
   kind: return_statement
   has:
-    kind: assignment_expression
-    stopBy:
-      any:
-        - kind: anonymous_function
-        - kind: arrow_function
-        - kind: method_declaration
+    matches: returned-assignment
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'return foo( $x = 1 ); (assignment nested in a call argument, not the returned expression) is reported although the note says the returned expression is literally an assignment'
-  todo_cases:
-    - "<?php function f() { return $n += 1; }"
+  known_false_positives: >-
+    return foo( $x = 1 ); (assignment nested in a call argument, not the
+    returned expression) is reported although the note says the returned
+    expression is literally an assignment
+utils:
+  returned-assignment:
+    any:
+      - kind: assignment_expression
+      - kind: augmented_assignment_expression
+      - kind: reference_assignment_expression
+      - kind: parenthesized_expression
+        has:
+          matches: returned-assignment
