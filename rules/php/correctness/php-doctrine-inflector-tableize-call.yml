@@ -4,22 +4,30 @@ id: php-doctrine-inflector-tableize-call
 language: php
 severity: warning
 message: >-
-  Direct static call to Inflector::tableize(); this Doctrine helper is
-  deprecated and removed from doctrine/inflector, so review this call before
-  upgrading.
+  Static call to Inflector::tableize(). Doctrine's static inflector API is
+  deprecated, but tableize() itself remains as an instance method: build an
+  inflector with InflectorFactory::create()->build() and call tableize() on
+  it.
 note: >-
-  Matches the literal receiver syntax Inflector::tableize(...) in a single
-  file without resolving imports, aliases, or the actual class the name refers
-  to.
+  Matches the bare receiver Inflector and the fully qualified
+  Doctrine\Inflector and Doctrine\Common\Inflector class names written with a
+  leading backslash. Imports and aliases are not resolved, so a bare Inflector
+  may be an unrelated class (for example a framework helper with its own
+  static tableize()), and aliased Doctrine imports are not reported.
 rule:
-  pattern: 'Inflector::tableize($$$ARGS)'
+  kind: scoped_call_expression
+  all:
+    - has:
+        field: scope
+        regex: '^(\\Doctrine\\(Common\\)?Inflector\\)?Inflector$'
+    - has:
+        field: name
+        regex: '^tableize$'
 metadata:
-  todo_cases:
-    - "<?php \\Doctrine\\Inflector\\Inflector::tableize( $x );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
