@@ -7,13 +7,15 @@ message: >-
   Direct ['extension'] access on pathinfo() may raise an undefined-key warning
   when the path has no extension; use pathinfo($path, PATHINFO_EXTENSION)
   instead.
-note: >-
-  Matches only the literal syntax pathinfo(...)['extension'] applied directly
-  to a pathinfo call. It does not resolve types, aliases, or values assigned
-  to variables first.
+note: |-
+  Matches only a literal 'extension' or "extension" key applied directly to a
+  pathinfo call. It does not resolve types, aliases, or values assigned to
+  variables first.
 rule:
   all:
-    - pattern: 'pathinfo($$$ARGS)[''extension'']'
+    - any:
+        - pattern: 'pathinfo($$$ARGS)[''extension'']'
+        - pattern: 'pathinfo($$$ARGS)["extension"]'
     - not:
         inside:
           kind: binary_expression
@@ -39,9 +41,12 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'an error-suppressed read is reported although @ silences the warning ($ext = @pathinfo($f)[''extension''];); a parenthesised isset() argument is reported ($ok = isset((pathinfo($f)[''extension'']));); a deeper subscript under isset() is reported on the extension read ($ok = isset(pathinfo($f)[''extension''][0]);)'
-  todo_cases:
-    - "<?php $ext = pathinfo($f)[\"extension\"];"
+  known_false_positives: >-
+    an error-suppressed read is reported although @ silences the warning ($ext =
+    @pathinfo($f)['extension'];); a parenthesised isset() argument is reported
+    ($ok = isset((pathinfo($f)['extension']));); a deeper subscript under
+    isset() is reported on the extension read ($ok =
+    isset(pathinfo($f)['extension'][0]);)
