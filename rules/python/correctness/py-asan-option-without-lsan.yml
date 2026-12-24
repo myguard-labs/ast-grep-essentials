@@ -12,26 +12,63 @@ note: >-
   elsewhere.
 rule:
   all:
-    - pattern: '$ENV[''ASAN_OPTIONS''] = $VAL'
+    - matches: asan-assign
     - inside:
         kind: function_definition
-        stopBy: end
-        has:
-          pattern: '$ENV2[''ASAN_OPTIONS''] = $VAL2'
-          stopBy: end
+        stopBy:
+          kind: function_definition
     - not:
         inside:
           kind: function_definition
-          stopBy: end
+          stopBy:
+            kind: function_definition
           has:
-            pattern: '$ENV3[''LSAN_OPTIONS''] = $VAL3'
-            stopBy: end
+            matches: sets-lsan-locally
 metadata:
-  known_false_positives: 'LSAN_OPTIONS set through env.update(LSAN_OPTIONS=...) in the same function is still flagged'
+  known_false_positives: >-
+    LSAN_OPTIONS set through env.update(LSAN_OPTIONS=...) in the same function
+    is still flagged
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  asan-assign:
+    kind: assignment
+    all:
+      - has:
+          field: left
+          kind: subscript
+          has:
+            field: subscript
+            kind: string
+            has:
+              kind: string_content
+              regex: '^ASAN_OPTIONS$'
+      - has:
+          field: right
+          regex: '.'
+  sets-lsan-locally:
+    any:
+      - kind: assignment
+        all:
+          - has:
+              field: left
+              kind: subscript
+              has:
+                field: subscript
+                kind: string
+                has:
+                  kind: string_content
+                  regex: '^LSAN_OPTIONS$'
+          - has:
+              field: right
+              regex: '.'
+      - all:
+          - not:
+              kind: function_definition
+          - has:
+              matches: sets-lsan-locally

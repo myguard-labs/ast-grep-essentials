@@ -14,6 +14,20 @@ valid:
         env['LSAN_OPTIONS'] = 'x=1'
         env['ASAN_OPTIONS'] = 'detect_leaks=0'
         return env
+  - |
+    def make_env(env):
+        env['ASAN_OPTIONS'] = 'a=1'
+        env["LSAN_OPTIONS"] = "b=1"
+        return env
+  - |
+    def make_env(env):
+        def helper():
+            return None
+
+        env['ASAN_OPTIONS'] = 'a=1'
+        if env:
+            env['LSAN_OPTIONS'] = 'b=1'
+        return env
 invalid:
   - |-
     def make_env(env):
@@ -32,3 +46,22 @@ invalid:
 
     def other(env):
         env['LSAN_OPTIONS'] = 'b=1'
+  - |
+    def make_env(env):
+        env["ASAN_OPTIONS"] = "a=1"
+        return env
+  - |
+    def make_env(env):
+        def helper(other):
+            other['LSAN_OPTIONS'] = 'b=1'
+
+        env['ASAN_OPTIONS'] = 'a=1'
+        return env
+  - |
+    def outer(env):
+        env['LSAN_OPTIONS'] = 'b=1'
+
+        def inner(other):
+            other['ASAN_OPTIONS'] = 'a=1'
+
+        return inner
