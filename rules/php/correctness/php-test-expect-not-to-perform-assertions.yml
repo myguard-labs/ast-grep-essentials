@@ -6,19 +6,21 @@ severity: warning
 message: >-
   This test calls expectNotToPerformAssertions(); review whether it checks
   output or only that no exception is thrown.
-note: >-
-  Syntactic match on a literal $this->expectNotToPerformAssertions() call
-  inside a method. It does not verify that the method has no other assertions
-  or resolve inheritance, so it cannot confirm the test is unsound.
+note: |-
+  Syntactic match on an expectNotToPerformAssertions() call written with
+  $this->, self:: or static::, wherever it appears. It does not check the
+  enclosing method or class, look for other assertions or resolve inheritance,
+  so it cannot confirm the test is unsound.
 rule:
-  pattern: '$this->expectNotToPerformAssertions()'
+  any:
+    - pattern: '$this->expectNotToPerformAssertions()'
+    - pattern: 'self::expectNotToPerformAssertions()'
+    - pattern: 'static::expectNotToPerformAssertions()'
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php class T extends TestCase { public function test_a(): void { self::expectNotToPerformAssertions(); run(); } }"
