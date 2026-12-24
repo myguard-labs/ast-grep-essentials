@@ -4,13 +4,17 @@ id: js-test-failure-only-logged
 language: javascript
 severity: warning
 message: >-
-  This if block only logs a failure string and does not fail the run; use
-  throw, process exit, or an assertion.
+  This if block logs a failure string with console.log, which does not by
+  itself fail the run; make sure the branch also throws, exits with a nonzero
+  status, or asserts.
 note: >-
-  Syntactic match only. Matches an if statement whose consequence block
-  contains a console.log call with a string literal argument containing
-  'fail'; it does not verify test semantics, runtime exit status, or whether
-  the branch is reachable.
+  Syntactic match only. Matches an if statement whose braced consequence has,
+  as a direct statement, a console.log call with a single-quoted or
+  double-quoted string argument containing lowercase 'fail'. Template literals
+  and strings nested inside other argument expressions are not matched. It
+  does not check for a throw, exit or assertion in the same branch, what the
+  string means (for example, 'failover' also matches), or whether the branch
+  is reachable.
 rule:
   kind: if_statement
   has:
@@ -20,16 +24,25 @@ rule:
       kind: expression_statement
       has:
         kind: call_expression
-        pattern: 'console.log(''failed!'')'
+        all:
+          - has:
+              field: function
+              pattern: console.log
+          - has:
+              field: arguments
+              has:
+                kind: string
+                regex: fail
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'if (x) { console.log(''failed!''); process.exit(1); } is flagged although the branch fails the run'
+  known_false_positives: >-
+    if (x) { console.log('failed!'); process.exit(1); } is flagged although the
+    branch fails the run
   todo_cases:
-    - 'if (x) { console.log("failed!"); } // double-quoted'
     - 'if (x) console.log(''failed!''); // unbraced consequence'
