@@ -3,15 +3,18 @@
 id: py-ignored-lognos-added-without-remove
 language: python
 severity: warning
-message: >-
-  Function calls add_ignored_lognos but has no remove_ignored_lognos call, so
-  the ignored log numbers stay set after the function returns.
-note: >-
+message: |-
+  Function calls add_ignored_lognos but never calls or passes on
+  remove_ignored_lognos. Unless cleanup happens elsewhere, the ignored log
+  numbers can stay set after the function finishes.
+note: |-
   Single-file syntactic check only: it matches a function definition that
-  contains an add_ignored_lognos call and no remove_ignored_lognos call
-  anywhere in its body. It does not verify that the receiver is the same
-  object, the control flow or exception paths, or whether cleanup happens in a
-  fixture teardown or another file.
+  contains an add_ignored_lognos call and no remove_ignored_lognos attribute
+  access (a direct call, or a method reference such as one handed to a cleanup
+  registrar), nested functions included. It does not verify that the receiver
+  is the same object, that a referenced method is ever run, the control flow or
+  exception paths, or whether cleanup happens in a separate teardown function
+  or another file.
 rule:
   kind: function_definition
   has:
@@ -19,13 +22,13 @@ rule:
     stopBy: end
   not:
     has:
-      pattern: '$REM.remove_ignored_lognos($$$RARGS)'
+      pattern: '$REM.remove_ignored_lognos'
       stopBy: end
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-10'
   created_at: '2026-10-10'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0

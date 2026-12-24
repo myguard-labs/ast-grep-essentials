@@ -19,6 +19,20 @@ valid:
   - |-
     def _helper(env):
         return env.log.lognos
+  - |-
+    def test_it(self, env):
+        self.addCleanup(env.log.remove_ignored_lognos, ["AH10045"])
+        env.log.add_ignored_lognos(["AH10045"])
+  - |-
+    def _fixture(env, request):
+        env.log.add_ignored_lognos(PATTERNS)
+        request.addfinalizer(partial(env.log.remove_ignored_lognos, PATTERNS))
+  - |-
+    def _fixture(env, request):
+        env.log.add_ignored_lognos(PATTERNS)
+        def cleanup():
+            env.log.remove_ignored_lognos(PATTERNS)
+        request.addfinalizer(cleanup)
 invalid:
   - |
     def _class_scope(env):
@@ -36,3 +50,8 @@ invalid:
     async def _setup(env):
         await prepare(env)
         env.log.add_ignored_lognos(["AH10045"])
+  - |-
+    def _outer(env):
+        def _inner():
+            env.log.add_ignored_lognos(["AH10045"])
+        return _inner
