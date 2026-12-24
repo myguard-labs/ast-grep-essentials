@@ -3,24 +3,27 @@
 id: js-entrypoint-file-url-string-compare
 language: javascript
 severity: warning
-message: >-
+message: |-
   Entrypoint check compares import.meta.url with a hand-built file:// string;
-  URL percent-encoding can make this comparison fail.
-note: >-
-  Syntactic match only on a literal `===` comparison between import.meta.url
-  and a template literal starting with file:// and interpolating
-  process.argv[1]. It does not resolve runtime values, aliases, or whether the
-  path needs encoding.
+  URL percent-encoding or Windows path syntax can make the two differ. Build the
+  URL with pathToFileURL(process.argv[1]).href from node:url instead.
+note: |-
+  Syntactic match only on a === or !== comparison, in either operand order,
+  between import.meta.url and the template literal
+  `file://${process.argv[1]}`. It does not follow aliases, resolve runtime
+  values, or check whether the path needs encoding. If process.argv[1] can be a
+  symlink, consider applying realpathSync before pathToFileURL.
 rule:
-  pattern: 'import.meta.url === `file://${process.argv[1]}`'
+  any:
+    - pattern: 'import.meta.url === `file://${process.argv[1]}`'
+    - pattern: '`file://${process.argv[1]}` === import.meta.url'
+    - pattern: 'import.meta.url !== `file://${process.argv[1]}`'
+    - pattern: '`file://${process.argv[1]}` !== import.meta.url'
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'if (`file://${process.argv[1]}` === import.meta.url) { main(); } // swapped operand order'
-    - 'if (import.meta.url !== `file://${process.argv[1]}`) { main(); } // negated comparison'
