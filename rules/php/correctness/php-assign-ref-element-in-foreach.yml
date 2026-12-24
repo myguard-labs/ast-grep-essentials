@@ -3,14 +3,15 @@
 id: php-assign-ref-element-in-foreach
 language: php
 severity: warning
-message: >-
-  Reference assignment of an element of the iterated array inside a foreach
-  loop; later writes can alias across entries.
-note: >-
-  Syntactic single-file match only. Matches a reference assignment whose right
-  side is a subscript of a literal array variable inside a foreach body; it
-  does not resolve whether the arrays are the same at runtime or whether the
-  alias causes harm.
+message: |-
+  Reference assignment between two array elements inside a foreach loop; the two
+  elements become aliases, so a later write through one also changes the other.
+note: |-
+  Syntactic single-file match only. Matches `=&` where both sides are subscripts
+  with an explicit key, anywhere inside a foreach statement. Neither array has to
+  be the iterated one, and the subscripted expression need not be a plain
+  variable (it can be a property or another subscript). It does not resolve
+  whether the arrays are the same at runtime or whether the alias causes harm.
 rule:
   all:
     - pattern: '$A[$K] =& $B[$I]'
@@ -22,6 +23,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
