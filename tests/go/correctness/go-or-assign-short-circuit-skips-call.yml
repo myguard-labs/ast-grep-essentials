@@ -7,31 +7,12 @@ valid:
         attached = bind() || attached
         return attached
     }
-  - |-
-    package p
-
-    func f(attached bool, flag bool) bool {
-    	attached = attached || flag
-    	return attached
-    }
-  - |-
-    package p
-
-    func f(attached bool, bind func() bool) bool {
-    	if bind() {
-    		attached = true
-    	}
-    	return attached
-    }
-  - |-
-    package p
-
-    type state struct{ ok, flag bool }
-
-    func f(s *state) bool {
-    	s.ok = s.ok || s.flag
-    	return s.ok
-    }
+  - "package p\n\nfunc f(attached bool, flag bool) bool {\n\tattached = attached || flag\n\treturn attached\n}"
+  - "package p\n\nfunc f(attached bool, bind func() bool) bool {\n\tif bind() {\n\t\tattached = true\n\t}\n\treturn attached\n}"
+  - "package p\n\ntype state struct{ ok, flag bool }\n\nfunc f(s *state) bool {\n\ts.ok = s.ok || s.flag\n\treturn s.ok\n}"
+  - "package p\n\ntype state struct{ ok bool }\n\nfunc f(s *state, bind func() bool) {\n\ts.ok = bind() || s.ok\n}\n"
+  - "package p\n\ntype state struct{ ok bool }\n\nfunc f(s, t *state, bind func() bool) {\n\ts.ok = t.ok || bind()\n}\n"
+  - "package p\n\ntype state struct{ ok, seen bool }\n\nfunc f(s *state, bind func() bool) {\n\ts.ok = s.seen || bind()\n}\n"
 invalid:
   - |-
     package p
@@ -40,37 +21,8 @@ invalid:
         attached = attached || bind()
         return attached
     }
-  - |-
-    package p
-
-    type checker struct{ bound int }
-
-    func (c *checker) bind() bool {
-    	c.bound++
-    	return true
-    }
-
-    func f(c *checker, ok bool) bool {
-    	ok = ok || c.bind()
-    	return ok
-    }
-  - |-
-    package p
-
-    func f(attached bool, bind func(int, string) bool) bool {
-    	attached = attached || bind(1, "x")
-    	return attached
-    }
-  - |-
-    package p
-
-    import "bufio"
-
-    func flush(w *bufio.Writer) bool {
-    	return w.Flush() == nil
-    }
-
-    func f(done bool, w *bufio.Writer) bool {
-    	done = done || flush(w)
-    	return done
-    }
+  - "package p\n\ntype checker struct{ bound int }\n\nfunc (c *checker) bind() bool {\n\tc.bound++\n\treturn true\n}\n\nfunc f(c *checker, ok bool) bool {\n\tok = ok || c.bind()\n\treturn ok\n}"
+  - "package p\n\nfunc f(attached bool, bind func(int, string) bool) bool {\n\tattached = attached || bind(1, \"x\")\n\treturn attached\n}"
+  - "package p\n\nimport \"bufio\"\n\nfunc flush(w *bufio.Writer) bool {\n\treturn w.Flush() == nil\n}\n\nfunc f(done bool, w *bufio.Writer) bool {\n\tdone = done || flush(w)\n\treturn done\n}"
+  - "package p\n\ntype S struct{ ok bool }\n\nfunc (s *S) bind() bool { return true }\n\nfunc (s *S) f() {\n\ts.ok = s.ok || s.bind()\n}\n"
+  - "package p\n\ntype inner struct{ ok bool }\n\ntype outer struct{ in inner }\n\nfunc f(o *outer, bind func(int) bool) {\n\to.in.ok = o.in.ok || bind(1)\n}\n"

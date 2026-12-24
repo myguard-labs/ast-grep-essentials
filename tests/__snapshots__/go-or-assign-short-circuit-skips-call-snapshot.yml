@@ -18,9 +18,21 @@ snapshots:
       style: primary
       start: 133
       end: 156
+  "package p\n\ntype S struct{ ok bool }\n\nfunc (s *S) bind() bool { return true }\n\nfunc (s *S) f() {\n\ts.ok = s.ok || s.bind()\n}\n":
+    labels:
+    - source: s.ok = s.ok || s.bind()
+      style: primary
+      start: 97
+      end: 120
   "package p\n\ntype checker struct{ bound int }\n\nfunc (c *checker) bind() bool {\n\tc.bound++\n\treturn true\n}\n\nfunc f(c *checker, ok bool) bool {\n\tok = ok || c.bind()\n\treturn ok\n}":
     labels:
     - source: ok = ok || c.bind()
       style: primary
       start: 140
       end: 159
+  "package p\n\ntype inner struct{ ok bool }\n\ntype outer struct{ in inner }\n\nfunc f(o *outer, bind func(int) bool) {\n\to.in.ok = o.in.ok || bind(1)\n}\n":
+    labels:
+    - source: o.in.ok = o.in.ok || bind(1)
+      style: primary
+      start: 113
+      end: 141
