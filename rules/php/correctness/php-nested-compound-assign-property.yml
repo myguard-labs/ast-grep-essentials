@@ -6,10 +6,12 @@ severity: warning
 message: >-
   Compound assignment to a property is used as the value of another
   assignment; review the hidden side effect.
-note: >-
-  Syntactic match only. Matches a literal property receiver with a compound .=
-  assignment nested as the right-hand value of an assignment; it does not
-  resolve types, aliasing, or whether the side effect is intended.
+note: |-
+  Syntactic match only. Matches a plain assignment whose right-hand value is
+  directly a .= assignment to a -> property, with any receiver expression.
+  Other compound operators, static properties, and values wrapped in
+  parentheses or a cast are not matched. Types, aliasing, and whether the side
+  effect is intended are not resolved.
 rule:
   kind: assignment_expression
   pattern: '$VAR = $OBJ->$PROP .= $VALUE'
@@ -18,11 +20,10 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php $a = $o->p += 1;"
-    - "<?php $a = $o?->p .= $x;"
-    - "<?php $a = static::$p .= $x;"
-    - "<?php $a = (string) ($o->p .= $x);"
+    - '<?php $a = $o->p += 1;'
+    - '<?php $a = static::$p .= $x;'
+    - '<?php $a = (string) ($o->p .= $x);'
