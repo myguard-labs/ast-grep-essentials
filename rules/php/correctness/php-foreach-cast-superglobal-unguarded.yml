@@ -3,25 +3,36 @@
 id: php-foreach-cast-superglobal-unguarded
 language: php
 severity: warning
-message: >-
+message: |-
   foreach iterates an (array) cast of a request superglobal subscript with no
-  ?? fallback.
-note: >-
+  ?? fallback applied to the subscript itself.
+note: |-
+  The cast binds tighter than ??, so a fallback written after the cast does not
+  guard the subscript read. Apply it inside parentheses that follow (array).
   Syntactic only; it does not check for an earlier isset or other guard
   outside the shown foreach.
 rule:
   kind: foreach_statement
-  has:
-    kind: cast_expression
-    regex: '^\(\s*array\s*\)'
-    has:
-      kind: subscript_expression
-      regex: '^\$_(POST|GET|REQUEST|COOKIE)\['
+  any:
+    - has:
+        matches: superglobal-array-cast
+    - has:
+        kind: binary_expression
+        has:
+          field: left
+          matches: superglobal-array-cast
 metadata:
   rule_modified_at: '2026-10-18'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-18'
   created_at: '2026-10-18'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  superglobal-array-cast:
+    kind: cast_expression
+    regex: '(?i)^\(\s*array\s*\)'
+    has:
+      kind: subscript_expression
+      regex: '^\$_(POST|GET|REQUEST|COOKIE)\['
