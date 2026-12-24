@@ -4,23 +4,26 @@ id: php-commented-out-return
 language: php
 severity: warning
 message: >-
-  A commented-out return statement is present; the intended early return is
-  disabled.
+  A return statement appears to be commented out. Restore it if it is still
+  needed, or delete the dead line.
 note: >-
-  Syntactic match only. Matches PHP line comments whose text begins with the
-  return keyword; it does not check whether the comment sits in a reachable or
-  intended code path.
+  Syntactic match only. Flags a // comment that begins with the return keyword
+  and looks like code: a semicolon at the end of the text or before a closing
+  brace or another comment, or a trailing opening parenthesis or square
+  bracket. Prose such as "return the cached value" is not flagged. A
+  multi-line return whose first line has neither form is missed. Reachability
+  and intent are not checked.
 rule:
   kind: comment
-  regex: '^//\s*return\b'
+  regex: '^//\s*return\b(.*;\s*($|\}|//|#|/\*)|.*[(\[]\s*$)'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php # return $x;"
-    - "<?php /* return $x; */"
+    - '<?php # return $x;'
+    - '<?php /* return $x; */'
