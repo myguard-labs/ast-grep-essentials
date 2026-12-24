@@ -3,10 +3,10 @@
 id: ts-spread-forwards-interactive-option
 language: typescript
 severity: warning
-message: >-
-  An options object passed to a `.handler(` call spreads an identifier without
-  overriding `interactive`, so a prompt the caller already handled may open
-  again.
+message: |-
+  An options object passed to a `.handler(` call spreads a variable or property
+  without overriding `interactive`, so a prompt the caller already handled may
+  open again.
 note: >-
   This is a syntactic check only. It cannot tell whether the spread object
   actually contains an interactive flag, or whether passing it through is
@@ -17,13 +17,18 @@ rule:
   has:
     kind: spread_element
     has:
-      kind: identifier
+      any:
+        - kind: identifier
+        - kind: member_expression
   not:
     has:
-      kind: pair
-      has:
-        field: key
-        regex: '^interactive$'
+      any:
+        - kind: shorthand_property_identifier
+          regex: '^interactive$'
+        - kind: pair
+          has:
+            field: key
+            regex: '^(interactive|"interactive"|''interactive'')$'
   inside:
     kind: arguments
     inside:
@@ -35,13 +40,13 @@ rule:
           field: property
           regex: '^handler$'
 metadata:
-  known_false_positives: '{ ...opts, ''interactive'': false } (quoted key) and { interactive, ...opts } (shorthand property) are reported although interactive is set'
-  todo_cases:
-    - 'app.handler({ ...opts.inner }); // spread of a member expression'
+  known_false_positives: >-
+    { ...opts, 'interactive': false } (quoted key) and { interactive, ...opts }
+    (shorthand property) are reported although interactive is set
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-09'
   created_at: '2026-10-09'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
