@@ -6,23 +6,27 @@ severity: warning
 message: >-
   This array entry's key does not match the $args subscript it reads; check
   for a key typo.
-note: >-
-  Syntactic only. Matches a literal array(...) entry whose single-quoted
-  string key differs from the single-quoted $args subscript name in its value.
-  Does not check runtime values, aliasing, or whether $args is the same array.
+note: |-
+  Syntactic only. Checks each entry of an array(...) or [...] literal whose
+  single-quoted string key differs from the single-quoted $args subscript name
+  in its value. Intentional key renaming is also reported. Does not check
+  runtime values, aliasing, or whether $args is the same array.
 rule:
   all:
-    - pattern: 'array(''$KEY'' => $args[''$VAL''])'
+    - pattern:
+        context: 'array(''$KEY'' => $args[''$VAL''])'
+        selector: array_element_initializer
+    - inside:
+        kind: array_creation_expression
     - not:
-        pattern: 'array(''$VAL'' => $args[''$VAL''])'
+        pattern:
+          context: 'array(''$VAL'' => $args[''$VAL''])'
+          selector: array_element_initializer
 metadata:
-  todo_cases:
-    - "<?php array('a' => $args['a'], 'c' => $args['d']);"
-    - "<?php ['max_depth' => $args['depth']];"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
