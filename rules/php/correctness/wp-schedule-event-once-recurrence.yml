@@ -3,24 +3,27 @@
 id: wp-schedule-event-once-recurrence
 language: php
 severity: warning
-message: >-
+message: |-
   wp_schedule_event is called with the recurrence 'once', which is not a
-  recurring schedule; use wp_schedule_single_event for one-off events.
-note: >-
-  Single-file syntactic match on a direct wp_schedule_event call whose second
-  argument is the literal string 'once'. Does not resolve function identity,
-  imports, or runtime values.
+  built-in WordPress schedule, so the call fails unless a cron_schedules filter
+  registers that name. For a one-off event, use wp_schedule_single_event and
+  omit the recurrence argument.
+note: |-
+  Single-file syntactic match on a wp_schedule_event call, with or without a
+  leading backslash, whose second argument is the literal 'once' or "once".
+  Later arguments such as the hook arguments array are allowed. Does not resolve
+  function identity, imports, custom schedules, or runtime values.
 rule:
-  pattern: 'wp_schedule_event($A, ''once'', $B)'
+  any:
+    - pattern: 'wp_schedule_event($A, ''once'', $$$REST)'
+    - pattern: 'wp_schedule_event($A, "once", $$$REST)'
+    - pattern: '\wp_schedule_event($A, ''once'', $$$REST)'
+    - pattern: '\wp_schedule_event($A, "once", $$$REST)'
 metadata:
-  todo_cases:
-    - "<?php wp_schedule_event( $ts, 'once', 'my_hook', array( $id ) );"
-    - "<?php wp_schedule_event( $ts, \"once\", 'my_hook' );"
-    - "<?php \\wp_schedule_event( $ts, 'once', 'my_hook' );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
