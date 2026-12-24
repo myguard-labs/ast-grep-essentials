@@ -4,35 +4,38 @@ id: php-widget-instance-unchecked-index
 language: php
 severity: warning
 message: >-
-  Reads a key of $instance inside form() without an isset or array_key_exists
-  guard.
+  Reads a key of $instance inside form() with no isset() check for that key in
+  the same function or method.
 note: >-
-  Purely syntactic single-file match on a function named form() with a direct
-  $instance['key'] read; it does not verify that the key is absent at runtime,
-  that the function is a widget method, or that any guard exists elsewhere in
-  the code.
+  Syntactic single-file match on each direct $instance[key] read inside a
+  function or method named form. A read is skipped when a single-argument
+  isset() of the same key text appears anywhere in that function or method,
+  without checking that the isset() controls the read. The rule does not
+  verify that the key is absent at runtime or that an enclosing class is a
+  widget.
 rule:
   all:
-    - kind: function_definition
-    - has:
-        pattern: form
+    - pattern: '$instance[$KEY]'
+    - inside:
         stopBy: end
-    - has:
-        pattern: '$instance[$KEY]'
-        stopBy: end
-    - not:
+        any:
+          - kind: function_definition
+          - kind: method_declaration
         has:
-          pattern: 'isset($instance[$KEY])'
-          stopBy: end
+          field: name
+          regex: '^form$'
+        not:
+          has:
+            pattern: 'isset($instance[$KEY])'
+            stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'form() reading $instance[''title''] only after an array_key_exists( ''title'', $instance ) ternary is still reported (only isset is recognised as a guard)'
-  todo_cases:
-    - "<?php class W { function form( $instance ) { echo $instance['title']; } }"
-    - "<?php function form( $instance ) { if ( isset( $instance['a'] ) ) { } echo $instance['b']; }"
+  known_false_positives: >-
+    form() reading $instance['title'] only after an array_key_exists( 'title',
+    $instance ) ternary is still reported (only isset is recognised as a guard)
