@@ -1,12 +1,22 @@
 id: php-foreach-ref-binding
 valid:
   - 'foreach ( $tables as $table ) { $table = $prefix . $table; }'
-  - "<?php foreach ( $rows as $key => $row ) { echo $key; }"
-  - "<?php foreach ( $this->items as $item ) { $item = trim( $item ); }"
-  - "<?php foreach ( $pairs as [ $a, $b ] ) { echo $a . $b; }"
+  - '<?php foreach ( $rows as $key => $row ) { echo $key; }'
+  - '<?php foreach ( $this->items as $item ) { $item = trim( $item ); }'
+  - '<?php foreach ( $pairs as [ $a, $b ] ) { echo $a . $b; }'
+  - >-
+    <?php foreach ( $items as $item ) { $add = function () use ( &$total ) {
+    $total++; }; }
+  - '<?php foreach ( $items as $item ) { $refs = [ &$item ]; }'
+  - '<?php foreach ( [ &$a, &$b ] as $v ) { echo $v; }'
+  - '<?php foreach ( $items as $k => $item ) $refs[ $k ] = array( &$item );'
 invalid:
   - 'foreach ( $tables as &$table ) { $table = $prefix . $table; }'
-  - "<?php foreach ( $rows as $key => &$row ) { $row = trim( $row ); }"
-  - "<?php foreach ( $this->items as &$item ) { $item = trim( $item ); }"
-  - "<?php foreach ( $list as &$v ) { }"
-  - "<?php foreach ( $rows as ['n' => &$n] ) { $n++; }"
+  - '<?php foreach ( $rows as $key => &$row ) { $row = trim( $row ); }'
+  - '<?php foreach ( $this->items as &$item ) { $item = trim( $item ); }'
+  - '<?php foreach ( $list as &$v ) { }'
+  - '<?php foreach ( $rows as [''n'' => &$n] ) { $n++; }'
+  - '<?php foreach ( $pairs as [ &$a, $b ] ) { $a++; }'
+  - '<?php foreach ( $rows as $key => [ ''n'' => &$n ] ) { $n++; }'
+  - '<?php foreach ( $pairs as list( &$a, $b ) ) { $a++; }'
+  - '<?php foreach ( $rows as &$row ): $row++; endforeach;'
