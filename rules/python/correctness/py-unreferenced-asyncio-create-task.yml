@@ -4,12 +4,16 @@ id: py-unreferenced-asyncio-create-task
 language: python
 severity: warning
 message: 'asyncio.create_task(...) result is discarded; retain the Task or await it'
-note: >-
-  Purely syntactic check: flags only a bare expression-statement call to
-  asyncio.create_task. It cannot reason about dataflow or runtime behavior, so
-  retention patterns outside a direct
-  assignment/return/await/collection-add/nested-call/other-receiver are out of
-  scope.
+note: |-
+  The event loop keeps only weak references to tasks, so a Task with no other
+  reference may be garbage-collected before it finishes. Await it, or keep a
+  strong reference (for example, add it to a set and call
+  task.add_done_callback(tasks.discard)). On Python 3.11+, asyncio.TaskGroup
+  can also manage the task.
+  This is a syntactic check of bare asyncio.create_task(...) statements. It does
+  not flag loop.create_task(...), an imported create_task(...), or a call used
+  inside a larger expression or statement, even if the Task is still dropped
+  there.
 rule:
   kind: expression_statement
   has:
@@ -17,6 +21,6 @@ rule:
     pattern: 'asyncio.create_task($$$ARGS)'
 metadata:
   created_at: '2026-09-21'
-  source: 'MyGuard'
-  modified_by: 'MyGuard'
-  license: 'MyGuard Internal Use License 1.0'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
