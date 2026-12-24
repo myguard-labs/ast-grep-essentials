@@ -3,31 +3,30 @@
 id: go-comma-ok-flusher-hijacker-no-responsecontroller
 language: go
 severity: warning
-message: >-
-  Comma-ok assertion to http.Flusher or http.Hijacker silently skips the
-  capability; consider http.NewResponseController.
-note: >-
-  Syntactic match on a comma-ok type assertion to http.Flusher or
-  http.Hijacker written as a short variable declaration. It does not verify
-  the receiver type, does not check whether the enclosing function calls
-  http.NewResponseController, and does not follow Unwrap() chains.
+message: |-
+  Comma-ok assertion to a Flusher or Hijacker type does not follow Unwrap() on
+  wrapped writers; consider http.NewResponseController.
+note: |-
+  Syntactic match on a two-value type assertion to a package-qualified Flusher
+  or Hijacker type, using either := or = with any variable names. It does not
+  match var declarations or type switches, does not verify the package or the
+  receiver type, and does not check whether the enclosing function also calls
+  http.NewResponseController (available since Go 1.20).
 rule:
-  pattern: '$V, ok := $W.($T.Flusher)'
+  any:
+    - pattern: '$V, $OK := $W.($T.Flusher)'
+    - pattern: '$V, $OK := $W.($T.Hijacker)'
+    - pattern: '$V, $OK = $W.($T.Flusher)'
+    - pattern: '$V, $OK = $W.($T.Hijacker)'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
     - |-
       package p
-      func f(w http.ResponseWriter) { hj, ok := w.(http.Hijacker); _, _ = hj, ok }
-    - |-
-      package p
-      func f(w http.ResponseWriter) { fl, found := w.(http.Flusher); _, _ = fl, found }
-    - |-
-      package p
-      func f(w http.ResponseWriter) { var fl http.Flusher; var ok bool; fl, ok = w.(http.Flusher); _, _ = fl, ok }
+      func f(w http.ResponseWriter) { var fl, ok = w.(http.Flusher); _, _ = fl, ok }

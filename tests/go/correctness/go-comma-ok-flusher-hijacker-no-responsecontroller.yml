@@ -1,90 +1,17 @@
 id: go-comma-ok-flusher-hijacker-no-responsecontroller
 valid:
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\t_ = http.NewResponseController(w).Flush()\n}"
-  - |
-    package p
-
-    import (
-    	"errors"
-    	"net/http"
-    )
-
-    func flush(w http.ResponseWriter) error {
-    	err := http.NewResponseController(w).Flush()
-    	if err != nil && !errors.Is(err, http.ErrNotSupported) {
-    		return err
-    	}
-    	return nil
-    }
-  - |
-    package p
-
-    import (
-    	"io"
-    	"net/http"
-    )
-
-    func write(w http.ResponseWriter, s string) error {
-    	if sw, ok := w.(io.StringWriter); ok {
-    		_, err := sw.WriteString(s)
-    		return err
-    	}
-    	_, err := io.WriteString(w, s)
-    	return err
-    }
-  - |
-    package p
-
-    import (
-    	"fmt"
-    	"net/http"
-    )
-
-    func name(w http.ResponseWriter) string {
-    	if st, ok := w.(fmt.Stringer); ok {
-    		return st.String()
-    	}
-    	return "unknown"
-    }
+  - "package p\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n)\n\nfunc flush(w http.ResponseWriter) error {\n\terr := http.NewResponseController(w).Flush()\n\tif err != nil && !errors.Is(err, http.ErrNotSupported) {\n\t\treturn err\n\t}\n\treturn nil\n}\n"
+  - "package p\n\nimport (\n\t\"io\"\n\t\"net/http\"\n)\n\nfunc write(w http.ResponseWriter, s string) error {\n\tif sw, ok := w.(io.StringWriter); ok {\n\t\t_, err := sw.WriteString(s)\n\t\treturn err\n\t}\n\t_, err := io.WriteString(w, s)\n\treturn err\n}\n"
+  - "package p\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc name(w http.ResponseWriter) string {\n\tif st, ok := w.(fmt.Stringer); ok {\n\t\treturn st.String()\n\t}\n\treturn \"unknown\"\n}\n"
+  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl := w.(http.Flusher)\n\tfl.Flush()\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc push(w http.ResponseWriter) {\n\tif p, ok := w.(http.Pusher); ok {\n\t\t_ = p.Push(\"a\", nil)\n\t}\n}"
 invalid:
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
-  - |
-    package p
-
-    import nethttp "net/http"
-
-    func flush(w nethttp.ResponseWriter) {
-    	fl, ok := w.(nethttp.Flusher)
-    	if !ok {
-    		return
-    	}
-    	fl.Flush()
-    }
-  - |
-    package p
-
-    import "net/http"
-
-    type handler struct{ w http.ResponseWriter }
-
-    func (h *handler) flush() {
-    	fl, ok := h.w.(http.Flusher)
-    	if ok {
-    		fl.Flush()
-    	}
-    }
-  - |
-    package p
-
-    import "net/http"
-
-    func stream(w http.ResponseWriter, chunks []string) {
-    	for _, c := range chunks {
-    		if _, err := w.Write([]byte(c)); err != nil {
-    			return
-    		}
-    		if fl, ok := w.(http.Flusher); ok {
-    			fl.Flush()
-    		}
-    	}
-    }
+  - "package p\n\nimport nethttp \"net/http\"\n\nfunc flush(w nethttp.ResponseWriter) {\n\tfl, ok := w.(nethttp.Flusher)\n\tif !ok {\n\t\treturn\n\t}\n\tfl.Flush()\n}\n"
+  - "package p\n\nimport \"net/http\"\n\ntype handler struct{ w http.ResponseWriter }\n\nfunc (h *handler) flush() {\n\tfl, ok := h.w.(http.Flusher)\n\tif ok {\n\t\tfl.Flush()\n\t}\n}\n"
+  - "package p\n\nimport \"net/http\"\n\nfunc stream(w http.ResponseWriter, chunks []string) {\n\tfor _, c := range chunks {\n\t\tif _, err := w.Write([]byte(c)); err != nil {\n\t\t\treturn\n\t\t}\n\t\tif fl, ok := w.(http.Flusher); ok {\n\t\t\tfl.Flush()\n\t\t}\n\t}\n}\n"
+  - "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\thj, ok := w.(http.Hijacker)\n\t_, _ = hj, ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl, found := w.(http.Flusher)\n\tif found {\n\t\tfl.Flush()\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tvar fl http.Flusher\n\tvar ok bool\n\tfl, ok = w.(http.Flusher)\n\t_, _ = fl, ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\tvar hj http.Hijacker\n\tvar ok bool\n\thj, ok = w.(http.Hijacker)\n\t_, _ = hj, ok\n}"
