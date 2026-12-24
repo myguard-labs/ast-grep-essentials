@@ -4,22 +4,27 @@ id: wp-check-filetype-single-arg
 language: php
 severity: warning
 message: >-
-  wp_check_filetype() is called with only one argument, so the default
-  mime-type map and any custom types are ignored.
+  wp_check_filetype() is called without a mime map, so it checks against
+  get_allowed_mime_types() for the current user, including upload_mimes filter
+  changes.
 note: >-
-  Syntactic single-file match on a literal wp_check_filetype call with exactly
-  one argument. It does not resolve whether the function is the WordPress core
-  function, nor whether a filter or other caller supplies the mime map.
+  Pass a mime map as the second argument if the result must not depend on the
+  current user's allowed types. This is a syntactic single-file match on
+  wp_check_filetype or \wp_check_filetype with exactly one argument. It does
+  not resolve whether an unqualified name refers to the WordPress core
+  function.
 rule:
-  pattern: 'wp_check_filetype($ARG)'
+  any:
+    - pattern: 'wp_check_filetype($ARG)'
+    - pattern: '\wp_check_filetype($ARG)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'spread call wp_check_filetype( ...$args ) is flagged although the spread may supply the mime map'
-  todo_cases:
-    - "<?php $type = \\wp_check_filetype( $src );"
+  known_false_positives: >-
+    spread call wp_check_filetype( ...$args ) is flagged although the spread may
+    supply the mime map
