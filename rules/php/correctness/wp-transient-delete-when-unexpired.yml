@@ -6,26 +6,34 @@ severity: warning
 message: >-
   This branch deletes an option-backed transient while its timeout has not yet
   expired.
-note: >-
-  Single-file syntactic match on a literal get_option() call compared with
-  time() using > inside an if condition whose body calls delete_option(). It
-  does not resolve function identity, option semantics, or runtime values.
+note: |-
+  Single-file syntactic match on an if or elseif whose condition contains
+  get_option() > time() or time() < get_option(), and whose own body calls
+  delete_option(). Calls in other branches do not count. It does not evaluate
+  negation or other boolean logic around the comparison, and does not resolve
+  function identity, option semantics, or runtime values.
 rule:
-  kind: if_statement
+  any:
+    - kind: if_statement
+    - kind: else_if_clause
   all:
     - has:
-        pattern: 'get_option($ARG) > time()'
-        stopBy: end
+        field: condition
+        has:
+          any:
+            - pattern: 'get_option($ARG) > time()'
+            - pattern: 'time() < get_option($ARG)'
+          stopBy: end
     - has:
-        pattern: 'delete_option($$$ARGS)'
-        stopBy: end
+        field: body
+        has:
+          pattern: 'delete_option($$$ARGS)'
+          stopBy: end
 metadata:
-  todo_cases:
-    - "<?php if ( time() < get_option( $t ) ) { delete_option( $o ); }"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
