@@ -3,28 +3,39 @@
 id: rust-needless-impl-lifetime
 language: rust
 severity: warning
-message: >-
-  This impl declares a named lifetime that appears only in the header;
-  consider using '_ instead.
-note: >-
-  Syntactic check on a single impl header only; it does not prove the lifetime
-  is unused in the body via types, macros, or where clauses outside the shown
-  syntax.
+message: |-
+  This impl names a lifetime that the header does not need to link between
+  positions; consider using '_ instead.
+note: |-
+  Checks only empty-body trait impls with a single unbounded lifetime parameter.
+  Headers with three or more apostrophes, counting the declaration, are skipped
+  because the lifetime may link several positions. This also skips some headers
+  that mention 'static or '_ elsewhere.
 rule:
   kind: impl_item
   pattern: 'impl<$LT> $TRAIT for $SELF {}'
+  not:
+    regex: '''[^'']*''[^'']*'''
 metadata:
-  known_false_positives: 'impl<T> Marker for Pair<T> {} (a type parameter, no lifetime) is flagged because $LT binds any single generic parameter; impl<''a> Link<''a> for Holder<''a> {} (the lifetime also ties the trait argument to the self type, so ''_ would change meaning) is flagged'
+  known_false_positives: >-
+    impl<T> Marker for Pair<T> {} (a type parameter, no lifetime) is flagged
+    because $LT binds any single generic parameter; impl<'a> Link<'a> for
+    Holder<'a> {} (the lifetime also ties the trait argument to the self type,
+    so '_ would change meaning) is flagged
   todo_cases:
     - |-
       struct Holder<'a>(&'a u8);
       trait Marker { const X: u8; }
       impl<'a> Marker for Holder<'a> { const X: u8 = 0; }
     - 'impl<''a, T> Marker for (Holder<''a>, T) {}'
+    - 'impl<''a> Marker for Cow<''a, &''static str> {}'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  LT:
+    regex: '^''[A-Za-z0-9_]+$'
