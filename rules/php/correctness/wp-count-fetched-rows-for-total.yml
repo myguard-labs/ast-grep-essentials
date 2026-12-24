@@ -4,24 +4,29 @@ id: wp-count-fetched-rows-for-total
 language: php
 severity: warning
 message: >-
-  count() wraps a get_*() query call inline, so all matching rows are loaded
-  only to be counted. Consider a COUNT query instead.
+  count() wraps get_terms(), get_posts(), get_users() or get_comments(), so
+  results are fetched only to be counted, and a query limit can cap the total.
+  Consider a count API such as wp_count_terms(), WP_Query found_posts,
+  count_users() or the get_comments() 'count' argument.
 note: >-
-  Syntactic match only. It flags count() directly wrapping a get_*() call with
-  a literal function name. It does not verify the callee is a WordPress query
-  function, its return type, or whether the result is used elsewhere.
+  Syntactic match only. It flags get_terms(), get_posts(), get_users() or
+  get_comments() anywhere inside a single-argument count() call. Other get_*
+  functions are not covered. It does not check the query arguments, the return
+  type, or whether the result is used elsewhere.
 rule:
   pattern: 'count($GET_CALL)'
   has:
-    pattern: 'get_terms($$$ARGS)'
+    any:
+      - pattern: 'get_terms($$$ARGS)'
+      - pattern: 'get_posts($$$ARGS)'
+      - pattern: 'get_users($$$ARGS)'
+      - pattern: 'get_comments($$$ARGS)'
     stopBy: end
 metadata:
-  todo_cases:
-    - "<?php $n = count( get_posts( $args ) );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
