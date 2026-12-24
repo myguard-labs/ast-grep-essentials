@@ -6,22 +6,49 @@ severity: warning
 message: >-
   This constructor selects IPv6 explicitly. Check platform support and the
   IPv4 path if the application needs to run on hosts without IPv6.
-note: >-
-  Matches Socket construction with the literal AddressFamily.InterNetworkV6
-  argument, including qualified .NET type names. Assess fallback and dual-mode
-  behaviour in the surrounding code.
+note: |-
+  Matches explicit Socket construction, and target-typed new(...) in a Socket
+  variable or field declaration, with the literal AddressFamily.InterNetworkV6
+  argument. Target-typed new(...) elsewhere, such as in return statements,
+  assignments or property initializers, is not matched. Assess fallback and
+  dual-mode behaviour in the surrounding code.
 rule:
-  pattern: 'new $TYPE($FAMILY.InterNetworkV6, $$$ARGS)'
+  any:
+    - pattern: 'new $TYPE($FAMILY.InterNetworkV6, $$$ARGS)'
+    - kind: implicit_object_creation_expression
+      all:
+        - has:
+            kind: argument_list
+            has:
+              kind: argument
+              nthChild: 1
+              has:
+                kind: member_access_expression
+                all:
+                  - has:
+                      field: expression
+                      pattern: '$FAMILY'
+                  - has:
+                      field: name
+                      regex: '^InterNetworkV6$'
+        - inside:
+            kind: variable_declarator
+            inside:
+              kind: variable_declaration
+              has:
+                field: type
+                pattern: '$TYPE'
 constraints:
   TYPE:
     regex: '^(?:(?:global\s*::\s*)?System\s*\.\s*Net\s*\.\s*Sockets\s*\.\s*)?Socket$'
   FAMILY:
-    regex: '^(?:(?:global\s*::\s*)?System\s*\.\s*Net\s*\.\s*Sockets\s*\.\s*)?AddressFamily$'
+    regex: >-
+      ^(?:(?:global\s*::\s*)?System\s*\.\s*Net\s*\.\s*Sockets\s*\.\s*)?AddressFamily$
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
