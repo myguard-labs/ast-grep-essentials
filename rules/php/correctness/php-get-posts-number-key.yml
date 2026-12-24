@@ -6,25 +6,40 @@ severity: warning
 message: >-
   get_posts() array argument sets the 'number' key, which WordPress ignores;
   use 'numberposts' to limit the post count.
-note: >-
-  Syntactic match only. Matches a direct get_posts() call whose literal array
-  argument contains a 'number' key; it does not resolve aliases, imports, or
-  runtime argument values, and does not check WP_User_Query or
+note: |-
+  Syntactic match only. Matches get_posts() or \get_posts() when a literal
+  array passed directly as an argument has a 'number' or "number" key. Keys in
+  nested arrays or nested calls are not reported. It does not resolve aliases,
+  imports, variables, or merged arrays, and does not check WP_User_Query or
   WP_Comment_Query.
 rule:
-  pattern: 'get_posts($$$ARGS)'
-  has:
-    pattern: '''number'' => $VAL'
-    stopBy: end
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?get_posts$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          has:
+            kind: array_creation_expression
+            has:
+              any:
+                - pattern:
+                    context: 'array(''number'' => $VAL)'
+                    selector: array_element_initializer
+                - pattern:
+                    context: 'array("number" => $VAL)'
+                    selector: array_element_initializer
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php \\get_posts( array( 'number' => 5 ) );"
-    - "<?php get_posts( array( \"number\" => 5 ) );"
-    - "<?php $args = array( 'number' => 5 ); get_posts( $args );"
+    - '<?php $args = array( ''number'' => 5 ); get_posts( $args );'
+    - '<?php get_posts( array_merge( $args, array( ''number'' => 5 ) ) );'
