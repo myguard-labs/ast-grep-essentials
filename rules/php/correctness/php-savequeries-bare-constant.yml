@@ -4,19 +4,29 @@ id: php-savequeries-bare-constant
 language: php
 severity: warning
 message: >-
-  SAVEQUERIES is read as a bare constant in a condition without a
-  defined('SAVEQUERIES') guard; the constant may be undefined.
+  SAVEQUERIES is the whole condition of an if or elseif. If it may be
+  undefined, check defined('SAVEQUERIES') first; PHP 8 throws an Error for an
+  undefined constant.
 note: >-
-  Syntactic check only. It matches a bare SAVEQUERIES name used as a whole
-  if-condition and does not resolve whether the constant is defined at runtime
-  or track guards elsewhere in the file.
+  Syntactic check only. It matches a bare SAVEQUERIES name that is the whole
+  condition of an if or elseif. It does not resolve whether the constant is
+  defined or track guards elsewhere, so a read already protected by an outer
+  guard is also reported.
 rule:
-  pattern: 'if (SAVEQUERIES) { $$$BODY }'
+  any:
+    - kind: if_statement
+    - kind: else_if_clause
+  has:
+    field: condition
+    kind: parenthesized_expression
+    has:
+      kind: name
+      regex: '^SAVEQUERIES$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
