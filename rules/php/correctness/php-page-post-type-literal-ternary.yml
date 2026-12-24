@@ -4,25 +4,50 @@ id: php-page-post-type-literal-ternary
 language: php
 severity: warning
 message: >-
-  Ternary compares a post type variable to the literal 'page'; check the
-  hierarchical flag instead.
+  Ternary condition tests equality with the literal 'page'. If this is a post
+  type check for hierarchical behavior, use the hierarchical flag instead.
 note: >-
-  Matches only the literal syntax of a ternary whose condition is an equality
-  comparison of a variable against the string 'page'. It does not resolve
-  runtime post type values, imports, or whether the variable holds a post type
-  object.
+  Matches a ternary with both branches written out whose condition, optionally
+  in parentheses, uses == or === between 'page' or "page" and another operand,
+  in either order. It does not check that the other operand holds a post type.
 rule:
-  pattern: '$C == ''page'' ? $A : $B'
+  kind: conditional_expression
+  all:
+    - has:
+        field: condition
+        any:
+          - matches: page-comparison
+          - kind: parenthesized_expression
+            has:
+              matches: page-comparison
+    - has:
+        field: body
+        regex: '\S'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $c = ($t == 'page') ? 'a' : 'b';"
-    - "<?php $c = 'page' == $t ? 'a' : 'b';"
-    - "<?php $c = $t == \"page\" ? 'a' : 'b';"
-    - "<?php $c = $t === 'page' ? 'a' : 'b';"
+utils:
+  page-literal:
+    any:
+      - kind: string
+        regex: '^''page''$'
+      - kind: encapsed_string
+        regex: '^"page"$'
+  page-comparison:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^===?$'
+      - any:
+          - has:
+              field: left
+              matches: page-literal
+          - has:
+              field: right
+              matches: page-literal
