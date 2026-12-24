@@ -3,22 +3,28 @@
 id: wp-manual-gmt-offset-time
 language: php
 severity: warning
-message: 'Manual gmt_offset arithmetic ignores DST; use current_time() instead.'
-note: >-
-  Matches only the literal single-file syntax time() + ( get_option(
-  'gmt_offset' ) * 3600 ). It does not resolve types, imports, or runtime
+message: >-
+  Adding gmt_offset to time() gives a shifted value, not a Unix timestamp; use
+  wp_date() or current_datetime() for site-local time.
+note: |-
+  Matches only time() + ( get_option( 'gmt_offset' ) * 3600 ) and the same
+  form with HOUR_IN_SECONDS. Use time() where a Unix timestamp is needed.
+  current_time( 'timestamp' ) returns the same kind of shifted value, so it
+  is not a substitute. The rule does not resolve types, imports, or runtime
   option values, and it does not check other offset computations.
 rule:
-  pattern:
-    context: '<?php time() + ( get_option( ''gmt_offset'' ) * 3600 );'
-    selector: binary_expression
+  any:
+    - pattern:
+        context: '<?php time() + ( get_option( ''gmt_offset'' ) * 3600 );'
+        selector: binary_expression
+    - pattern:
+        context: '<?php time() + ( get_option( ''gmt_offset'' ) * HOUR_IN_SECONDS );'
+        selector: binary_expression
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php time() + ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS );"
