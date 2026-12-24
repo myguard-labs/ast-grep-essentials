@@ -6,16 +6,19 @@ severity: warning
 message: >-
   This assignment stores strrchr() output with a dot needle directly, so the
   extension keeps its leading dot.
-note: >-
-  Syntactic match only: flags a direct assignment whose value is a strrchr()
-  call with a literal '.' needle and no ltrim() wrapper. Does not prove the
-  variable is used as an extension or that the dot is unintended.
+note: |-
+  Syntactic match only: flags a direct assignment whose value is a two-argument
+  strrchr() call with a single- or double-quoted dot needle, so a wrapped call
+  such as ltrim() or substr() is not reported. Does not prove the variable is
+  used as an extension or that the dot is unintended.
 rule:
   kind: assignment_expression
   all:
     - has:
         field: right
-        pattern: 'strrchr($NAME, ''.'')'
+        any:
+          - pattern: 'strrchr($NAME, ''.'')'
+          - pattern: 'strrchr($NAME, ".")'
     - not:
         has:
           field: right
@@ -25,8 +28,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $ext = strrchr( $name, \".\" );"
