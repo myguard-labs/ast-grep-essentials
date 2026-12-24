@@ -3,24 +3,42 @@
 id: js-customize-control-callback-sets-method
 language: javascript
 severity: warning
-message: >-
-  A callback passed to api.control(...) assigns a .method property to its
-  parameter; method is a setting property, not a control property, so this
-  does not configure the setting.
-note: >-
+message: |-
+  A callback passed to api.control(...) assigns a .method property to the
+  control. This does not change how the setting is previewed. To change that,
+  set transport on the setting, for example setting.transport = 'postMessage'
+  inside an api(id, ...) callback.
+note: |-
   Single-file syntactic match on the literal receiver api.control(...) with a
-  function expression callback whose body assigns to the first parameter's
-  .method property. Does not resolve types, imports, or aliases of api.
+  single-parameter function expression callback, where a direct statement of
+  the body assigns to that parameter's .method property. Assignments nested in
+  inner blocks or functions are not matched. Does not resolve types, imports,
+  or aliases of api.
 rule:
-  pattern: 'api.control($KEY, function ($P) { $P.method = $VAL; })'
+  all:
+    - pattern: 'api.control($KEY, function ($P) { $$$BODY })'
+    - has:
+        field: arguments
+        has:
+          kind: function_expression
+          has:
+            field: body
+            has:
+              kind: expression_statement
+              has:
+                pattern: '$P.method = $VAL'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "api.control( 'x', ( control ) => { control.method = 'postMessage'; } ); // arrow callback not matched"
-    - "wp.customize.control( 'x', function ( control ) { control.method = 'postMessage'; } ); // wp.customize receiver not matched"
+    - >-
+      api.control( 'x', ( control ) => { control.method = 'postMessage'; } ); //
+      arrow callback not matched
+    - >-
+      wp.customize.control( 'x', function ( control ) { control.method =
+      'postMessage'; } ); // wp.customize receiver not matched
