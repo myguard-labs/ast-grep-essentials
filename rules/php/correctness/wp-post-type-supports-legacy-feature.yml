@@ -4,23 +4,40 @@ id: wp-post-type-supports-legacy-feature
 language: php
 severity: warning
 message: >-
-  post_type_supports() is called with a feature name that is not a registered
-  support key, so the check always returns false.
+  post_type_supports() is checking 'excerpts' or 'post-thumbnails', which are
+  not core post type support keys, so it returns false unless custom code
+  registers that exact name. Use 'excerpt' or 'thumbnail'.
 note: >-
-  Matches only the literal feature-name strings 'excerpts' and
-  'post-thumbnails' in a direct post_type_supports() call. It does not resolve
-  the function, runtime values, or registered feature keys.
+  Matches unqualified or fully qualified post_type_supports() calls whose
+  second argument is the literal 'excerpts' or 'post-thumbnails' in single or
+  double quotes. 'post-thumbnails' is the theme support name used with
+  current_theme_supports(). The rule does not resolve the function, runtime
+  values, or features added by add_post_type_support(). Function name matching
+  is case-sensitive.
 rule:
-  pattern: 'post_type_supports($_, ''excerpts'')'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?post_type_supports$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 2
+            ofRule:
+              kind: argument
+          has:
+            any:
+              - kind: string
+              - kind: encapsed_string
+            regex: '^(''(excerpts|post-thumbnails)''|"(excerpts|post-thumbnails)")$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php post_type_supports( $pt, \"excerpts\" );"
-    - "<?php post_type_supports( $pt, 'post-thumbnails' );"
-    - "<?php \\post_type_supports( $pt, 'excerpts' );"
