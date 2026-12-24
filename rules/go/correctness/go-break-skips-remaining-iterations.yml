@@ -11,22 +11,47 @@ note: >-
   each hit. The rule does not check intent, runtime values or data flow.
 rule:
   kind: break_statement
-  inside:
-    kind: if_statement
-    stopBy: end
-    has:
-      field: condition
-      pattern: 'len($X) == 0'
-    precedes:
-      regex: '\S'
-    inside:
-      kind: for_statement
-      stopBy: end
+  any:
+    - has:
+        kind: label_name
+      inside:
+        matches: len-guard
+        field: consequence
+        stopBy: end
+        inside:
+          kind: for_statement
+          stopBy: end
+    - not:
+        has:
+          kind: label_name
+      inside:
+        matches: len-guard
+        field: consequence
+        stopBy:
+          matches: breakable
+        inside:
+          kind: for_statement
+          stopBy:
+            matches: breakable
 metadata:
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-09'
   created_at: '2026-10-09'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  breakable:
+    any:
+      - kind: for_statement
+      - kind: expression_switch_statement
+      - kind: type_switch_statement
+      - kind: select_statement
+  len-guard:
+    kind: if_statement
+    has:
+      field: condition
+      pattern: 'len($X) == 0'
+    precedes:
+      regex: '\S'
