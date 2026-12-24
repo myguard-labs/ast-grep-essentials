@@ -12,6 +12,16 @@ valid:
     @pytest.mark.slow
     def test_a(client):
         pass
+  - |
+    @pytest.mark.slow
+    @pytest.mark.asyncio
+    async def test_a(client):
+        pass
+  - |
+    @pytest.mark.asyncio
+    class TestA:
+        async def test_a(self):
+            pass
 invalid:
   - |-
     @pytest.mark.asyncio(loop_scope="module")
@@ -30,3 +40,23 @@ invalid:
     @pytest.mark.asyncio(loop_scope='session')
     def test_b(client, tmp=None):
         assert client
+  - |
+    import pytest
+
+
+    @pytest.mark.asyncio
+    def test_x():
+        pass
+  - |
+    import pytest
+
+
+    @pytest.mark.slow
+    @pytest.mark.asyncio()
+    def test_x():
+        pass
+  - |
+    @pytest.mark.asyncio
+    @pytest.mark.slow
+    def test_x():
+        pass
