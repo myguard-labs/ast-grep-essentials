@@ -21,6 +21,19 @@ valid:
     export function reset (dest: string) {
       if (existsSync(dest)) rmSync(dest)
     }
+  - |-
+    import fs from 'node:fs'
+    export function link (target: string, dest: string) {
+      if (!fs.existsSync(dirname(dest))) {
+        fs.mkdirSync(dirname(dest), { recursive: true })
+        fs.symlinkSync(target, dest)
+      }
+    }
+  - |-
+    import { existsSync, symlinkSync } from 'node:fs'
+    export function link (target: string, dest: string, marker: string) {
+      if (!existsSync(marker)) symlinkSync(target, dest, 'dir')
+    }
 invalid:
   - |-
     import { existsSync, symlinkSync } from 'node:fs'
@@ -44,4 +57,21 @@ invalid:
     import { existsSync, symlinkSync } from 'node:fs'
     export const link = (target: string, dest: string): void => {
       if (!existsSync(dest)) symlinkSync(target as string, dest)
+    }
+  - |-
+    import { existsSync, symlinkSync } from 'node:fs'
+    export function link (target: string, dest: string) {
+      if (!existsSync(dest)) symlinkSync(target, dest, 'dir')
+    }
+  - |-
+    import fs from 'node:fs'
+    export function link (target: string, dest: string) {
+      if (!fs.existsSync(dest)) fs.symlinkSync(target, dest)
+    }
+  - |-
+    import * as fs from 'node:fs'
+    export function link (target: string, dest: string) {
+      if (!fs.existsSync(dest)) {
+        fs.symlinkSync(target, dest, 'junction')
+      }
     }
