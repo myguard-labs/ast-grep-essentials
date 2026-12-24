@@ -4,21 +4,40 @@ id: wp-comments-template-expression-arg
 language: php
 severity: warning
 message: >-
-  comments_template() is called with a function call result as its template
-  argument; pass a template file path instead.
+  comments_template() receives a function call as its template argument.
+  Confirm that it returns a theme-relative template path such as
+  '/comments.php', not a boolean, theme name, or other value.
 note: >-
-  Syntactic single-file check only. It matches a literal comments_template
-  call whose first argument is a function call; it does not resolve runtime
-  values or confirm the call's return type.
+  Syntactic single-file check only. It reports a comments_template call whose
+  first argument is itself a plain function call. Method calls, static calls,
+  ternaries and concatenations used as that argument are not matched. It does
+  not resolve runtime values or confirm the return type, so a helper that
+  returns a valid relative path is also reported.
 rule:
-  pattern: 'comments_template(is_single())'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?comments_template$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            kind: function_call_expression
+          not:
+            has:
+              field: name
+              regex: '^separate_comments$'
 metadata:
-  todo_cases:
-    - "<?php comments_template( get_template() );"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
