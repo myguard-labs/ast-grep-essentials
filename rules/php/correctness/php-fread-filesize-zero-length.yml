@@ -6,20 +6,23 @@ severity: warning
 message: >-
   fread() length comes from filesize(), which is 0 for empty files; PHP 8
   throws a ValueError on a zero length.
-note: >-
-  Matches the literal fread(_, filesize(...)) call syntax only. It does not
-  resolve the file handle, check whether the file is empty, or track the size
-  value through variables.
+note: |-
+  Matches direct fread(_, filesize(...)) calls, with or without a leading
+  backslash on either function name. It does not resolve the file handle,
+  check whether the file is empty, or track the size value through variables.
 rule:
-  pattern: 'fread($F, filesize($P))'
+  any:
+    - pattern: 'fread($F, filesize($P))'
+    - pattern: '\fread($F, filesize($P))'
+    - pattern: 'fread($F, \filesize($P))'
+    - pattern: '\fread($F, \filesize($P))'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php \\fread($f, \\filesize($p));"
-    - "<?php $s = filesize($p); fread($f, $s);"
+    - '<?php $s = filesize($p); fread($f, $s);'
