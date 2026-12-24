@@ -4,23 +4,45 @@ id: wp-update-user-option-empty-delete
 language: php
 severity: warning
 message: >-
-  update_user_option() is called with a literal empty string value; consider
-  delete_user_option() to remove the option.
+  update_user_option() is called with a literal empty string value; if the
+  option should be removed rather than stored empty, consider
+  delete_user_option().
 note: >-
-  Matches only the literal call shape with a literal empty string as the third
-  argument. It does not resolve WordPress functions, verify the option is
-  meant to be removed, or check imports, aliases, or runtime values.
+  Matches calls written as update_user_option or \update_user_option whose
+  third positional argument is a literal '' or "". Deleting is not equivalent
+  to storing an empty string: get_user_option() may then return an unprefixed
+  (network-wide) value, or false. If you switch, pass the same $global
+  argument to delete_user_option(). The rule does not resolve functions,
+  imports, aliases, or runtime values.
 rule:
-  pattern: 'update_user_option($USER, $KEY, '''')'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?update_user_option$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 3
+            ofRule:
+              kind: argument
+          not:
+            has:
+              field: name
+              kind: name
+          has:
+            any:
+              - kind: string
+                regex: '^''''$'
+              - kind: encapsed_string
+                regex: '^""$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php update_user_option( $id, 'k', '', true );"
-    - "<?php update_user_option( $id, 'k', \"\" );"
-    - "<?php \\update_user_option( $id, 'k', '' );"
