@@ -6,30 +6,35 @@ severity: warning
 message: >-
   This sprintf format string is a bare string literal with a % specifier and
   is not wrapped in a translation call; consider wrapping it in __().
-note: >-
+note: |-
   Syntactic check only. Matches a direct sprintf call whose first argument is
-  a bare string literal containing a % specifier, and skips calls where that
-  literal is the direct argument of __(). It does not know whether the output
-  is user-visible or whether the format is translated elsewhere.
+  a single-quoted string literal with a % that is not part of a %% escape.
+  Formats produced by a call, such as __(), esc_html__() or _n(), are not
+  reported, and translation calls in later arguments do not exempt a literal
+  format. Double-quoted and heredoc formats are not checked. It does not know
+  whether the output is user-visible or translated elsewhere.
 rule:
   pattern: 'sprintf($FMT, $$$ARGS)'
-  all:
-    - has:
+  has:
+    kind: arguments
+    has:
+      kind: argument
+      nthChild:
+        position: 1
+        ofRule:
+          kind: argument
+      has:
         kind: string
-        regex: '%'
-        stopBy: end
-    - not:
-        has:
-          pattern: '__($$$_)'
-          stopBy: end
+        regex: '^[bB]?''(?:[^%]|%%)*%[^%'']'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'sprintf( _n( ''%d item'', ''%d items'', $n, ''td'' ), $n ) has a translated format but is reported; only __() is exempted; sprintf( esc_html__( ''Created %s'', ''td'' ), $d ) has a translated format but is reported; only __() is exempted'
-  todo_cases:
-    - "<?php sprintf( '%s: %s', __( 'Name', 'td' ), $n );"
+  known_false_positives: >-
+    sprintf( _n( '%d item', '%d items', $n, 'td' ), $n ) has a translated format
+    but is reported; only __() is exempted; sprintf( esc_html__( 'Created %s',
+    'td' ), $d ) has a translated format but is reported; only __() is exempted
