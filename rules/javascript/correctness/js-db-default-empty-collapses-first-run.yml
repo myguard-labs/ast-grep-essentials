@@ -4,22 +4,27 @@ id: js-db-default-empty-collapses-first-run
 language: javascript
 severity: warning
 message: >-
-  This persisted-state read defaults to an empty array with ??, so an
-  uninitialized store looks the same as an empty one when deriving a first-run
-  flag.
+  This persisted-state read defaults to an empty array with ??, so a missing
+  value looks the same as a stored empty array. If a first-run flag depends on
+  that difference, check the raw read for a missing value before applying the
+  default.
 note: >-
-  Single-file syntactic match on a literal this.db.get(...) call followed by
-  ?? []. It does not resolve the db type, prove the key is never initialized,
-  or check how the flag is used downstream.
+  Single-file syntactic match on a const, let or var declaration initialized
+  with a literal this.db.get(...) ?? []. Plain assignments and other
+  expression positions are not matched. It does not resolve the db type, prove
+  the key is never initialized, or check how the value is used downstream.
 rule:
-  pattern: 'const $VAR = this.db.get($KEY) ?? [];'
+  kind: variable_declarator
+  has:
+    field: value
+    pattern: 'this.db.get($KEY) ?? []'
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "const seen = this.db.get('seen') || []; // || [] default not matched"
+    - 'const seen = this.db.get(''seen'') || []; // || [] default not matched'
