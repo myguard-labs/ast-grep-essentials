@@ -4,21 +4,30 @@ id: js-negated-aria-attr-value
 language: javascript
 severity: warning
 message: >-
-  This .attr call on an aria-* attribute writes a logical negation of an
-  attribute read; jQuery will not write 'true' or 'false' for it.
+  This .attr() call writes the negation of an aria-* attribute read. The read
+  returns a string or undefined, so any non-empty value, including 'false',
+  negates to false and the state does not toggle. Compare the string instead,
+  for example .attr(name) !== 'true'.
 note: >-
-  Single-file syntactic match on a literal receiver with a literal aria-*
-  attribute name and a negated .attr read of the same receiver and name. Does
-  not resolve receiver identity, aliasing, or runtime values.
+  Single-file syntactic match on a quoted or template aria-* attribute name
+  and a negated .attr read, bare or in one pair of parentheses, with the same
+  receiver and name. Does not resolve receiver identity, aliasing, or runtime
+  values.
 rule:
-  pattern: '$EL.attr($NAME, !$EL.attr($NAME))'
+  any:
+    - pattern: '$EL.attr($NAME, !$EL.attr($NAME))'
+    - pattern: '$EL.attr($NAME, !($EL.attr($NAME)))'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'el.attr(''aria-hidden'', !(el.attr(''aria-hidden''))); // parenthesised negation'
+constraints:
+  NAME:
+    any:
+      - kind: string
+      - kind: template_string
+    regex: '^[''"`]aria-'
