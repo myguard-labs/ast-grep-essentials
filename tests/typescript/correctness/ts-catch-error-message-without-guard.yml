@@ -3,17 +3,26 @@ valid:
   - >-
     try { await run(); } catch (error) { setErrorMessage(error instanceof Error
     ? error.message : String(error)); }
-  - |-
-    try { run(); } catch (error) { console.error(error); }
-  - |-
-    try { run(); } catch (error) { report(error instanceof HttpError ? error.message : 'unknown'); }
-  - |-
-    try { run(); } catch (error) { if (!(error instanceof Error)) throw error; report(error.message); }
+  - 'try { run(); } catch (error) { console.error(error); }'
+  - >-
+    try { run(); } catch (error) { report(error instanceof HttpError ?
+    error.message : 'unknown'); }
+  - >-
+    try { run(); } catch (error) { if (!(error instanceof Error)) throw error;
+    report(error.message); }
+  - 'try { run(); } catch (err) { report((other as Error).message); log(err); }'
+  - 'try { run(); } catch (err) { report((wrap(err) as Result).message); }'
+  - 'try { run(); } catch (err) { report(response?.message); log(err); }'
+  - >-
+    try { run(); } catch (err) { if (err instanceof Error) report((err as
+    Error).message); }
 invalid:
   - 'try { await run(); } catch (error) { setErrorMessage(error.message); }'
-  - |-
-    try { run(); } catch (e) { throw new Error(`failed: ${e.message}`); }
-  - |-
-    try { run(); } catch (error: any) { report(error.message); }
-  - |-
-    try { run(); } catch (error) { report(error.message.toLowerCase()); } finally { done(); }
+  - 'try { run(); } catch (e) { throw new Error(`failed: ${e.message}`); }'
+  - 'try { run(); } catch (error: any) { report(error.message); }'
+  - >-
+    try { run(); } catch (error) { report(error.message.toLowerCase()); }
+    finally { done(); }
+  - 'try { run(); } catch (err) { report((err as Error).message); }'
+  - 'try { run(); } catch (err) { report(err?.message); }'
+  - 'try { run(); } catch (err) { report((err as Error)?.message); }'
