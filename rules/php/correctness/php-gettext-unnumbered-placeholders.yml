@@ -6,27 +6,25 @@ severity: warning
 message: >-
   Translatable string passed to sprintf() uses unnumbered placeholders; use
   positional placeholders such as %1$d so translators can reorder arguments.
-note: >-
-  Single-file syntactic match on a literal sprintf(__('...'), ...) call whose
-  string literal contains an unnumbered %d or %s. It does not resolve the __
-  function identity, verify the placeholder count against arguments, or check
-  for positional placeholders beyond the literal text.
+note: |-
+  Single-file syntactic match on sprintf(__(...), ...), with or without a text
+  domain argument, where the source text of the first __() argument contains a
+  bare %d or %s. Mixed numbered and bare placeholders are reported; an escaped
+  %%s is not, and the other sprintf() arguments are not inspected. It does not
+  cover other conversions or flag and width forms such as %f or %05d, resolve
+  the __ function identity, or check placeholder counts against arguments.
 rule:
-  pattern: 'sprintf(__($STR), $$$ARGS)'
-  has:
-    regex: '%[ds]'
-    stopBy: end
-  not:
-    has:
-      regex: '%[0-9]+\$'
-      stopBy: end
+  any:
+    - pattern: 'sprintf(__($STR), $$$ARGS)'
+    - pattern: 'sprintf(__($STR, $DOMAIN), $$$ARGS)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php sprintf( __( 'Count: %d', 'textdomain' ), $n );"
+constraints:
+  STR:
+    regex: '(^|[^%])(%%)*%[ds]'
