@@ -4,26 +4,38 @@ id: ts-import-from-dist-internal-path
 language: typescript
 severity: warning
 message: >-
-  Import specifier deep-imports a package's build output under a /dist/ path
-  segment; import from the package's public entry instead.
+  Module specifier deep-imports build output under a /dist/ path segment;
+  import from the package's public entry instead.
 note: >-
-  Purely syntactic check on the import module specifier string. It does not
-  verify the package's exports map, resolve the module, or confirm that the
-  path is actually a build output directory.
+  Purely syntactic check on the module specifier of imports, re-exports,
+  import-require and import() calls with a quoted string. It does not check
+  plain require() calls or template literals, verify the package's exports
+  map, resolve the module, or confirm that the path is actually a build output
+  directory.
 rule:
-  kind: import_statement
-  has:
-    field: source
-    regex: '/dist/'
+  any:
+    - any:
+        - kind: import_statement
+        - kind: export_statement
+        - kind: import_require_clause
+      has:
+        field: source
+        regex: '/dist/'
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: import
+        - has:
+            field: arguments
+            has:
+              kind: string
+              regex: '/dist/'
 metadata:
-  todo_cases:
-    - 'export { a } from ''pkg/dist/a''; // export_statement'
-    - 'import(''pkg/dist/a''); // dynamic import'
-    - 'import x = require(''pkg/dist/a''); // import-require'
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
