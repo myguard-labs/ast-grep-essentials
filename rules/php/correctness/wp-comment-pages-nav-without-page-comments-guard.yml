@@ -6,18 +6,25 @@ severity: warning
 message: >-
   Comment pagination navigation is gated only by get_comment_pages_count() > 1
   without checking the page_comments option.
-note: >-
-  Single-file syntactic match on the literal get_comment_pages_count() call
-  compared with > 1 inside an if-condition. It does not resolve whether
-  get_option('page_comments') is checked elsewhere in the template, and does
-  not verify runtime values.
+note: |-
+  Single-file syntactic match on an if statement whose whole condition is the
+  literal get_comment_pages_count() > 1, with a braced, braceless or
+  colon-style body. Compound conditions and elseif clauses are not matched.
+  It does not resolve whether get_option('page_comments') is checked elsewhere
+  in the template, and does not verify runtime values.
 rule:
-  pattern: 'if ( get_comment_pages_count() > 1 ) { $$$BODY }'
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      pattern:
+        context: 'get_comment_pages_count() > 1;'
+        selector: binary_expression
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
