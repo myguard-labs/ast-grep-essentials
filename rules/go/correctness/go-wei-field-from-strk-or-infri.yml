@@ -6,11 +6,13 @@ severity: warning
 message: >-
   A keyed composite-literal field with a WEI name is assigned a STRK or FRI
   selector; review the unit mismatch.
-note: >-
+note: |-
   This naming heuristic checks identifier keys and direct selector values.
-  It recognises unit suffixes and prefixes followed by a mixed-case name,
-  such as WEIPerGas and STRKPerGas. Treat a finding as a prompt to verify
-  the units.
+  It recognises WEI and STRK as suffixes, or as prefixes followed by a
+  mixed-case name, such as WEIPerGas and STRKPerGas, and InFri as a suffix.
+  Keys ending in PerWEI and selectors ending in PerSTRK are skipped because
+  the trailing unit is the divisor of a rate. Treat a finding as a prompt to
+  verify the units.
 rule:
   kind: keyed_element
   all:
@@ -20,6 +22,8 @@ rule:
         has:
           kind: identifier
           regex: '^.*WEI$|^WEI\p{Lu}\p{Ll}.*$'
+          not:
+            regex: 'PerWEI$'
     - has:
         field: value
         kind: literal_element
@@ -28,11 +32,13 @@ rule:
           has:
             field: field
             regex: '^.*(?:STRK|InFri)$|^STRK\p{Lu}\p{Ll}.*$'
+            not:
+              regex: 'PerSTRK$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
