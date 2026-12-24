@@ -6,30 +6,37 @@ severity: warning
 message: >-
   Thumbnail UI is gated on theme support without a post_type_supports(...,
   'thumbnail') check in the same condition.
-note: >-
-  Syntactic single-expression check only. It matches a literal
-  current_theme_supports('post-thumbnails', ...) call inside an if condition
-  with no post_type_supports call in that condition; it does not resolve
-  types, aliases, or runtime post type support.
+note: |-
+  Syntactic single-condition check only. It matches a literal
+  current_theme_supports('post-thumbnails', ...) call in an if or elseif
+  condition that has no post_type_supports call with a literal 'thumbnail'
+  feature in that same condition. Checks in earlier statements or outer if
+  statements are not considered, and types, aliases, boolean logic, and runtime
+  post type support are not resolved.
 rule:
   all:
     - any:
         - pattern: 'current_theme_supports(''post-thumbnails'')'
         - pattern: 'current_theme_supports(''post-thumbnails'', $$$ARGS)'
     - inside:
-        kind: if_statement
         stopBy: end
-    - not:
+        kind: parenthesized_expression
         inside:
-          kind: binary_expression
+          any:
+            - kind: if_statement
+            - kind: else_if_clause
+          field: condition
+        not:
           has:
-            pattern: 'post_type_supports($$$P)'
             stopBy: end
+            any:
+              - pattern: 'post_type_supports($TYPE, ''thumbnail'')'
+              - pattern: 'post_type_supports($TYPE, "thumbnail")'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
