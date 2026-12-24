@@ -6,27 +6,48 @@ severity: warning
 message: >-
   Call to ini_get_all() without a function_exists('ini_get_all') guard; hosts
   may disable this function.
-note: >-
-  Syntactic check only. It treats any enclosing if statement as a guard
-  without verifying that its condition is exactly
-  function_exists('ini_get_all'), and it does not resolve aliases, namespaces,
-  or runtime disable_functions settings.
+note: |-
+  Syntactic check only. An enclosing if or elseif counts as a guard when its
+  condition contains function_exists() with the literal 'ini_get_all'; negation
+  and boolean logic are not evaluated. Guards written as ternaries, early
+  returns, short-circuit expressions outside an if, or stored in variables are
+  not recognized. Aliases, imports, and runtime disable_functions settings are
+  not resolved.
 rule:
-  all:
-    - pattern: 'ini_get_all($$$ARGS)'
-    - not:
-        inside:
-          kind: if_statement
+  kind: function_call_expression
+  has:
+    field: function
+    regex: '^\\?ini_get_all$'
+  not:
+    inside:
+      any:
+        - kind: if_statement
+        - kind: else_if_clause
+      has:
+        field: condition
+        has:
+          matches: ini-get-all-check
           stopBy: end
+      stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a ternary guard ($a = function_exists( "ini_get_all" ) ? ini_get_all() : array();) is reported; an early-return guard (if ( ! function_exists( "ini_get_all" ) ) { return array(); } return ini_get_all();) is reported'
-  todo_cases:
-    - "<?php if ( $debug ) { $a = ini_get_all(); }"
-    - "<?php $a = \\ini_get_all();"
+  known_false_positives: >-
+    a ternary guard ($a = function_exists( "ini_get_all" ) ? ini_get_all() :
+    array();) is reported; an early-return guard (if ( ! function_exists(
+    "ini_get_all" ) ) { return array(); } return ini_get_all();) is reported
+utils:
+  ini-get-all-check:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '^\\?function_exists$'
+      - has:
+          field: arguments
+          regex: '^\(\s*[''"]ini_get_all[''"]\s*\)$'
