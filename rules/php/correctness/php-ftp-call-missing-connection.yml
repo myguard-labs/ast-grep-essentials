@@ -4,31 +4,32 @@ id: php-ftp-call-missing-connection
 language: php
 severity: warning
 message: >-
-  This ftp_* call passes no arguments, so the required connection resource is
-  missing.
+  This PHP FTP function is called with no arguments, but it requires at least
+  one (an FTP connection, or a hostname for ftp_connect and ftp_ssl_connect).
 note: >-
-  Matches only a direct ftp_-prefixed function call with zero arguments in
-  this file. It does not resolve function identity, imports, or runtime
-  connection values.
+  Matches direct calls to PHP FTP extension functions, in any letter case and
+  with an optional leading backslash. First-class callable syntax such as
+  ftp_close(...) is not a call and is ignored. Imports, namespace overrides,
+  and runtime values are not resolved.
 rule:
   kind: function_call_expression
   all:
     - has:
         field: function
-        regex: '^ftp_'
+        regex: >-
+          (?i)^\\?ftp_(alloc|append|cdup|chdir|chmod|close|connect|delete|exec|fget|fput|get|get_option|login|mdtm|mkdir|mlsd|nb_continue|nb_fget|nb_fput|nb_get|nb_put|nlist|pasv|put|pwd|quit|raw|rawlist|rename|rmdir|set_option|site|size|ssl_connect|systype)$
     - not:
         has:
           field: arguments
           has:
-            kind: argument
+            any:
+              - kind: argument
+              - kind: variadic_placeholder
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php \\ftp_pwd();"
-    - "<?php FTP_PWD();"
