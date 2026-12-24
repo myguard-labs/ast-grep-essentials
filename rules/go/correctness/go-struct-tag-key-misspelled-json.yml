@@ -3,27 +3,24 @@
 id: go-struct-tag-key-misspelled-json
 language: go
 severity: warning
-message: >-
-  This struct field tag uses the key "josn", which is not a recognised
-  encoding key, so the field silently gets no JSON name.
-note: >-
-  Syntactic check on the literal tag key text only; it does not verify the
-  struct is serialized or resolve types, and other misspellings are not
-  covered.
+message: |-
+  This struct field tag has the key "josn", a likely misspelling of "json".
+  encoding/json ignores it, so the name and options it holds are not applied.
+note: |-
+  Syntactic check on raw-string struct field tags, with "josn" in any key
+  position. It does not verify the struct is serialized or resolve types.
+  Interpreted-string tags and other misspellings are not covered.
 rule:
   kind: raw_string_literal
-  regex: '^`josn:'
+  regex: '^`[ ]*([^\s:"`]+:"([^"\\`]|\\[^`])*"[ ]*)*josn:'
+  inside:
+    kind: field_declaration
+    field: tag
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      package p
-      type T struct {
-      	Name string `json:"name" josn:"name"`
-      }

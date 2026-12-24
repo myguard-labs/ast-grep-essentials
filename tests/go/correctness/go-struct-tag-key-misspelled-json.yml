@@ -1,42 +1,21 @@
 id: go-struct-tag-key-misspelled-json
 valid:
   - 'type S struct { Sessions4xx uint64 `json:"4xx"` }'
-  - |-
+  - "package p\n\ntype S struct {\n\tName string `json:\"name\" xml:\"name\"`\n}"
+  - "package p\n\ntype S struct {\n\tSecret string `json:\"-\"`\n}"
+  - "package p\n\ntype S struct {\n\tKind string `xml:\"josn\"`\n}"
+  - |
     package p
 
-    type S struct {
-    	Name string `json:"name" xml:"name"`
-    }
-  - |-
-    package p
-
-    type S struct {
-    	Secret string `json:"-"`
-    }
-  - |-
-    package p
-
-    type S struct {
-    	Kind string `xml:"josn"`
-    }
+    var doc = `josn: true`
+  - "package p\n\nfunc f() {\n\tprintln(`josn:\"name\"`)\n}\n"
+  - "package p\n\ntype S struct {\n\tName string `json:\"name\" xml:\"josn:name\"`\n}\n"
+  - "package p\n\ntype S struct {\n\tName string `doc:\"not \\\"josn:\\\"\" json:\"name\"`\n}\n"
 invalid:
   - 'type S struct { Sessions4xx uint64 `josn:"4xx"` }'
-  - |-
-    package p
-
-    type S struct {
-    	Name string `josn:"name,omitempty"`
-    }
-  - |-
-    package p
-
-    type S struct {
-    	ID   int    `josn:"id"`
-    	Name string `json:"name"`
-    }
-  - |-
-    package p
-
-    type S struct {
-    	Secret string `josn:"-"`
-    }
+  - "package p\n\ntype S struct {\n\tName string `josn:\"name,omitempty\"`\n}"
+  - "package p\n\ntype S struct {\n\tID   int    `josn:\"id\"`\n\tName string `json:\"name\"`\n}"
+  - "package p\n\ntype S struct {\n\tSecret string `josn:\"-\"`\n}"
+  - "package p\n\ntype T struct {\n\tName string `json:\"name\" josn:\"name\"`\n}\n"
+  - "package p\n\ntype S struct {\n\tName string `xml:\"name\" josn:\"name\"`\n}\n"
+  - "package p\n\ntype S struct {\n\tName string `doc:\"a \\\"b\\\" c\" yaml:\"name\" josn:\"name,omitempty\"`\n}\n"
