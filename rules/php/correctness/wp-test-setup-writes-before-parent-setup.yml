@@ -6,30 +6,40 @@ severity: warning
 message: >-
   Option write in setUp() appears before parent::setUp(), so it may run
   outside the test transaction.
-note: >-
-  Syntactic ordering check only. It flags an update_option() statement that
-  textually precedes a parent::setUp() call inside the same setUp method; it
-  does not resolve types, inheritance, or runtime transaction behavior.
+note: |-
+  Syntactic ordering check only. In a method named setUp, it flags an
+  update_option() statement when a parent::setUp(); statement comes later at
+  the same or an enclosing block level. It does not resolve types,
+  inheritance, control flow, or runtime transaction behavior.
 rule:
   pattern: 'update_option($$$ARGS);'
-  inside:
-    kind: method_declaration
-    regex: setUp
-    stopBy: end
-    has:
-      pattern: 'parent::setUp();'
-      stopBy: end
-      follows:
-        pattern: 'update_option($$$ARGS);'
+  all:
+    - inside:
+        kind: method_declaration
         stopBy: end
+        has:
+          field: name
+          regex: '^setUp$'
+    - any:
+        - precedes:
+            pattern: 'parent::setUp();'
+            stopBy: end
+        - inside:
+            stopBy:
+              has:
+                kind: formal_parameters
+            precedes:
+              pattern: 'parent::setUp();'
+              stopBy: end
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-17'
   created_at: '2026-10-17'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php class T extends WP_UnitTestCase { public function set_up() { update_option( 'a', 1 ); parent::set_up(); } }"
-    - "<?php class T extends WP_UnitTestCase { public function setUp() { if ( $x ) { update_option( 'a', 1 ); } parent::setUp(); } }"
+    - >-
+      <?php class T extends WP_UnitTestCase { public function set_up() {
+      update_option( 'a', 1 ); parent::set_up(); } }
