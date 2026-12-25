@@ -7,15 +7,19 @@ message: >-
   Bare truthiness checks on optional fields treat valid falsy values such as 0
   or false as missing. Compare against undefined explicitly.
 note: |-
-  Syntactic match only. It flags an if statement with a braced body whose
-  condition is two negated expressions of any kind joined by &&, without
-  resolving types, whether the operands are optional fields, or whether the
-  branch throws a ConfigurationError. A condition containing an === undefined
-  comparison is skipped; such a comparison in the body or else branch does not
-  suppress the finding.
+  Syntactic match only. It flags an if statement, with a braced or braceless
+  body, whose condition is two negated expressions of any kind joined by &&,
+  without resolving types, whether the operands are optional fields, or whether
+  the branch throws a ConfigurationError. A condition containing a comparison
+  written as x === undefined is skipped; such a comparison in the body or else
+  branch does not suppress the finding.
 rule:
   all:
-    - pattern: 'if (!$A && !$B) { $$$BODY }'
+    - kind: if_statement
+    - has:
+        field: condition
+        has:
+          pattern: '!$A && !$B'
     - not:
         has:
           field: condition
@@ -30,7 +34,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      if (!this.a && !this.b) throw new ConfigurationError('need one'); //
-      braceless body not matched
