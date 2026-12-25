@@ -11,15 +11,27 @@ note: >-
   directive line; it does not verify the callee is a macro.
 rule:
   kind: call_expression
-  regex: '(?s)^[^(]*\([^;]*\n[ \t]*#[ \t]*(if|ifdef|ifndef)\b'
+  regex: >-
+    (?s)^[^(]*\((?:[^;/"']|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*|/[^*/;"'])*\n[
+    \t]*#[ \t]*(?:if|ifdef|ifndef)\b
 metadata:
   rule_modified_at: '2026-10-20'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-20'
   created_at: '2026-10-20'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "void f(void) { g(a,\n#ifndef X\nb,\n#endif\nc); }"
-    - "void h(void) { g(a,\n  #  ifdef X\nb,\n#endif\nc); }"
+    - |-
+      void f(void) { g(a,
+      #ifndef X
+      b,
+      #endif
+      c); }
+    - |-
+      void h(void) { g(a,
+        #  ifdef X
+      b,
+      #endif
+      c); }
