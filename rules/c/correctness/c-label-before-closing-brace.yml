@@ -7,18 +7,25 @@ message: >-
   A case or default label at the end of a block requires a following statement
   in C before C23. Add a semicolon after the colon to supply an empty
   statement.
-note: >-
-  Matches syntactically a case/default label whose text ends at the colon; it
-  does not check the C standard version in use. Only the last label before the
-  closing brace is reported; an earlier empty label of a stacked group is
-  skipped. Goto labels are not matched.
+note: |-
+  Matches a case or default label that ends at its colon and is the last item
+  of a braced block, ignoring comments. It does not check the C standard
+  version in use. Earlier empty labels of a stacked group are skipped. Labels
+  placed directly inside a preprocessor conditional, or followed by a
+  preprocessor line before the closing brace, are not reported because the
+  code that remains after preprocessing is not known. Goto labels are not
+  matched.
 rule:
   kind: case_statement
   regex: ':\s*$'
-  not:
-    precedes:
-      kind: case_statement
-      stopBy: end
+  inside:
+    kind: compound_statement
+  nthChild:
+    position: 1
+    reverse: true
+    ofRule:
+      not:
+        kind: comment
 metadata:
   rule_modified_at: '2026-10-20'
   ast_grep_tested_version: 0.51.0
