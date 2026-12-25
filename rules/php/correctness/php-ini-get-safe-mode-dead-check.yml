@@ -4,23 +4,28 @@ id: php-ini-get-safe-mode-dead-check
 language: php
 severity: warning
 message: >-
-  ini_get('safe_mode') reads a directive removed in PHP 5.4, so this check is
-  always dead.
+  safe_mode was removed in PHP 5.4, so on PHP 5.4 and later
+  ini_get('safe_mode') always returns false and a check based on it has a
+  fixed result.
 note: >-
-  Matches the literal call ini_get('safe_mode') syntactically; it does not
-  verify the PHP version or runtime configuration.
+  A fixed result does not always mean dead code: a negated check is always
+  true, so keep the code it guards and drop only the condition. Matches
+  ini_get or \ini_get with a single- or double-quoted safe_mode literal; it
+  does not verify the target PHP version.
 rule:
-  pattern: 'ini_get(''safe_mode'')'
+  any:
+    - pattern: 'ini_get(''safe_mode'')'
+    - pattern: 'ini_get("safe_mode")'
+    - pattern: '\ini_get(''safe_mode'')'
+    - pattern: '\ini_get("safe_mode")'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php $s = ini_get( \"safe_mode\" );"
-    - "<?php $s = \\ini_get( 'safe_mode' );"
-    - "<?php $s = ini_get( 'safe_mode_gid' );"
-    - "<?php $s = ini_get( 'safe_mode_exec_dir' );"
+    - '<?php $s = ini_get( ''safe_mode_gid'' );'
+    - '<?php $s = ini_get( ''safe_mode_exec_dir'' );'
