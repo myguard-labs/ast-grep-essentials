@@ -4,18 +4,28 @@ id: php-widget-instance-unchecked-index
 language: php
 severity: warning
 message: >-
-  Reads a key of $instance inside form() with no isset() check for that key in
-  the same function or method.
+  Reads a key of $instance inside form() with no ?? fallback on the read and
+  no isset() or empty() check for that key in the same function or method.
 note: >-
   Syntactic single-file match on each direct $instance[key] read inside a
-  function or method named form. A read is skipped when a single-argument
-  isset() of the same key text appears anywhere in that function or method,
-  without checking that the isset() controls the read. The rule does not
-  verify that the key is absent at runtime or that an enclosing class is a
-  widget.
+  function or method named form. A read is skipped when it is the direct left
+  operand of ??, or when a single-argument isset() or an empty() of the same
+  key text appears anywhere in that function or method, without checking that
+  the check controls the read. A direct target of a plain = assignment is not
+  treated as a read. Other guards such as array_key_exists() are not
+  recognised. The rule does not verify that the key is absent at runtime or
+  that an enclosing class is a widget.
 rule:
   all:
     - pattern: '$instance[$KEY]'
+    - not:
+        inside:
+          kind: assignment_expression
+          field: left
+    - not:
+        inside:
+          pattern: '$LEFT ?? $RIGHT'
+          field: left
     - inside:
         stopBy: end
         any:
@@ -26,8 +36,10 @@ rule:
           regex: '^form$'
         not:
           has:
-            pattern: 'isset($instance[$KEY])'
             stopBy: end
+            any:
+              - pattern: 'isset($instance[$KEY])'
+              - pattern: 'empty($instance[$KEY])'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
