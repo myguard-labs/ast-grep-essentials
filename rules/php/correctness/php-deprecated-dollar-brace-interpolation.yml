@@ -4,15 +4,17 @@ id: php-deprecated-dollar-brace-interpolation
 language: php
 severity: warning
 message: 'PHP 8.2 deprecates ${name} interpolation in strings; write {$name} instead.'
-note: >-
-  Matches a ${name} interpolation with a plain variable name anywhere in a
-  double-quoted string. Heredoc strings are not checked, and variable types or
-  runtime values are not resolved.
+note: |-
+  Matches a ${name} interpolation with a plain variable name in a double-quoted
+  or heredoc string. Nowdoc strings do not interpolate and are not reported.
+  Variable types and runtime values are not resolved.
 rule:
   kind: dynamic_variable_name
   regex: '^\$\{[^\W\d]\w*\}$'
   inside:
-    kind: encapsed_string
+    any:
+      - kind: encapsed_string
+      - kind: heredoc_body
   not:
     follows:
       regex: '\{$'
@@ -24,8 +26,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |
-      <?php $s = <<<EOT
-      ${x}
-      EOT;
