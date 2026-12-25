@@ -7,18 +7,31 @@ message: >-
   A brace initializer list with a top-level comma is passed as a call
   argument; this only compiles if the callee is a function-like macro, and the
   comma splits its arguments.
-note: >-
-  Single-file syntactic match on a call whose direct argument is a brace
-  initializer list containing a comma. It does not resolve whether the callee
-  is a macro; it flags the shape only.
+note: |-
+  Single-file syntactic match on a call whose last argument is a brace list,
+  where a brace argument has a comma outside parentheses and quoted literals
+  and no statement semicolon. Parentheses are followed two levels deep. It does
+  not resolve whether the callee is a macro; it flags the shape only.
 rule:
-  pattern: '$F($$$A, { $$$ITEMS })'
+  all:
+    - pattern: '$F($$$A, { $$$ITEMS })'
+    - has:
+        kind: argument_list
+        has:
+          regex: >-
+            ^\{(?:[^()"',;]|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*\))*\))*,(?:[^()"';]|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*\))*\))*\}$
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`FILL(x, { 1 })` (brace list without a top-level comma) is reported on 0.51.3 and 0.45.2 although the macro arguments are not split'
+  known_false_positives: >-
+    `FILL(x, { 1 })` (brace list without a top-level comma) is reported on
+    0.51.3 and 0.45.2 although the macro arguments are not split
+  todo_cases:
+    - >-
+      A comma that appears only in a comment inside the brace list should not be
+      reported.
