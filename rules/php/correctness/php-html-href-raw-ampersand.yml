@@ -9,6 +9,9 @@ message: >-
 note: |-
   Single-file syntactic match on a single-quoted or double-quoted PHP string
   literal whose text contains href=, then a question mark, then a raw ampersand.
+  A > ends the search unless it is part of ->, so property access in string
+  interpolation does not hide a match and text after a closing tag is skipped.
+  Any other > inside the URL or an interpolation can hide a finding.
   Heredoc and nowdoc strings are not checked. Text shaped like a character
   reference (letters or digits followed by a semicolon, or an ampersand followed
   by #) is not reported, and reference names are not validated. The match is
@@ -18,7 +21,7 @@ rule:
   any:
     - kind: string
     - kind: encapsed_string
-  regex: 'href=[^>]*\?[^"]*&([A-Za-z0-9]*[^A-Za-z0-9;#]|[A-Za-z0-9]+#)'
+  regex: 'href=([^>]|->)*\?([^">]|->)*&([A-Za-z0-9]*[^A-Za-z0-9;#]|[A-Za-z0-9]+#)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -28,3 +31,7 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   known_false_positives: '<a href="/x?a=1&#038;b=2"> (numeric entity, already encoded) is reported'
+  todo_cases:
+    - >-
+      Metadata cleanup: known_false_positives says the numeric reference &#038; is
+      reported, but the matcher skips it and a valid case covers it.
