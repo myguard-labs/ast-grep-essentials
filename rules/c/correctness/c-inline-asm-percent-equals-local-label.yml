@@ -6,14 +6,16 @@ severity: warning
 message: >-
   Inline asm template contains %=. For local labels, consider numeric labels
   with forward (Nf) or backward (Nb) references where supported.
-note: >-
-  Matches literal %= text in the assembly template, including adjacent string
-  literals. It does not verify label usage or distinguish basic asm from
-  extended asm. GCC expands %= to a unique number in extended asm and passes
-  basic asm text through unchanged.
+note: |-
+  Matches %= in the assembly template, including adjacent string literals,
+  when the percent sign is not escaped by a preceding %. In extended asm, %%
+  emits a literal percent sign, so %%= is not reported, while %%%= is. The
+  rule does not verify label usage or distinguish basic asm from extended
+  asm. GCC expands %= to a unique number in extended asm and passes basic
+  asm text through unchanged.
 rule:
   kind: string_literal
-  regex: '%='
+  regex: '(^|[^%])(%%)*%='
   any:
     - inside:
         kind: gnu_asm_expression

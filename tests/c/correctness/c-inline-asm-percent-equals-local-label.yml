@@ -15,6 +15,8 @@ valid:
     }
   - 'void f(void) { asm volatile("" : : "r"("rate 100%=done")); }'
   - 'void f(void) { asm volatile("" : : "r"("rate " "100%=done")); }'
+  - 'void f(void) { asm volatile("# literal %%=" : : ); }'
+  - 'void f(void) { asm volatile("nop\n" "# literal %%=" : : ); }'
 invalid:
   - 'void f(void) { __asm__ volatile(".LL0%=:\n\tjmp .LL0%=\n"); }'
   - |-
@@ -31,3 +33,5 @@ invalid:
         asm volatile("cmp %0, %0\n\tje .Lskip%=\n\tnop\n.Lskip%=:" : : "r"(in) : "cc");
     }
   - 'void f(void) { asm volatile("# unique number %=" : : ); }'
+  - 'void f(void) { asm volatile("# percent then number %%%=" : : ); }'
+  - 'void f(void) { asm volatile("%=:" : : ); }'
