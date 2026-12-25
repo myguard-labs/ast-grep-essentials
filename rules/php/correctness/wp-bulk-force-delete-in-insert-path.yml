@@ -3,35 +3,39 @@
 id: wp-bulk-force-delete-in-insert-path
 language: php
 severity: warning
-message: >-
-  Function calls wp_insert_post and also runs a foreach loop calling
-  wp_delete_post with force-delete true; move bulk permanent deletion out of
-  the record-creation path.
-note: >-
-  Single-file syntactic match on literal wp_insert_post and wp_delete_post
-  calls inside one function with a foreach loop. Does not resolve imports,
-  aliases, runtime values, or whether the force flag is truly true.
+message: |-
+  Function or method calls wp_insert_post and also has a for or foreach loop
+  calling wp_delete_post with force-delete true; move bulk permanent deletion
+  out of the record-creation path.
+note: |-
+  Single-file syntactic match on wp_insert_post and wp_delete_post calls inside
+  one named function or class method with a for or foreach loop. The force flag
+  must be written as true, TRUE or True. While loops are not covered. Does not
+  resolve imports, aliases or runtime values.
 rule:
   all:
-    - kind: function_definition
+    - any:
+        - kind: function_definition
+        - kind: method_declaration
     - has:
         pattern: 'wp_insert_post($$$ARGS)'
         stopBy: end
     - has:
-        kind: foreach_statement
+        any:
+          - kind: foreach_statement
+          - kind: for_statement
         stopBy: end
         has:
-          pattern: 'wp_delete_post($$$DARGS, true)'
+          any:
+            - pattern: 'wp_delete_post($$$DARGS, true)'
+            - pattern: 'wp_delete_post($$$DARGS, TRUE)'
+            - pattern: 'wp_delete_post($$$DARGS, True)'
           stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php class C { function f($t) { foreach ($ids as $d) { wp_delete_post($d, true); } return wp_insert_post(array()); } }"
-    - "<?php function f($t) { for ($i = 0; $i < 3; $i++) { wp_delete_post($ids[$i], true); } return wp_insert_post(array()); }"
-    - "<?php function f($t) { foreach ($ids as $d) { wp_delete_post($d, TRUE); } return wp_insert_post(array()); }"
