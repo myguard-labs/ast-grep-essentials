@@ -6,16 +6,22 @@ severity: warning
 message: >-
   Discarded dereference of a post-incremented pointer; a bare increment was
   likely intended.
-note: >-
+note: |-
   Single-file syntactic match on an expression statement whose top-level
-  expression is a dereference of a postfix increment. The increment operand
-  can be an identifier, a subscript expression, or another expression. Does
-  not resolve types, aliasing, or whether the pointer is at a buffer end.
+  expression is a dereference of a postfix increment, written as *p++ or
+  *(p++). The increment operand can be an identifier, a subscript expression,
+  or another expression. Does not resolve types, aliasing, or whether the
+  pointer is at a buffer end, so a deliberate discarded read, such as through
+  a volatile pointer, is also reported.
 rule:
   kind: expression_statement
   has:
     kind: pointer_expression
-    pattern: '*$X++'
+    any:
+      - pattern: '*$X++'
+      - pattern:
+          context: 'void f(void) { *($X++); }'
+          selector: pointer_expression
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
