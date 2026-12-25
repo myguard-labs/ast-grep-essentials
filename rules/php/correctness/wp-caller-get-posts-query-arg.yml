@@ -8,18 +8,27 @@ message: >-
   ignore_sticky_posts instead.
 note: |-
   Syntactic match only on a quoted string key 'caller_get_posts' or
-  "caller_get_posts" in an array literal element with a value. Assignments
-  such as $args['caller_get_posts'] = 1 are not matched. It does not verify
+  "caller_get_posts", either in an array literal element with a value or as
+  the final subscript on the left of a plain = assignment. Reads, compound
+  assignments and reference assignments are not matched. It does not verify
   that the array is passed to WP_Query or resolve types, aliases, or runtime
   values.
 rule:
-  kind: array_creation_expression
-  has:
-    kind: array_element_initializer
-    regex: '=>'
-    has:
-      nthChild: 1
-      regex: '^(''caller_get_posts''|"caller_get_posts")$'
+  any:
+    - kind: array_creation_expression
+      has:
+        kind: array_element_initializer
+        regex: '=>'
+        has:
+          nthChild: 1
+          regex: '^(''caller_get_posts''|"caller_get_posts")$'
+    - kind: assignment_expression
+      has:
+        field: left
+        kind: subscript_expression
+        has:
+          nthChild: 2
+          regex: '^(''caller_get_posts''|"caller_get_posts")$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -28,5 +37,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '<?php $args[''caller_get_posts''] = 1;'
