@@ -3,19 +3,23 @@
 id: c-empty-brace-initializer
 language: c
 severity: warning
-message: 'Empty brace initializer {} is C23-only; use { 0 } for portability.'
-note: >-
+message: >-
+  Empty initializer {} is standard C only since C23 (an extension in earlier
+  modes); { 0 } is portable for most objects.
+note: |-
   Matches initializer lists without elements, including lists containing only
   comments. It does not check the type being initialized or the target C
-  standard.
+  standard. A variable length array cannot use { 0 }: C23 allows only {} for
+  it, and C99 through C17 allow no initializer.
 rule:
   kind: initializer_list
-  regex: '^\{(?:\s|/\*[^*]*\*+(?:[^*/][^*]*\*+)*/|//[^\r\n]*\r?\n)*\}$'
+  regex: >-
+    ^\{(?:\s|/\*[^*]*\*+(?:[^*/][^*]*\*+)*/|//(?:\\+(?:\r?\n|[^\\\r\n])|[^\\\r\n])*\r?\n)*\}$
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-19'
   created_at: '2026-10-19'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
