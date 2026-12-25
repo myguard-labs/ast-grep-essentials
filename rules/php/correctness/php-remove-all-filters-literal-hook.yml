@@ -5,14 +5,29 @@ language: php
 severity: warning
 message: >-
   remove_all_filters() with a literal hook name strips every callback on that
-  hook, including those registered by other plugins or core. Narrow the
-  removal to a named callback with remove_filter().
+  hook, or every callback at the priority if one is given, including those
+  registered by other plugins or core. Narrow the removal to a named callback
+  with remove_filter().
 note: >-
-  Purely syntactic match on a direct remove_all_filters call whose first
-  argument is a string literal. It does not resolve function identity,
-  imports, or whether the hook has other callbacks at runtime.
+  Purely syntactic match on a remove_all_filters function call, unqualified or
+  with only a leading backslash, whose first argument is a string literal. It
+  does not resolve function identity, imports, or whether the hook has other
+  callbacks at runtime.
 rule:
-  pattern: 'remove_all_filters($HOOK)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?remove_all_filters$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          pattern: '$HOOK'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -25,8 +40,6 @@ metadata:
     remove_all_filters( $hook ); (non-literal hook) is reported although the
     message says literal hook
   todo_cases:
-    - '<?php \remove_all_filters( ''wp_head'' );'
-    - '<?php remove_all_filters( ''init'', 20 );'
     - '<?php remove_all_actions( ''init'' );'
 utils:
   literal-string:
