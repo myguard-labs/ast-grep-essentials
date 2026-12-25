@@ -9,15 +9,16 @@ message: >-
 note: |-
   Syntactic check only. An enclosing if or elseif counts as a guard when its
   condition contains function_exists() with the literal 'ini_get_all'; negation
-  and boolean logic are not evaluated. Guards written as ternaries, early
-  returns, short-circuit expressions outside an if, or stored in variables are
-  not recognized. Aliases, imports, and runtime disable_functions settings are
-  not resolved.
+  and boolean logic are not evaluated. Function names and that literal are
+  matched case-insensitively, as PHP resolves them. Guards written as
+  ternaries, early returns, short-circuit expressions outside an if, or stored
+  in variables are not recognized. Aliases, imports, and runtime
+  disable_functions settings are not resolved.
 rule:
   kind: function_call_expression
   has:
     field: function
-    regex: '^\\?ini_get_all$'
+    regex: '(?i)^\\?ini_get_all$'
   not:
     inside:
       any:
@@ -47,7 +48,7 @@ utils:
     all:
       - has:
           field: function
-          regex: '^\\?function_exists$'
+          regex: '(?i)^\\?function_exists$'
       - has:
           field: arguments
-          regex: '^\(\s*[''"]ini_get_all[''"]\s*\)$'
+          regex: '(?i)^\(\s*[''"]ini_get_all[''"]\s*\)$'
