@@ -4,25 +4,35 @@ id: nginx-exit-check-missing-exiting
 language: c
 severity: warning
 message: This exit check tests ngx_terminate and ngx_quit but not ngx_exiting.
-note: >-
-  Matches a direct logical OR of ngx_terminate and ngx_quit in either order,
-  including in initializers. An enclosing logical OR with ngx_exiting as a
-  direct operand suppresses the finding. The rule does not resolve types,
-  values, or whether the expression is in a worker loop.
+note: |-
+  Matches ngx_terminate and ngx_quit as neighboring operands of a logical OR
+  chain, in either order and at any position, including in initializers. The
+  finding is suppressed when earlier operands of that chain mention
+  ngx_exiting, or an enclosing logical OR has ngx_exiting as a direct operand.
+  Checks that separate the two flags with another operand are not matched. The
+  rule does not resolve types, values, or whether the expression is in a worker
+  loop.
 rule:
   any:
     - pattern: 'ngx_terminate || ngx_quit'
     - pattern: 'ngx_quit || ngx_terminate'
+    - pattern: '$PREV || ngx_terminate || ngx_quit'
+    - pattern: '$PREV || ngx_quit || ngx_terminate'
   not:
-    inside:
-      any:
-        - pattern: '$LEFT || ngx_exiting'
-        - pattern: 'ngx_exiting || $RIGHT'
-      stopBy:
-        not:
+    any:
+      - has:
+          stopBy: end
+          kind: identifier
+          regex: '^ngx_exiting$'
+      - inside:
           any:
-            - pattern: '$A || $B'
-            - kind: parenthesized_expression
+            - pattern: '$LEFT || ngx_exiting'
+            - pattern: 'ngx_exiting || $RIGHT'
+          stopBy:
+            not:
+              any:
+                - pattern: '$A || $B'
+                - kind: parenthesized_expression
 metadata:
   todo_cases:
     - >-
