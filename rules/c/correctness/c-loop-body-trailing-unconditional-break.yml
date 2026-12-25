@@ -4,17 +4,24 @@ id: c-loop-body-trailing-unconditional-break
 language: c
 severity: warning
 message: 'Loop body ends with an unconditional break, so it runs at most once.'
-note: >-
+note: |-
   Purely syntactic; intentional run-once loops are not distinguished, and only
-  braced while bodies are checked (for loops are not covered).
+  braced while bodies are checked (for and do loops are not covered). Bodies
+  with a continue that targets the loop are skipped, since it can start another
+  iteration. Control flow through goto is not analyzed.
 rule:
   kind: break_statement
   nthChild:
     position: 1
     reverse: true
+    ofRule:
+      not:
+        kind: comment
   inside:
     stopBy: neighbor
     kind: compound_statement
+    not:
+      matches: has-own-continue
     inside:
       field: body
       kind: while_statement
@@ -23,6 +30,18 @@ metadata:
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-20'
   created_at: '2026-10-20'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  has-own-continue:
+    any:
+      - kind: continue_statement
+      - not:
+          any:
+            - kind: for_statement
+            - kind: while_statement
+            - kind: do_statement
+        has:
+          stopBy: neighbor
+          matches: has-own-continue
