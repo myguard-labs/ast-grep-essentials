@@ -4,24 +4,45 @@ id: js-jquery-html-literal-mismatched-close-tag
 language: javascript
 severity: warning
 message: >-
-  This $() call builds HTML whose opening tag and closing tag name differ; the
-  parser will repair the mismatch and produce unexpected DOM nesting.
+  This $() call opens one HTML element and closes it with a different tag
+  name. The HTML parser recovers without reporting an error, so the resulting
+  DOM may differ from what the markup suggests. Make the closing tag match the
+  opening tag.
 note: >-
-  Matches only a literal string fragment inside a $() call whose string opens
-  one element tag and closes it with a different tag name. It is single-file
-  syntax only; it does not resolve the $ identifier, track values through
-  variables, or evaluate the concatenated runtime HTML.
+  Reports only a three-part concatenation passed directly to $(): a string
+  holding just one opening tag (a, button, div, em, label, li, ol, p, span,
+  strong or ul), then an identifier or property access, then a string holding
+  just one closing tag with a different name. Tag names are compared without
+  regard to case. Other tags, longer chains, template literals and single
+  strings are not reported. The rule does not resolve the $ identifier or
+  evaluate the middle value.
 rule:
-  pattern: '$(''<a class="button-secondary">'' + close + ''</div>'')'
+  all:
+    - pattern: '$($OPEN + $MID + $CLOSE)'
+    - not:
+        has:
+          field: arguments
+          has:
+            kind: binary_expression
+            regex: >-
+              (?is)^.(<a\b.*</a|<button\b.*</button|<div\b.*</div|<em\b.*</em|<label\b.*</label|<li\b.*</li|<ol\b.*</ol|<p\b.*</p|<span\b.*</span|<strong\b.*</strong|<ul\b.*</ul)\s*>.$
 metadata:
-  todo_cases:
-    - '$(''<p class="button-secondary">'' + close + ''</div>''); // other tag pair'
-    - '$(''<a class="button-secondary">'' + other + ''</div>''); // other identifier'
-    - "$(\"<a class=\\\"button-secondary\\\">\" + close + \"</div>\"); // double-quoted strings"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  OPEN:
+    kind: string
+    regex: >-
+      (?i)^["']<(a|button|div|em|label|li|ol|p|span|strong|ul)(\s([^<>]*[^<>/])?)?>["']$
+  MID:
+    any:
+      - kind: identifier
+      - kind: member_expression
+  CLOSE:
+    kind: string
+    regex: '(?i)^["'']</[a-z][a-z0-9-]*\s*>["'']$'
