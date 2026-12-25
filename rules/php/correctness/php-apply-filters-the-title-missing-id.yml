@@ -6,20 +6,30 @@ severity: warning
 message: >-
   apply_filters('the_title') is called with only the title argument; the post
   ID third argument is missing.
-note: >-
-  Purely syntactic match on a literal 'the_title' hook name with exactly two
-  arguments. It does not resolve the hook's callbacks or confirm they require
-  a third argument.
+note: |-
+  Purely syntactic match on apply_filters or \apply_filters with a literal
+  single- or double-quoted the_title hook name and exactly two arguments. A
+  spread second argument is skipped because it may supply the post ID. The
+  rule does not resolve the hook's callbacks or confirm they require a third
+  argument.
 rule:
-  pattern: 'apply_filters(''the_title'', $ARG)'
+  any:
+    - pattern: 'apply_filters(''the_title'', $ARG)'
+    - pattern: 'apply_filters("the_title", $ARG)'
+    - pattern: '\apply_filters(''the_title'', $ARG)'
+    - pattern: '\apply_filters("the_title", $ARG)'
 metadata:
-  todo_cases:
-    - "<?php apply_filters(\"the_title\", $t);"
-    - "<?php \\apply_filters('the_title', $t);"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  ARG:
+    not:
+      any:
+        - kind: variadic_unpacking
+        - has:
+            kind: variadic_unpacking
