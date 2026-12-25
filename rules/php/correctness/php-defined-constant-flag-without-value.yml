@@ -6,23 +6,27 @@ severity: warning
 message: >-
   This if-condition only checks that the constant is defined and never tests
   its value; review whether a false constant should pass.
-note: >-
-  Syntactic check only. It matches an if-condition that is exactly a
-  defined('NAME') call and does not evaluate the constant's runtime value,
-  type, or whether it is defined elsewhere. Many legitimate guards are bare
-  defined() checks, so matches need manual review.
+note: |-
+  Syntactic check only. It matches an if or elseif condition that is exactly a
+  defined() or \defined() call with one argument, and does not evaluate the
+  constant's runtime value, type, or whether it is defined elsewhere. Many
+  legitimate guards are bare defined() checks, so matches need manual review.
 rule:
-  kind: if_statement
+  any:
+    - kind: if_statement
+    - kind: else_if_clause
   has:
     field: condition
     kind: parenthesized_expression
     has:
-      pattern: 'defined($NAME)'
+      any:
+        - pattern: 'defined($NAME)'
+        - pattern: '\defined($NAME)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
