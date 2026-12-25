@@ -4,35 +4,53 @@ id: c-deref-compared-to-string-literal
 language: c
 severity: warning
 message: >-
-  A dereferenced pointer is compared with a string literal; a char is being
-  compared with a char pointer.
+  A dereferenced value is compared with a string literal using == or !=, which
+  does not compare text. Use a character constant to test a single char, or
+  strcmp to compare strings.
 note: >-
-  Matches the literal syntax of a pointer dereference compared with a string
-  literal using == or !=; it does not resolve types or whether the
-  dereferenced value is a char.
+  Matches a * dereference, optionally parenthesized, on one side of == or !=
+  and a string literal (including adjacent literals) on the other. It does not
+  resolve types, so the dereferenced value may be a char or a pointer.
 rule:
   kind: binary_expression
   all:
     - has:
-        field: left
-        kind: pointer_expression
-        has:
-          field: operator
-          regex: '^\*$'
-    - has:
-        field: right
-        kind: string_literal
-    - has:
         field: operator
         regex: '^(==|!=)$'
+    - any:
+        - all:
+            - has:
+                field: left
+                matches: deref-operand
+            - has:
+                field: right
+                matches: string-operand
+        - all:
+            - has:
+                field: left
+                matches: string-operand
+            - has:
+                field: right
+                matches: deref-operand
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-19'
   created_at: '2026-10-19'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'int f(char *p) { return "x" == *p; }'
-    - 'int g(char *p) { return (*p) == "x"; }'
+utils:
+  deref-operand:
+    any:
+      - kind: pointer_expression
+        has:
+          field: operator
+          regex: '^\*$'
+      - kind: parenthesized_expression
+        has:
+          matches: deref-operand
+  string-operand:
+    any:
+      - kind: string_literal
+      - kind: concatenated_string
