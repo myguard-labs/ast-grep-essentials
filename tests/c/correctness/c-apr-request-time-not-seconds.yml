@@ -4,10 +4,21 @@ valid:
     static time_t get_req_time(struct req *r) { return
     apr_time_sec(r->request_time); }
   - 'static time_t g(struct req *r) { return apr_time_sec(c->r->request_time); }'
-  - 'static time_t g(struct req *r) { return (time_t) (r->request_time / APR_USEC_PER_SEC); }'
+  - >-
+    static time_t g(struct req *r) { return (time_t) (r->request_time /
+    APR_USEC_PER_SEC); }
   - 'static time_t g(struct req *r) { return apr_time_sec(r->request_time) + 1; }'
+  - >-
+    static time_t g(request_rec *r) { return (time_t)
+    apr_time_sec(r->request_time); }
+  - 'static apr_time_t g(request_rec *r) { return (apr_time_t) r->request_time; }'
+  - 'static time_t g(struct req *r) { return (time_t) r->request_times; }'
 invalid:
   - 'static time_t get_req_time(struct req *r) { return r->request_time; }'
   - 'static time_t g(struct req *r) { return c->r->request_time; }'
-  - 'static time_t g(request_rec *rr) { if (rr) { return rr->request_time; } return 0; }'
+  - >-
+    static time_t g(request_rec *rr) { if (rr) { return rr->request_time; }
+    return 0; }
   - 'time_t g(request_rec *r) { return r->request_time; }'
+  - 'static time_t g(request_rec *r) { return (time_t) r->request_time; }'
+  - 'static time_t g(struct req *c) { return (time_t)c->r->request_time; }'
