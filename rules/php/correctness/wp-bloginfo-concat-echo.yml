@@ -6,21 +6,31 @@ severity: warning
 message: >-
   bloginfo() echoes its value and returns nothing; using it as a concatenation
   operand yields a null operand and prints output out of order.
-note: >-
-  Single-file syntactic match on a literal bloginfo( call used as a direct
-  operand of the concatenation operator. It does not resolve function
-  identity, namespaces, or whether bloginfo is redefined elsewhere.
+note: |-
+  Single-file syntactic match on a bloginfo call, optionally written with a
+  leading backslash, used as a direct operand on either side of the . operator
+  or as the right side of .= assignment. It does not resolve function identity,
+  namespaces, or whether bloginfo is redefined elsewhere.
 rule:
-  pattern: '$A . bloginfo($$$ARGS)'
+  kind: function_call_expression
+  has:
+    field: function
+    regex: '^\\?bloginfo$'
+  inside:
+    any:
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^\.$'
+      - kind: augmented_assignment_expression
+        has:
+          field: operator
+          regex: '^\.=$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $t = bloginfo( 'name' ) . ' - ' . $d;"
-    - "<?php $t .= bloginfo( 'name' );"
-    - "<?php $t = $a . \\bloginfo( 'name' );"
