@@ -7,8 +7,8 @@ message: >-
   in_array() is scanning get_declared_classes() to test class existence;
   prefer class_exists().
 note: |-
-  Matches in_array() calls, with or without the strict argument, whose second argument is a direct get_declared_classes() call. It does not follow variables or wrapper calls, or resolve aliases and namespaces.
-  class_exists($name, false) skips autoloading, like the list scan. It ignores letter case, while in_array() compares strings case-sensitively, so check that difference before replacing.
+  Matches in_array() calls, with or without the strict argument, whose haystack (the second positional argument or the named argument haystack) is a direct get_declared_classes() call. It does not follow variables or wrapper calls, or resolve aliases and namespaces.
+  class_exists($name, false) skips autoloading, like the list scan. It ignores letter case, while in_array() compares strings case-sensitively, and it accepts a leading backslash that the listed names do not have, so check those differences before replacing.
 rule:
   kind: function_call_expression
   all:
@@ -19,15 +19,23 @@ rule:
         field: arguments
         has:
           kind: argument
-          nthChild:
-            position: 2
-            ofRule:
-              kind: argument
-          has:
-            kind: function_call_expression
-            has:
-              field: function
-              regex: '(?i)^\\?get_declared_classes$'
+          all:
+            - has:
+                kind: function_call_expression
+                has:
+                  field: function
+                  regex: '(?i)^\\?get_declared_classes$'
+            - any:
+                - has:
+                    kind: name
+                    regex: '^haystack$'
+                - nthChild:
+                    position: 2
+                    ofRule:
+                      kind: argument
+                  not:
+                    has:
+                      kind: name
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
