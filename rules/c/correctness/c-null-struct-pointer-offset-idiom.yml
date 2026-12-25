@@ -4,23 +4,28 @@ id: c-null-struct-pointer-offset-idiom
 language: c
 severity: warning
 message: >-
-  Member access through a null-cast struct pointer computes an offset; use
-  offsetof() instead.
+  Member access through a null-cast struct or union pointer is a hand-rolled
+  offset idiom; use offsetof() to compute a member offset.
 note: >-
-  Syntactic match only. Matches a member access whose object is a cast of
-  literal 0 to a pointer type; does not verify the cast target type, macro
-  context, or any runtime value.
+  Syntactic match only. Matches -> access on a cast of 0 or NULL written as an
+  unqualified "struct tag *" or "union tag *" type; typedef names and
+  qualified types are not matched. A sizeof operand is also reported, although
+  it yields a member size rather than an offset. Does not verify macro context
+  or any runtime value.
 rule:
-  pattern: '((struct $T *)0)->$M'
+  any:
+    - pattern: '((struct $T *)0)->$M'
+    - pattern: '((struct $T *)NULL)->$M'
+    - pattern: '((union $T *)0)->$M'
+    - pattern: '((union $T *)NULL)->$M'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`sizeof(((struct s *)0)->b)` (the portable member-size idiom, never evaluated) is reported'
-  todo_cases:
-    - 'size_t f(void) { return (size_t) &(((union u *)0)->b); }'
-    - 'size_t g(void) { return (size_t) &(((struct s *)NULL)->b); }'
+  known_false_positives: >-
+    `sizeof(((struct s *)0)->b)` (the portable member-size idiom, never
+    evaluated) is reported

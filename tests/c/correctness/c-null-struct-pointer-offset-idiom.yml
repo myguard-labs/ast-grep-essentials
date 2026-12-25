@@ -14,6 +14,13 @@ valid:
   - |-
     struct s { int a; char b[4]; };
     char f(struct s *p) { return ((struct s *)p)->b[0]; }
+  - |-
+    #include <stddef.h>
+    union u { int a; char b[4]; };
+    size_t f(void) { return offsetof(union u, b); }
+  - |-
+    union u { int a; char b[4]; };
+    int f(union u *p) { return ((union u *)p)->a; }
 invalid:
   - |-
     #include <stddef.h>
@@ -28,3 +35,15 @@ invalid:
   - |-
     struct s { int a; struct { int x; int y; } in; };
     unsigned long f(void) { return (unsigned long)&(((struct s *)0)->in.y); }
+  - |-
+    #include <stddef.h>
+    union u { int a; char b[4]; };
+    size_t f(void) { return (size_t) &(((union u *)0)->b); }
+  - |-
+    #include <stddef.h>
+    struct s { int a; char b[4]; };
+    size_t g(void) { return (size_t) &(((struct s *)NULL)->b); }
+  - |-
+    #include <stddef.h>
+    union u { int a; char b[4]; };
+    size_t h(void) { return (size_t) &(((union u *)NULL)->b); }
