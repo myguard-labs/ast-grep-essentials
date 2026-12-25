@@ -4,21 +4,33 @@ id: c-count-division-plus-one-overcount
 language: c
 severity: warning
 message: >-
-  A division result plus one is assigned as a count; this overcounts when the
-  division is exact.
+  A division result plus one is stored; if it is meant as a round-up count, it
+  is one too high when the division is exact.
 note: >-
-  Syntactic match only. Matches an assignment whose right-hand side is a
-  division plus one. Does not verify the operands, types, or whether the
-  division can be exact.
+  Syntactic match only. Matches an assignment or initializer whose value is a
+  division plus one. Skips a parenthesized dividend of the form (n - 1), a
+  common round-up idiom for positive n. Does not verify operand types, intent,
+  or whether the division can be exact. For non-negative n and positive d, n /
+  d + (n % d != 0) rounds up.
 rule:
-  pattern: '$VAR = $A / $B + 1'
+  any:
+    - pattern: '$VAR = $A / $B + 1'
+    - pattern:
+        context: 'int $VAR = $A / $B + 1;'
+        selector: init_declarator
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(int total, int per_page) { int pages = total / per_page + 1; }'
+constraints:
+  A:
+    not:
+      kind: parenthesized_expression
+      has:
+        pattern:
+          context: 'void f(void) { x = $X - 1; }'
+          selector: binary_expression
