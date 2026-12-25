@@ -7,17 +7,27 @@ message: >-
   A by-reference array function is called on a call result; assign the result
   to a variable first.
 note: |-
-  Syntactic check only. Matches array_pop or array_shift, written in lowercase
-  without a leading backslash, when the single argument is a -> method call on
-  any receiver expression, such as a variable, a property or another call.
-  Static calls, plain function calls and nullsafe calls used as the argument
-  are not covered. It does not check whether the method returns by reference,
-  which makes the call acceptable to PHP, and does not resolve namespaces or
-  aliases.
+  Syntactic check only. Matches array_pop or array_shift, in any letter case
+  and with or without a leading backslash, when the argument is directly a
+  function, method, nullsafe method or static call. It does not check whether
+  the callee returns by reference, which makes the call acceptable to PHP, and
+  does not resolve namespaces or imports.
 rule:
-  any:
-    - pattern: 'array_pop( $OBJ->$METHOD($$$ARGS) )'
-    - pattern: 'array_shift( $OBJ->$METHOD($$$ARGS) )'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?array_(pop|shift)$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          has:
+            any:
+              - kind: function_call_expression
+              - kind: member_call_expression
+              - kind: nullsafe_member_call_expression
+              - kind: scoped_call_expression
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
@@ -26,8 +36,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '<?php array_pop( Foo::items() );'
-    - '<?php array_pop( get_args() );'
-    - '<?php array_pop( $obj?->get_args() );'
-    - '<?php \array_pop( $obj->get_args() );'
