@@ -6,13 +6,15 @@ severity: warning
 message: >-
   This static inline function definition omits its return type. Specify the
   intended return type explicitly. C99 and later do not permit implicit int.
-note: >-
-  Matches the literal syntax of a static inline function definition with no
-  type specifier before the declarator. It does not verify that the code is
-  parsed as a function definition by the compiler or resolve macros such as
-  ELS_D.
+note: |-
+  Matches definitions written with static inline or inline static and no type
+  specifier before the function name. Coverage is syntactic and incomplete; for
+  example, typed parameter lists such as (int a) may be missed. Macros such as
+  ELS_D are not expanded.
 rule:
-  pattern: 'static inline $NAME($$$ARGS) { $$$BODY }'
+  any:
+    - pattern: 'static inline $NAME($$$ARGS) { $$$BODY }'
+    - pattern: 'inline static $NAME($$$ARGS) { $$$BODY }'
 metadata:
   todo_cases:
     - 'static inline helper(int a) { return a; }'
