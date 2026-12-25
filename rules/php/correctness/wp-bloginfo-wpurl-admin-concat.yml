@@ -7,11 +7,11 @@ message: >-
   Building an admin URL by concatenating get_bloginfo('wpurl') with an admin
   path; consider admin_url().
 note: |-
-  Purely syntactic match on a "." concatenation whose left operand is a
-  get_bloginfo call with the literal argument 'wpurl' (either quote style)
-  and whose right operand is a string literal starting with /wp-admin/.
-  Does not resolve function identity, imports, or runtime values, and does
-  not check other concatenation shapes.
+  Purely syntactic match on a "." concatenation where a get_bloginfo call with
+  the literal argument 'wpurl' (either quote style) is immediately followed by
+  a string literal starting with /wp-admin/. The call may start the chain or
+  follow earlier "." parts. Does not resolve function identity, imports, or
+  runtime values, and does not check other concatenation shapes.
 rule:
   kind: binary_expression
   all:
@@ -21,8 +21,15 @@ rule:
     - has:
         field: left
         any:
-          - pattern: 'get_bloginfo(''wpurl'')'
-          - pattern: 'get_bloginfo("wpurl")'
+          - matches: wpurl-call
+          - kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^[.]$'
+              - has:
+                  field: right
+                  matches: wpurl-call
     - has:
         field: right
         regex: '^[''"]/wp-admin/'
@@ -36,3 +43,8 @@ metadata:
   license: MyGuard Internal Use License 1.0
   todo_cases:
     - '<?php $u = ''/wp-admin/post.php'' . get_bloginfo( ''wpurl'' );'
+utils:
+  wpurl-call:
+    any:
+      - pattern: 'get_bloginfo(''wpurl'')'
+      - pattern: 'get_bloginfo("wpurl")'
