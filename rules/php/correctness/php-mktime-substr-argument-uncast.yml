@@ -6,7 +6,8 @@ severity: warning
 message: 'A bare substr() call is passed to mktime() without an (int) cast.'
 note: |-
   Matches a call written as mktime() where any argument, in any position, is
-  directly a call written as substr(). Cast that argument with (int) to make
+  directly a call written as substr(). Both names match in any letter case, with
+  or without a single leading backslash. Cast that argument with (int) to make
   the conversion explicit. The check is syntactic: it does not resolve function
   identity or types, or track values converted or assigned elsewhere.
 rule:
@@ -14,8 +15,10 @@ rule:
   all:
     - has:
         field: function
-        kind: name
-        regex: '^mktime$'
+        any:
+          - kind: name
+          - kind: qualified_name
+        regex: '(?i)^\\?mktime$'
     - has:
         field: arguments
         has:
@@ -24,8 +27,10 @@ rule:
             kind: function_call_expression
             has:
               field: function
-              kind: name
-              regex: '^substr$'
+              any:
+                - kind: name
+                - kind: qualified_name
+              regex: '(?i)^\\?substr$'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
