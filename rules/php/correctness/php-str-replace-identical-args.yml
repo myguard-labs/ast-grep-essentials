@@ -4,22 +4,33 @@ id: php-str-replace-identical-args
 language: php
 severity: warning
 message: >-
-  str_replace() is called with identical search and replacement string
-  literals, so the call does nothing.
+  str_replace() has identical search and replacement string literals, so no
+  text is changed. Correct one literal or remove the replacement; a count
+  argument, if passed, is still set.
 note: >-
-  Syntactic check only. Matches a direct str_replace call whose first two
-  arguments are the same single-quoted string literal; does not resolve the
-  function identity, imports, or runtime values.
+  Syntactic check only. Matches str_replace or \str_replace calls whose first
+  two arguments are identical single-quoted or double-quoted strings. Does not
+  resolve function identity, imports, or runtime values. The call can still
+  convert a non-string subject value to a string or set the count argument.
 rule:
-  pattern: 'str_replace( ''$S'', ''$S'', $$$ARGS )'
+  any:
+    - pattern: 'str_replace($S, $S, $$$ARGS)'
+    - pattern: '\str_replace($S, $S, $$$ARGS)'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $t = str_replace(\"a\", \"a\", $t);"
-    - "<?php $t = \\str_replace('a', 'a', $t);"
+constraints:
+  S:
+    any:
+      - kind: string
+      - kind: encapsed_string
+      - kind: argument
+        has:
+          any:
+            - kind: string
+            - kind: encapsed_string
