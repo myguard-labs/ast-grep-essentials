@@ -3,26 +3,31 @@
 id: c-macro-param-prefix-mismatch
 language: c
 severity: warning
-message: >-
-  A macro body uses a bare identifier that matches a parameter name with its
-  leading underscore removed; the argument is ignored.
-note: >-
-  Syntactic check only. It matches a bare identifier named like a stripped
-  macro parameter inside a macro body; it does not prove that an outer
-  variable of that name exists or that the macro is misused.
+message: |-
+  This macro declares parameter _ht but accesses a member through bare ht,
+  so that access does not use the argument.
+note: |-
+  Syntactic check only, limited to a parameter named exactly _ht (with no
+  parameter named ht) and a member access written like (ht-> or (ht)->.
+  It does not prove that an outer variable named ht exists or that the
+  macro is misused.
 rule:
   kind: preproc_function_def
   has:
     kind: preproc_params
-    regex: _ht
-  regex: '\(\s*ht\s*->'
+    has:
+      kind: identifier
+      regex: '^_ht$'
+    not:
+      has:
+        kind: identifier
+        regex: '^ht$'
+  regex: '\(\s*ht\s*(?:\)\s*)?->'
 metadata:
-  todo_cases:
-    - '#define HT_COUNT(_ht) ((ht)->nNumOfElements)'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
