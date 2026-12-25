@@ -6,13 +6,18 @@ severity: warning
 message: >-
   Non-standard escape sequence \e in a string or character literal is a GCC
   extension and is not portable.
-note: >-
-  Matches the literal escape token \e syntactically, regardless of compiler.
+note: |-
+  Matches \e in string and character literals, including literals in macro
+  replacement text, regardless of compiler.
   For the ASCII escape character, use the standard C octal escape \033. Unlike
   \x1b, it will not consume following hexadecimal digits.
 rule:
-  kind: escape_sequence
-  regex: '^\\e$'
+  any:
+    - kind: escape_sequence
+      regex: '^\\e$'
+    - kind: preproc_arg
+      regex: >-
+        ^(?:[^"'/]|/[^/"']|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*')*?(?:"(?:[^"\\]|\\[^e])*\\e|'(?:[^'\\]|\\[^e])*\\e)
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
