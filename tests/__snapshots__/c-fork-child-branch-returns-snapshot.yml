@@ -18,10 +18,14 @@ snapshots:
       style: secondary
       start: 90
       end: 99
-    - source: return 0;
+    - source: |-
+        {
+                child_main();
+                return 0;
+            }
       style: secondary
-      start: 90
-      end: 99
+      start: 58
+      end: 105
   "int f(void) {\n    pid_t pid = fork();\n    if (pid == 0) {\n        if (setup() < 0) {\n            return 1;\n        }\n        child_main();\n        exit(0);\n    }\n    return pid;\n}":
     labels:
     - source: |-
@@ -43,10 +47,31 @@ snapshots:
       style: secondary
       start: 97
       end: 106
-    - source: return 1;
+    - source: |-
+        {
+                if (setup() < 0) {
+                    return 1;
+                }
+                child_main();
+                exit(0);
+            }
       style: secondary
-      start: 97
-      end: 106
+      start: 56
+      end: 161
+  "int f(void) { pid_t pid = fork(); if (pid == 0) return child_main(); return 0; }":
+    labels:
+    - source: if (pid == 0) return child_main();
+      style: primary
+      start: 34
+      end: 68
+    - source: (pid == 0)
+      style: secondary
+      start: 37
+      end: 47
+    - source: return child_main();
+      style: secondary
+      start: 48
+      end: 68
   "pid = fork(); if (pid == 0) { child_main(slot); return 0; }":
     labels:
     - source: if (pid == 0) { child_main(slot); return 0; }
@@ -61,7 +86,7 @@ snapshots:
       style: secondary
       start: 48
       end: 57
-    - source: return 0;
+    - source: "{ child_main(slot); return 0; }"
       style: secondary
-      start: 48
-      end: 57
+      start: 28
+      end: 59

@@ -4,13 +4,14 @@ id: c-fork-child-branch-returns
 language: c
 severity: warning
 message: >-
-  This fork child branch (pid == 0) ends with return instead of exit, so the
-  child may resume the parent's control flow.
-note: >-
+  This pid == 0 branch (usually the fork child) contains a return, so the
+  child may return into code meant for the parent. Leave the child with
+  _exit() or exit() instead.
+note: |-
   Syntactic match only. Matches an if_statement whose condition is the literal
-  text pid == 0 and whose consequence block contains a return_statement; it
-  does not resolve fork calls, check reachability, or verify that the return
-  is the final statement.
+  text pid == 0 and whose consequence is, or contains, a return_statement, with
+  or without braces. It does not resolve fork calls, check reachability, or
+  verify that the return is the final statement.
 rule:
   all:
     - kind: if_statement
@@ -19,16 +20,16 @@ rule:
         regex: '^\(\s*pid\s*==\s*0\s*\)$'
     - has:
         field: consequence
-        has:
-          kind: return_statement
-          stopBy: end
+        any:
+          - kind: return_statement
+          - has:
+              kind: return_statement
+              stopBy: end
 metadata:
-  todo_cases:
-    - 'int f(void) { pid_t pid = fork(); if (pid == 0) return child_main(); return 0; }'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
