@@ -23,6 +23,16 @@ valid:
     void f(struct s *p, int n) {
         p->buf = mnd_pemalloc(n, p->persistent);
     }
+  - |-
+    void f(struct s *p, size_t n) {
+        p->buf = pemalloc(n, p->persistent);
+    }
+  - |-
+    void f(size_t n) {
+        char *buf;
+        buf = emalloc(n);
+        (void)buf;
+    }
 invalid:
   - >-
     stmt->param_bind = mnd_ecalloc(stmt->param_count,
@@ -42,4 +52,13 @@ invalid:
   - |-
     void f(struct s *p) {
         p->cfg = mnd_ecalloc(1, sizeof(*p->cfg));
+    }
+  - 'void f(struct s *p, size_t n) { p->buf = emalloc(n); }'
+  - |-
+    void f(struct s *p, size_t n) {
+        p->buf = ecalloc(n, 1);
+    }
+  - |-
+    void f(struct s *p, size_t n) {
+        p->buf = mnd_emalloc(n);
     }

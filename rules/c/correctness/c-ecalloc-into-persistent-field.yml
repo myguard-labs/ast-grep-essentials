@@ -6,19 +6,21 @@ severity: warning
 message: >-
   Request-scoped ecalloc/emalloc result is assigned to a struct member; verify
   the allocation lifetime matches the struct's persistence.
-note: >-
-  Syntactic single-file match on a literal assignment of mnd_ecalloc or
-  emalloc to a field access. It does not verify the persistence flag, types,
-  aliasing, or runtime lifetime.
+note: |-
+  Syntactic single-file match on a direct assignment of ecalloc, emalloc,
+  mnd_ecalloc or mnd_emalloc to a member accessed through ->. Cast results
+  and dot member access are not matched. It does not verify the persistence
+  flag, types, aliasing, or runtime lifetime.
 rule:
-  pattern: '$LHS->$FIELD = mnd_ecalloc($$$ARGS)'
+  pattern: '$LHS->$FIELD = $ALLOC($$$ARGS)'
 metadata:
-  todo_cases:
-    - 'void f(struct s *p, size_t n) { p->buf = emalloc(n); }'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  ALLOC:
+    regex: '^(mnd_)?e(c|m)alloc$'
