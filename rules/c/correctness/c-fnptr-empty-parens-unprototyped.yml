@@ -4,22 +4,41 @@ id: c-fnptr-empty-parens-unprototyped
 language: c
 severity: warning
 message: >-
-  Function pointer declarator uses empty parentheses, leaving its parameter
-  list unprototyped; write (void) instead.
+  Function pointer typedef uses empty parentheses, which before C23 leaves its
+  parameter list unprototyped; write (void) for no arguments, or list the
+  parameter types.
 note: >-
-  Syntactic match only. It flags a parenthesized pointer declarator followed
-  by an empty parameter list; it does not verify types, aliasing, or how the
-  pointer is used.
+  Syntactic match on typedef declarations only; variables, members and
+  parameters are not checked. In C23, () already means (void). Types and
+  pointer usage are not verified.
 rule:
-  pattern: 'typedef $RET (*$NAME)();'
+  kind: function_declarator
+  all:
+    - has:
+        field: declarator
+        kind: parenthesized_declarator
+        has:
+          kind: pointer_declarator
+    - has:
+        field: parameters
+        kind: parameter_list
+        not:
+          has:
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
+    - inside:
+        kind: type_definition
+        stopBy:
+          not:
+            kind: pointer_declarator
 metadata:
-  todo_cases:
-    - 'typedef void *(*alloc_t)();'
-    - 'typedef struct node *(*make_t)();'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
