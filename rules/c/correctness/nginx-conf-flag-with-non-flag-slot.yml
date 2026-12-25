@@ -4,22 +4,56 @@ id: nginx-conf-flag-with-non-flag-slot
 language: c
 severity: warning
 message: >-
-  This nginx command entry uses NGX_CONF_FLAG with a set handler other than
-  ngx_conf_set_flag_slot.
+  This nginx command entry pairs NGX_CONF_FLAG with a stock slot setter other
+  than ngx_conf_set_flag_slot.
 note: >-
-  Matches the literal table-entry syntax only; it does not resolve macros,
-  types, or whether the handler is used at runtime.
+  Use ngx_conf_set_flag_slot for an on/off field, or use the argument flag
+  that fits the intended setter, such as NGX_CONF_TAKE1. Custom handlers are
+  not reported in command tables. Matches literal entries only; macros and
+  types are not resolved.
 rule:
-  pattern: '{ ngx_string($NAME), NGX_CONF_FLAG, ngx_conf_set_enum_slot, $$$REST }'
+  any:
+    - pattern: '{ ngx_string($NAME), NGX_CONF_FLAG, ngx_conf_set_enum_slot, $$$REST }'
+    - kind: initializer_list
+      all:
+        - has:
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
+            kind: call_expression
+            has:
+              field: function
+              regex: '^ngx_string$'
+        - has:
+            nthChild:
+              position: 2
+              ofRule:
+                not:
+                  kind: comment
+            any:
+              - kind: identifier
+                regex: '^NGX_CONF_FLAG$'
+              - kind: binary_expression
+                has:
+                  stopBy: end
+                  kind: identifier
+                  regex: '^NGX_CONF_FLAG$'
+        - has:
+            nthChild:
+              position: 3
+              ofRule:
+                not:
+                  kind: comment
+            kind: identifier
+            regex: >-
+              ^ngx_conf_set_(str|str_array|keyval|num|size|off|msec|sec|bufs|enum|bitmask|path|access)_slot$
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "static ngx_command_t cmds[] = {\n  { ngx_string(\"x\"), NGX_HTTP_LOC_CONF|NGX_CONF_FLAG, ngx_conf_set_enum_slot, NGX_HTTP_LOC_CONF_OFFSET, 0, NULL },\n  ngx_null_command\n};"
-    - 'static ngx_command_t cmds2[] = { { ngx_string("y"), NGX_CONF_FLAG, ngx_conf_set_str_slot, NGX_HTTP_LOC_CONF_OFFSET, 0, NULL } };'
-    - 'static ngx_command_t cmds3[] = { { ngx_string("z"), NGX_HTTP_LOC_CONF|NGX_CONF_FLAG, ngx_conf_set_enum_slot, 0, 0, NULL } };'
