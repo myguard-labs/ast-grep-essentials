@@ -6,20 +6,24 @@ severity: warning
 message: >-
   Adjacent if statements assign the same constant array index; this may be a
   copy-paste bug.
-note: >-
+note: |-
   Matches identical numeric literal indices, including assignments inside
-  nested blocks. Performs no alias, value, or reachability analysis.
-  Intentional overwrites are also matched.
+  nested blocks, and reports the assignment in the later if statement.
+  Comments between the two if statements are ignored. Performs no alias,
+  value, or reachability analysis. Intentional overwrites are also matched.
 rule:
-  kind: if_statement
-  has:
+  pattern: '$X[$I] = $V1'
+  inside:
     stopBy: end
-    pattern: '$X[$I] = $V1'
-  follows:
     kind: if_statement
-    has:
-      stopBy: end
-      pattern: '$X[$I] = $V2'
+    follows:
+      stopBy:
+        not:
+          kind: comment
+      kind: if_statement
+      has:
+        stopBy: end
+        pattern: '$X[$I] = $V2'
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
