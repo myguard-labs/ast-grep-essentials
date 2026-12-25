@@ -4,19 +4,21 @@ id: js-backbone-route-param-free-text
 language: javascript
 severity: warning
 message: >-
-  Backbone route key ends in a single-segment :param; free-text values
-  containing '/' will not match.
+  Backbone route key ends in a :param, which matches within a single path
+  segment; a value containing '/' will not match. If the value can contain
+  '/', use a *splat such as *query.
 note: >-
-  Syntactic only. Matches a literal object pair whose string key ends in a
-  :name segment; it does not verify the object is a Backbone routes hash or
-  the handler's runtime behavior.
+  Syntactic only. Matches a literal object pair whose string key ends in
+  :name, or in an optional (/:name) or (.:name) group, and contains no '*'. It
+  does not verify that the object is a Backbone routes hash or check the
+  handler's runtime behavior.
 rule:
   kind: pair
   all:
     - has:
         field: key
         kind: string
-        regex: ':[A-Za-z_][A-Za-z0-9_]*[''"]?$'
+        regex: '(:[A-Za-z_][A-Za-z0-9_]*|\([/.]:[A-Za-z_][A-Za-z0-9_]*\)+)[''"]?$'
     - not:
         has:
           field: key
@@ -33,7 +35,3 @@ metadata:
   known_false_positives: >-
     var o = { title: 'time:now' }; // false positive: a value string ending in
     :name is flagged like a route key
-  todo_cases:
-    - >-
-      var routes = { 'page/:num(/:sub)': 'page' }; // optional-group route not
-      matched
