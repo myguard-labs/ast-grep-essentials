@@ -6,24 +6,29 @@ severity: warning
 message: >-
   This macro body contains a statement-terminating semicolon and is not
   wrapped in do { ... } while (0), so it may expand to multiple statements.
-note: >-
-  Single-file syntactic match on preprocessor definitions whose text contains
-  a semicolon and no do-while wrapper. It does not verify macro usage,
-  expansion context, or whether the semicolons are inside nested braces or
-  strings.
+note: |-
+  Single-file syntactic match on object-like and function-like macro definitions
+  whose text contains a semicolon, has no do { wrapper, and has a body that does
+  not start with a statement expression. It does not verify macro usage or
+  expansion context, or whether the semicolons are inside nested braces,
+  comments or strings.
 rule:
-  kind: preproc_def
+  any:
+    - kind: preproc_def
+    - kind: preproc_function_def
   regex: ';'
   not:
-    regex: 'do\s*\{'
+    any:
+      - regex: 'do[\s\\]*\{'
+      - regex: '^#\s*define\s+\w+(\([^)]*\))?[\s\\]*(__extension__[\s\\]*)?\([\s\\]*\{'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#define LIT "a;b"` is reported although the semicolon is inside a string literal'
-  todo_cases:
-    - '#define TWO(x) f(x); g(x);'
+  known_false_positives: >-
+    `#define LIT "a;b"` is reported although the semicolon is inside a string
+    literal
