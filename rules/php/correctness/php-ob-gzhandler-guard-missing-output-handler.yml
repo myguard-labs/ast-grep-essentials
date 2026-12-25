@@ -9,8 +9,9 @@ message: >-
 note: |-
   Single-file syntactic match on literal function_exists and ini_get calls, with
   single- or double-quoted names, in an if or elseif condition. An output_handler
-  read within that statement or clause, or in the parent if condition of an
-  elseif, suppresses the finding. It does not resolve runtime ini values or
+  read within that statement or clause suppresses the finding, as does one in the
+  parent if condition or an earlier elseif condition of an elseif, or in the if
+  condition directly above an else if. It does not resolve runtime ini values or
   aliasing, or whether output_handler is checked elsewhere.
 rule:
   all:
@@ -40,6 +41,27 @@ rule:
             has:
               matches: reads-output-handler
               stopBy: end
+    - not:
+        kind: else_if_clause
+        follows:
+          kind: else_if_clause
+          has:
+            field: condition
+            has:
+              matches: reads-output-handler
+              stopBy: end
+          stopBy: end
+    - not:
+        kind: if_statement
+        inside:
+          kind: else_clause
+          inside:
+            kind: if_statement
+            has:
+              field: condition
+              has:
+                matches: reads-output-handler
+                stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
