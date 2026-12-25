@@ -4,12 +4,14 @@ id: c-repeated-subscript-conjunct
 language: c
 severity: warning
 message: >-
-  This && chain compares the same subscripted element to the same literal
-  twice; the second index may not have been advanced.
+  This && chain repeats the same subscript comparison; check whether one index
+  or value was meant to differ, otherwise remove the duplicate.
 note: >-
-  Purely syntactic check on a single && expression whose two operands are
-  identical subscript-equals-literal comparisons with the same index text;
-  does not verify index intent, types, or aliasing.
+  Syntactic check for two identical subscript equality comparisons joined by
+  &&. The compared value may be any expression, not only a literal.
+  Comparisons containing a call, assignment, increment or decrement are
+  skipped because the two evaluations may differ. Index intent, types, macro
+  expansion, volatile access and aliasing are not checked.
 rule:
   pattern: '$X[$I] == $L && $X[$I] == $L'
 metadata:
@@ -17,6 +19,28 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  side-effect:
+    any:
+      - kind: call_expression
+      - kind: assignment_expression
+      - kind: update_expression
+  impure:
+    any:
+      - matches: side-effect
+      - has:
+          matches: side-effect
+          stopBy: end
+constraints:
+  X:
+    not:
+      matches: impure
+  I:
+    not:
+      matches: impure
+  L:
+    not:
+      matches: impure
