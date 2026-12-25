@@ -4,22 +4,30 @@ id: c-num-args-return-false
 language: c
 severity: warning
 message: Argument-count check returns false instead of raising WRONG_PARAM_COUNT.
-note: >-
-  Syntactic match only on an if (ZEND_NUM_ARGS()) block whose body is a
+note: |-
+  Syntactic match only on a braced if whose condition is ZEND_NUM_ARGS(),
+  ZEND_NUM_ARGS() != 0 or ZEND_NUM_ARGS() > 0 and whose body is a
   RETURN_FALSE; statement. It does not verify the enclosing function or
   runtime argument handling.
 rule:
-  pattern: |
-    if (ZEND_NUM_ARGS()) {
-      RETURN_FALSE;
-    }
+  any:
+    - pattern: |
+        if (ZEND_NUM_ARGS()) {
+          RETURN_FALSE;
+        }
+    - pattern: |
+        if (ZEND_NUM_ARGS() != 0) {
+          RETURN_FALSE;
+        }
+    - pattern: |
+        if (ZEND_NUM_ARGS() > 0) {
+          RETURN_FALSE;
+        }
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() != 0) { RETURN_FALSE; } }'
