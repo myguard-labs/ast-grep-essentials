@@ -6,30 +6,36 @@ severity: warning
 message: >-
   Null guard tests one struct member but free() releases a different member of
   the same pointer.
-note: >-
-  Syntactic single-file check only. It flags an if statement whose subtree
-  contains a comparison of p->a against NULL and a free call on a different
-  field p->b of the same pointer. It does not model ownership flags, aliasing,
-  types, or reachability, so legitimate cases may be reported.
+note: |-
+  Syntactic single-file check only. It flags an if statement whose whole
+  condition is p->x != NULL and whose true branch calls free() on a member of p
+  but never on p->x. Compound conditions and other guard spellings such as
+  if (p->x) or NULL != p->x are not matched. Ownership flags, aliasing, types
+  and reachability are not modeled, so legitimate cases may be reported.
 rule:
   all:
     - kind: if_statement
     - has:
-        pattern: '$P->a != NULL'
-        stopBy: end
+        field: condition
+        has:
+          pattern: '$P->$A != NULL'
     - has:
-        pattern: 'free($P->$B)'
-        stopBy: end
-constraints:
-  B:
-    regex: '^(?:[^a]|a.+)$'
+        field: consequence
+        has:
+          pattern: 'free($P->$B)'
+          stopBy: end
+    - not:
+        has:
+          field: consequence
+          has:
+            pattern: 'free($P->$A)'
+            stopBy: end
+constraints: {}
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
   validated_at: '2026-10-10'
   created_at: '2026-10-10'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(struct s *p) { if (p->a != NULL) { free(p->name); } }'

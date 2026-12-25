@@ -27,6 +27,21 @@ valid:
             free(p->b);
         }
     }
+  - |-
+    struct s { char *data; char *name; };
+    void f(struct s *p) { if (p->data != NULL) { free(p->data); } }
+  - |-
+    struct s { char *a; char *b; };
+    void f(struct s *p) { if (p->a != NULL) { free(p->a); free(p->b); } }
+  - |-
+    struct s { char *a; char *b; };
+    void f(struct s *p) { if (p->a != NULL) { use(p->a); } else { free(p->b); } }
+  - |-
+    struct s { char *a; char *b; };
+    void f(struct s *p, int flag, int ok) { if (flag) { ok = p->a != NULL; free(p->b); } }
+  - |-
+    struct s { char *a; char *b; };
+    void f(struct s *p) { if (p->b != NULL && p->a != NULL) { free(p->a); } }
 invalid:
   - |-
     struct s { char *a; char *b; };
@@ -53,3 +68,9 @@ invalid:
             free(p->abuf);
         }
     }
+  - |-
+    struct s { char *a; char *name; };
+    void f(struct s *p) { if (p->a != NULL) { free(p->name); } }
+  - |-
+    struct s { char *data; char *name; };
+    void f(struct s *p) { if (p->data != NULL) { free(p->name); } }
