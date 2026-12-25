@@ -6,10 +6,11 @@ severity: warning
 message: >-
   Substring search on className can match other class names; use
   classList.contains or an exact token check.
-note: >-
-  Syntactic match on a literal `.className.indexOf(<string literal>)` call
-  only; it does not resolve the receiver's type or runtime value and cannot
-  prove the result is used as a class-membership test.
+note: |-
+  Syntactic match on a `.className.indexOf(...)` call whose only argument is
+  a quoted string or a template literal without substitutions. It does not
+  resolve the receiver's type or runtime value and cannot prove the result is
+  used as a class-membership test.
 rule:
   pattern: '$X.className.indexOf($S)'
 metadata:
@@ -24,4 +25,9 @@ metadata:
     - 't.className.indexOf( name ) != -1 // non-literal argument not matched'
 constraints:
   S:
-    kind: string
+    any:
+      - kind: string
+      - kind: template_string
+        not:
+          has:
+            kind: template_substitution
