@@ -8,16 +8,19 @@ message: |-
   not written as that node's parent. Check that the receiver is the parent of
   node.parentNode.
 note: |-
-  Syntactic check only. It accepts node.parentNode.parentNode and
-  node.parentNode.parentElement as receivers. It does not resolve runtime DOM
-  structure, aliasing, or types, so a variable that holds the correct parent is
-  still reported.
+  Syntactic check only. As receivers it accepts a two-step chain from the same
+  node, where each step is parentNode or parentElement, such as
+  node.parentElement.parentNode. It does not resolve runtime DOM structure,
+  aliasing, or types, so a variable that holds the correct parent is still
+  reported.
 rule:
   pattern: '$RECV.replaceChild($NEW, $E.parentNode)'
   not:
     any:
       - pattern: '$E.parentNode.parentNode.replaceChild($NEW, $E.parentNode)'
       - pattern: '$E.parentNode.parentElement.replaceChild($NEW, $E.parentNode)'
+      - pattern: '$E.parentElement.parentNode.replaceChild($NEW, $E.parentNode)'
+      - pattern: '$E.parentElement.parentElement.replaceChild($NEW, $E.parentNode)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
