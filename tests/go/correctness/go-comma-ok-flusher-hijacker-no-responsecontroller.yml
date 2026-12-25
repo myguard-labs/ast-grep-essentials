@@ -6,6 +6,26 @@ valid:
   - "package p\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc name(w http.ResponseWriter) string {\n\tif st, ok := w.(fmt.Stringer); ok {\n\t\treturn st.String()\n\t}\n\treturn \"unknown\"\n}\n"
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl := w.(http.Flusher)\n\tfl.Flush()\n}"
   - "package p\n\nimport \"net/http\"\n\nfunc push(w http.ResponseWriter) {\n\tif p, ok := w.(http.Pusher); ok {\n\t\t_ = p.Push(\"a\", nil)\n\t}\n}"
+  - |
+    package p
+
+    import "net/http"
+
+    func flush(w http.ResponseWriter) {
+      switch v := w.(type) {
+      case http.Flusher:
+        v.Flush()
+      }
+    }
+  - |
+    package p
+
+    import "net/http"
+
+    func flush(w http.ResponseWriter) {
+      var fl = w.(http.Flusher)
+      fl.Flush()
+    }
 invalid:
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
   - "package p\n\nimport nethttp \"net/http\"\n\nfunc flush(w nethttp.ResponseWriter) {\n\tfl, ok := w.(nethttp.Flusher)\n\tif !ok {\n\t\treturn\n\t}\n\tfl.Flush()\n}\n"
@@ -15,3 +35,23 @@ invalid:
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl, found := w.(http.Flusher)\n\tif found {\n\t\tfl.Flush()\n\t}\n}"
   - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tvar fl http.Flusher\n\tvar ok bool\n\tfl, ok = w.(http.Flusher)\n\t_, _ = fl, ok\n}"
   - "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\tvar hj http.Hijacker\n\tvar ok bool\n\thj, ok = w.(http.Hijacker)\n\t_, _ = hj, ok\n}"
+  - |
+    package p
+
+    import "net/http"
+
+    func flush(w http.ResponseWriter) {
+      var fl, ok = w.(http.Flusher)
+      _, _ = fl, ok
+    }
+  - |
+    package p
+
+    import "net/http"
+
+    func take(w http.ResponseWriter) {
+      var (
+        hj, ok = w.(http.Hijacker)
+      )
+      _, _ = hj, ok
+    }

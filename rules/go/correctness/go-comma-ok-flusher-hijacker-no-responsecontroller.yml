@@ -8,16 +8,23 @@ message: |-
   wrapped writers; consider http.NewResponseController.
 note: |-
   Syntactic match on a two-value type assertion to a package-qualified Flusher
-  or Hijacker type, using either := or = with any variable names. It does not
-  match var declarations or type switches, does not verify the package or the
-  receiver type, and does not check whether the enclosing function also calls
-  http.NewResponseController (available since Go 1.20).
+  or Hijacker type, using :=, = or a var declaration without an explicit type
+  (including grouped var blocks), with any variable names. It does not match
+  var declarations with an explicit type or type switches, does not verify the
+  package or the receiver type, and does not check whether the enclosing
+  function also calls http.NewResponseController (available since Go 1.20).
 rule:
   any:
     - pattern: '$V, $OK := $W.($T.Flusher)'
     - pattern: '$V, $OK := $W.($T.Hijacker)'
     - pattern: '$V, $OK = $W.($T.Flusher)'
     - pattern: '$V, $OK = $W.($T.Hijacker)'
+    - pattern:
+        context: 'var $V, $OK = $W.($T.Flusher)'
+        selector: var_spec
+    - pattern:
+        context: 'var $V, $OK = $W.($T.Hijacker)'
+        selector: var_spec
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
@@ -26,7 +33,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      package p
-      func f(w http.ResponseWriter) { var fl, ok = w.(http.Flusher); _, _ = fl, ok }
