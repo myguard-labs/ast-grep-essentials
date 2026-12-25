@@ -6,24 +6,37 @@ severity: warning
 message: >-
   Chained assignment inside a for loop stores to index 0. Check whether each
   iteration should assign to a different element.
-note: >-
-  Syntactic match only. Matches an assignment expression whose right-hand side
-  is a chained assignment to a literal index 0 subscript, located inside a for
-  statement; does not verify that the loop variable is the intended index or
-  resolve array types.
+note: |-
+  Syntactic match only. Matches a chained assignment whose inner target is a
+  literal index 0 subscript, located in the body, condition, or update clause of
+  a for statement. A chain in a for initializer is reported only if an enclosing
+  for statement repeats it. Does not verify that the loop variable is the
+  intended index or resolve array types.
 rule:
   kind: assignment_expression
   pattern: '$A[$I] = $B[0] = $V'
-  inside:
-    kind: for_statement
-    stopBy: end
+  any:
+    - inside:
+        kind: for_statement
+        field: body
+        stopBy: end
+    - inside:
+        kind: for_statement
+        field: condition
+        stopBy: end
+    - inside:
+        kind: for_statement
+        field: update
+        stopBy: end
 metadata:
   todo_cases:
-    - 'static void f(unsigned char a[256], unsigned char b[256], int n) { int i = 0; while (i < n) { a[i] = b[0] = 0; i++; } }'
+    - >-
+      static void f(unsigned char a[256], unsigned char b[256], int n) { int i =
+      0; while (i < n) { a[i] = b[0] = 0; i++; } }
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
