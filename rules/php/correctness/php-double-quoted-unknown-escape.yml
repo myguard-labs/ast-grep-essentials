@@ -6,17 +6,17 @@ severity: warning
 message: >-
   Double-quoted PHP string contains a backslash escape that is not a valid PHP
   escape sequence; use single quotes or a valid escape.
-note: >-
+note: |-
   Syntactic check only. It reports a double-quoted string in which a backslash
-  that is not itself escaped precedes a letter other than n, r, t, v, e, f, x,
-  X or u. PHP keeps such a backslash in the string. The characters after x, X
-  and u are not validated, and heredocs are not checked.
+  that is not itself escaped precedes a letter and does not start one of \n, \r,
+  \t, \v, \e, \f, \x or \X followed by a hex digit, or \u followed by an opening
+  brace. PHP keeps such a backslash in the string. The contents of \u{...} are
+  not validated, and heredocs are not checked.
 rule:
   kind: encapsed_string
-  regex: '^(?:[^\\]|\\[^a-zA-Z]|\\[nrtvefxXu])*\\[a-dg-mo-qswyzA-WYZ]'
+  regex: >-
+    ^(?:[^\\]|\\[^a-zA-Z]|\\[nrtvef]|\\[xX][0-9a-fA-F]|\\u\{)*\\(?:[a-dg-mo-qswyzA-WYZ]|[xX][^0-9a-fA-F]|u[^{])
 metadata:
-  todo_cases:
-    - '<?php $s = "C:\users";'
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
