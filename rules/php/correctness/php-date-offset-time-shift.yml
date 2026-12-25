@@ -3,24 +3,29 @@
 id: php-date-offset-time-shift
 language: php
 severity: warning
-message: >-
-  date() receives a time() expression with a manual hour offset, which can
-  shift the timezone twice.
-note: >-
-  Syntactic match only: flags a literal date(...) call whose second argument
-  is a time() call plus a product. It does not verify the server timezone or
-  runtime values.
+message: |-
+  date() formats time() with a manually added or subtracted offset. If the
+  offset is a timezone correction, the result can be shifted twice.
+note: |-
+  Syntactic match only: flags date(...) whose second argument is time() or
+  \time() plus or minus an expression, or an expression plus time() or
+  \time(). It does not check what the offset means, the configured timezone or
+  runtime values, so intended relative dates (such as one day ahead) are
+  flagged too. For timezone conversion, pass an unshifted timestamp and set the
+  zone with DateTimeImmutable and DateTimeZone, or wp_date() in WordPress.
 rule:
-  pattern: 'date($FMT, time() + $OFFSET)'
+  any:
+    - pattern: 'date($FMT, time() + $OFFSET)'
+    - pattern: 'date($FMT, time() - $OFFSET)'
+    - pattern: 'date($FMT, $OFFSET + time())'
+    - pattern: 'date($FMT, \time() + $OFFSET)'
+    - pattern: 'date($FMT, \time() - $OFFSET)'
+    - pattern: 'date($FMT, $OFFSET + \time())'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php date( 'Y', time() - $off );"
-    - "<?php date( 'Y', $off + time() );"
-    - "<?php date( 'Y', \\time() + $off );"
