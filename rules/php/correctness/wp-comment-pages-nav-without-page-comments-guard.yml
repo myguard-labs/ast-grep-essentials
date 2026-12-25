@@ -4,14 +4,18 @@ id: wp-comment-pages-nav-without-page-comments-guard
 language: php
 severity: warning
 message: >-
-  Comment pagination navigation is gated only by get_comment_pages_count() > 1
-  without checking the page_comments option.
+  Comment pagination is gated by get_comment_pages_count() > 1 with no
+  recognized page_comments check. Add && get_option( 'page_comments' ) to the
+  condition.
 note: |-
   Single-file syntactic match on an if statement whose whole condition is the
   literal get_comment_pages_count() > 1, with a braced, braceless or
-  colon-style body. Compound conditions and elseif clauses are not matched.
-  It does not resolve whether get_option('page_comments') is checked elsewhere
-  in the template, and does not verify runtime values.
+  colon-style body. The body is not inspected, so any such if is reported.
+  Compound conditions and elseif clauses are not matched.
+  An enclosing braced or colon-style if body counts as guarded when that if
+  tests get_option('page_comments') alone or as a direct && operand. Guards
+  in other forms or elsewhere are not resolved, and runtime values are not
+  verified.
 rule:
   kind: if_statement
   has:
@@ -20,6 +24,19 @@ rule:
       pattern:
         context: 'get_comment_pages_count() > 1;'
         selector: binary_expression
+  not:
+    inside:
+      stopBy: end
+      any:
+        - kind: compound_statement
+        - kind: colon_block
+      inside:
+        kind: if_statement
+        field: body
+        has:
+          field: condition
+          has:
+            matches: page-comments-guard
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -28,3 +45,22 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  page-comments-call:
+    any:
+      - pattern:
+          context: 'get_option(''page_comments'');'
+          selector: function_call_expression
+      - pattern:
+          context: 'get_option("page_comments");'
+          selector: function_call_expression
+  page-comments-guard:
+    any:
+      - matches: page-comments-call
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&$'
+          - has:
+              matches: page-comments-call
