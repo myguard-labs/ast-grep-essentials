@@ -6,24 +6,39 @@ severity: warning
 message: >-
   print is used as a branch of a conditional expression; it outputs and yields
   1 instead of the intended value.
-note: >-
-  Syntactic match only. Detects a ternary whose true or false branch is a
-  print expression; does not verify runtime behavior, types, or intent.
+note: |-
+  Syntactic match only. Reports a ternary or short ternary whose true or false
+  branch is itself a print expression, optionally parenthesized. A print in the
+  condition, or nested inside another expression in a branch, is not reported.
+  Does not verify runtime behavior, types, or intent.
 rule:
   kind: conditional_expression
-  has:
-    kind: print_intrinsic
-    stopBy:
-      any:
-        - kind: anonymous_function
-        - kind: arrow_function
-        - kind: method_declaration
+  any:
+    - has:
+        field: body
+        matches: print-value
+    - has:
+        field: alternative
+        matches: print-value
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'function f($c, $v) { return $c ? $v : strlen(print $v); } is reported although print is an argument to strlen and not a branch value'
+  known_false_positives: >-
+    function f($c, $v) { return $c ? $v : strlen(print $v); } is reported
+    although print is an argument to strlen and not a branch value
+  todo_cases:
+    - >-
+      The known_false_positives entry for strlen(print $v) is obsolete because
+      only direct branches now match; remove that entry.
+utils:
+  print-value:
+    any:
+      - kind: print_intrinsic
+      - kind: parenthesized_expression
+        has:
+          matches: print-value
