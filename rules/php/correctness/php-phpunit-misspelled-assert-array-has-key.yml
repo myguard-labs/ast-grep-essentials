@@ -12,15 +12,22 @@ note: >-
   syntax-only rule matches $this calls with two or more written arguments and
   does not verify the class hierarchy or custom helpers with that name.
 rule:
-  pattern: '$this->arrayHasKey($$$ARGS)'
-  has:
-    field: arguments
-    has:
-      kind: argument
-      nthChild:
-        position: 2
-        ofRule:
+  kind: member_call_expression
+  all:
+    - has:
+        field: object
+        regex: '^\$this$'
+    - has:
+        field: name
+        regex: '(?i)^arrayHasKey$'
+    - has:
+        field: arguments
+        has:
           kind: argument
+          nthChild:
+            position: 2
+            ofRule:
+              kind: argument
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
