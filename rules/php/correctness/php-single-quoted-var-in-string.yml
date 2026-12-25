@@ -6,14 +6,17 @@ severity: warning
 message: >-
   A single-quoted PHP string contains a $variable token that PHP will not
   interpolate; the literal text is emitted instead.
-note: >-
+note: |-
   Syntactic check only. Flags single-quoted string literals (including ones
   with escaped quotes) whose text contains a $identifier token; it does not
   confirm the variable exists or that the literal is intended as plain text.
+  A dollar sign that follows % and digits, as in the positional printf
+  placeholder %1$s, is not treated as the start of a variable.
 rule:
   all:
     - kind: string
-    - regex: '^[bB]?''(?:\\[''\\]|[^''])*\$[A-Za-z_][A-Za-z0-9_]*(?:\\[''\\]|[^''])*''$'
+    - regex: >-
+        ^[bB]?'(?:(?:\\['\\]|[^'])*(?:\\'|[^'0-9])|(?:(?:\\['\\]|[^'])*(?:\\'|[^'0-9%]))?[0-9]+)?\$[A-Za-z_](?:\\['\\]|[^'])*'$
 metadata:
   rule_modified_at: '2026-11-25'
   ast_grep_tested_version: 0.51.3
