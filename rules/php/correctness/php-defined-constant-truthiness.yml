@@ -8,19 +8,27 @@ message: >-
   enabled whenever it exists, even if its value is false.
 note: |-
   Syntactic check only, limited to the constant FTP_SSL. It reports
-  defined('FTP_SSL'), written with single quotes, inside parentheses unless
-  the call is directly negated with ! or an enclosing binary expression has
-  FTP_SSL itself as a direct operand. An unrelated && operand does not
-  suppress the finding. Negated checks are skipped so that default guards
-  are not reported. To test the value as well as existence, use
-  defined('FTP_SSL') && FTP_SSL. The rule does not evaluate the value,
-  resolve definitions, or track aliasing.
+  defined('FTP_SSL'), written with single quotes, when it reaches enclosing
+  parentheses through nothing but logical operators (&&, ||, and, or, xor)
+  or ternary expressions. Function arguments, comparisons, casts and other
+  wrappers are not reported. Directly negated calls (!) are skipped, as are
+  calls where an enclosing binary expression has FTP_SSL itself as a direct
+  operand. An unrelated && operand does not suppress the finding. To test
+  the value as well as existence, use defined('FTP_SSL') && FTP_SSL. The
+  rule does not evaluate the value, resolve definitions, or track aliasing.
 rule:
   all:
     - pattern: 'defined(''FTP_SSL'')'
     - inside:
         kind: parenthesized_expression
-        stopBy: end
+        stopBy:
+          not:
+            any:
+              - kind: conditional_expression
+              - kind: binary_expression
+                has:
+                  field: operator
+                  regex: '(?i)^(&&|\|\||and|or|xor)$'
     - not:
         inside:
           kind: unary_op_expression
