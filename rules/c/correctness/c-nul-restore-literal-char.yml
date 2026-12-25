@@ -3,25 +3,34 @@
 id: c-nul-restore-literal-char
 language: c
 severity: warning
-message: >-
-  A buffer element is restored with a character literal after being set to
-  NUL; restore the saved original byte instead.
-note: >-
-  Single-file syntactic match on an assignment of a character literal to a
-  subscripted element of the same buffer and index that was earlier assigned
-  '\0'. It does not verify via dataflow that this element was the one
-  NUL-terminated, that no other write intervened, or that the original byte
-  was not NUL or CR.
+message: |-
+  Element 12 is assigned a space literal after an earlier NUL write to it; if
+  this is meant to restore the original byte, save that byte and restore it.
+note: |-
+  Syntactic match limited to index 12 and the space literal. It requires an
+  earlier statement in source order, not in another function, that contains an
+  assignment of '\0' to index 12 of the same buffer expression. It does not
+  check control flow or intervening writes, or whether the original byte was
+  in fact a space.
 rule:
-  pattern: '$BUF[12] = '' '''
+  all:
+    - pattern: '$BUF[12] = '' '''
+    - inside:
+        stopBy: end
+        not:
+          kind: function_definition
+        follows:
+          stopBy: end
+          has:
+            stopBy: end
+            pattern: '$BUF[12] = ''\0'''
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
     - 'void f(char *buf) { buf[12] = ''\0''; buf[12] = ''\n''; }'
-    - 'void g(char *buf) { buf[12] = ''\0''; buf[11] = '' ''; }'
