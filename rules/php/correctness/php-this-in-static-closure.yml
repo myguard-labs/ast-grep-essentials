@@ -6,25 +6,26 @@ severity: warning
 message: >-
   A static closure references $this in its body, which is unavailable at
   runtime.
-note: >-
-  Matches syntactically a static closure node containing a $this variable
-  anywhere in its body; does not resolve nested closures, bindings, or runtime
-  behaviour.
+note: |-
+  Matches syntactically a static closure or static arrow function containing a
+  $this variable, including inside nested closures, but not inside class bodies
+  declared within it; does not resolve bindings or runtime behaviour.
 rule:
-  kind: anonymous_function
+  any:
+    - kind: anonymous_function
+    - kind: arrow_function
   all:
     - has:
         kind: static_modifier
     - has:
         pattern: '$this'
-        stopBy: end
+        stopBy:
+          kind: declaration_list
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-16'
   created_at: '2026-10-16'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $f = static fn($x) => $this->scale($x);"
