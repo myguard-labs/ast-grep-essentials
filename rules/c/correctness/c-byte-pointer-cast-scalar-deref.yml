@@ -6,20 +6,38 @@ severity: warning
 message: >-
   Dereferenced cast of a byte pointer to a wider scalar type may be
   misaligned; consider memcpy.
-note: >-
-  Matches the literal syntax of a unary dereference of a cast to a pointer
-  type. It does not resolve types, width of T, alignment guarantees, or
-  whether the pointer actually refers to unaligned memory.
+note: |-
+  Matches a unary dereference of a direct cast to a single pointer to a listed
+  multibyte scalar type: float, double, long double, the short, int and long
+  forms, 16, 32 and 64 bit stdint types, size_t, ssize_t, intptr_t, uintptr_t
+  and ptrdiff_t. Qualifiers such as const are allowed. Other typedef names are
+  not matched. The source operand type and alignment are not checked, so casts
+  from void pointers or already aligned pointers are also reported.
 rule:
-  pattern: '*(double *) $E'
+  kind: pointer_expression
+  regex: '^[*]'
+  has:
+    field: argument
+    kind: cast_expression
+    has:
+      field: type
+      kind: type_descriptor
+      all:
+        - has:
+            field: type
+            regex: >-
+              ^((unsigned|signed|short|long|int)(\s+(unsigned|signed|short|long|int))*|(long\s+)?double|float|u?int(16|32|64)_t|s?size_t|u?intptr_t|ptrdiff_t)$
+        - has:
+            field: declarator
+            kind: abstract_pointer_declarator
+            not:
+              has:
+                kind: abstract_pointer_declarator
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'uint32_t f(unsigned char *p) { return *(uint32_t *) p; }'
-    - 'double g(unsigned char *p) { return *(const double *) p; }'
