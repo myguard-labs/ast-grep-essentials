@@ -6,15 +6,24 @@ severity: warning
 message: >-
   Plain assignment of a bitmask-ANDed value to a flags member overwrites bits
   outside the mask.
-note: >-
+note: |-
   Syntactic match only on a literal OG(flags) receiver-style assignment whose
-  right side is a bitwise AND. It does not verify types, aliasing, or whether
-  the full overwrite is intended.
+  right side is a bitwise AND. A right side that reads OG(flags) is not
+  reported, so an update such as OG(flags) = OG(flags) & ~mask is treated like
+  OG(flags) &= ~mask. It does not verify types, aliasing, or whether the full
+  overwrite is intended.
 rule:
-  any:
-    - pattern: 'OG(flags) = $A & $B'
-    - pattern: 'OG(flags) = ($A & $B)'
-    - pattern: 'OG(flags) = (($A & $B))'
+  all:
+    - any:
+        - pattern: 'OG(flags) = $A & $B'
+        - pattern: 'OG(flags) = ($A & $B)'
+        - pattern: 'OG(flags) = (($A & $B))'
+    - not:
+        has:
+          field: right
+          has:
+            stopBy: end
+            matches: og-flags
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -23,3 +32,13 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  og-flags:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^OG$'
+      - has:
+          field: arguments
+          regex: '^\(\s*flags\s*\)$'
