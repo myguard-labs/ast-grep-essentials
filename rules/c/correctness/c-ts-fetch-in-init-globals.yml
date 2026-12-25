@@ -6,11 +6,13 @@ severity: warning
 message: >-
   Function named *_init_globals calls a TSRM/ELS fetch macro in its body;
   review for startup-time thread-state access.
-note: >-
-  Syntactic single-file match only. Matches a function whose declarator name
-  ends in _init_globals and whose body contains a call to ELS_FETCH or
-  TSRMLS_FETCH. Does not verify the ZTS guard, macro definitions, or runtime
-  deadlock behavior.
+note: |-
+  Syntactic single-file match only. Matches a function definition whose
+  declarator name ends in _init_globals, whose body contains a call to
+  ELS_FETCH() or TSRMLS_FETCH(), and which is enclosed in an #ifdef or #ifndef
+  block of any name. A function with no such enclosing block is not reported,
+  even if #if or a conditional inside its body guards the call. Does not verify
+  that the guard is ZTS, macro definitions, or runtime deadlock behavior.
 rule:
   all:
     - kind: function_definition
@@ -18,22 +20,26 @@ rule:
         field: declarator
         regex: '_init_globals\s*\('
     - has:
-        pattern: 'ELS_FETCH()'
+        any:
+          - pattern: 'ELS_FETCH()'
+          - pattern: 'TSRMLS_FETCH()'
         stopBy: end
-    - not:
-        has:
-          pattern: 'TSRMLS_FETCH()'
-          stopBy: end
     - inside:
         kind: preproc_ifdef
         stopBy: end
 metadata:
   todo_cases:
-    - "static void php_foo_init_globals(zend_foo_globals *g)\n{\n#if defined(ZTS)\n  ELS_FETCH();\n#endif\n}"
+    - |-
+      static void php_foo_init_globals(zend_foo_globals *g)
+      {
+      #if defined(ZTS)
+        ELS_FETCH();
+      #endif
+      }
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
