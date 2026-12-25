@@ -6,6 +6,15 @@ valid:
   - '<?php $h = ''Proxy-Authorization: Basic abc'';'
   - '<?php $h = "Proxy-Authorization: Basic $tok";'
   - '<?php header(''Proxy-Authenticate: Basic realm="x"'');'
+  - |
+    <?php $h = <<<EOT
+    Proxy-Authorization: Basic $tok
+    EOT;
+  - |
+    <?php $h = <<<'EOT'
+    Use Proxy-Authorization, not Proxy-Authentication: it is a typo.
+    EOT;
+  - '<?php $h = ''proxy-authorization: Basic abc'';'
 invalid:
   - >-
     <?php function h() { return 'Proxy-Authentication: Basic ' . base64_encode(
@@ -13,4 +22,19 @@ invalid:
   - '<?php $h = "Proxy-Authentication: Basic $tok";'
   - '<?php $headers[] = ''Proxy-Authentication: Basic abc'';'
   - '<?php $o = array("Proxy-Authentication: Basic {$tok}");'
-  - '<?php curl_setopt($c, CURLOPT_HTTPHEADER, array(''Proxy-Authentication: '' . $t));'
+  - >-
+    <?php curl_setopt($c, CURLOPT_HTTPHEADER, array('Proxy-Authentication: ' .
+    $t));
+  - '<?php $h = ''proxy-authentication: Basic abc'';'
+  - |
+    <?php $h = <<<EOT
+    Proxy-Authentication: Basic $tok
+    EOT;
+  - |
+    <?php $h = <<<'EOT'
+    Proxy-Authentication: Basic abc
+    EOT;
+  - |
+    <?php $h = <<<"EOT"
+        Proxy-Authentication: Basic $tok
+        EOT;

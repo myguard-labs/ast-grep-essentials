@@ -6,20 +6,26 @@ severity: warning
 message: >-
   This string literal uses the misspelled header name 'Proxy-Authentication';
   the HTTP header is 'Proxy-Authorization'.
-note: >-
-  Matches string literals whose text begins with the literal prefix
-  'Proxy-Authentication:'. This is a syntactic check only and does not verify
-  how the string is used at runtime.
+note: |-
+  Matches quoted, heredoc and nowdoc string literals whose content begins with
+  'Proxy-Authentication:', ignoring letter case because HTTP header names are
+  case-insensitive. Leading spaces or tabs on the first heredoc or nowdoc line
+  are allowed. This is a syntactic check only and does not verify how the string
+  is used at runtime.
 rule:
   any:
     - kind: string
     - kind: encapsed_string
-  regex: '^[''"]Proxy-Authentication:'
+    - kind: heredoc
+    - kind: nowdoc
+  regex: >-
+    (?i)^(['"]|<<<[ \t]*['"]?[a-z_][a-z0-9_]*['"]?\r?\n[
+    \t]*)Proxy-Authentication:
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
