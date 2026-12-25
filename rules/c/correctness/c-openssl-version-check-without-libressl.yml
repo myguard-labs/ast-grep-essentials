@@ -6,22 +6,18 @@ severity: warning
 message: >-
   OPENSSL_VERSION_NUMBER gate without a LIBRESSL_VERSION_NUMBER reference in
   the conditional block. This may break LibreSSL builds.
-note: >-
-  Any LIBRESSL_VERSION_NUMBER identifier in the block suppresses the finding,
-  including nested conditions and alternative branches. The rule does not
-  verify exclusion logic, API usage, or guards outside the block.
+note: |-
+  Version tests in #if and #elif conditions are checked, and the finding is
+  reported on the whole block. Any LIBRESSL_VERSION_NUMBER identifier in the
+  block suppresses the finding, including nested conditions and alternative
+  branches. The rule does not verify exclusion logic, API usage, or guards
+  outside the block.
 rule:
-  kind: preproc_if
   all:
-    - has:
-        field: condition
-        any:
-          - kind: identifier
-            regex: '^OPENSSL_VERSION_NUMBER$'
-          - has:
-              stopBy: end
-              kind: identifier
-              regex: '^OPENSSL_VERSION_NUMBER$'
+    - any:
+        - kind: preproc_if
+        - kind: preproc_ifdef
+    - matches: openssl-gate
     - not:
         has:
           stopBy: end
@@ -35,3 +31,18 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  openssl-gate:
+    any:
+      - has:
+          field: condition
+          any:
+            - kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+            - has:
+                stopBy: end
+                kind: identifier
+                regex: '^OPENSSL_VERSION_NUMBER$'
+      - has:
+          field: alternative
+          matches: openssl-gate
