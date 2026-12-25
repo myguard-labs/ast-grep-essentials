@@ -4,23 +4,25 @@ id: c-byte-range-upper-bound-exclusive
 language: c
 severity: warning
 message: >-
-  This comparison uses a strict less-than against 0xff, which excludes the
-  maximum byte value; review whether that exclusion is intended.
+  This comparison uses a strict less-than against 255 (0xff), which excludes
+  the maximum 8-bit unsigned value; review whether that exclusion is intended.
 note: >-
   Single-file syntactic match on a binary less-than comparison whose right
-  operand is the literal 0xff. It does not know the variable's type, whether
-  the value is a byte, or whether excluding 0xff is an intentional sentinel,
-  so review is required.
+  operand is the integer literal 255 or 0xff (either letter case, optional u
+  or l suffix). It does not know the variable's type, whether the value is a
+  byte, or whether excluding 255 is intentional (for example a sentinel or an
+  element count), so review is required.
 rule:
-  pattern: '$X < 0xff'
+  pattern: '$X < $LIMIT'
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'int f(unsigned char c) { return c < 0xFF; }'
-    - 'int g(unsigned char c) { return c < 255; }'
+constraints:
+  LIMIT:
+    kind: number_literal
+    regex: '^(0[xX][fF]{2}|255)[uUlL]*$'
