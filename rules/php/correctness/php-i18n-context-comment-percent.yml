@@ -7,9 +7,11 @@ message: |-
   A %s conversion appears after the last pipe in a _c() string. WordPress-style
   _c() treats that segment as context and strips it, so the placeholder is lost.
 note: |-
-  Syntactic match only. Checks the first argument of one-argument and
-  two-argument _c() calls for %s after the last pipe in a literal. It does not
-  resolve the function definition or evaluate concatenated strings.
+  Syntactic match only, on the source text of the first argument of
+  one-argument and two-argument _c() calls. Reports %s after the last pipe in
+  that text and ignores an escaped %%s. Numbered forms such as %1$s are not
+  checked. It does not resolve the function definition or evaluate
+  concatenated, interpolated, or nested expressions.
 rule:
   any:
     - pattern: '_c($STR)'
@@ -24,8 +26,4 @@ metadata:
   license: MyGuard Internal Use License 1.0
 constraints:
   STR:
-    any:
-      - regex: '\|[^|]*%s[^|]*$'
-      - has:
-          regex: '\|[^|]*%s[^|]*$'
-          stopBy: end
+    regex: '\|(?:[^|]*[^|%])?(?:%%)*%s[^|]*$'
