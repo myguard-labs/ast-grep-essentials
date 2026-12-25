@@ -4,13 +4,16 @@ id: c-consecutive-store-same-index-overwrites
 language: c
 severity: warning
 message: >-
-  This assignment to an array index is immediately followed by another
-  assignment to the same index, so the first store appears dead.
-note: >-
-  Syntactic adjacent-statement check only. It matches two consecutive
-  expression statements assigning to the same literal receiver and index text;
-  it does not prove the index is unchanged, detect aliasing through pointers,
-  or confirm that no read occurs between them.
+  This assignment targets the same array element expression as the immediately
+  preceding assignment, so that earlier store appears dead unless this
+  statement reads it.
+note: |-
+  Syntactic adjacent-statement check only. The later of two consecutive plain
+  assignments with the same receiver and index text is reported. Pairs whose
+  receiver or index contains an increment, decrement, assignment or call are
+  skipped because the two statements may address different elements. The check
+  does not prove the index is unchanged, detect aliasing through pointers, or
+  confirm that no read occurs between the two stores.
 rule:
   kind: expression_statement
   pattern: '$A[$I] = $V1;'
@@ -22,7 +25,30 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`a[i] = 1; a[i] = a[i] + 1;` is reported although the second store reads the first, so it is not dead'
+  known_false_positives: >-
+    `a[i] = 1; a[i] = a[i] + 1;` is reported although the second store reads the
+    first, so it is not dead
+utils:
+  side-effecting:
+    any:
+      - kind: update_expression
+      - kind: assignment_expression
+      - kind: call_expression
+constraints:
+  A:
+    not:
+      any:
+        - matches: side-effecting
+        - has:
+            stopBy: end
+            matches: side-effecting
+  I:
+    not:
+      any:
+        - matches: side-effecting
+        - has:
+            stopBy: end
+            matches: side-effecting
