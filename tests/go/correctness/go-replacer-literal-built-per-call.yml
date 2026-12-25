@@ -15,6 +15,8 @@ valid:
   - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar get = sync.OnceValue(func() *strings.Replacer {\n\treturn strings.NewReplacer(\"a\", \"b\")\n})\n"
   - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar get = sync.OnceValues(func() (*strings.Replacer, error) {\n\treturn strings.NewReplacer(\"a\", \"b\"), nil\n})\n"
   - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar r *strings.Replacer\n\nvar setup = sync.OnceFunc(func() {\n\tr = strings.NewReplacer(\"a\", \"b\")\n})\n"
+  - "package p\n\nimport \"strings\"\n\nfunc f(x runner) {\n\tx.Do(func() {\n\t\tuse(strings.NewReplacer(\"a\", \"b\"))\n\t})\n}\n"
+  - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar get = sync.OnceValue(func() func(string) string {\n\tr := strings.NewReplacer(\"a\", \"b\")\n\treturn func(s string) string {\n\t\treturn r.Replace(s)\n\t}\n})\n"
 invalid:
   - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nfunc unescapeXMLText(s string) string {\n\tif !strings.ContainsAny(s, \"&\") {\n\t\treturn s\n\t}\n\tr := strings.NewReplacer(\n\t\t\"&#61;\", \"=\", \"&#x3D;\", \"=\",\n\t\t\"&lt;\", \"<\", \"&gt;\", \">\", \"&quot;\", `\"`, \"&amp;\", \"&\",\n\t)\n\treturn r.Replace(s)\n}\n"
   - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nfunc unescapeMount(s string) string {\n\treturn strings.NewReplacer(\"\\\\040\", \" \", \"\\\\011\", \"\\t\", \"\\\\012\", \"\\n\", \"\\\\134\", \"\\\\\").Replace(s)\n}\n"
@@ -23,3 +25,5 @@ invalid:
   - "package p\n\nimport \"strings\"\n\nvar clean = func(s string) string {\n\treturn strings.NewReplacer(\"a\", \"b\").Replace(s)\n}\n"
   - "package p\n\nimport \"strings\"\n\nfunc f(s string) string {\n\tr := strings.NewReplacer(\n\t\t// xml entities\n\t\t\"&lt;\", \"<\",\n\t\t\"&gt;\", \">\", // gt\n\t)\n\treturn r.Replace(s)\n}\n"
   - "package p\n\nimport \"strings\"\n\nfunc f(items []string) {\n\tapply(items, func(s string) string {\n\t\treturn strings.NewReplacer(\"a\", \"b\").Replace(s)\n\t})\n}\n"
+  - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar get = sync.OnceValue(func() func(string) string {\n\treturn func(s string) string {\n\t\treturn strings.NewReplacer(\"a\", \"b\").Replace(s)\n\t}\n})\n"
+  - "package p\n\nimport (\n\t\"strings\"\n\t\"sync\"\n)\n\nvar (\n\tonce  sync.Once\n\tclean func(string) string\n)\n\nfunc setup() {\n\tonce.Do(func() {\n\t\tclean = func(s string) string {\n\t\t\treturn strings.NewReplacer(\"a\", \"b\").Replace(s)\n\t\t}\n\t})\n}\n"

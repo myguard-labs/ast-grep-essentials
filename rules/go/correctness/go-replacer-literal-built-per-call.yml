@@ -13,12 +13,14 @@ note: |-
   argument where every argument is an interpreted or raw string literal and
   that sits inside a function_declaration, method_declaration or func_literal
   body. A package-level var, a call with any non-literal argument (identifier,
-  call, concatenation; a const name is a known false negative), a call with no
-  arguments, and a construction inside a func literal passed to a `.Do` method
-  (as with sync.Once) or to sync.OnceFunc, sync.OnceValue or sync.OnceValues
-  (written without explicit type arguments) are not flagged. It does not
-  establish that the function is hot, nor resolve the strings or sync import
-  aliases. Report location is the call_expression.
+  call, concatenation; a const name is a known false negative) and a call with
+  no arguments are not flagged. Neither is a construction whose nearest
+  enclosing func literal is passed directly to a `.Do` method (as with
+  sync.Once) or to sync.OnceFunc, sync.OnceValue or sync.OnceValues (written
+  without explicit type arguments). A further func literal nested in such a
+  closure is flagged, since it may run many times, even if it happens to run
+  only once. It does not establish that the function is hot, nor resolve the
+  strings or sync import aliases. Report location is the call_expression.
 rule:
   all:
     - kind: call_expression
@@ -50,7 +52,8 @@ rule:
           - kind: func_literal
     - not:
         inside:
-          stopBy: end
+          stopBy:
+            kind: func_literal
           kind: func_literal
           inside:
             kind: argument_list
