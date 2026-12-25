@@ -6,11 +6,12 @@ severity: warning
 message: >-
   Return an enumerator instead of a bare integer literal from a function
   returning an enum.
-note: >-
+note: |-
   Single-file syntactic check. It matches a function_definition whose return
-  type is written as an enum specifier and whose return statement directly
-  returns a number literal; it does not resolve types, typedefs, or runtime
-  values.
+  type is written as an enum specifier and whose return statement returns a
+  number literal, either bare or in one pair of parentheses. Functions that
+  return a pointer, including a function pointer, are skipped. It does not
+  resolve types, typedefs, or runtime values.
 rule:
   kind: function_definition
   all:
@@ -21,11 +22,24 @@ rule:
         has:
           field: declarator
           kind: pointer_declarator
+    - not:
+        has:
+          field: declarator
+          kind: function_declarator
+          has:
+            field: declarator
+            kind: parenthesized_declarator
+            has:
+              kind: pointer_declarator
     - has:
         kind: return_statement
         stopBy: end
         has:
-          kind: number_literal
+          any:
+            - kind: number_literal
+            - kind: parenthesized_expression
+              has:
+                kind: number_literal
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
