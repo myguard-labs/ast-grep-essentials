@@ -6,22 +6,31 @@ severity: warning
 message: >-
   Hard-coded 'category' taxonomy comparison gates behaviour; check a
   capability instead.
-note: >-
-  Syntactic match only on a literal 'category' string compared with != or !==
-  inside an if condition. It does not resolve types, taxonomy registration, or
-  runtime values.
+note: |-
+  Syntactic match only on an if condition that is itself a != or !== comparison
+  with a literal 'category' or "category" string on either side. Comparisons
+  nested in compound conditions or elseif clauses are not reported. It does not
+  resolve types, taxonomy registration, or runtime values.
 rule:
-  pattern: 'if ( ''category'' != $X ) $$$BODY'
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      kind: binary_expression
+      all:
+        - has:
+            field: operator
+            regex: '^!==?$'
+        - has:
+            regex: '^(''category''|"category")$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php if ( 'category' !== $t ) return;"
-    - "<?php if ( $t != 'category' ) return;"
-    - "<?php if ( \"category\" != $t ) { return; }"
-    - "<?php if ( 'category' != $t && $x ) { return; }"
+    - '<?php if ( ''category'' != $t && $x ) { return; }'
+    - '<?php if ( ''category'' <> $t ) { return; }'
