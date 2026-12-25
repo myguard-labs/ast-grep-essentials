@@ -3,16 +3,18 @@
 id: php-stray-backtick-in-string-key
 language: php
 severity: warning
-message: >-
-  This single-quoted string begins with a backtick, which is usually a stray
-  character that changes the array key or value.
-note: >-
-  Matches a single-quoted PHP string literal whose content starts with a
-  backtick. This is a lexical check only; it does not confirm the literal is
-  an array key or value or that the backtick is unintended.
+message: |-
+  This single-quoted string starts with a backtick that has no later closing
+  backtick. It may be a stray character that changes the value.
+note: |-
+  Matches a single-quoted PHP string literal, with or without a b or B prefix,
+  that starts with one or more backticks followed by other text containing no
+  backtick. A lone backtick and literals with a later backtick, such as quoted
+  SQL identifiers, are not reported. This is a lexical check only; a fragment
+  of an identifier quote split by concatenation can still be reported.
 rule:
   kind: string
-  regex: '^[bB]?''`'
+  regex: '^[bB]?''`+[^`]+''$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
