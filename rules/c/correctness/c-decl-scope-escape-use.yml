@@ -6,9 +6,11 @@ severity: warning
 message: >-
   A name declared inside an earlier nested block is used after that block
   closes.
-note: >-
-  Syntactic approximation; matches only sibling statements and does not check
-  for outer declarations, shadowing, or other scopes.
+note: |-
+  Syntactic approximation: compares an if statement only with an if statement
+  immediately before it, and tracks only the first initialized plain or pointer
+  variable found there. Does not check for outer declarations, shadowing, or
+  other scopes.
 rule:
   all:
     - kind: if_statement
@@ -16,7 +18,17 @@ rule:
         kind: if_statement
         has:
           stopBy: end
-          pattern: '$T $X = $V;'
+          kind: init_declarator
+          has:
+            field: declarator
+            any:
+              - kind: identifier
+                pattern: '$X'
+              - kind: pointer_declarator
+                has:
+                  stopBy: end
+                  kind: identifier
+                  pattern: '$X'
     - has:
         stopBy: end
         all:
@@ -27,10 +39,12 @@ metadata:
   ast_grep_tested_version: 0.51.0
   validated_at: '2026-10-19'
   created_at: '2026-10-19'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`if (a) { int t = 0; } if (a > 1) { int t = 2; (void)t; }` is flagged although the second block declares its own t'
+  known_false_positives: >-
+    `if (a) { int t = 0; } if (a > 1) { int t = 2; (void)t; }` is flagged
+    although the second block declares its own t
   todo_cases:
-    - 'void f(int a) { if (a) { char *p = NULL; } if (p != NULL) { } }'
     - 'void g(int a) { if (a) { int t = 0; } puts("x"); if (t) { } }'
+    - 'void f(int a) { if (a) { int u = 0; int t = 0; } if (t) { } }'
