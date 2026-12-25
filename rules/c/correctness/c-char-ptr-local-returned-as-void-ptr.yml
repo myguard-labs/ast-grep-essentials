@@ -6,22 +6,23 @@ severity: warning
 message: >-
   A local declared as char * is returned from a function declared to return
   void *.
-note: >-
-  Single-function syntactic check on the shown declarations only; it does not
-  resolve types across files, aliasing, or whether the returned value is the
-  same object at runtime.
+note: |-
+  C converts char * to void * implicitly, so this is a style signal and not a type error.
+  Only a narrow syntactic form is matched: a (void) parameter list and a body with an
+  initialized char * local followed by a return of that same name. Parameters or
+  further statements are not covered. It does not resolve types across files or aliasing.
 rule:
   pattern: |
-    void *f(void) {
-      char *ret = 0;
-      return ret;
+    void *$F(void) {
+      char *$RET = $INIT;
+      return $RET;
     }
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
