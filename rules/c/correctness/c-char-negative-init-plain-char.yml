@@ -6,14 +6,33 @@ severity: warning
 message: >-
   Plain char declaration initialized with a negative integer literal;
   signedness is implementation-defined. Consider signed char.
-note: >-
-  Single-file syntactic match on a local declaration whose type is the bare
-  char keyword and whose initializer is a unary minus on a number literal.
-  Does not resolve typedefs, target signedness, or whether the variable is
-  used in a way that matters.
+note: |-
+  Single-file syntactic match on a declaration whose type is the bare char
+  keyword and whose identifier is initialized with a minus sign on a nonzero
+  integer literal without an unsigned suffix. Declarations with type
+  qualifiers are skipped. Does not resolve typedefs, target signedness, or
+  whether the variable is used in a way that matters.
 rule:
   all:
-    - pattern: 'char $NAME = -1'
+    - kind: declaration
+    - has:
+        field: type
+        kind: primitive_type
+        regex: '^char$'
+    - has:
+        kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: identifier
+          - has:
+              field: value
+              any:
+                - kind: number_literal
+                - kind: unary_expression
+              regex: '^-\s*(0[xX][0-9a-fA-F\x27]+|0[bB][01\x27]+|[0-9][0-9\x27]*)[lL]*$'
+              not:
+                regex: '^-\s*(0[xXbB])?[0\x27]+[lL]*$'
     - not:
         has:
           kind: type_qualifier
@@ -23,8 +42,6 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'
   created_at: '2026-10-14'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(void) { char c = -2; }'
