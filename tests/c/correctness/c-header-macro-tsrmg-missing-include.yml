@@ -14,8 +14,9 @@ valid:
   - |-
     #define ZLIBG(v) TSRMG(zlib_globals_id, zend_zlib_globals *, v)
     #include "TSRM.h"
-  - |-
-    #define ZLIBG(v) (zlib_globals.v)
+  - '#define ZLIBG(v) (zlib_globals.v)'
+  - '#define TSRMG(id, type, element) (TSRMG_BULK(id, type)->element)'
+  - '#define ZLIBG(v) MY_TSRMG(zlib_globals_id, zend_zlib_globals *, v)'
 invalid:
   - |-
     #ifdef ZTS
@@ -24,8 +25,7 @@ invalid:
   - |-
     #include <stdlib.h>
     #define ZLIBG(v) TSRMG(zlib_globals_id, zend_zlib_globals *, v)
-  - |-
-    #define ZLIBG(v) TSRMG (zlib_globals_id, zend_zlib_globals *, v)
+  - '#define ZLIBG(v) TSRMG (zlib_globals_id, zend_zlib_globals *, v)'
   - |-
     #include "ext_globals.h"
     #ifdef ZTS
@@ -33,3 +33,9 @@ invalid:
     #else
     # define ZLIBG(v) (zlib_globals.v)
     #endif
+  - |-
+    #include "NOTTSRM.h"
+    #define ZLIBG(v) TSRMG(zlib_globals_id, zend_zlib_globals *, v)
+  - |-
+    #include <ext/myTSRM.h>
+    #define ZLIBG(v) TSRMG(zlib_globals_id, zend_zlib_globals *, v)
