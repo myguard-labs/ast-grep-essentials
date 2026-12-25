@@ -4,8 +4,18 @@ valid:
   - 'void f(int n){switch(n){case 1: n++; int x = n; (void)x; break;}}'
   - |
     void f(int x){int y=0;switch(x){case 1: y++; break;}}
+  - >-
+    void f(int x){switch(x){case 1: /* scoped */ { int y = 0; (void)y; }
+    break;}}
+  - 'void f(int x){switch(x){case 1: x++; /* next */ int y = x; (void)y; break;}}'
+  - 'void f(int x){switch(x){case 1: ; typedef int T; T y = x; (void)y; break;}}'
 invalid:
   - 'void f(int x){switch(x){case 1: int y = 0; (void)y; break;}}'
   - 'void f(int n){switch(n){default: int y = n; (void)y; break;}}'
   - |
     void f(int x){switch(x){case 2: char buf[8]; buf[0]=0; break;}}
+  - 'void f(int x){switch(x){case 1: /* init */ int y = 0; (void)y; break;}}'
+  - |-
+    void f(int x){switch(x){default: // init
+     int y = x; (void)y; break;}}
+  - 'void f(int x){switch(x){case 1: typedef int T; T y = 0; (void)y; break;}}'
