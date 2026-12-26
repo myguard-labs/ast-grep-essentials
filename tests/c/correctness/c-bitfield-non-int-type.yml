@@ -1,5 +1,22 @@
 id: c-bitfield-non-int-type
 valid:
+  - 'struct s { _Complex long double :2; };'
+  - 'struct s { long _Complex double :2; };'
+  - 'struct s { const _Complex long double value:2; };'
+  - 'struct s { long const _Complex double value:2; };'
+  - 'struct s { long _Complex volatile double value:2; };'
+  - 'struct s { _Complex long double const value:2; };'
+  - 'struct s { long double value:2; };'
+  - |-
+    struct s { long /* floating type */ double value:2; };
+  - 'struct s { double long value:2; };'
+  - 'struct s { long const double value:2; };'
+  - |-
+    struct sample { unsigned /* old: long */ int flags:1; };
+  - |-
+    struct sample { signed /* short */ value:2; };
+  - |-
+    struct sample { unsigned /* char */ int flags:1; };
   - 'struct s { unsigned int passes:1; };'
   - 'struct s { _Bool passes:1; };'
   - 'struct s { int level:3; unsigned mode:2; };'
@@ -9,6 +26,15 @@ valid:
   - 'struct s { char tag; short len; unsigned int f:1; };'
   - 'struct s { long total; int f:1; };'
 invalid:
+  - |-
+    struct s {
+      long _Complex double :2;
+      const unsigned long /* _Complex double */ int double_width:2;
+    };
+  - |-
+    struct s { unsigned long /* double */ int flags:2; };
+  - |-
+    struct sample { unsigned /* field flags */ long int flags:1; };
   - 'struct s { unsigned char passes:1; };'
   - 'struct s { unsigned char passes : 4; };'
   - 'struct s { int a; unsigned char flags:3; int b; };'
