@@ -10,10 +10,11 @@ message: |-
 note: |-
   Single-file syntactic match only. It flags a function or method with a
   top-level return of an expression and a top-level if-statement whose main
-  body, braced or not, directly echoes the same expression text. A braced body
-  that also directly returns, exits or throws is skipped. Only the first
-  top-level value return is compared. Echoes in else or elseif branches,
-  statement order, call sites, types and runtime control flow are not analyzed.
+  body (a single statement, a braced block or an if/endif block) directly
+  echoes the same expression text. A braced or if/endif body that also
+  directly returns, exits or throws is skipped. Only the first top-level
+  value return is compared. Echoes in else or elseif branches, statement
+  order, call sites, types and runtime control flow are not analyzed.
 rule:
   any:
     - kind: function_definition
@@ -32,7 +33,9 @@ rule:
             any:
               - kind: echo_statement
                 pattern: 'echo $X;'
-              - kind: compound_statement
+              - any:
+                  - kind: compound_statement
+                  - kind: colon_block
                 has:
                   kind: echo_statement
                   pattern: 'echo $X;'
