@@ -4,33 +4,84 @@ id: php-sql-insert-ignore
 language: php
 severity: warning
 message: >-
-  INSERT IGNORE downgrades every error of the statement to a warning, not only a
-  duplicate key: data truncation, an invalid value, NULL into a NOT NULL column
-  and a foreign key failure are swallowed silently. Use INSERT ... ON DUPLICATE
-  KEY UPDATE, or catch the duplicate-key error and handle it explicitly.
+  INSERT IGNORE can downgrade duplicate-key and other ignorable errors to
+  warnings. If you only intend to tolerate duplicate keys, handle that
+  condition explicitly.
 note: >-
   Fires on a single-quoted, double-quoted, heredoc or nowdoc string that is
   passed directly as a call argument (query, exec, prepare and similar) and
-  whose SQL starts with INSERT [LOW_PRIORITY|HIGH_PRIORITY|DELAYED] IGNORE [INTO] <table>,
-  including a b-prefixed binary literal, in any letter case and with any whitespace; in a double-quoted or heredoc string, leading \n, \r, \t, \v or \f escapes before the statement are accepted too (single-quoted and nowdoc strings do not interpret escapes); uppercase forms such as \N (literal text in PHP) and octal, hex and Unicode escapes such as \012, \x0A or \u{a} are not accepted. A statement held in a variable
+  whose SQL prefix is INSERT [LOW_PRIORITY|HIGH_PRIORITY|DELAYED] IGNORE
+  [INTO] followed by an apparent table name and an insertion clause or column
+  list. This includes b-prefixed binary literals and any letter case. In a
+  double-quoted or heredoc string, leading \n, \r, \t, \v or \f escapes before the statement are accepted too (single-quoted and nowdoc strings do not interpret escapes); uppercase forms such as \N (literal text in PHP) and octal, hex and Unicode escapes such as \012, \x0A or \u{a} are not accepted. A statement held in a variable
   first and passed later, a concatenated statement, and a string that does not
-  start with the statement (a log message, a comment) are not matched. A
-  deliberate idempotent insert into a table with no other constraint that can
-  fail is a false positive; the routine dismissal is a short comment naming the
-  accepted duplicate-only intent.
-
-  [CWE-754]
+  start with the statement (a log message, a comment) are not matched.
+  MySQL can skip affected rows or coerce invalid values. The matcher cannot
+  determine the table constraints, intentional ignores, or warning handling.
+  The prefix uses ASCII case-insensitive SQL keywords, ASCII separators,
+  and MySQL's identifier character ranges. Ordinary block comments can
+  separate tokens after IGNORE. Full statement validation depends on the SQL
+  parser and mode.
 
   [REFERENCES]
       - https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html#ignore-effect-on-execution
-      - https://cwe.mitre.org/data/definitions/754.html
+      - https://dev.mysql.com/doc/refman/8.4/en/keywords.html
+      - https://dev.mysql.com/doc/refman/8.4/en/identifiers.html
 rule:
   any:
     - kind: string
     - kind: encapsed_string
     - kind: heredoc
     - kind: nowdoc
-  regex: '(?is)\A[bB]?(?:''\s*|"(?:\s|(?-i:\\[nrtvf]))*|<<<[ \t]*''\w+''\r?\n\s*|<<<[ \t]*"?\w+"?\r?\n(?:\s|(?-i:\\[nrtvf]))*)INSERT\s+(?:(?:LOW_PRIORITY|HIGH_PRIORITY|DELAYED)\s+)?IGNORE\s+(?:INTO\b|(?:`[^`]+`|[\w.])+(?:\s*\(|\s+(?:VALUES?|SET|SELECT|PARTITION)\b))'
+  # After IGNORE, separators also recognize complete ordinary block comments.
+  # The separator excludes /*! and /*+ openers and stops at the first */.
+  regex: >-
+    (?sx) \A [bB]?
+    (?: '[\x09-\x0d\x20]* | "(?:[\x09-\x0d\x20]|(?:\\[nrtvf]))*
+      | <<<[\x20\t]*'\w+'\r?\n[\x09-\x0d\x20]*
+      | <<<[\x20\t]*"?\w+"?\r?\n(?:[\x09-\x0d\x20]|(?:\\[nrtvf]))* )
+    (?i-u:INSERT) [\x09-\x0d\x20]+ (?:(?i-u:LOW_PRIORITY|HIGH_PRIORITY|DELAYED)[\x09-\x0d\x20]+)? (?i-u:IGNORE)
+    (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)*
+    (?:
+      (?: (?i-u:INTO) (?:
+          (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* `(?:[\x{0001}-\x{ffff}&&[^`]]|``)+`
+          | (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)+ [A-Za-z0-9_$\x{0080}-\x{ffff}]+ )
+        | `(?:[\x{0001}-\x{ffff}&&[^`]]|``)+` | [A-Za-z0-9_$\x{0080}-\x{ffff}&&[^iI]][A-Za-z0-9_$\x{0080}-\x{ffff}]* | [iI][A-Za-z0-9_$\x{0080}-\x{ffff}&&[^nN]][A-Za-z0-9_$\x{0080}-\x{ffff}]*
+        | [iI][nN][A-Za-z0-9_$\x{0080}-\x{ffff}&&[^tT]][A-Za-z0-9_$\x{0080}-\x{ffff}]* | [iI][nN][tT][A-Za-z0-9_$\x{0080}-\x{ffff}&&[^oO]][A-Za-z0-9_$\x{0080}-\x{ffff}]* | [iI][nN][tT][oO][A-Za-z0-9_$\x{0080}-\x{ffff}]+
+        | (?i-u:i|in|int) )
+      (?: (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* \.
+          (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)*
+          (?:`(?:[\x{0001}-\x{ffff}&&[^`]]|``)+`|[A-Za-z0-9_$\x{0080}-\x{ffff}]+))*
+      (?: (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* \(
+        | (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)+
+          (?i-u:VALUES?|SET|SELECT|TABLE|WITH|PARTITION)(?:[^A-Za-z0-9_$\x{0080}-\x{ffff}]|\z))
+      | (?: (?i-u:INTO) (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* )?
+        (?:(?:`(?:[\x{0001}-\x{ffff}&&[^`]]|``)+`|[A-Za-z0-9_$\x{0080}-\x{ffff}]+)
+          (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* \.
+          (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* )*
+        `(?:[\x{0001}-\x{ffff}&&[^`]]|``)+` (?i-u:VALUES?|SET|SELECT|TABLE|WITH|PARTITION) (?:[^A-Za-z0-9_$\x{0080}-\x{ffff}]|\z)
+    )
+  not:
+    # Clause heads need a table before them. MySQL permits an unquoted
+    # reserved word after a dot, where the qualification identifies it.
+    regex: >-
+      (?sx) \A [bB]?
+      (?: '[\x09-\x0d\x20]* | "(?:[\x09-\x0d\x20]|(?:\\[nrtvf]))*
+        | <<<[\x20\t]*'\w+'\r?\n[\x09-\x0d\x20]*
+        | <<<[\x20\t]*"?\w+"?\r?\n(?:[\x09-\x0d\x20]|(?:\\[nrtvf]))* )
+      (?i-u:INSERT) [\x09-\x0d\x20]+ (?:(?i-u:LOW_PRIORITY|HIGH_PRIORITY|DELAYED)[\x09-\x0d\x20]+)? (?i-u:IGNORE)
+      (?:[A-Za-z0-9_$\x{0080}-\x{ffff}]
+        | (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)+ (?:
+          (?i-u:INTO) (?:
+            (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)+ (?i-u:INTO)
+              (?:(?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)|[.(])
+            | (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)* [.(]
+          )
+          | (?: (?i-u:INTO) (?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)+ )?
+            (?i-u:PARTITION|SELECT|SET|TABLE|VALUES|WITH)
+              (?:(?:[\x09-\x0d\x20]|/\*(?:[^!*+][^*]*)?(?:\*+[^/*][^*]*)*\*+/)|[.(])
+        )
+      )
   inside:
     kind: argument
     inside:
@@ -46,6 +97,5 @@ metadata:
   source: 'MyGuard'
   modified_by: 'MyGuard'
   license: 'MyGuard Internal Use License 1.0'
-  cwe: 'CWE-754'
   category: 'correctness'
-  references: 'https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html#ignore-effect-on-execution'
+  references: 'https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html#ignore-effect-on-execution|https://dev.mysql.com/doc/refman/8.4/en/keywords.html|https://dev.mysql.com/doc/refman/8.4/en/identifiers.html'
