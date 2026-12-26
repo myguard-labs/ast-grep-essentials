@@ -51,22 +51,32 @@ valid:
     	}
     	return fmt.Errorf("parse %q: %w", s, err)
     }
-invalid:
-  - "if err == nil {\n\treturn fmt.Errorf(\"write header: %w\", err)\n}"
+  - |
+    package p
+    func f() error {
+        if err == nil {
+            err = nextError()
+            return fmt.Errorf("later: %w", err)
+        }
+        return nil
+    }
+  - |
+    package p
+    func f() error {
+        if err == nil { return fmt.Errorf("expected a failure") }
+        return nil
+    }
   - |
     package p
 
-    import (
-    	"fmt"
-    	"strconv"
-    )
+    import "fmt"
 
-    func parse(s string) error {
-    	_, err := strconv.Atoi(s)
-    	if err == nil {
-    		return fmt.Errorf("parse: %w", err)
-    	}
-    	return nil
+    func mustFail(run func() error) error {
+        err := run()
+        if err == nil {
+            return fmt.Errorf("expected a failure, got %v", err)
+        }
+        return nil
     }
   - |
     package p
@@ -101,4 +111,75 @@ invalid:
     		return fmt.Errorf(msg, err)
     	}
     	return err
+    }
+  - |
+    if err == nil { return fmt.Errorf("literal %%w: %v", err) }
+  - |
+    if err == nil { return fmt.Errorf("value: %s: %w", err, otherErr) }
+  - |
+    if err == nil { return fmt.Errorf("type %T: %w", err, anotherErr) }
+  - |
+    if err == nil { return fmt.Errorf("type %%T: %v", err) }
+  - |
+    if err == nil { return fmt.Errorf("wrapped %w, type %T", err, value) }
+  - |
+    if err == nil {
+        record("before return")
+        return fmt.Errorf("wrapped: %w", err)
+    }
+  - |
+    if err == nil { return fmt.Errorf("wrapped: \x25w", err) }
+  - |
+    if err == nil { return fmt.Errorf("prefix \u0061: %w", err) }
+  - |
+    if err /* checked */ != nil { return fmt.Errorf(/* format */ "wrapped: %w", err) }
+  - |
+    if err /* checked */ == nil { return other./* qualified */Errorf("wrapped: %w", err) }
+  - |
+    if err /* checked */ == nil { return fmt./* qualified */Errorf("value: %s: %w", err, otherErr) }
+  - |
+    package p
+    const example = `if err /* checked */ == nil { return fmt./* qualified */Errorf("wrapped: %w", err) }`
+invalid:
+  - |
+    if err == nil { return fmt.Errorf("wrapped: %w\n", err) }
+  - |
+    if err == nil { return fmt.Errorf("literal \\x61 and wrapped: %w", err) }
+  - |
+    if err == nil {
+        // First executable statement.
+        return fmt.Errorf("type %T: %w %%", value, err)
+    }
+  - |
+    if err == nil { return fmt.Errorf("type %T: %w", value, err) }
+  - |
+    if err == nil { return fmt.Errorf("character %c: %w", runeValue, err) }
+  - |
+    package p
+    func f() error {
+        if err == nil { return fmt.Errorf("a %s: %w", s, err) }
+        return nil
+    }
+  - |
+    package p
+    func f() (int, error) {
+        if nil == err {
+            // The error name remains nil in this branch.
+            return 0, fmt.Errorf("value: %w", err)
+        }
+        return 0, nil
+    }
+  - "if err == nil {\n\treturn fmt.Errorf(\"write header: %w\", err)\n}"
+  - "package p\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc parse(s string) error {\n\t_, err := strconv.Atoi(s)\n\tif err == nil {\n\t\treturn fmt.Errorf(\"parse: %w\", err)\n\t}\n\treturn nil\n}\n"
+  - |
+    if err == nil { return fmt.Errorf(`literal %% and error: %w`, err) }
+  - |
+    if err == nil { return fmt.Errorf("value: %d: %w", value, /* checked above */ err) }
+  - |
+    if err /* checked */ == nil { return fmt.Errorf("wrapped: %w", err) }
+  - |
+    if err == nil { return fmt./* qualified */Errorf("wrapped: %w", err) }
+  - |
+    if nil /* left */ == /* right */ err {
+        return fmt./* qualified */Errorf("value: %s: %w", value, /* checked above */ err)
     }

@@ -4,17 +4,101 @@ id: go-inverted-err-nil-wraps-error
 language: go
 severity: warning
 message: >-
-  Error is wrapped inside an err == nil branch, which may indicate an inverted
-  error check.
+  This return passes err to a %w format after checking that err equals nil.
+  Check whether the error should be present before wrapping it.
 note: >-
-  Syntactic match only. It does not confirm that err has an error type, that
-  the branch is unintended, or that the branch is reachable. Review the
-  surrounding logic before changing the condition.
+  Checks a direct return as the first non-comment statement in the nil
+  branch. In a literal fmt.Errorf format, %w must be the final consuming
+  verb, with at most one preceding unmodified standard verb. The
+  corresponding argument must be err. Escaped percents and ordinary
+  Go string escapes are recognized. Formats with hexadecimal, Unicode or
+  octal escapes require separate inspection.
 rule:
-  pattern: |
-    if err == nil {
-      return fmt.Errorf($MSG, err)
-    }
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        kind: binary_expression
+        any:
+          - pattern:
+              context: if err == nil {}
+              selector: binary_expression
+          - pattern:
+              context: if nil == err {}
+              selector: binary_expression
+    - has:
+        field: consequence
+        kind: block
+        has:
+          kind: statement_list
+          has:
+            kind: return_statement
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
+            has:
+              kind: expression_list
+              has:
+                kind: call_expression
+                all:
+                  - has:
+                      field: function
+                      kind: selector_expression
+                      pattern:
+                        context: fmt.Errorf("", err)
+                        selector: selector_expression
+                  - has:
+                      field: arguments
+                      any:
+                        - all:
+                            - has:
+                                matches: first-wrapping-format
+                                nthChild:
+                                  position: 1
+                                  ofRule:
+                                    not:
+                                      kind: comment
+                            - has:
+                                matches: err-name
+                                nthChild:
+                                  position: 2
+                                  ofRule:
+                                    not:
+                                      kind: comment
+                        - all:
+                            - has:
+                                matches: second-wrapping-format
+                                nthChild:
+                                  position: 1
+                                  ofRule:
+                                    not:
+                                      kind: comment
+                            - has:
+                                matches: err-name
+                                nthChild:
+                                  position: 3
+                                  ofRule:
+                                    not:
+                                      kind: comment
+utils:
+  err-name:
+    kind: identifier
+    regex: '^err$'
+  first-wrapping-format:
+    all:
+      - matches: string-format
+      - regex: '^(?:[^%]|%%)*%w(?:[^%]|%%)*$'
+  second-wrapping-format:
+    all:
+      - matches: string-format
+      - regex: '^(?:[^%]|%%)*%[vTtbcdoOqxXUeEfFgGsp](?:[^%]|%%)*%w(?:[^%]|%%)*$'
+  string-format:
+    any:
+      - kind: interpreted_string_literal
+        regex: '^"(?:[^"\\]|\\[abfnrtv\\"])*"$'
+      - kind: raw_string_literal
 metadata:
   rule_modified_at: '2026-10-10'
   ast_grep_tested_version: 0.45.3
@@ -23,11 +107,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      package p
-      func f() error { if err == nil { return fmt.Errorf("a %s: %w", s, err) }; return nil }
-  cwe: 'CWE-697'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/697.html'
-  taxonomy_source_ids: 'CWE-697'
-  taxonomy_cited_keys: 'cwe'
