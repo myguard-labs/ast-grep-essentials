@@ -4,18 +4,18 @@ id: go-health-check-time-unconverted
 language: go
 severity: warning
 message: >-
-  Field copied directly from upstream.HealthCheck without generateTime
-  conversion. If it holds a duration, convert the source value with
-  generateTime.
+  This health-check time field is copied directly. Check that the source
+  and destination expect the same units.
 note: >-
-  Syntactic match only on a single assignment of the shape <expr>.<Field> =
-  upstream.HealthCheck.<Other>. The destination may be any selector
-  expression, the source must be spelled upstream.HealthCheck, and the two
-  field names need not match. Types and aliases are not resolved, so
-  non-duration fields are reported too. It does not check whether generateTime
-  is used elsewhere in the file.
+  Checks direct copies from the Interval, Timeout or StartPeriod fields
+  on the written upstream.HealthCheck receiver. The destination can be
+  a nested selector. The matcher cannot resolve types or determine
+  whether a conversion is needed.
 rule:
-  pattern: '$OBJ.$FIELD = upstream.HealthCheck.$FIELD2'
+  pattern: '$OBJ.$FIELD = upstream.HealthCheck.$SOURCE'
+constraints:
+  SOURCE:
+    regex: '^(Interval|Timeout|StartPeriod)$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -24,6 +24,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    package p; func f() { hc.Path = upstream.HealthCheck.Path } reports a
-    non-duration string field copy
