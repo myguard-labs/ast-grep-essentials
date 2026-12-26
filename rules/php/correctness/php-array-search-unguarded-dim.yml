@@ -7,12 +7,32 @@ message: >-
   array_search() receives its haystack directly from an array dimension access
   without a null-coalescing default.
 note: >-
-  Syntactic single-file check only. It matches a literal array_search call
-  whose second argument is a subscript expression with no ?? in that argument;
-  it does not prove the key is missing or the value is non-array at runtime,
-  and it does not check guards outside the call.
+  Matches a direct subscript expression as the second positional argument of
+  array_search(), including calls with a third strictness argument. It does not
+  resolve named arguments, key presence, types or guards outside the call.
 rule:
-  pattern: 'array_search($KEY, $ARR[$IDX])'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^(?:\\)?array_search$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 2
+            ofRule:
+              kind: argument
+          all:
+            - not:
+                has:
+                  field: name
+                  kind: name
+            - has:
+                kind: subscript_expression
+                has:
+                  regex: '^\]$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
