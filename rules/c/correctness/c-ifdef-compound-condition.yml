@@ -8,12 +8,18 @@ message: >-
   this line (with or without a blank before them) are ignored or rejected.
   Use #if defined(A) && defined(B) instead.
 note: >-
-  Matches only the directive line's text, looking for extra text after the
-  first macro name, including operators or parentheses with no blank before them. It does not evaluate macros or check how the preprocessor
-  handles the extra tokens.
+  Looks for extra tokens after the first macro name on the directive's first
+  physical line. It skips inline block comments and accepts the GNU dollar
+  sign extension in macro names. It does not evaluate macro values.
 rule:
   kind: preproc_ifdef
-  regex: '^#[ \t]*ifn?def[ \t]+[A-Za-z_][A-Za-z0-9_]*([ \t]+[^ \t\r\n/]|[^ \t\r\n/A-Za-z0-9_])'
+  regex: |-
+    (?x)^\#[\x20\t]*ifn?def[\x20\t]+[A-Za-z_$][A-Za-z0-9_$]*
+    (?:
+      [^\x20\t\r\n/A-Za-z0-9_$\\]
+      | (?:[\x20\t]+|/\*(?:[^*\r\n]|\*+[^*/\r\n])*\*+/)+[^\x20\t\r\n/\\]
+      | (?:[\x20\t]+|/\*(?:[^*\r\n]|\*+[^*/\r\n])*\*+/)*(?:/(?:[^/*]|$)|\\[\x20\t]*[^\x20\t\r\n])
+    )
 metadata:
   rule_modified_at: '2026-11-18'
   ast_grep_tested_version: 0.51.0
@@ -22,6 +28,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#ifdef FOO$BAR` (GCC extension, `$` in a name) is reported; a trailing line continuation `#ifdef FOO \` is reported'
-  todo_cases:
-    - "#ifdef FOO/2\nint a;\n#endif"

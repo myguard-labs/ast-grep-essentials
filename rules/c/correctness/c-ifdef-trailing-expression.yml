@@ -13,7 +13,13 @@ note: >-
   reports each offending directive instead of one finding per file.
 rule:
   kind: preproc_ifdef
-  regex: '^#[ \t]*ifn?def[ \t]+[A-Za-z_][A-Za-z0-9_]*([ \t]+[^ \t\r\n/]|[^ \t\r\n/A-Za-z0-9_])'
+  regex: |-
+    (?x)^\#[\x20\t]*ifn?def[\x20\t]+[A-Za-z_$][A-Za-z0-9_$]*
+    (?:
+      [^\x20\t\r\n/A-Za-z0-9_$\\]
+      | (?:[\x20\t]+|/\*(?:[^*\r\n]|\*+[^*/\r\n])*\*+/)+[^\x20\t\r\n/\\]
+      | (?:[\x20\t]+|/\*(?:[^*\r\n]|\*+[^*/\r\n])*\*+/)*(?:/(?:[^/*]|$)|\\[\x20\t]*[^\x20\t\r\n])
+    )
 metadata:
   deprecated_alias_of: c-ifdef-compound-condition
   rule_modified_at: '2026-11-18'
