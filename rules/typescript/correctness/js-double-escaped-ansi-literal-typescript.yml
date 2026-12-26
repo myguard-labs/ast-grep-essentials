@@ -4,16 +4,16 @@ id: js-double-escaped-ansi-literal-typescript
 language: typescript
 severity: warning
 message: >-
-  String literal contains an escaped backslash followed by 'e', which yields
-  literal backslash-e text rather than an ESC control byte.
+  This CSI-shaped string contains literal backslash-e text. If it should
+  contain an ESC control byte, use '\x1b' or '\u001b'.
 note: >-
-  Syntactic check only. It matches string literals whose source has an even
-  run of backslashes followed by 'e'. It cannot tell whether literal
-  backslash-e text was intended, for example when building a regex or shell
+  Matches an even run of source backslashes before 'e[' followed by optional
+  CSI parameter and intermediate bytes and a final byte written directly
+  in the source. The text may be intentional in examples or generated
   script source.
 rule:
   kind: string
-  regex: '(^|[^\\])(\\\\)+e'
+  regex: '(^|[^\\])(\\\\)+e\[[0-?]*[ -/]*[@-\x5B\x5D-~]'
 metadata:
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
