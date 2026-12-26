@@ -1,5 +1,7 @@
 id: php-foreach-return-unrelated-element
 valid:
+  - <?php function first($items, $other, $fallback) { foreach ($items as $outer) { foreach
+    ($other as $inner) { if ($outer) { return [$fallback[0]]; } } } return []; }
   - >-
     <?php function f($from, $to) { foreach ($to as $toV) { if (g($from[0],
     $toV)) { return [$toV]; } } }
@@ -28,7 +30,26 @@ valid:
   - >-
     <?php function f($to) { foreach ($to as $t) { if ($t) { function g($from) {
     return [$from[0]]; } } } }
+  - >-
+    <?php function f($to) { foreach ($to as $t) { if ($t) { return [$t[0]]; } } }
+  - >-
+    <?php function f($to) { foreach ($to as $t) { if ($t) { return [($t)[0]]; } } }
+  - >-
+    <?php function f($to, $ready) { foreach ($to as $key => &$t) { if ($ready) {
+    echo 1; } elseif ($t) { return [((/* current value */ $t))[0]]; } } }
+  - >-
+    <?php function f($from, $to) { foreach ($to as $t) { if ($t) {
+    return 'return [($from)[0]];'; } } }
 invalid:
+  - |-
+    <?php function f($from, $to) {
+      foreach ($to as $toV) {
+        $toV = $from;
+        if (g($from[0], $toV)) {
+          return [$from[0]];
+        }
+      }
+    }
   - >-
     <?php function f($from, $to) { foreach ($to as $toV) { if (g($from[0],
     $toV)) { return [$from[0]]; } } }
@@ -59,3 +80,9 @@ invalid:
   - >-
     <?php class C { public function f($from, $to) { foreach ($to as $t) { if
     ($t) { return [$from[0]]; } } } }
+  - >-
+    <?php function f($from, $to) { foreach ($to as $t) { if ($t) {
+    return [(($from))[0]]; } } }
+  - >-
+    <?php function f($from, $to) { foreach ($to as $t) { if ($t) {
+    return [($t ?? $from)[0]]; } } }
