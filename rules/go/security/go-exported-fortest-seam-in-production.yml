@@ -4,17 +4,21 @@ id: go-exported-fortest-seam-in-production
 language: go
 severity: warning
 message: >-
-  Exported ForTest function declared in non-test source may ship test seam in
-  production binary.
+  This exported ForTest declaration is outside a _test.go file.
+  Review whether the test helper belongs in ordinary package source.
 note: >-
-  Syntactic match only on the function name suffix ForTest with an uppercase
-  first letter; does not check whether the file is a _test.go file or whether
-  the function is actually used by tests.
+  Checks exported functions and methods with this suffix. Build
+  constraints, caller intent and release inclusion require separate
+  review.
+ignores:
+  - '**/*_test.go'
 rule:
-  kind: function_declaration
+  any:
+    - kind: function_declaration
+    - kind: method_declaration
   has:
     field: name
-    regex: '^[A-Z][A-Za-z0-9_]*ForTest$'
+    regex: '^(?:ForTest|\p{Lu}[\p{L}\p{Decimal_Number}_]*ForTest)$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -23,12 +27,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-489'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/489.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A02:2025'
-  todo_cases:
-    - |-
-      package p
-      func (s *S) SetLimitForTest() {}
-      func SetLimitForTesting() {}
