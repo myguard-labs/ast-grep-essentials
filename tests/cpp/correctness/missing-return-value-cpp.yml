@@ -88,7 +88,36 @@ valid:
     void clear(T &v) {
       v = T();
     }
+  - |-
+    void (update)(int *count) {
+        ++*count;
+    }
+  - |-
+    struct C {};
+    void ((update))(void (C::* callback)()) {}
+  - |-
+    struct Owner {};
+    template <class> struct Box { static void reset(); };
+    template <> void (Box<void (Owner::*)()>::reset)() {}
+  - |-
+    struct C { void call() {} };
+    void (C::* make())() { return &C::call; }
 invalid:
+  - |-
+    struct C {};
+    void (C::* make())() {}
+  - |-
+    namespace N { struct C {}; }
+    void (((N::C::* make())))() const {}
+  - 'int f() { auto l = [] { return 1; }; l(); }'
+  - |-
+    int value() {
+      struct Helper {
+        int value() { return 1; }
+      };
+    }
+  - 'void (*make_fn())() { }'
+  - 'void (&make_ref())() { }'
   - |-
     int f(int x) {
       x++;

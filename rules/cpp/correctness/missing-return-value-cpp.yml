@@ -3,22 +3,28 @@
 id: missing-return-value-cpp
 language: cpp
 severity: warning
-message: This non-void function has no return statement in its body.
+message: >-
+  This function body has no return statement of its own. Check paths that
+  can reach the end of a function returning a value.
 note: >-
-  Syntactic approximation only. Matches a function definition with a non-void
-  return type whose body contains no return_statement node anywhere; it does
-  not analyse control flow, so functions that always throw or exit, or that
-  return via nested lambdas, are not distinguished. Definitions returning
-  void (including a trailing -> void and a plain auto return with no
-  return statement), constructors, destructors and main are skipped; a conversion
-  operator returns a value and is still checked.
+  Looks for return statements in the function body and skips nested
+  functions and lambdas. The pure void forms checked by the matcher, plain
+  auto deduction with no return, and constructors and destructors are
+  exempt. Type aliases and paths that always throw or exit require separate
+  review.
 rule:
   all:
     - kind: 'function_definition:has(> compound_statement)'
     - not:
         has:
-          kind: return_statement
-          stopBy: end
+          field: body
+          kind: compound_statement
+          has:
+            kind: return_statement
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda_expression
     - not:
         all:
           - has:
@@ -32,6 +38,17 @@ rule:
                 has:
                   field: declarator
                   kind: parenthesized_declarator
+                  # Ignore pointer syntax in parameters and template arguments.
+                  has:
+                    stopBy:
+                      not:
+                        any:
+                          - kind: parenthesized_declarator
+                          - kind: qualified_identifier
+                    any:
+                      - kind: pointer_declarator
+                      - kind: pointer_type_declarator
+                      - kind: reference_declarator
     - not:
         has:
           field: declarator
@@ -82,16 +99,10 @@ metadata:
       namespace n {
       int main() { }
       }
-    - 'int f() { auto l = [] { return 1; }; l(); }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-394'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/394.html'
-  taxonomy_source_ids: 'CWE-394'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
