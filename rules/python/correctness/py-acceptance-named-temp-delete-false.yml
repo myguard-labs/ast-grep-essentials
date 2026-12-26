@@ -4,14 +4,15 @@ id: py-acceptance-named-temp-delete-false
 language: python
 severity: warning
 message: >-
-  NamedTemporaryFile with literal delete=False leaves a temporary path
-  requiring deliberate cleanup.
+  Check cleanup for this NamedTemporaryFile call with literal delete=False.
 note: >-
-  Syntactic check only: matches tempfile.NamedTemporaryFile calls or bare
-  NamedTemporaryFile calls in a file containing an explicit unaliased from
-  tempfile import NamedTemporaryFile statement, with literal delete=False. It
-  does not establish name binding, import execution, runtime API identity, or
-  cleanup, and does not detect aliases or dynamically supplied arguments.
+  For the standard-library API, delete=False disables automatic removal.
+  Arrange cleanup when the temporary path is no longer needed. This check
+  matches the qualified tempfile.NamedTemporaryFile spelling or the bare
+  NamedTemporaryFile spelling with an explicit unaliased import from tempfile
+  anywhere in the file. A shadowed name or an import in an unrelated scope
+  can still produce a finding. Aliased calls and dynamically supplied
+  arguments are outside this check. Verify the call's binding and cleanup.
 rule:
   all:
     - kind: call
@@ -39,17 +40,22 @@ rule:
                 kind: module
                 stopBy: end
                 has:
-                  pattern: from tempfile import NamedTemporaryFile
+                  kind: import_from_statement
                   stopBy: end
+                  all:
+                    - has:
+                        field: module_name
+                        kind: dotted_name
+                        regex: '^tempfile$'
+                    # An unaliased imported name is a direct child in either spelling.
+                    - has:
+                        kind: dotted_name
+                        regex: '^NamedTemporaryFile$'
 metadata:
-  rule_modified_at: '2026-10-06'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-06'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-09-21'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-459'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/459.html'
-  taxonomy_source_ids: 'CWE-459'
-  taxonomy_cited_keys: 'cwe'
