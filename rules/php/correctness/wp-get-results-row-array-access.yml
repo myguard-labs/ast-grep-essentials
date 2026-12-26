@@ -4,22 +4,31 @@ id: wp-get-results-row-array-access
 language: php
 severity: warning
 message: >-
-  Array-style access on a $wpdb->get_results() result reads a stdClass row as
-  an array; use property access or get_row().
+  A $wpdb->get_results() row is a stdClass object by default, so reading a
+  column with [..] fails; use ->column or pass ARRAY_A as the output type.
 note: >-
-  Syntactic match only. It flags a literal $wpdb->get_results(...) call
-  directly indexed with [..]; it does not track variables assigned from
-  get_results or confirm the returned type at runtime.
+  Syntactic match only. It flags a second [..] index applied directly to an
+  indexed $wpdb or $this->wpdb get_results(...) call, unless the second
+  argument is written as ARRAY_A or ARRAY_N. Selecting a row with one index is
+  allowed. It does not track assigned variables or resolve an output type held
+  in a variable.
 rule:
-  pattern: '$wpdb->get_results($$$ARGS)[$KEY]'
+  any:
+    - pattern: '$wpdb->get_results($$$ARGS)[$ROW][$COL]'
+    - pattern: '$this->wpdb->get_results($$$ARGS)[$ROW][$COL]'
+  not:
+    any:
+      - pattern: '$OBJ->get_results($QUERY, ARRAY_A)[$ROW][$COL]'
+      - pattern: '$OBJ->get_results($QUERY, ARRAY_N)[$ROW][$COL]'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '$wpdb->get_results( $q, ARRAY_A )[0][''Type''] is flagged although ARRAY_A rows are arrays; $wpdb->get_results( $q )[0]->Type is flagged although the first index selects a row object and the row is read as an object'
-  todo_cases:
-    - "<?php $t = $this->wpdb->get_results( $q )[0]['Type'];"
+  known_false_positives: >-
+    $wpdb->get_results( $q, ARRAY_A )[0]['Type'] is flagged although ARRAY_A
+    rows are arrays; $wpdb->get_results( $q )[0]->Type is flagged although the
+    first index selects a row object and the row is read as an object
