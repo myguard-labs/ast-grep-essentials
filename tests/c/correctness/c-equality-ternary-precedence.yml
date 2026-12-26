@@ -22,6 +22,14 @@ valid:
   - >-
     enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
     f(const struct address *bn) { return bn->len != 4 ? AF_INET6 : AF_INET; }
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; const char
+    *addr; }; int format_address(int family, const char *addr); int f(const
+    struct address *bn) { return format_address(4 == bn->len ? AF_INET :
+    AF_INET6, bn->addr); }
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
+    f(const struct address *bn) { return 4 != bn->len ? AF_INET6 : AF_INET; }
 invalid:
   - 'int f(int a, int b) { return a == b ? 1 : 2; }'
   - 'int f(int a, int b) { return a != b ? 1 : 2; }'
@@ -44,6 +52,12 @@ invalid:
         return p. // ->
             len == 4 ? AF_INET : AF_INET6;
     }
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
+    f(const struct address *bn) { return 4 == bn->len ? AF_INET6 : AF_INET; }
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
+    f(const struct address *bn) { return bn->len == 4 + 0 ? AF_INET : AF_INET6; }
 near_miss:
   - >-
     enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; const char

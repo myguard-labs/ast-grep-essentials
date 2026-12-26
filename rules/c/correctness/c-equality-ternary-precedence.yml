@@ -2,14 +2,16 @@
 
 id: c-equality-ternary-precedence
 language: c
-severity: warning
+severity: info
 message: >-
-  Review operator precedence when an equality comparison directly controls a
-  ternary expression.
+  This comparison is the ternary condition. Use parentheses to show the
+  intended grouping.
 note: >-
-  Matches C syntax only. Excludes selecting AF_INET for an arrow member named
-  len equal to 4, with AF_INET6 as the alternative, including the equivalent
-  inequality form. Operand types and programmer intent require separate review.
+  C parses `a == b ? x : y` as `(a == b) ? x : y` because `==` and `!=` bind
+  more tightly than `?:`. If the comparison should use the selected result,
+  group the ternary instead. The rule excludes the literal address-family
+  selection that yields AF_INET when an arrow member named `len` equals `4`
+  and AF_INET6 otherwise, in either comparison operand order.
 rule:
   kind: conditional_expression
   has:
@@ -23,8 +25,8 @@ rule:
       - has:
           field: condition
           all:
+            # Match both direct operands in either order.
             - has:
-                field: left
                 kind: field_expression
                 all:
                   - has:
@@ -35,7 +37,6 @@ rule:
                       kind: field_identifier
                       regex: '^len$'
             - has:
-                field: right
                 kind: number_literal
                 regex: '^4$'
       - any:
@@ -71,7 +72,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: cwe
-  cwe: CWE-783
-  taxonomy_source_ids: CWE-783
