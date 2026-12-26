@@ -4,14 +4,14 @@ id: c-jni-critical-array-unchecked
 language: c
 severity: warning
 message: >-
-  GetPrimitiveArrayCritical returns NULL when the array cannot be pinned or
-  memory runs out, and the result is used here without a NULL test. Check the
-  pointer before use and return early on failure; ReleasePrimitiveArrayCritical
-  must still pair only with a successful pin.
+  GetPrimitiveArrayCritical can return NULL on failure. Check the result
+  before using it, and pair each successful call with
+  ReleasePrimitiveArrayCritical.
 note: >-
   Syntactic approximation for the JNI C call form (*env)->GetPrimitiveArrayCritical.
   Flags a declaration or assignment of the call result to a variable that is
-  later dereferenced, indexed or passed to a call other than Release*, when no
+  later dereferenced, indexed or passed as a bare argument to a call other than
+  a member named ReleasePrimitiveArrayCritical, when no
   later sibling statement tests the variable in an if condition or a ternary.
   An operand inside a subscript, pointer or field expression is a use, not a
   test; any other mention, including a call argument such as if (process(p)),
@@ -53,7 +53,10 @@ rule:
               not:
                 has:
                   field: function
-                  regex: 'Release'
+                  kind: field_expression
+                  has:
+                    field: field
+                    regex: '^ReleasePrimitiveArrayCritical$'
               has:
                 field: arguments
                 has:
@@ -92,6 +95,9 @@ rule:
                               - kind: field_expression
 metadata:
   cwe: 'CWE-476'
+  taxonomy_source: 'https://docs.oracle.com/en/java/javase/24/docs/specs/jni/functions.html#getprimitivearraycritical-releaseprimitivearraycritical|https://cwe.mitre.org/data/definitions/476.html'
+  taxonomy_source_ids: 'CWE-476|CWE-476'
+  taxonomy_cited_keys: 'cwe'
   known_false_positives: 'A NULL test expressed only through a loop condition, an assert or a logical && operand is not recognised and the use is reported'
   known_false_negatives: 'A use that precedes the NULL test in the same block, a later if condition that only passes the pointer to a call, and a cast or offset call argument are not reported'
   rule_modified_at: '2026-11-19'
