@@ -16,6 +16,23 @@ valid:
   - 'data=$(produce | transform && fallback)'
   - 'data=$(produce | transform || )'
   - 'data=$(produce | { process || fallback; })'
+  - 'x=$(! : | : || printf fallback)'
+  - 'x=$(! : | : | : || printf fallback)'
+  - 'x=$(time -p ! : | : | : | : || printf fallback)'
+  - |-
+      set -o pipefail
+      x=$(false | : || printf fallback)
+  - |-
+      set -euo pipefail; # Options apply to the following command.
+      printf '%s\n' "$(false | : | : || printf fallback)"
+  - |-
+      x=$(ti\
+      me -p ! : | : || printf fallback)
+  - |-
+      x=$(time -\
+      p ! : | : | : || printf fallback)
+  - 'x=$(! (:) | : || printf fallback)'
+  - 'x=$(!>/dev/null : | : || printf fallback)'
 invalid:
   - 'v=$(git describe --tags 2>/dev/null | sed ''s/^v//'' || echo "")'
   - |-
@@ -32,3 +49,24 @@ invalid:
   - 'n=$(ls | grep -v x || true)'
   - 'data=$(produce | transform | summarize || printf %s empty)'
   - 'data=$(produce | transform | summarize | strip || printf %s empty)'
+  - |-
+      set -o pipefail
+      set +o pipefail
+      x=$(false | : || printf fallback)
+  - |-
+      set -o pipefail &
+      x=$(false | : || printf fallback)
+  - |-
+      x=$(!\
+      producer | : || printf fallback)
+  - 'x=$(!(placeholder)tail | : || printf fallback)'
+  - |-
+      x=$(!\
+      (placeholder)tail | : || printf fallback)
+  - 'x=$(!<(:) | : || printf fallback)'
+  - |-
+      x=$(time -p\
+      ! : | : || printf fallback)
+  - |-
+      x=$(! # A separate command.
+      : | : || printf fallback)

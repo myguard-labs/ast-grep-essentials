@@ -4,12 +4,15 @@ id: sh-fallback-after-pipeline-masks-failure
 language: bash
 severity: warning
 message: >-
-  A `||` fallback after a pipeline only runs when the last command fails; an
-  earlier pipeline stage failure is ignored.
+  With `pipefail` disabled, a successful final stage can hide an earlier stage's
+  failure from this `||` fallback.
 note: >-
-  Syntactic match only. Flags a command substitution whose body is a pipeline
-  ending in a `|| ...` fallback; it does not check pipefail settings, set -o
-  pipefail, or runtime exit statuses.
+  The fallback checks the pipeline's exit status. Verify the effective
+  `pipefail` setting and whether the earlier stage's status matters. This syntax
+  check skips standalone leading `!`, including after literal `time` or `time -p`.
+  It recognizes literal `set -o pipefail` (including combined short flags)
+  immediately before a simple statement in a script, brace group, subshell,
+  or enclosing substitution.
 utils:
   pipeline-fallback:
     kind: list
@@ -17,8 +20,40 @@ utils:
       kind: pipeline
       precedes:
         regex: '^\|\|$'
+  simple-statement-part:
+    any:
+      - kind: command
+      - kind: declaration_command
+      - kind: variable_assignment
+      - kind: redirected_statement
+      - kind: string
+      - kind: concatenation
+  preceding-pipefail:
+    all:
+      - matches: simple-statement-part
+      - inside:
+          any:
+            - kind: program
+            - kind: compound_statement
+            - kind: subshell
+            - kind: command_substitution
+      - follows:
+          kind: command
+          regex: >-
+            ^set[ \t]+(?:[-+][abefhkmnptuvxBCEHPT]+[ \t]+)*-[abefhkmnptuvxBCEHPT]*o[ \t]+(?:pipefail|'pipefail'|"pipefail")$
+          stopBy:
+            not:
+              any:
+                - kind: comment
+                - regex: '^;$'
 rule:
   kind: command_substitution
+  not:
+    inside:
+      matches: preceding-pipefail
+      stopBy:
+        not:
+          matches: simple-statement-part
   has:
     all:
       - nthChild:
@@ -32,6 +67,21 @@ rule:
           ofRule:
             not:
               kind: comment
+      # The grammar can put the negated head outside the pipeline beside `||`.
+      # Bash removes continuations inside tokens. A standalone `!` needs a
+      # command on the same logical line. Glued extglob and process
+      # substitution keep `!` inside a command word.
+      - not:
+          regex: >-
+            (?x)^
+            (?:t(?:\\\n)*i(?:\\\n)*m(?:\\\n)*e
+              (?:\\\n)*[\x20\t](?:[\x20\t]|\\\n)*
+              (?:-(?:\\\n)*p(?:\\\n)*[\x20\t](?:[\x20\t]|\\\n)*)?
+            )?
+            !(?:\\\n)*
+            (?: [\x20\t](?:[\x20\t]|\\\n)*(?:[^\\\x20\t\n\#;&|)]|\\[^\n])
+              | [<>](?:\\\n)*(?:[^\\(]|\\[^\n])
+            )
       - any:
           - matches: pipeline-fallback
           - kind: pipeline
@@ -41,8 +91,8 @@ rule:
                 not:
                   kind: pipeline
 metadata:
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.50.0
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
   source: 'MyGuard'

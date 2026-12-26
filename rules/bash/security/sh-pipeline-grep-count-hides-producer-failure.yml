@@ -13,6 +13,12 @@ note: >-
   this rule.
 rule:
   kind: command_substitution
+  not:
+    inside:
+      matches: preceding-pipefail
+      stopBy:
+        not:
+          matches: simple-statement-part
   has:
     all:
       - nthChild:
@@ -26,6 +32,21 @@ rule:
           ofRule:
             not:
               kind: comment
+      # The grammar can put the negated head outside the pipeline beside `||`.
+      # Bash removes continuations inside tokens. A standalone `!` needs a
+      # command on the same logical line. Glued extglob and process
+      # substitution keep `!` inside a command word.
+      - not:
+          regex: >-
+            (?x)^
+            (?:t(?:\\\n)*i(?:\\\n)*m(?:\\\n)*e
+              (?:\\\n)*[\x20\t](?:[\x20\t]|\\\n)*
+              (?:-(?:\\\n)*p(?:\\\n)*[\x20\t](?:[\x20\t]|\\\n)*)?
+            )?
+            !(?:\\\n)*
+            (?: [\x20\t](?:[\x20\t]|\\\n)*(?:[^\\\x20\t\n\#;&|)]|\\[^\n])
+              | [<>](?:\\\n)*(?:[^\\(]|\\[^\n])
+            )
       - any:
           - matches: pipeline-fallback
           - kind: pipeline
@@ -41,6 +62,32 @@ utils:
       kind: pipeline
       precedes:
         regex: '^\|\|$'
+  simple-statement-part:
+    any:
+      - kind: command
+      - kind: declaration_command
+      - kind: variable_assignment
+      - kind: redirected_statement
+      - kind: string
+      - kind: concatenation
+  preceding-pipefail:
+    all:
+      - matches: simple-statement-part
+      - inside:
+          any:
+            - kind: program
+            - kind: compound_statement
+            - kind: subshell
+            - kind: command_substitution
+      - follows:
+          kind: command
+          regex: >-
+            ^set[ \t]+(?:[-+][abefhkmnptuvxBCEHPT]+[ \t]+)*-[abefhkmnptuvxBCEHPT]*o[ \t]+(?:pipefail|'pipefail'|"pipefail")$
+          stopBy:
+            not:
+              any:
+                - kind: comment
+                - regex: '^;$'
 metadata:
   deprecated_alias_of: sh-fallback-after-pipeline-masks-failure
   rule_modified_at: '2026-11-18'
