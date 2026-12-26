@@ -8,12 +8,18 @@ message: >-
   the maximum 8-bit unsigned value; review whether that exclusion is intended.
 note: >-
   Single-file syntactic match on a binary less-than comparison whose right
-  operand is the integer literal 255 or 0xff (either letter case, optional u
-  or l suffix). It does not know the variable's type, whether the value is a
+  operand is 255 or 0xff, with optional standard unsigned and long suffixes.
+  It excludes comparisons immediately followed by a parser error. The matcher
+  cannot determine the variable's type, whether the value is a
   byte, or whether excluding 255 is intentional (for example a sentinel or an
   element count), so review is required.
 rule:
-  pattern: '$X < $LIMIT'
+  all:
+    - pattern: '$X < $LIMIT'
+    - not:
+        precedes:
+          kind: ERROR
+          stopBy: neighbor
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
@@ -29,4 +35,4 @@ metadata:
 constraints:
   LIMIT:
     kind: number_literal
-    regex: '^(0[xX][fF]{2}|255)[uUlL]*$'
+    regex: '^(0[xX][fF]{2}|255)([uU]([lL]|ll|LL)?|([lL]|ll|LL)[uU]?)?$'
