@@ -4,12 +4,13 @@ id: py-abc-empty-method-without-abstract
 language: python
 severity: warning
 message: >-
-  Method on an ABC subclass has a pass-only body but no abstractmethod
-  decorator, so subclasses silently inherit a no-op.
+  Pass-only method in an ABC subclass has no recognized abstractmethod
+  decorator. Check whether the no-op is intentional.
 note: >-
-  Syntactic only. It checks for ABC by name in the class bases (including
-  abc.ABC). It does not resolve aliases, metaclass=ABCMeta, or inherited ABC
-  bases, and it may also flag nested functions inside such a class.
+  If subclasses must implement this method, mark it abstract. Optional hooks
+  can intentionally do nothing. This syntactic check recognizes direct ABC and
+  abc.ABC bases and abstractmethod and abc.abstractmethod decorators on the
+  method itself. It does not resolve aliases, metaclasses, or indirect bases.
 rule:
   kind: function_definition
   has:
@@ -23,20 +24,51 @@ rule:
             nthChild: 2
   inside:
     kind: class_definition
-    stopBy: end
+    stopBy:
+      any:
+        - kind: function_definition
+        - kind: class_definition
     has:
       field: superclasses
       kind: argument_list
       has:
-        kind: identifier
-        regex: '^ABC$'
-        stopBy: end
+        any:
+          - pattern: ABC
+          - pattern: abc.ABC
+          - matches: attribute-with-grouped-abc-receiver
+            has:
+              field: attribute
+              pattern: ABC
+        stopBy:
+          not:
+            kind: parenthesized_expression
   not:
     inside:
       kind: decorated_definition
       has:
         kind: decorator
-        regex: abstractmethod
+        has:
+          any:
+            - pattern: abstractmethod
+            - pattern: abc.abstractmethod
+            - matches: attribute-with-grouped-abc-receiver
+              has:
+                field: attribute
+                pattern: abstractmethod
+          stopBy:
+            not:
+              kind: parenthesized_expression
+utils:
+  attribute-with-grouped-abc-receiver:
+    kind: attribute
+    has:
+      field: object
+      kind: parenthesized_expression
+      has:
+        pattern: abc
+        stopBy:
+          not:
+            kind: parenthesized_expression
 metadata:
   todo_cases:
     - |-
