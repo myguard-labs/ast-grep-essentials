@@ -4,14 +4,18 @@ id: go-exec-sprintf
 language: go
 severity: warning
 message: >-
-  Formatted argument in exec.Command/CommandContext. These APIs pass arguments
-  directly without invoking a shell. Review executable selection and option
-  handling; shell injection is relevant when the command explicitly invokes a
-  shell. Formatting alone does not establish injection.
+  This exec.Command or exec.CommandContext call uses a formatted
+  executable name or argument. Check that the selected program and its
+  argument interpretation match the caller's intent.
 note: >-
-  Candidate: finds a Sprintf call inside the command arguments. Check which
-  argument is formatted and how the executable interprets it; safely formatted
-  direct arguments can match.
+  The standard os/exec helpers pass arguments directly without a shell.
+  The matcher checks for fmt.Sprintf within the executable or arguments,
+  without following captured code inside a function literal. The source of
+  the formatted values and how the program interprets them need separate
+  review.
+
+  [REFERENCES]
+      - https://pkg.go.dev/os/exec
 rule:
   all:
     - kind: call_expression
@@ -75,7 +79,4 @@ metadata:
   source: 'MyGuard'
   modified_by: 'MyGuard'
   license: 'MyGuard Internal Use License 1.0'
-  cwe: 'CWE-78'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/78.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A05:2025'
+  references: 'https://pkg.go.dev/os/exec'
