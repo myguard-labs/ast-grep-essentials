@@ -7,12 +7,22 @@ message: >-
   Avoid the obsolescent -a/-o operators inside a single [ ] test; join
   separate tests with && or || instead.
 note: >-
-  Textual match on a single-bracket test command. Requires arguments on both
-  sides of -a or -o, but can still mistake an operand for an operator in a
-  longer expression. Does not cover the test builtin form.
+  Matches a binary -a or -o operator within a single-bracket test command.
+  Standalone unary tests, quoted operands and the test builtin are excluded.
 rule:
   kind: test_command
-  regex: '(?s)^\[\s+\S.*\s+-[ao]\s+\S.*\s\]$'
+  regex: '^\[\s'
+  all:
+    - has:
+        regex: '^\]$'
+    - has:
+        kind: binary_expression
+        has:
+          field: operator
+          kind: test_operator
+          regex: '^-[ao]$'
+        stopBy:
+          kind: command_substitution
 metadata:
   rule_modified_at: '2026-10-18'
   ast_grep_tested_version: 0.51.0
