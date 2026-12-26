@@ -3,18 +3,21 @@
 id: wp-get-option-no-default-in-parse-args
 language: php
 severity: warning
-message: >-
+message: |-
   get_option() is called with no default and its result is passed directly to
-  wp_parse_args(); a missing option normally yields false instead of an array.
-  Pass array() as the second argument of get_option().
-note: >-
-  Syntactic check only. Matches a literal wp_parse_args call whose first
-  argument is a single-argument get_option call; it does not verify the option
-  value, runtime type, or whether get_option is the WordPress function.
+  wp_parse_args(). A missing option normally yields false, which wp_parse_args()
+  parses as an empty string rather than receiving an array. Pass array() as the
+  second argument of get_option() to make the array fallback explicit.
+note: |-
+  Syntactic check only. Matches wp_parse_args and get_option written bare or with
+  a leading backslash, where the first argument is a single-argument get_option
+  call. It does not verify the option value, runtime type, or which function a
+  bare name resolves to. An array() default does not replace a stored non-array
+  value.
 rule:
   any:
-    - pattern: 'wp_parse_args(get_option($ARG))'
-    - pattern: 'wp_parse_args(get_option($ARG), $$$REST)'
+    - pattern: '$OUTER($INNER($ARG))'
+    - pattern: '$OUTER($INNER($ARG), $$$REST)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -23,3 +26,8 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+constraints:
+  OUTER:
+    regex: '^\\?wp_parse_args$'
+  INNER:
+    regex: '^\\?get_option$'
