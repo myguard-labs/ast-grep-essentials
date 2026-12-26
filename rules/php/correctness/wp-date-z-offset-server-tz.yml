@@ -3,20 +3,23 @@
 id: wp-date-z-offset-server-tz
 language: php
 severity: warning
-message: >-
-  date('Z') returns the server timezone offset; avoid deriving a GMT offset
-  from it.
-note: >-
-  Syntactic match only on a literal date('Z') call used as the left operand of
-  a division. It does not verify the server timezone configuration or runtime
-  values.
+message: |-
+  date('Z') is the UTC offset in seconds of PHP's default timezone, not of the
+  WordPress site timezone. WordPress sets that default to UTC, so the result is
+  normally 0. Use wp_timezone() or the gmt_offset option for the site offset.
+note: |-
+  Syntactic match only on date('Z') or date("Z"), without a timestamp argument,
+  used as the left operand of a division. It does not check which default
+  timezone is active at runtime.
 rule:
-  pattern: 'date(''Z'') / $DIV'
+  any:
+    - pattern: 'date(''Z'') / $DIV'
+    - pattern: 'date("Z") / $DIV'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
