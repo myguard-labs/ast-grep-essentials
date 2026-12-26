@@ -76,12 +76,40 @@ valid:
     fun work() {
         GlobalScope.launch { tick() }
     }
-  - |-
-    fun f() { MyGlobalScope /* owned */ .launch { println(1) } }
+  - 'fun f() { MyGlobalScope /* owned */ .launch { println(1) } }'
   - |-
     @kotlin.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
     fun f() { GlobalScope /* app scope */ .launch { println(1) } }
+  - |
+    import kotlinx.coroutines.MainScope as AppScope
+    import kotlinx.coroutines.launch
 
+    fun start() {
+        AppScope().launch { println(1) }
+    }
+  - |-
+    import kotlinx.coroutines.GlobalScope as AppScope
+
+    fun start() {
+        AppScope.
+  - |
+    import kotlinx.coroutines.GlobalScope as AppScope
+
+    fun context() = AppScope.coroutineContext
+  - |
+    import kotlinx.coroutines.GlobalScope as AppScope
+    import kotlinx.coroutines.async
+
+    @kotlin.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    fun compute() = AppScope.async { 42 }
+  - |
+    import kotlinx.coroutines.CoroutineScope
+    import kotlinx.coroutines.GlobalScope as AppScope
+    import kotlinx.coroutines.launch
+
+    fun start(ownedScope: CoroutineScope) {
+        ownedScope.launch { println(1) }
+    }
 invalid:
   - |
     fun send() {
@@ -156,10 +184,8 @@ invalid:
         kotlinx
         .coroutines.GlobalScope.async { compute() }
     }
-  - |-
-    fun f() { GlobalScope /* app scope */ .launch { println(1) } }
-  - |-
-    fun f() { kotlinx.coroutines.GlobalScope /* app scope */ .async { 1 } }
+  - 'fun f() { GlobalScope /* app scope */ .launch { println(1) } }'
+  - 'fun f() { kotlinx.coroutines.GlobalScope /* app scope */ .async { 1 } }'
   - |-
     object Local { annotation class OptIn(val marker: kotlin.reflect.KClass<*>) }
     @Local.OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
@@ -169,3 +195,34 @@ invalid:
     package demo
     object Local { annotation class OptIn(val marker: kotlin.reflect.KClass<*>) }
     fun f() { GlobalScope.launch { println(1) } }
+  - |
+    import kotlinx.coroutines.GlobalScope as AppScope
+    import kotlinx.coroutines.launch
+
+    fun start() {
+        AppScope.launch { println(1) }
+    }
+  - |
+    import kotlinx.coroutines.GlobalScope as BackgroundScope
+    import kotlinx.coroutines.async
+
+    fun compute() = BackgroundScope.async { 42 }
+near_miss:
+  - |
+    import kotlinx.coroutines.MainScope as AppScope
+    import kotlinx.coroutines.launch
+
+    fun start() {
+        AppScope().launch { println(1) }
+    }
+malformed:
+  - |-
+    import kotlinx.coroutines.GlobalScope as AppScope
+
+    fun start() {
+        AppScope.
+boundary:
+  - |
+    import kotlinx.coroutines.GlobalScope as AppScope
+
+    fun context() = AppScope.coroutineContext

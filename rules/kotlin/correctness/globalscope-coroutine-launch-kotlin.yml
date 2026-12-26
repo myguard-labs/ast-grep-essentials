@@ -4,110 +4,121 @@ id: globalscope-coroutine-launch-kotlin
 language: kotlin
 severity: warning
 message: >-
-  GlobalScope.launch and GlobalScope.async start an unstructured coroutine that
-  is not cancelled with its owner, so the work leaks past the owner's lifetime
-  and its failures go unobserved. Launch from an owned CoroutineScope or a
-  lifecycle scope (viewModelScope, lifecycleScope), or mark a truly
-  app-lifetime job with @OptIn(DelicateCoroutinesApi::class).
+  Review this GlobalScope coroutine. Use an owned CoroutineScope or a
+  lifecycle scope for work that should be cancelled with its owner.
 note: >-
-  Matches a navigation expression GlobalScope.launch or GlobalScope.async,
-  with or without the kotlinx.coroutines. prefix; the prefix may have whitespace
-  (including newlines) around its dots. Matching the navigation expression also
-  covers trailing-lambda calls and comments between the receiver and member. The skipped
-  opt-ins are exactly @OptIn(...) (also @kotlin.OptIn) whose arguments contain a
-  DelicateCoroutinesApi::class literal (simple or qualified), a
-  @DelicateCoroutinesApi annotation on an enclosing declaration, and
-  @file:OptIn(...) naming that class literal; other annotations that merely
-  mention the name (@Suppress("DelicateCoroutinesApi"), @SubclassOptInRequired(...))
-  do not silence it. Known false positives and misses: an import alias for
-  GlobalScope under another name is not resolved (a false negative), and a local
-  class or object named GlobalScope is matched by name.
-  Other GlobalScope members (produce, actor) and an opt-in granted by compiler
-  flag (-opt-in) are not covered.
+  Matches launch and async navigation on bare or fully qualified GlobalScope,
+  or on a name explicitly imported as an alias for
+  kotlinx.coroutines.GlobalScope in the same file. Exempts enclosing
+  DelicateCoroutinesApi annotations and enclosing or file-level OptIn
+  annotations that name its class literal. The rule checks syntax without
+  resolving shadowing, runtime identity, or compiler opt-in flags.
+utils:
+  bare-receiver:
+    has:
+      kind: simple_identifier
+      regex: '^GlobalScope$'
+  qualified-receiver:
+    has:
+      kind: navigation_expression
+      all:
+        - has:
+            kind: navigation_expression
+            all:
+              - has:
+                  kind: simple_identifier
+                  regex: '^kotlinx$'
+              - has:
+                  kind: navigation_suffix
+                  regex: '^\.'
+                  has:
+                    kind: simple_identifier
+                    regex: '^coroutines$'
+        - has:
+            kind: navigation_suffix
+            regex: '^\.'
+            has:
+              kind: simple_identifier
+              regex: '^GlobalScope$'
+  imported-alias-receiver:
+    all:
+      - has:
+          kind: simple_identifier
+          pattern: '$SCOPE'
+      - inside:
+          stopBy: end
+          kind: source_file
+          has:
+            stopBy: end
+            pattern:
+              context: 'import kotlinx.coroutines.GlobalScope as $SCOPE'
+              selector: import_header
+  delicate-marker-type:
+    kind: user_type
+    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi$'
+  delicate-opt-in:
+    has:
+      kind: constructor_invocation
+      all:
+        - has:
+            kind: user_type
+            regex: '^(?:kotlin\s*\.\s*)?OptIn$'
+        - has:
+            stopBy: end
+            regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
+            not:
+              all:
+                - not:
+                    kind: callable_reference
+                - not:
+                    kind: navigation_expression
 rule:
   kind: navigation_expression
   all:
     - has:
-        any:
-          - kind: simple_identifier
-            regex: ^GlobalScope$
-          - kind: navigation_expression
-            all:
-              - has:
-                  kind: navigation_expression
-                  all:
-                    - has:
-                        kind: simple_identifier
-                        regex: ^kotlinx$
-                    - has:
-                        kind: navigation_suffix
-                        regex: ^\.
-                        has:
-                          kind: simple_identifier
-                          regex: ^coroutines$
-              - has:
-                  kind: navigation_suffix
-                  regex: ^\.
-                  has:
-                    kind: simple_identifier
-                    regex: ^GlobalScope$
-    - has:
         kind: navigation_suffix
-        regex: ^\.
+        regex: '^\.'
         has:
           kind: simple_identifier
-          regex: ^(launch|async)$
-  not:
-    inside:
-      stopBy: end
-      any:
-        - has:
+          regex: '^(launch|async)$'
+    - not:
+        all:
+          - not:
+              matches: bare-receiver
+          - not:
+              matches: qualified-receiver
+          - not:
+              matches: imported-alias-receiver
+    - not:
+        inside:
+          stopBy: end
+          has:
             kind: modifiers
             has:
               kind: annotation
-              any:
-                - has:
-                    kind: user_type
-                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi$'
-                - has:
-                    kind: constructor_invocation
-                    all:
-                      - has:
-                          kind: user_type
-                          regex: '^(?:kotlin\s*\.\s*)?OptIn$'
-                      - has:
-                          stopBy: end
-                          any:
-                            - kind: callable_reference
-                            - kind: navigation_expression
-                          regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
-        - kind: source_file
+              not:
+                all:
+                  - not:
+                      has:
+                        matches: delicate-marker-type
+                  - not:
+                      matches: delicate-opt-in
+    - not:
+        inside:
+          stopBy: end
+          kind: source_file
           has:
             kind: file_annotation
-            has:
-              kind: constructor_invocation
-              all:
-                - has:
-                    kind: user_type
-                    regex: '^(?:kotlin\s*\.\s*)?OptIn$'
-                - has:
-                    stopBy: end
-                    any:
-                      - kind: callable_reference
-                      - kind: navigation_expression
-                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
+            matches: delicate-opt-in
 metadata:
-  rule_modified_at: '2026-12-15'
-  ast_grep_tested_version: 0.51.3
-  validated_at: '2026-12-15'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-12-11'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  category: 'correctness'
-  subcategory: 'concurrency'
-  known_false_positives: 'a local class or object named GlobalScope is matched by name; an import alias of GlobalScope is missed; an opt-in granted by the -opt-in compiler flag is not seen'
-  cwe: 'CWE-772'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/772.html'
-  taxonomy_source_ids: 'CWE-772'
-  taxonomy_cited_keys: 'cwe'
+  taxonomy_cited_keys: cwe
+  cwe: CWE-772
+  taxonomy_source_ids: CWE-772
