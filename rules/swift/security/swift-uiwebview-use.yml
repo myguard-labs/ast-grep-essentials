@@ -6,19 +6,86 @@ severity: warning
 message: >-
   UIWebView is deprecated and lacks WKWebView process isolation; migrate to WKWebView.
 note: >-
-  [CWE-749]: Exposed Dangerous Method or Function
-  [OWASP A05:2021]: Security Misconfiguration
-  Matches the identifier UIWebView used as a type or constructor by name without resolving imports.
+  Matches type references, direct construction and member access through the
+  class name. Bare names may refer to a local declaration. UIKit qualification
+  is checked by spelling. The matcher cannot resolve type aliases.
+
+  [REFERENCES]
+      - https://developer.apple.com/documentation/uikit/uiwebview
 rule:
-  any:
-    - kind: simple_identifier
+  all:
+  - matches: uiwebview-name
+  - any:
     - kind: type_identifier
-  regex: '^UIWebView$'
+      inside:
+        kind: user_type
+      not:
+        follows:
+          kind: type_identifier
+          not:
+            all:
+            - matches: uikit-name
+            - not:
+                follows:
+                  kind: type_identifier
+                  stopBy: end
+          stopBy: end
+    - kind: simple_identifier
+      any:
+      - inside:
+          kind: call_expression
+      - inside:
+          field: target
+          matches: uiwebview-type-member-access
+      - inside:
+          field: suffix
+          kind: navigation_suffix
+          inside:
+            all:
+            - kind: navigation_expression
+            - has:
+                field: target
+                kind: simple_identifier
+                matches: uikit-name
+            - any:
+              - inside:
+                  kind: call_expression
+              - inside:
+                  field: target
+                  matches: uiwebview-type-member-access
+      # At EOF without a newline, the parser can split the qualified type
+      # between a cast or type check and a navigation suffix.
+      - inside:
+          field: suffix
+          kind: navigation_suffix
+          inside:
+            kind: navigation_expression
+            has:
+              field: target
+              any:
+              - kind: as_expression
+              - kind: check_expression
+              has:
+                field: name
+                kind: user_type
+                matches: uikit-name
+utils:
+  uiwebview-name:
+    regex: ^(?:UIWebView|`UIWebView`)$
+  uikit-name:
+    regex: ^(?:UIKit|`UIKit`)$
+  uiwebview-type-member-access:
+    kind: navigation_expression
+    has:
+      field: suffix
+      kind: navigation_suffix
+      has:
+        field: suffix
+        kind: simple_identifier
 metadata:
   created_at: '2026-11-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-749'
-  owasp: 'A02:2025|A05:2021'
   category: 'security'
+  references: 'https://developer.apple.com/documentation/uikit/uiwebview'
