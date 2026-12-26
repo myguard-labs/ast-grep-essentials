@@ -1,5 +1,16 @@
 id: c-constant-assign-then-contradicting-test
 valid:
+  - |-
+    int f(void) { int flag; flag = 1; if (flag-- == 1 && !flag) return 1; return 0; }
+  - |-
+    int sample(void) {
+        int flag;
+        flag = 1;
+        if (({ int ready = 1; ready; }) && !flag) {
+            return -1;
+        }
+        return flag;
+    }
   - "int f(int x) {\n\tint ret;\n\tret = 0;\n\tif (!ret && x) {\n\t\treturn -1;\n\t}\n\treturn 0;\n}"
   - "int f(int x) {\n\tint ret;\n\tret = 1;\n\tif (ret && x) {\n\t\treturn -1;\n\t}\n\treturn 0;\n}"
   - "int g(void);\nint f(int x) {\n\tint ret;\n\tret = 1;\n\tret = g();\n\tif (!ret && x) {\n\t\treturn -1;\n\t}\n\treturn 0;\n}"
@@ -55,6 +66,15 @@ valid:
         return ret;
     }
 invalid:
+  - |-
+    struct sample { unsigned int bit:1; };
+    int inspect(struct sample *p) {
+        p->bit = 2;
+        if (!p->bit) {
+            return 1;
+        }
+        return 0;
+    }
   - "int f(int x) {\n\tint ret;\n\tret = 1;\n\tif (!ret && x) {\n\t\treturn -1;\n\t}\n\treturn 0;\n}"
   - "int f(int x) {\n\tint ret;\n\tret = 5;\n\tif (!ret) {\n\t\treturn -1;\n\t}\n\treturn x;\n}"
   - "struct s { int ok; };\nint f(struct s *p, int x) {\n\tp->ok = 1;\n\tif (!p->ok && x > 0) {\n\t\treturn -1;\n\t}\n\treturn 0;\n}"
