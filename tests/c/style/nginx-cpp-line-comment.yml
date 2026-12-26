@@ -22,7 +22,57 @@ valid:
            http://nginx.org/ */ (a)
   - |
     #define LABEL "ready // not a comment"
+  - |-
+    #define SLASH_TEXT '//' /* still no line comment */
+  - |-
+    #define ESCAPED_QUOTE '\'' /* explanation */
+  - |-
+    #define DIVIDE_BY_MARKER(x) ((x)/'m')
+  - |-
+    #define DIVIDE_TOKENS(x) ((x)/"https://nginx.org/")
+  - |-
+    #define REPEATED_STARS 1 ** 2 /* no line comment */
+  - |-
+    #define SPLICED_OPENER /\
+    / joined by C translation
+  - |-
+    int x; /\
+    / joined by C translation
+  - |-
+    #define SPLICED_BLOCK_ONLY /* // still inside the block *\
+    / 1
+  - |-
+    #define SPLICED_CLOSE_AND_SLASH /* note *\
+    //
+  - |-
+    #define SPLICED_CLOSE_AND_OPENER /* note *\
+    / /\
+    / split line comment
+  - |-
+    #define X /* note *\
+    / "a *\
+    / // quoted"
 invalid:
+  - |-
+    #define SPLICED_BLOCK /* note *\
+    / 1 // trailing comment
+  - |-
+    #define REPEATED_SPLICED_CLOSE /* note **\
+    \
+    /// trailing comment
+  - |-
+    #define DIVIDE_BY_MARKER(x) ((x)/'m') // trailing comment
+  - |-
+    #define DIVIDE_TOKENS(x) ((x)/"https://nginx.org/") // trailing comment
+  - |-
+    #define DIVIDE_MULTILINE(x) ((x)/\
+        'm') // trailing comment
+  - |-
+    #define SLASH '/' // trailing comment
+  - |-
+    #define QUOTE '\'' // trailing comment after escaped quote
+  - |-
+    #define SLASH_PAIR '//' /* block // comment */ // real line comment
   - 'int f(void) { return 0; } // note'
   - |-
     // bad

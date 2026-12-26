@@ -3,20 +3,37 @@
 id: nginx-cpp-line-comment
 language: c
 severity: info
-message: 'A C++-style line comment is used where nginx requires C comments.'
+message: >-
+  This C source uses a // comment. Use a block comment when the build or
+  project style requires C89-compatible comments.
 note: >-
-  This single-file nginx source-style check matches comment nodes beginning
-  with two slashes and conservative preprocessor replacement shapes, allowing
-  closed string literals with escaped characters before the slashes. It does
-  not fully tokenize replacements, handle character literals, or establish
-  nginx file membership; scope this rule to nginx and nginx-module sources.
-  The same // comments are also illegal under C89 and old MSVC builds.
+  Matches contiguous // openers in the original C source. The preprocessor
+  branch skips closed string and character literals and block comments.
+  The scan does not join slash characters across a backslash-newline pair.
+  Scope it to projects that require C89-compatible comments.
 rule:
   any:
     - kind: comment
       regex: '^//'
     - kind: preproc_arg
-      regex: '^(?:[^"'']|"(?:[^"\\\r\n]|\\[^\r\n])*")*//'
+      # The block branch keeps a closing slash eligible after a star across
+      # line splices. A different logical character resumes the star search.
+      regex: |-
+        (?x)^
+        (?:
+          /?(?:
+            [^/*"'\\]
+            | "(?:[^"\\\r\n]|\\(?:\r?\n|[^\r\n]))*"
+            | '(?:[^'\\\r\n]|\\(?:\r?\n|[^\r\n]))*'
+            | \\(?:\r?\n)?
+          )
+          | \*
+          | /\* [^*]* \*
+            (?:
+              \* | \\\r?[\n*]
+              | (?:[^*/\\]|\\(?:[^*\r\n]|\r[^*\n])) [^*]* \*
+            )* /
+        )*//
 metadata:
   rule_modified_at: '2026-11-15'
   ast_grep_tested_version: 0.51.0

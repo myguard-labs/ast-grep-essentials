@@ -4,17 +4,35 @@ id: c-line-comment-c89-portability
 language: c
 severity: 'off'
 message: >-
-  Deprecated rule ID; use nginx-cpp-line-comment. A C++-style line comment
-  is used where C89 or old MSVC builds require C comments.
+  Deprecated rule ID; use nginx-cpp-line-comment. Use a block comment when
+  the build or project style requires C89-compatible comments.
 note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use nginx-cpp-line-comment and do not emit this rule.
+  Both spellings check contiguous // in the original C source.
 rule:
   any:
     - kind: comment
       regex: '^//'
     - kind: preproc_arg
-      regex: '^(?:[^"'']|"(?:[^"\\\r\n]|\\[^\r\n])*")*//'
+      # The block branch keeps a closing slash eligible after a star across
+      # line splices. A different logical character resumes the star search.
+      regex: |-
+        (?x)^
+        (?:
+          /?(?:
+            [^/*"'\\]
+            | "(?:[^"\\\r\n]|\\(?:\r?\n|[^\r\n]))*"
+            | '(?:[^'\\\r\n]|\\(?:\r?\n|[^\r\n]))*'
+            | \\(?:\r?\n)?
+          )
+          | \*
+          | /\* [^*]* \*
+            (?:
+              \* | \\\r?[\n*]
+              | (?:[^*/\\]|\\(?:[^*\r\n]|\r[^*\n])) [^*]* \*
+            )* /
+        )*//
 metadata:
   deprecated_alias_of: nginx-cpp-line-comment
   rule_modified_at: '2026-11-15'
