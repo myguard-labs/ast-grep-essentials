@@ -1,6 +1,12 @@
 id: c-bucket-read-status-only-no-length-check
 valid:
   - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+    if (!APR_STATUS_IS_SUCCESS(previous)) return previous;
+    return 0; }
+  - |-
+    const char *name = "apr_bucket_read";
+  - |-
     rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
     if (!APR_STATUS_IS_SUCCESS(rv) || (n == 0)) {
         return 0;
@@ -10,6 +16,10 @@ valid:
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv) || !n) { return 0; }\n use(n); return 1; }"
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv) || n < 1) { return 0; }\n use(n); return 1; }"
 invalid:
+  - |-
+    int f(void) { context->rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+    if (!APR_STATUS_IS_SUCCESS(context->rv)) return context->rv;
+    return 0; }
   - |-
     rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
     if (!APR_STATUS_IS_SUCCESS(rv)) {

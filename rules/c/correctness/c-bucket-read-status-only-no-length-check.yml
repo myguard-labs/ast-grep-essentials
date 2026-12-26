@@ -4,16 +4,17 @@ id: c-bucket-read-status-only-no-length-check
 language: c
 severity: warning
 message: >-
-  apr_bucket_read() result is checked only for status; a zero-length (EOF)
-  read is not tested.
+  The first check after apr_bucket_read() only tests its status. Check the
+  returned length before assuming the bucket contains data.
 note: >-
-  Syntactic only. It matches an if whose whole condition is a status-only
-  check directly after an assignment from apr_bucket_read. It does not verify
-  that the length is used later or that no later zero-length test exists.
+  Matches an if directly after an assignment from apr_bucket_read() when its
+  sole condition tests the assigned status expression with
+  !APR_STATUS_IS_SUCCESS(...). It does not inspect later length tests.
 rule:
-  pattern: 'if (!APR_STATUS_IS_SUCCESS($RV)) $BODY'
-  follows:
-    pattern: '$X = apr_bucket_read($$$ARGS);'
+  all:
+    - pattern: 'if (!APR_STATUS_IS_SUCCESS($RV)) $BODY'
+    - follows:
+        pattern: '$RV = apr_bucket_read($$$ARGS);'
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
