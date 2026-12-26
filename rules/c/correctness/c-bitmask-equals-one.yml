@@ -4,25 +4,36 @@ id: c-bitmask-equals-one
 language: c
 severity: warning
 message: >-
-  Equality test of a bitwise-AND result against 1 never matches a flag that is
-  not bit 0; check the mask or use a truth test.
+  This mask clears bit 0, so the bitwise-AND result cannot equal 1.
 note: >-
-  Syntactic match only. Flags a binary equality whose left operand is a
-  parenthesized bitwise-AND with a literal mask other than 1 and whose right
-  operand is literal 1. It does not resolve types, macros, or runtime values.
+  Matches (value & MASK) == 1 when MASK is an even integer literal. The check
+  uses the written digits, accepts C23 digit separators, and recognizes
+  ordinary integer suffixes, including unsigned and long combinations.
 rule:
-  all:
-    - kind: binary_expression
-    - has:
-        kind: parenthesized_expression
-        has:
-          kind: binary_expression
-          pattern: '$X & $MASK'
-    - pattern: '($X & $MASK) == 1'
-    - not:
-        pattern: '($X & 1) == 1'
+  pattern: '($X & $MASK) == 1'
+constraints:
+  MASK:
+    kind: number_literal
+    regex: >-
+      (?x) ^
+      (?: 0[xX](?:[0-9a-fA-F]'?)*[02468aAcCeE]
+        | 0[bB](?:[01]'?)*0
+        | 0'?(?:[0-7]'?)*[0246]
+        | [1-9]'?(?:[0-9]'?)*[02468]
+        | [02468] )
+      (?: [uU](?:[lL]|ll|LL)? | (?:[lL]|ll|LL)[uU]? )? $
+    # Recovery can leave stray tokens before the literal or after the AND.
+    not:
+      any:
+        - follows:
+            kind: ERROR
+            stopBy:
+              regex: '^&$'
+        - inside:
+            precedes:
+              kind: ERROR
+              stopBy: end
 metadata:
-  known_false_positives: '`(o & 3) == 1` is reported although it is a valid test of a two-bit field value'
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-14'

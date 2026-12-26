@@ -1,13 +1,69 @@
 id: c-bitmask-equals-one
 valid:
+  - |-
+    int f(unsigned value) { return (value & 3) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0x1u) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0b11) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 011) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 1'003) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0'13U) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0x1'FuLL) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0b1'1) == 1; }
+  - |-
+    int f(unsigned value) { /* (value & 1'002) == 1 */ return 0; }
+  - |-
+    int f(unsigned value, unsigned mask) { return (value & mask) == 1; }
   - 'int f(int o) { return (o & 1) == 1; }'
   - "int f(int o) { return (o & 8) == 8; }"
   - "int f(int o) { return (o & 8) != 0; }"
   - "int f(int o) { return (o & 1) == 0; }"
   - "int f(int o) { return (o & 8) == 1 << 3; }"
+  - |-
+    int f(unsigned value) { return (value & 1'002') == 1; }
+  - |-
+    int f(unsigned value) { return (value & 1'002_3) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 1'002''0) == 1; }
+  - |-
+    int f(unsigned x) { return ((unsigned _BitInt(9))x & 1'002_3) == 1; }
 invalid:
+  - |-
+    int f(unsigned value) { return (value & 0) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 012U) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0xEuLL) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0b10) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 10) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 1'002) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 1'002'0) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0'12U) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0x1'EuLL) == 1; }
+  - |-
+    int f(unsigned value) { return (value & 0b1'0) == 1; }
   - 'int f(int o) { return (o & 8) == 1; }'
   - "int f(int o) { if ((o & 0x10) == 1) return 1; return 0; }"
   - "int f(unsigned flags) { return (flags & 4) == 1; }"
   - "int f(struct s *p) { return (p->flags & 2) == 1; }"
   - "int f(int o) { return (o&8)==1; }"
+  - |-
+    int f(unsigned x) { return ((unsigned _BitInt(9))x & 2) == 1; }
+  - |-
+    int f(unsigned x) {
+      int good = ((unsigned _BitInt(9))x & 1'002) == 1;
+      int malformed = ((unsigned _BitInt(9))x & 1'002') == 1;
+      return good | malformed;
+    }
