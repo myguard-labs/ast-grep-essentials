@@ -5,10 +5,11 @@ language: php
 severity: warning
 message: 'Property read of legacy category field cat_ID; use term_id instead.'
 note: |-
-  Matches literal -> and ?-> property reads of cat_ID on a receiver named
+  Matches literal -> and ?-> accesses to cat_ID on a receiver named
   $category. Direct assignment targets and unset() arguments are skipped.
-  It does not verify that the object came from a legacy category API and
-  does not resolve types or aliases.
+  Destructuring and foreach targets are not skipped, so those writes can
+  also be reported. It does not verify that the object came from a legacy
+  category API and does not resolve types or aliases.
 rule:
   any:
     - pattern: '$category->cat_ID'
@@ -31,3 +32,6 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+  todo_cases:
+    - 'valid: <?php [ $category->cat_ID ] = $ids;'
+    - 'valid: <?php foreach ( $ids as $category->cat_ID ) {}'
