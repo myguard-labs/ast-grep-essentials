@@ -4,13 +4,13 @@ id: php-adjacent-literals-merged-in-list
 language: php
 severity: warning
 message: >-
-  A '.' concatenates two string literals inside an array literal; a ','
-  separator may have been intended.
+  This array entry joins two string literals. Check whether they should be
+  separate entries.
 note: |-
   Syntactic check only. Matches a '.' concatenation whose two operands are
-  single-quoted or double-quoted strings (interpolated ones included) at any
-  depth inside an array literal, including within call arguments. It does not
-  verify intent or resolve runtime values.
+  single-quoted or double-quoted strings (including interpolation). The
+  concatenation must be a direct, unkeyed entry in an array literal. The check
+  does not verify intent or resolve runtime values.
 rule:
   kind: binary_expression
   all:
@@ -25,20 +25,20 @@ rule:
           - kind: string
           - kind: encapsed_string
     - inside:
-        kind: array_creation_expression
-        stopBy: end
+        kind: array_element_initializer
+        not:
+          pattern:
+            context: '<?php [$KEY => $VALUE];'
+            selector: array_element_initializer
     - pattern: '$A . $B'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    array(f('a' . 'b')): a deliberate concatenation nested in a call argument
-    inside an array is flagged (low noise)
   cwe: 'CWE-480'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/480.html'
   taxonomy_source_ids: 'CWE-480'
