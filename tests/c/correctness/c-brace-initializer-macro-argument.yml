@@ -1,5 +1,13 @@
 id: c-brace-initializer-macro-argument
 valid:
+  - 'int f(int value) { return FILL(value, { 1 /* , */ }); }'
+  - |-
+    void f(void) {
+        FILL(x, { 1 // ,
+        });
+    }
+  - 'void f(void) { FILL(x, { (1, 2) }); }'
+  - 'void f(void) { RUN(x, { int a = 1, b = 2; }); }'
   - 'add_seeds_stringlist("random-device", DEVRANDOM);'
   - 'void f(void) { int a[] = { 1, 2 }; use(a); }'
   - 'void f(void) { struct pt v = { 1, 2 }; draw(1, v); }'
@@ -9,7 +17,15 @@ valid:
   - 'void f(void) { FILL(x, { pair(1, 2) }); }'
   - 'void f(void) { FILL(x, { "a, b" }); }'
   - 'void f(void) { RUN(x, { step(); }); }'
+  - 'void f(void) { FILL(x, { _Generic(1, int: 2) }); }'
+  - 'void f(void) { FILL(x, { "," }); }'
+  - "void f(void) { FILL(x, { ',' }); }"
 invalid:
+  - 'void f(void) { FILL(x, { ";", "x" }); }'
+  - "void f(void) { FILL(x, { ';', 'x' }); }"
+  - 'void f(void) { FILL(x, { _Generic(1, int: 2), 3 }); }'
+  - 'void f(void) { FILL({ 1, 2 }, { 3 }); }'
+  - 'void f(void) { FILL(x, { 1 /* , */ , 2 }); }'
   - 'add_seeds_stringlist("random-device", { DEVRANDOM, NULL });'
   - 'void f(void) { TEST_ARRAY(name, 3, { 1, 2, 3 }); }'
   - 'void f(void) { REGISTER(tbl, { A, B }); }'
