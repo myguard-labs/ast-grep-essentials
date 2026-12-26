@@ -4,11 +4,8 @@ id: globalscope-coroutine-launch-kotlin
 language: kotlin
 severity: warning
 message: >-
-  GlobalScope.launch and GlobalScope.async start an unstructured coroutine that
-  is not cancelled with its owner, so the work leaks past the owner's lifetime
-  and its failures go unobserved. Launch from an owned CoroutineScope or a
-  lifecycle scope (viewModelScope, lifecycleScope), or mark a truly
-  app-lifetime job with @OptIn(DelicateCoroutinesApi::class).
+  Review this GlobalScope coroutine. Use an owned CoroutineScope or a
+  lifecycle scope when work should be cancelled with its owner.
 note: >-
   Matches a navigation expression GlobalScope.launch or GlobalScope.async,
   with or without the kotlinx.coroutines. prefix; the prefix may have whitespace
@@ -17,13 +14,18 @@ note: >-
   opt-ins are exactly @OptIn(...) (also @kotlin.OptIn) whose arguments contain a
   DelicateCoroutinesApi::class literal (simple or qualified), a
   @DelicateCoroutinesApi annotation on an enclosing declaration, and
-  @file:OptIn(...) naming that class literal; other annotations that merely
-  mention the name (@Suppress("DelicateCoroutinesApi"), @SubclassOptInRequired(...))
-  do not silence it. Known false positives and misses: an import alias for
+  @file:OptIn(...) naming that class literal. An explicit import of an
+  unrelated annotation under the name OptIn or DelicateCoroutinesApi
+  prevents the corresponding short-name exemption. The matcher cannot
+  resolve local annotations or aliases for the standard marker.'
+  Known false positives and misses: an import alias for
   GlobalScope under another name is not resolved (a false negative), and a local
   class or object named GlobalScope is matched by name.
   Other GlobalScope members (produce, actor) and an opt-in granted by compiler
   flag (-opt-in) are not covered.
+
+  [REFERENCES]
+      - https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-global-scope/
 rule:
   kind: navigation_expression
   all:
@@ -67,20 +69,25 @@ rule:
               kind: annotation
               any:
                 - has:
-                    kind: user_type
-                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi$'
+                    matches: marker-annotation-type
                 - has:
                     kind: constructor_invocation
                     all:
                       - has:
-                          kind: user_type
-                          regex: '^(?:kotlin\s*\.\s*)?OptIn$'
+                          matches: marker-annotation-type
+                      - has:
+                          kind: value_arguments
+                          not:
+                            has:
+                              kind: value_argument
+                - has:
+                    kind: constructor_invocation
+                    all:
+                      - has:
+                          matches: builtin-opt-in-type
                       - has:
                           stopBy: end
-                          any:
-                            - kind: callable_reference
-                            - kind: navigation_expression
-                          regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
+                          matches: marker-class-reference
         - kind: source_file
           has:
             kind: file_annotation
@@ -88,14 +95,240 @@ rule:
               kind: constructor_invocation
               all:
                 - has:
-                    kind: user_type
-                    regex: '^(?:kotlin\s*\.\s*)?OptIn$'
+                    matches: builtin-opt-in-type
                 - has:
                     stopBy: end
+                    matches: marker-class-reference
+utils:
+  builtin-opt-in-type:
+    kind: user_type
+    any:
+      - all:
+          - has:
+              kind: type_identifier
+              regex: '^(?:kotlin|`kotlin`)$'
+              nthChild:
+                position: 1
+                ofRule:
+                  kind: type_identifier
+          - has:
+              kind: type_identifier
+              regex: '^(?:OptIn|`OptIn`)$'
+              nthChild:
+                position: 2
+                ofRule:
+                  kind: type_identifier
+          - not:
+              has:
+                kind: type_identifier
+                nthChild:
+                  position: 3
+                  ofRule:
+                    kind: type_identifier
+      - all:
+          - regex: '^(?:OptIn|`OptIn`)$'
+          - not:
+              inside:
+                kind: source_file
+                stopBy: end
+                has:
+                  kind: import_list
+                  has:
+                    matches: shadowing-opt-in-import
+  shadowing-opt-in-import:
+    kind: import_header
+    all:
+      - not:
+          has:
+            matches: builtin-opt-in-import-path
+      - any:
+          - has:
+              kind: import_alias
+              has:
+                kind: type_identifier
+                regex: '^(?:OptIn|`OptIn`)$'
+          - all:
+              - not:
+                  has:
                     any:
-                      - kind: callable_reference
-                      - kind: navigation_expression
-                    regex: '^(?:kotlinx\s*\.\s*coroutines\s*\.\s*)?DelicateCoroutinesApi\s*::\s*class$'
+                      - kind: import_alias
+                      - kind: wildcard_import
+              - has:
+                  kind: identifier
+                  has:
+                    kind: simple_identifier
+                    regex: '^(?:OptIn|`OptIn`)$'
+                    nthChild:
+                      position: 1
+                      reverse: true
+                      ofRule:
+                        kind: simple_identifier
+  builtin-opt-in-import-path:
+    kind: identifier
+    all:
+      - has:
+          kind: simple_identifier
+          regex: '^(?:kotlin|`kotlin`)$'
+          nthChild:
+            position: 1
+            ofRule:
+              kind: simple_identifier
+      - has:
+          kind: simple_identifier
+          regex: '^(?:OptIn|`OptIn`)$'
+          nthChild:
+            position: 2
+            ofRule:
+              kind: simple_identifier
+      - not:
+          has:
+            kind: simple_identifier
+            nthChild:
+              position: 3
+              ofRule:
+                kind: simple_identifier
+  marker-annotation-type:
+    kind: user_type
+    any:
+      - matches: qualified-marker-type
+      - all:
+          - regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+          - not:
+              matches: imported-marker-is-shadowed
+  qualified-marker-type:
+    all:
+      - has:
+          kind: type_identifier
+          regex: '^(?:kotlinx|`kotlinx`)$'
+          nthChild:
+            position: 1
+            ofRule:
+              kind: type_identifier
+      - has:
+          kind: type_identifier
+          regex: '^(?:coroutines|`coroutines`)$'
+          nthChild:
+            position: 2
+            ofRule:
+              kind: type_identifier
+      - has:
+          kind: type_identifier
+          regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+          nthChild:
+            position: 3
+            ofRule:
+              kind: type_identifier
+      - not:
+          has:
+            kind: type_identifier
+            nthChild:
+              position: 4
+              ofRule:
+                kind: type_identifier
+  marker-class-reference:
+    any:
+      - matches: qualified-marker-reference
+      - all:
+          - any:
+              - kind: callable_reference
+              - kind: navigation_expression
+          - regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)\s*::\s*class$'
+          - not:
+              matches: imported-marker-is-shadowed
+  qualified-marker-reference:
+    kind: navigation_expression
+    all:
+      - has:
+          kind: navigation_suffix
+          regex: '^::\s*class$'
+      - has:
+          kind: navigation_expression
+          all:
+            - has:
+                kind: navigation_suffix
+                regex: '^\.'
+                has:
+                  kind: simple_identifier
+                  regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+            - has:
+                kind: navigation_expression
+                all:
+                  - has:
+                      kind: simple_identifier
+                      regex: '^(?:kotlinx|`kotlinx`)$'
+                  - has:
+                      kind: navigation_suffix
+                      regex: '^\.'
+                      has:
+                        kind: simple_identifier
+                        regex: '^(?:coroutines|`coroutines`)$'
+  imported-marker-is-shadowed:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: import_list
+        has:
+          matches: shadowing-marker-import
+  shadowing-marker-import:
+    kind: import_header
+    all:
+      - not:
+          has:
+            matches: standard-marker-import-path
+      - any:
+          - has:
+              kind: import_alias
+              has:
+                kind: type_identifier
+                regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+          - all:
+              - not:
+                  has:
+                    any:
+                      - kind: import_alias
+                      - kind: wildcard_import
+              - has:
+                  kind: identifier
+                  has:
+                    kind: simple_identifier
+                    regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+                    nthChild:
+                      position: 1
+                      reverse: true
+                      ofRule:
+                        kind: simple_identifier
+  standard-marker-import-path:
+    kind: identifier
+    all:
+      - has:
+          kind: simple_identifier
+          regex: '^(?:kotlinx|`kotlinx`)$'
+          nthChild:
+            position: 1
+            ofRule:
+              kind: simple_identifier
+      - has:
+          kind: simple_identifier
+          regex: '^(?:coroutines|`coroutines`)$'
+          nthChild:
+            position: 2
+            ofRule:
+              kind: simple_identifier
+      - has:
+          kind: simple_identifier
+          regex: '^(?:DelicateCoroutinesApi|`DelicateCoroutinesApi`)$'
+          nthChild:
+            position: 3
+            ofRule:
+              kind: simple_identifier
+      - not:
+          has:
+            kind: simple_identifier
+            nthChild:
+              position: 4
+              ofRule:
+                kind: simple_identifier
 metadata:
   rule_modified_at: '2026-12-15'
   ast_grep_tested_version: 0.51.3
@@ -105,9 +338,5 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   category: 'correctness'
-  subcategory: 'concurrency'
+  references: 'https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-global-scope/'
   known_false_positives: 'a local class or object named GlobalScope is matched by name; an import alias of GlobalScope is missed; an opt-in granted by the -opt-in compiler flag is not seen'
-  cwe: 'CWE-772'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/772.html'
-  taxonomy_source_ids: 'CWE-772'
-  taxonomy_cited_keys: 'cwe'

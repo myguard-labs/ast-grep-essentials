@@ -4,11 +4,12 @@ id: c-equality-ternary-precedence
 language: c
 severity: warning
 message: >-
-  An equality comparison is used directly as the condition of a ?: expression;
-  check operator precedence.
+  Review operator precedence when an equality comparison directly controls a
+  ternary expression.
 note: >-
-  Syntactic only; it cannot tell whether the precedence is intentional, and it
-  does not check the ternary arms.
+  Matches C syntax only. Excludes selecting AF_INET for an arrow member named
+  len equal to 4, with AF_INET6 as the alternative, including the equivalent
+  inequality form. Operand types and programmer intent require separate review.
 rule:
   kind: conditional_expression
   has:
@@ -17,15 +18,60 @@ rule:
     has:
       field: operator
       regex: '^(==|!=)$'
+  not:
+    all:
+      - has:
+          field: condition
+          all:
+            - has:
+                field: left
+                kind: field_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^->$'
+                  - has:
+                      field: field
+                      kind: field_identifier
+                      regex: '^len$'
+            - has:
+                field: right
+                kind: number_literal
+                regex: '^4$'
+      - any:
+          - all:
+              - has:
+                  field: condition
+                  has:
+                    field: operator
+                    regex: '^==$'
+              - has:
+                  field: consequence
+                  regex: '^AF_INET$'
+              - has:
+                  field: alternative
+                  regex: '^AF_INET6$'
+          - all:
+              - has:
+                  field: condition
+                  has:
+                    field: operator
+                    regex: '^!=$'
+              - has:
+                  field: consequence
+                  regex: '^AF_INET6$'
+              - has:
+                  field: alternative
+                  regex: '^AF_INET$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-19'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_source_ids: 'CWE-783'
-  taxonomy_cited_keys: 'cwe'
+  taxonomy_cited_keys: cwe
+  cwe: CWE-783
+  taxonomy_source_ids: CWE-783
