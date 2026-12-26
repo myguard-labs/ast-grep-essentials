@@ -6,6 +6,13 @@ valid:
   - 'void f(void) { apr_status_t rv; if ((rv = g(p)) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, "x"); return; } }'
   - 'void f(void) { apr_status_t rv; if ((rv = g(p)) == APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_DEBUG, NULL, r, "ok"); } }'
   - 'void f(void) { if ((status = apr_file_open(&fd, path, flags, 0, pool)) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_WARNING, status, r, "e"); } }'
+  - >-
+    void f(void) { apr_status_t rv; if ((rv = g()) != APR_SUCCESS) {
+    cleanup(); if (verbose) { ap_log_rerror(APLOG_MARK, APLOG_ERR, rv, r, "x"); } } }
+  - >-
+    void f(void) { apr_status_t rv; if ((rv = g()) != APR_SUCCESS) {
+    report(rv); } else { ap_log_rerror(APLOG_MARK, APLOG_DEBUG, NULL, r, "ok"); } }
+  - 'void f(void) { if ((rv = g()) != APR_SUCCESS) { /* ap_log_rerror(F, L, NULL, r, fmt); */ report(rv); } }'
 invalid:
   - >-
     apr_status_t status; if ((status = f(p, u)) != APR_SUCCESS) {

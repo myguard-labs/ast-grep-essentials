@@ -7,7 +7,18 @@ valid:
   - 'apr_status_t f(void) { rv = ap_get_brigade(f->next, bb, mode, block, n); if (rv != APR_SUCCESS && !APR_STATUS_IS_EAGAIN(rv)) { return rv; } return APR_SUCCESS; }'
   - 'apr_status_t f(void) { rv = apr_brigade_flatten(bb, buf, &len); if (rv != APR_SUCCESS) { return rv; } return APR_SUCCESS; }'
   - 'apr_status_t f(void) { rv = ap_get_brigade(f->next, bb, mode, block, n); if (rv != APR_SUCCESS) { if (APR_STATUS_IS_EAGAIN(rv)) { return APR_SUCCESS; } return rv; } return APR_SUCCESS; }'
+  - >-
+    apr_status_t f(void) { rv = ap_get_brigade(f, bb, m, APR_BLOCK_READ, n);
+    if (rv != APR_SUCCESS) { return rv; } return APR_SUCCESS; }
+  - >-
+    apr_status_t f(void) { rv = ap_get_brigade(f, bb, m, (APR_BLOCK_READ), n);
+    if (rv != APR_SUCCESS) { return rv; } return APR_SUCCESS; }
+  - 'const char *name = "ap_get_brigade";'
 invalid:
+  - |-
+    apr_status_t f(void) { rv=ap_get_brigade(f, bb, m, APR_NONBLOCK_READ, n);
+    if (rv != APR_SUCCESS)
+    {return rv;} return APR_SUCCESS; }
   - >-
     rv = ap_get_brigade(f->next, bb, mode, block, n); if (rv != APR_SUCCESS) {
     return rv; }

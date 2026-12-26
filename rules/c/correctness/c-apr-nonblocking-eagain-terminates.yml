@@ -7,12 +7,17 @@ message: >-
   ap_get_brigade result is checked only for APR_SUCCESS, so APR_EAGAIN from a
   non-blocking read is treated as a fatal error.
 note: >-
-  Matches only the adjacent statement sequence in the shown syntax. It does
-  not follow rv through other statements, aliases, or control flow.
+  Matches adjacent statements and skips calls that explicitly use
+  APR_BLOCK_READ. A variable read mode still requires review. It does not
+  follow rv through other statements, aliases, or control flow.
 rule:
   pattern: 'if (rv != APR_SUCCESS) { return rv; }'
   follows:
-    pattern: 'rv = ap_get_brigade($$$ARGS);'
+    pattern: 'rv = ap_get_brigade($FILTER, $BB, $MODE, $BLOCK, $BYTES);'
+constraints:
+  BLOCK:
+    not:
+      regex: '^\s*(?:\(\s*)*APR_BLOCK_READ(?:\s*\))*\s*$'
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
