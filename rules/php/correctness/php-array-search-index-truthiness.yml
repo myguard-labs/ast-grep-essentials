@@ -8,11 +8,31 @@ message: >-
   a valid match but evaluates as false. Compare with false using a strict
   check.
 note: >-
-  Single-file syntactic match on a bare array_search() call used directly as
-  an if condition. Does not resolve types, aliasing, or whether the result is
-  stored in a variable first.
+  Matches a bare array_search() call with at least two arguments as the
+  condition of an if or elseif, with optional parentheses. The matcher cannot
+  resolve a shadowed function or follow an assigned result to another statement.
 rule:
-  pattern: 'if ( array_search($$$ARGS) ) { $$$BODY }'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^(?:\\)?array_search$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 2
+            ofRule:
+              kind: argument
+    - inside:
+        field: condition
+        any:
+          - kind: if_statement
+          - kind: else_if_clause
+        stopBy:
+          not:
+            kind: parenthesized_expression
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
