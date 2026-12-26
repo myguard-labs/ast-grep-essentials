@@ -4,22 +4,16 @@ id: go-env-parse-error-silent-default
 language: go
 severity: warning
 message: >-
-  A numeric or boolean environment variable is parsed with strconv and, when
-  parsing fails, the function silently returns a default with no log or
-  warning; an operator typo is indistinguishable from an unset variable.
+  Check whether malformed and unset environment values should share this
+  fallback.
 note: >-
-  Advisory, low precision: a silent default is sometimes intended. Syntactic
-  check only. It flags an `if n, err := strconv.X(os.Getenv(...)); err == nil
-  { return n }` with no else branch (argument optionally wrapped in
-  strings.TrimSpace) whose
-  next sibling is a bare `return` that contains no call (exactly one comment node
-  between the if and the return is skipped: a multi-line /* */ block counts as
-  one node, while two // lines do not), so
-  nothing is logged between the failed parse and the default. It does not
-  resolve imports or types, does not follow the value through a local variable
-  (`raw := os.Getenv(...)`, a known false negative), and does not inspect
-  other statements in the same function. A `return n` inside a func literal in the
-  consequence is not counted. Report location is the if_statement.
+  Matches an if without else that checks err == nil after passing os.Getenv
+  to a numeric or boolean strconv parser, optionally through strings.TrimSpace.
+  Its success branch contains a return of an identifier spelled like the
+  initializer's first binding, outside nested function literals. The next
+  sibling after comments and an optional explicit semicolon must be a return
+  that contains no call. Package names are matched by spelling. Review any
+  earlier error reporting and whether the fallback is intentional.
 rule:
   all:
     - kind: if_statement
@@ -47,24 +41,26 @@ rule:
             - kind: block
             - kind: if_statement
     - precedes:
-        stopBy: neighbor
-        any:
-          - kind: return_statement
-            not:
-              has:
-                stopBy: end
-                kind: call_expression
-          - kind: comment
-            precedes:
-              stopBy: neighbor
-              kind: return_statement
-              not:
-                has:
-                  stopBy: end
-                  kind: call_expression
+        stopBy:
+          not:
+            any:
+              - kind: comment
+              - regex: '^;$'  # Go represents an explicit separator as an anonymous token.
+        kind: return_statement
+        not:
+          has:
+            stopBy: end
+            kind: call_expression
+constraints:
+  P:
+    regex: '^(Atoi|ParseBool|ParseComplex|ParseFloat|ParseInt|ParseUint)$'
 metadata:
-  known_false_negatives: 'Only one comment node between the if and the fallback return is skipped (one // line or one /* */ block); two or more, such as two // lines, are a false negative. Not flagged: the value read into a local first (`raw := os.Getenv(n)` then Atoi(raw)), time.ParseDuration, the reversed condition `nil == err`, and a default returned through a type conversion (`return int64(def)`, parsed as a call). The strconv receiver is matched by name only'
-  known_false_positives: 'A silent default that is intentional (documented fallback) is still reported'
+  known_false_negatives: >-
+    A prior local binding of the Getenv result, the reversed nil comparison
+    and a fallback through a type conversion are outside the matcher.
+  known_false_positives: >-
+    A return of a shadowing local can match by name. An intentional fallback
+    can also be reported.
   rule_modified_at: '2026-11-22'
   ast_grep_tested_version: 0.51.3
   validated_at: '2026-11-22'
@@ -72,7 +68,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-392'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/392.html'
-  taxonomy_source_ids: 'CWE-392'
-  taxonomy_cited_keys: 'cwe'

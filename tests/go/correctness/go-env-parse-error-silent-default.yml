@@ -17,7 +17,95 @@ valid:
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envIntClosureRet(name string, def int) int {\n\tif n, err := strconv.Atoi(os.Getenv(name)); err == nil {\n\t\tget := func(ok bool) int {\n\t\t\tif ok {\n\t\t\t\treturn n\n\t\t\t}\n\t\t\treturn 0\n\t\t}\n\t\tlog.Printf(\"%d\", get(true))\n\t}\n\treturn def\n}\n"
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envIntClosureOwnParse(name string, def int) int {\n\tif n, err := strconv.Atoi(os.Getenv(name)); err == nil {\n\t\tget := func() int {\n\t\t\tif v, err := strconv.Atoi(os.Getenv(\"X\")); err == nil {\n\t\t\t\treturn v\n\t\t\t}\n\t\t\tlog.Printf(\"bad X\")\n\t\t\treturn 0\n\t\t}\n\t\tlog.Printf(\"%d %d\", n, get())\n\t}\n\treturn def\n}\n"
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envIntClosureOwnParseN(name string, def int) int {\n\tif n, err := strconv.Atoi(os.Getenv(name)); err == nil {\n\t\tget := func() int {\n\t\t\tif v, err := strconv.Atoi(os.Getenv(\"X\")); err == nil {\n\t\t\t\tlog.Printf(\"%d\", v)\n\t\t\t\treturn n\n\t\t\t}\n\t\t\treturn 0\n\t\t}\n\t\tlog.Printf(\"%d\", get())\n\t}\n\treturn def\n}\n"
+  - |
+    package p
+
+    import (
+        "os"
+        "strconv"
+    )
+
+    func label(name, fallback string) string {
+        if value, err := strconv.Unquote(os.Getenv(name)); err == nil {
+            return value
+        }
+        return fallback
+    }
+  - |
+    package p
+
+    import (
+        "log"
+        "os"
+        "strconv"
+    )
+
+    func sampleLimit() int {
+        if limit, err := strconv.Atoi(os.Getenv("SAMPLE_LIMIT")); err == nil {
+            return limit
+        }; log.Print("Invalid SAMPLE_LIMIT"); return 5
+    }
 invalid:
+  - |
+    package p
+
+    import (
+        "os"
+        "strconv"
+    )
+
+    func sampleLimit() int {
+        if limit, err := strconv.Atoi(os.Getenv("SAMPLE_LIMIT")); err == nil {
+            return limit
+        }; return 5
+    }
+  # The advisory compares names, so this shadowing return still matches.
+  - |
+    package p
+
+    import (
+        "os"
+        "strconv"
+    )
+
+    func sampleLimit() int {
+        if limit, err := strconv.Atoi(os.Getenv("SAMPLE_LIMIT")); err == nil {
+            _ = limit
+            limit := 8
+            return limit
+        }
+        return 5
+    }
+  - |
+    package p
+
+    import (
+        "os"
+        "strconv"
+    )
+
+    func limit(name string, fallback uint64, enabled bool) uint64 {
+        if value, err := strconv.ParseUint(os.Getenv(name), 10, 64); err == nil {
+            if enabled { return value }
+        }
+        return fallback
+    }
+  - |
+    package p
+
+    import (
+        "os"
+        "strconv"
+    )
+
+    func limit(name string, fallback uint64) uint64 {
+        if value, err := strconv.ParseUint(os.Getenv(name), 10, 64); err == nil {
+            return value
+        }
+        // Keep the configured default.
+        // Operators may omit this setting.
+        return fallback
+    }
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envInt(name string, def int) int {\n\tif n, err := strconv.Atoi(strings.TrimSpace(os.Getenv(name))); err == nil {\n\t\treturn n\n\t}\n\treturn def\n}\n"
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envInt(name string, def int) int {\n\tif n, err := strconv.Atoi(os.Getenv(name)); err == nil {\n\t\treturn n\n\t}\n\treturn def\n}\n"
   - "package p\n\nimport (\n\t\"log\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc envInt64(name string, def int64) int64 {\n\tif n, err := strconv.ParseInt(os.Getenv(name), 10, 64); err == nil {\n\t\treturn n\n\t}\n\treturn def\n}\n"
