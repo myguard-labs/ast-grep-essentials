@@ -3,50 +3,33 @@
 # CodeRabbit source file: https://github.com/coderabbitai/ast-grep-essentials/blob/73120109bf45c284d0cd8a37bdd7082e80e92e87/rules/cpp/security/sizeof-this-cpp.yml
 # Original author (Git): ESS-ENN
 # License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
-# Modified by MyGuard: provenance metadata added; matcher behavior is unchanged.
+# Modified by MyGuard: restrict the matcher to the sizeof operand.
 
 id: sizeof-this-cpp
 language: cpp
 severity: warning
 message: >-
-  Do not use `sizeof(this)` to get the number of bytes of the object in
-  memory. It returns the size of the pointer, not the size of the object.
+  This sizeof measures the this pointer. To measure the object by its static
+  type, use sizeof(*this).
 note: >-
+  Matches this as the operand, including extra parentheses. It does not
+  follow member access or other transformations of the pointer.
+
   [CWE-467]: Use of sizeof() on a Pointer Type
   [REFERENCES]
-      - https://wiki.sei.cmu.edu/confluence/display/c/ARR01-C.+Do+not+apply+the+sizeof+operator+to+a+pointer+when+taking+the+size+of+an+array
-utils:
-  match_sizeof_this:
-    kind: sizeof_expression
-    has:
-      kind: parenthesized_expression
-      has:
-        kind: this
-        regex: "^this$"
-    inside:
-      stopBy: end
-      kind: return_statement
-      inside:
-        kind: compound_statement
-        follows:
-          kind: function_declarator
-          inside:
-            kind: function_definition
-
+      - https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof
 rule:
   kind: sizeof_expression
-  all:
-    - has:
-        stopBy: end
-        kind: this
-    - not:
+  has:
+    field: value
+    any:
+      - kind: this
+      - kind: parenthesized_expression
         has:
-          stopBy: end
-          any:
-            - nthChild: 2
-            - kind: pointer_expression
-            - kind: ERROR
-            - kind: sizeof_expression
+          kind: this
+          stopBy:
+            not:
+              kind: parenthesized_expression
 metadata:
   created_at: '2026-09-11'
   source: 'CodeRabbit'
@@ -55,4 +38,4 @@ metadata:
   cwe: 'CWE-467'
   category: 'security'
   subcategory: 'memory-safety'
-  references: 'https://wiki.sei.cmu.edu/confluence/display/c/ARR01-C.+Do+not+apply+the+sizeof+operator+to+a+pointer+when+taking+the+size+of+an+array'
+  references: 'https://timsong-cpp.github.io/cppwp/n4950/expr.sizeof'
