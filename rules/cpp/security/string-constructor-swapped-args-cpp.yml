@@ -4,41 +4,52 @@ id: string-constructor-swapped-args-cpp
 language: cpp
 severity: warning
 message: >-
-  std::string is constructed from a character literal followed by a count. The
-  count-and-character constructor takes the count first, so these arguments are
-  swapped: the character is converted to a count and the count to a character.
+  This string construction puts a character literal before a numeric
+  literal. If you intended to repeat a character, put the count first.
 note: >-
   [CWE-628]: Function Call with Incorrectly Specified Arguments
   [OWASP A06:2025]
-  Syntactic subset of bugprone-string-constructor. It matches a two-argument
-  initialisation or functional cast of std::string, string, std::wstring or
-  wstring whose first argument is a char literal and whose second is a number
-  literal. Swaps between variables need type information and are not matched.
+  Checks parenthesized construction with two written arguments and the
+  spellings string or wstring, optionally qualified with std. For the
+  standard repeat constructor, the first argument is the count and the
+  second is the character. Unqualified names can refer to other types.
 rule:
   kind: argument_list
   all:
     - has:
-        nthChild: 1
         kind: char_literal
+        nthChild:
+          position: 1
+          ofRule:
+            not:
+              kind: comment
     - has:
-        nthChild: 2
         kind: number_literal
+        nthChild:
+          position: 2
+          ofRule:
+            not:
+              kind: comment
     - not:
         has:
-          nthChild: 3
+          nthChild:
+            position: 3
+            ofRule:
+              not:
+                kind: comment
     - any:
         - inside:
             kind: call_expression
             has:
               field: function
-              regex: '^(std::)?w?string$'
+              regex: '^(?:(?:::\s*)?std\s*::\s*)?w?string$'
         - inside:
             kind: init_declarator
             inside:
               kind: declaration
               has:
                 field: type
-                regex: '^(std::)?w?string$'
+                regex: '^(?:(?:::\s*)?std\s*::\s*)?w?string$'
 metadata:
   rule_modified_at: '2026-11-16'
   ast_grep_tested_version: 0.51.0
