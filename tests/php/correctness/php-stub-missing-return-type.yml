@@ -6,6 +6,21 @@ valid:
   - "<?php\nfunction foo( $a ): void {}"
   - "<?php\nfunction foo( $a ): ?string {}"
   - "<?php\nfunction foo( $a ): int|false {}"
+  - "<?php\nfunction &lookup(): string {}"
+  - "<?php\nfunction example(): Left&Right {}"
+  - "<?php\nfunction example(): (Left&Right)|null {}"
+  - "<?php\nfunction example(): \\Example\\Value {}"
+  - "<?php\nfunction example() { return null; }"
+  - "<?php\nfunction example() { ; }"
+  - "<?php\nclass Stub { public function &lookup() {} }"
+  - "<?php\n$callback = function &() {};"
+  - "<?php\n// function &lookup() {}"
+  - '<?php $example = "function &lookup() {}";'
+  - "<?php\nfunction &renderReference() { ?>inert text<?php }"
+  - "<?php\nfunction renderMarkup() { /* View */ ?><p>inert text</p><?php }"
+  - "<?php\nfunction &renderShortEcho() { ?><?= 'inert' ?><?php }"
+  - "<?php\nfunction renderSpace() { ?> <?php }"
+  - "<?php\nfunction renderEcho() { echo 'inert'; }"
 invalid:
   - |-
     <?php
@@ -13,3 +28,9 @@ invalid:
   - "<?php\nfunction foo() {}"
   - "<?php\nfunction foo( int $a, string $b = '' ) {}"
   - "<?php\nfunction foo( ...$args ) {}"
+  - "<?php\nfunction &lookup() {}"
+  - "<?php\nfunction &lookup(array &$values) { /* Provided by the extension. */ }"
+  - |-
+    <?php
+    #[Stub]
+    function &lookup() {}
