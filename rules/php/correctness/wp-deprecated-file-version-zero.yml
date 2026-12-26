@@ -6,28 +6,33 @@ severity: warning
 message: >-
   _deprecated_file() is called with the placeholder version '0.0', so the
   notice cannot name the release that dropped the file.
-note: >-
-  Purely syntactic check of a direct _deprecated_file call whose second
-  argument is the literal string '0.0'. It does not resolve the function
-  identity, imports, or runtime values.
+note: |-
+  Purely syntactic check of a direct _deprecated_file call, matched without
+  regard to letter case, whose version argument (second positional, or named
+  version in any position) is the literal string '0.0'. It does not resolve
+  the function identity, imports, or runtime values.
 rule:
   kind: function_call_expression
   all:
     - has:
         field: function
-        regex: '^\\?_deprecated_file$'
+        regex: '(?i)^\\?_deprecated_file$'
     - has:
         field: arguments
         has:
           kind: argument
-          nthChild:
-            position: 2
-            ofRule:
-              kind: argument
-          not:
-            has:
-              field: name
-              regex: '^(file|replacement|message)$'
+          any:
+            - nthChild:
+                position: 2
+                ofRule:
+                  kind: argument
+              not:
+                has:
+                  field: name
+                  regex: '.'
+            - has:
+                field: name
+                regex: '^version$'
           has:
             any:
               - kind: string
