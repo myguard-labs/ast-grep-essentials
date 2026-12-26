@@ -7,9 +7,9 @@ message: >-
   Review operator precedence when an equality comparison directly controls a
   ternary expression.
 note: >-
-  Matches C syntax only. The exception checks arrow member access, an integer
-  literal on the right, and two bare uppercase identifiers. Operand types and
-  programmer intent require separate review.
+  Matches C syntax only. Excludes selecting AF_INET for an arrow member named
+  len equal to 4, with AF_INET6 as the alternative, including the equivalent
+  inequality form. Operand types and programmer intent require separate review.
 rule:
   kind: conditional_expression
   has:
@@ -24,38 +24,45 @@ rule:
           field: condition
           all:
             - has:
+                field: left
                 kind: field_expression
-                nthChild:
-                  position: 1
-                  ofRule:
-                    not:
-                      kind: comment
-                regex: '->\s*[A-Za-z_][A-Za-z0-9_]*$'
+                all:
+                  - has:
+                      field: operator
+                      regex: '^->$'
+                  - has:
+                      field: field
+                      kind: field_identifier
+                      regex: '^len$'
             - has:
+                field: right
                 kind: number_literal
-                nthChild:
-                  position: 2
-                  ofRule:
-                    not:
-                      kind: comment
-                regex: >-
-                  ^(?:0[xX][0-9A-Fa-f]+|0[bB][01]+|0[0-7]*|[1-9][0-9]*)(?:[uU](?:[l]{2}|[L]{2}|[lL])?|(?:[l]{2}|[L]{2}|[lL])[uU]?)?$
-      - has:
-          kind: identifier
-          nthChild:
-            position: 2
-            ofRule:
-              not:
-                kind: comment
-          regex: '^[A-Z_][A-Z0-9_]*$'
-      - has:
-          kind: identifier
-          nthChild:
-            position: 3
-            ofRule:
-              not:
-                kind: comment
-          regex: '^[A-Z_][A-Z0-9_]*$'
+                regex: '^4$'
+      - any:
+          - all:
+              - has:
+                  field: condition
+                  has:
+                    field: operator
+                    regex: '^==$'
+              - has:
+                  field: consequence
+                  regex: '^AF_INET$'
+              - has:
+                  field: alternative
+                  regex: '^AF_INET6$'
+          - all:
+              - has:
+                  field: condition
+                  has:
+                    field: operator
+                    regex: '^!=$'
+              - has:
+                  field: consequence
+                  regex: '^AF_INET6$'
+              - has:
+                  field: alternative
+                  regex: '^AF_INET$'
 metadata:
   rule_modified_at: '2026-12-26'
   ast_grep_tested_version: 0.51.4
