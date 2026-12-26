@@ -12,7 +12,35 @@ note: >-
   Normal scans use sh-fallback-after-pipeline-masks-failure and do not emit
   this rule.
 rule:
-  pattern: '$($A | $B || $C)'
+  kind: command_substitution
+  has:
+    all:
+      - nthChild:
+          position: 1
+          ofRule:
+            not:
+              kind: comment
+      - nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              kind: comment
+      - any:
+          - matches: pipeline-fallback
+          - kind: pipeline
+            has:
+              matches: pipeline-fallback
+              stopBy:
+                not:
+                  kind: pipeline
+utils:
+  pipeline-fallback:
+    kind: list
+    has:
+      kind: pipeline
+      precedes:
+        regex: '^\|\|$'
 metadata:
   deprecated_alias_of: sh-fallback-after-pipeline-masks-failure
   rule_modified_at: '2026-11-18'

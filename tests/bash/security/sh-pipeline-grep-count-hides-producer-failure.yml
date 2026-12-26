@@ -12,6 +12,10 @@ valid:
   - 'n=$(ls | grep -c x)'
   - 'n=$(grep -c x file || echo 0)'
   - 'exported=$(grep -c '' sym_'' syms.txt || true)'
+  - 'data=$(produce || fallback | transform)'
+  - 'data=$(produce | transform && fallback)'
+  - 'data=$(produce | transform || )'
+  - 'data=$(produce | { process || fallback; })'
 invalid:
   - 'v=$(git describe --tags 2>/dev/null | sed ''s/^v//'' || echo "")'
   - |-
@@ -26,3 +30,5 @@ invalid:
   - 'echo "$(ps aux | grep -c nginx || true)"'
   - 'n=$(ls | grep -c x || true) && echo ok'
   - 'n=$(ls | grep -v x || true)'
+  - 'data=$(produce | transform | summarize || printf %s empty)'
+  - 'data=$(produce | transform | summarize | strip || printf %s empty)'

@@ -10,8 +10,36 @@ note: >-
   Syntactic match only. Flags a command substitution whose body is a pipeline
   ending in a `|| ...` fallback; it does not check pipefail settings, set -o
   pipefail, or runtime exit statuses.
+utils:
+  pipeline-fallback:
+    kind: list
+    has:
+      kind: pipeline
+      precedes:
+        regex: '^\|\|$'
 rule:
-  pattern: '$($A | $B || $C)'
+  kind: command_substitution
+  has:
+    all:
+      - nthChild:
+          position: 1
+          ofRule:
+            not:
+              kind: comment
+      - nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              kind: comment
+      - any:
+          - matches: pipeline-fallback
+          - kind: pipeline
+            has:
+              matches: pipeline-fallback
+              stopBy:
+                not:
+                  kind: pipeline
 metadata:
   rule_modified_at: '2026-11-18'
   ast_grep_tested_version: 0.50.0
