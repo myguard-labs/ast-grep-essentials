@@ -7,18 +7,30 @@ message: >-
   External script loaded from an absolute http(s) URL without an integrity
   attribute; add a Subresource Integrity hash.
 note: >-
-  Syntactic check only. Matches a script element whose src starts with http://
-  or https:// and that has no integrity attribute on the same start tag. It
-  does not verify the hash value, the crossorigin attribute, or whether the
-  script is loaded elsewhere.
+  Matches a script whose src value starts with http:// or https:// and whose
+  start tag has no integrity attribute. It does not validate the integrity
+  value, the crossorigin attribute, or loading elsewhere in the document.
 rule:
-  pattern: '<script src="$SRC"></script>'
-  all:
-    - regex: 'src="https?://'
-    - not:
-        has:
-          pattern: 'integrity="$INT"'
-          stopBy: end
+  kind: script_element
+  has:
+    kind: start_tag
+    all:
+      - has:
+          kind: attribute
+          all:
+            - has:
+                kind: attribute_name
+                regex: (?i)^src$
+            - has:
+                kind: attribute_value
+                stopBy: end
+                regex: (?i)^https?://
+      - not:
+          has:
+            kind: attribute
+            has:
+              kind: attribute_name
+              regex: (?i)^integrity$
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
