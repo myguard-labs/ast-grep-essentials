@@ -1,14 +1,47 @@
 id: ts-pg-regtype-cast-without-text
 valid:
+  - const sql = 'SELECT a::"regtype"::"text" AS t';
+  - const sql = 'SELECT a::"regtype"::"text", b::"regtype"::text';
   - 'const sql = ''SELECT ("udt_name")::"regtype"::text AS "regtype"'''
   - 'const sql = ''SELECT "udt_name"::text AS "regtype"'''
   - 'const sql = ''SELECT ("a")::"regtype"::text, ("b")::"regtype"::text'''
   - 'const sql = ''SELECT oid::"regclass"::text'''
   - 'const sql = ''SELECT ("a")::"regtype"::TEXT AS t'''
+  - const sql = 'SELECT a::"regtype""alias" AS t';
+  - const sql = 'SELECT a::"regtype" . label AS t';
+  - const sql = 'SELECT a::"regtype"[] AS t';
+  - |-
+    const sql = 'SELECT a::"regtype" :: "text" AS t';
+  - const sql = 'SELECT a::"regtype" ARRAY AS names';
+  - const sql = 'SELECT a::"regtype" aRrAy[1] AS names';
+  - const sql = 'SELECT a::"regtype"::text arrays';
+  - const sql = 'SELECT a::"regtype"::"text" arrays';
+  - "const sql = 'SELECT a::\"regtype\"::text \u00A0array';"
+  - "const sql = 'SELECT a::\"regtype\"::\"text\"\u00A0array';"
+  - "const sql = 'SELECT a::\"regtype\"::text array\u00A0suffix';"
+  - "const sql = 'SELECT a::\"regtype\"\t::\v\"text\" AS t';"
+  - "const sql = 'SELECT a::\"regtype\"\fArRaY[1] AS names';"
 invalid:
+  - const sql = 'SELECT a::"regtype"::text ARRAY AS names';
+  - const sql = 'SELECT a::"regtype"::"text" aRrAy[1] AS names';
+  - const sql = 'SELECT a::"regtype" arrays';
+  - const sql = 'SELECT a::"regtype" ARRAY, b::"regtype" AS name';
+  - const sql = 'SELECT a::"regtype"::pg_catalog.text AS t';
+  - const sql = 'SELECT a::"regtype"::"text".label AS t';
+  - const sql = 'SELECT a::"regtype"::text . label AS t';
+  - const sql = 'SELECT a::"regtype"::"text"[] AS t';
+  - const sql = 'SELECT a::"regtype""alias" AS t, b::"regtype" AS u';
+  - const sql = 'SELECT a::"regtype"::"TEXT" AS t';
+  - const sql = 'SELECT a::"regtype"::textual AS t';
+  - const sql = 'SELECT a::"regtype"::"text""alias" AS t';
+  - const sql = 'SELECT a::"regtype"::"text", b::"regtype" AS u';
   - 'const sql = ''SELECT ("udt_name")::"regtype" AS "regtype"'''
   - 'const sql = ''SELECT ("a")::"regtype", ("b")::"regtype"'''
   - 'await pool.query(''SELECT ("a")::"regtype"::int FROM t'')'
   - 'const sql = ''SELECT ("a")::"regtype" FROM t WHERE x = 1'''
   - 'const sql = ''SELECT ("a")::"regtype"::text AS t, ("b")::"regtype" AS u'''
   - 'const sql = ''SELECT ("a")::"regtype" AS t, ("b")::"regtype"::text AS u'''
+  - "const sql = 'SELECT a::\"regtype\"::\u00A0text AS t';"
+  - "const sql = 'SELECT a::\"regtype\"\u00A0array';"
+  - "const sql = 'SELECT a::\"regtype\"::text\tArRaY[1] AS names';"
+  - "const sql = 'SELECT a::\"regtype\"::\"text\"\vArRaY[1] AS names';"

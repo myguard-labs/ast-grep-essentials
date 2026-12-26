@@ -4,20 +4,34 @@ id: ts-pg-regtype-cast-without-text
 language: typescript
 severity: warning
 message: >-
-  SQL string casts to "regtype" without an immediately following ::text cast;
-  a selected value then has type regtype, not text, which some drivers or ORMs
-  may not decode as expected.
+  Review the result of this "regtype" cast if the client expects a string.
+  This check recognizes adjacent unqualified text type names.
 note: >-
-  Syntactic check on quoted string literal text only. Each ::"regtype" cast in
-  a string fragment is checked for an adjacent ::text. It does not resolve
-  types, dataflow, clause position, or whether the query runs against
-  PostgreSQL.
+  Checks unqualified ::"regtype" casts within SQL string fragments. The
+  neighboring unqualified scalar text cast can use any case for an unquoted
+  identifier and lowercase for a quoted identifier. A schema-qualified cast
+  such as pg_catalog.text can already produce text. SQL comments and type
+  resolution require separate review.
 rule:
   kind: string
   has:
     kind: string_fragment
+    # PostgreSQL whitespace is space or ASCII HT through CR.
     regex: >-
-      ::"regtype"($|[^:]|:($|[^:])|::($|[^tT])|::[tT]($|[^eE])|::[tT][eE]($|[^xX])|::[tT][eE][xX]($|[^tT]))
+      (?x) ::"regtype"
+      (?: [\t-\r\x20]*$ | [\t-\r\x20]+"
+      | [\t-\r\x20]*[^"aA.:\[\t-\r\x20] | [\t-\r\x20]*:(?:$|[^:])
+      | [\t-\r\x20]*(?i: a($|[^r]) | ar($|[^r]) | arr($|[^a]) | arra($|[^y])
+        | array[A-Za-z0-9_$\x{80}-\x{10FFFF}] )
+      | [\t-\r\x20]*::[\t-\r\x20]*
+        (?: $ | [^tT"\t-\r\x20]
+        | [tT]($|[^eE]) | [tT][eE]($|[^xX]) | [tT][eE][xX]($|[^tT])
+        | [tT][eE][xX][tT](?:[A-Za-z0-9_$\x{80}-\x{10FFFF}]|[\t-\r\x20]*[.\[]
+          |[\t-\r\x20]+(?i:array)(?:$|[^A-Za-z0-9_$\x{80}-\x{10FFFF}]))
+        | "($|[^t]) | "t($|[^e]) | "te($|[^x]) | "tex($|[^t]) | "text($|[^"])
+        | "text"(?:"|[\t-\r\x20]*[.\[]|[\t-\r\x20]*(?i:array)(?:$|[^A-Za-z0-9_$\x{80}-\x{10FFFF}]))
+        )
+      )
 metadata:
   todo_cases:
     - 'const sql = `SELECT ("a")::"regtype" AS t`; // template literal'
@@ -25,9 +39,6 @@ metadata:
     - >-
       const sql = "SELECT a::\"regtype\" AS t"; // escaped quotes split the string
       fragment
-    - >-
-      const sql = 'SELECT a::"regtype"::"text" AS t'; // quoted text cast is still
-      reported
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
