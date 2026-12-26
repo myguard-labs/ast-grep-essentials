@@ -7,6 +7,10 @@ valid:
   - 'void f(int x) { int y = 2; x = 1; (void)x; (void)y; }'
   - 'int g(int x); int f(int x) { int y = x + 1; g(x); return y; }'
   - 'void f(void) { g(); { int x = 1; use(x); } }'
+  - 'void f(int ready) { if (ready) return; { int n = 0; use(n); } }'
+  - 'void f(int ready) { int n = 0; if (ready) return; use(n); }'
+  - 'void f(void) { /* return; */ int n = 0; use(n); }'
+  - 'int n; void f(void) { return; }'
 invalid:
   - 'void f(void) { int a; a = 1; int b; b = a; }'
   - 'void f(void) { x = 1; int y = 0; }'
@@ -23,3 +27,14 @@ invalid:
       int y;
     #endif
     }
+  - 'void f(void) { return; int n = 0; use(n); }'
+  - 'void f(void) { goto done; int n = 0; done: use(n); }'
+  - 'void f(int ready) { if (ready) return; int n = 0; use(n); }'
+  - 'void f(int ready) { while (ready) { break; int n = 0; use(n); } }'
+  - 'void f(void) { { step(); } int n = 0; use(n); }'
+  - 'void f(int c) { switch (c) { default: break; } int n = 0; use(n); }'
+  - 'void f(int c) { while (c) step(); int n = 0; use(n); }'
+  - 'void f(int c) { do step(); while (c); int n = 0; use(n); }'
+  - 'void f(void) { for (;;) step(); int n = 0; use(n); }'
+  - 'void f(int c) { while (c) { continue; int n = 0; use(n); } }'
+  - 'void f(void) { again: step(); int n = 0; use(n); }'
