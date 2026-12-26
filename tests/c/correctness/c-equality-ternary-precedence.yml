@@ -8,6 +8,17 @@ valid:
   - 'int f(int a) { return a <= 0 ? 1 : 2; }'
   - 'int f(int a, int b) { return a == 0 && b ? 1 : 2; }'
   - 'int f(int a) { return a == (0 ? 1 : 2); }'
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; const char
+    *addr; }; int format_address(int family, const char *addr); int f(const
+    struct address *bn) { return format_address(bn->len == 4 ? AF_INET :
+    AF_INET6, bn->addr); }
+  - >-
+    struct address { int len; }; int f(const struct address *bn) { return
+    bn->len == ; }
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
+    f(const struct address *bn) { return bn->len != 4 ? AF_INET6 : AF_INET; }
 invalid:
   - 'int f(int a, int b) { return a == b ? 1 : 2; }'
   - 'int f(int a, int b) { return a != b ? 1 : 2; }'
@@ -17,3 +28,17 @@ invalid:
   - 'int f(int a) { return a != 1 ? 1 : 2; }'
   - 'int g(void); int f(int a) { return a == g() ? 1 : 2; }'
   - 'int f(int a, int b) { return a != b + 1 ? 1 : 2; }'
+near_miss:
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; const char
+    *addr; }; int format_address(int family, const char *addr); int f(const
+    struct address *bn) { return format_address(bn->len == 4 ? AF_INET :
+    AF_INET6, bn->addr); }
+malformed:
+  - >-
+    struct address { int len; }; int f(const struct address *bn) { return
+    bn->len == ; }
+boundary:
+  - >-
+    enum { AF_INET = 2, AF_INET6 = 10 }; struct address { int len; }; int
+    f(const struct address *bn) { return bn->len != 4 ? AF_INET6 : AF_INET; }

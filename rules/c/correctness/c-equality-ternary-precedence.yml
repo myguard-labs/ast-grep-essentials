@@ -4,11 +4,12 @@ id: c-equality-ternary-precedence
 language: c
 severity: warning
 message: >-
-  An equality comparison is used directly as the condition of a ?: expression;
-  check operator precedence.
+  Review operator precedence when an equality comparison directly controls a
+  ternary expression.
 note: >-
-  Syntactic only; it cannot tell whether the precedence is intentional, and it
-  does not check the ternary arms.
+  Matches C syntax only. The exception checks arrow member access, an integer
+  literal on the right, and two bare uppercase identifiers. Operand types and
+  programmer intent require separate review.
 rule:
   kind: conditional_expression
   has:
@@ -17,15 +18,53 @@ rule:
     has:
       field: operator
       regex: '^(==|!=)$'
+  not:
+    all:
+      - has:
+          field: condition
+          all:
+            - has:
+                kind: field_expression
+                nthChild:
+                  position: 1
+                  ofRule:
+                    not:
+                      kind: comment
+                regex: '->\s*[A-Za-z_][A-Za-z0-9_]*$'
+            - has:
+                kind: number_literal
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      kind: comment
+                regex: >-
+                  ^(?:0[xX][0-9A-Fa-f]+|0[bB][01]+|0[0-7]*|[1-9][0-9]*)(?:[uU](?:[l]{2}|[L]{2}|[lL])?|(?:[l]{2}|[L]{2}|[lL])[uU]?)?$
+      - has:
+          kind: identifier
+          nthChild:
+            position: 2
+            ofRule:
+              not:
+                kind: comment
+          regex: '^[A-Z_][A-Z0-9_]*$'
+      - has:
+          kind: identifier
+          nthChild:
+            position: 3
+            ofRule:
+              not:
+                kind: comment
+          regex: '^[A-Z_][A-Z0-9_]*$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-19'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_source_ids: 'CWE-783'
-  taxonomy_cited_keys: 'cwe'
+  taxonomy_cited_keys: cwe
+  cwe: CWE-783
+  taxonomy_source_ids: CWE-783
