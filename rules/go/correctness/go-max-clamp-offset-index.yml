@@ -4,14 +4,16 @@ id: go-max-clamp-offset-index
 language: go
 severity: warning
 message: >-
-  Index clamped with max(0, ...) may silently read the wrong element instead
-  of failing on a negative offset.
+  If this call resolves to the built-in max, a negative value becomes
+  index or map key zero. Check that zero is intended for this access.
 note: >-
-  Syntactic heuristic only. It matches an index expression whose index is a
-  direct call max(0, expr). It cannot tell whether the clamp is intentional,
-  whether the operand is a slice or string, or whether max is the builtin.
+  Checks max(0, offset) or max(offset, 0) as the index expression in a
+  read or write. Determine which max function is called, whether zero
+  is intentional, and whether a sequence has an element at that index.
 rule:
-  pattern: '$S[max(0, $E)]'
+  any:
+    - pattern: '$S[max(0, $E)]'
+    - pattern: '$S[max($E, 0)]'
 metadata:
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
@@ -20,12 +22,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      package p
-      func f(s []int, i int) int { return s[max(i-1, 0)] }
-  cwe: 'CWE-129'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/129.html'
-  taxonomy_source_ids: 'CWE-129'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A05:2025'
