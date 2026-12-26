@@ -7,8 +7,22 @@ message: >-
   Use APR_STATUS_IS_EOF() or APR_STATUS_IS_EINTR() instead of comparing a
   status directly with APR_EOF or APR_EINTR.
 note: >-
-  Matches the literal ==/!= comparison with APR_EOF or APR_EINTR; it does not
-  check that the other operand is an apr_status_t.
+  Matches a literal == or != comparison with APR_EOF or APR_EINTR on either
+  side, including parentheses around the constant. The type of the other
+  operand is unknown.
+utils:
+  status-constant:
+    kind: identifier
+    regex: '^(APR_EOF|APR_EINTR)$'
+  comparison-operand:
+    any:
+      - matches: status-constant
+      - kind: parenthesized_expression
+        has:
+          matches: status-constant
+          stopBy:
+            not:
+              kind: parenthesized_expression
 rule:
   kind: binary_expression
   all:
@@ -16,9 +30,18 @@ rule:
         field: operator
         regex: '^[=!]=$'
     - has:
+        field: left
+        regex: '\S'
+    - has:
         field: right
-        kind: identifier
-        regex: '^(APR_EOF|APR_EINTR)$'
+        regex: '\S'
+    - any:
+        - has:
+            field: left
+            matches: comparison-operand
+        - has:
+            field: right
+            matches: comparison-operand
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
