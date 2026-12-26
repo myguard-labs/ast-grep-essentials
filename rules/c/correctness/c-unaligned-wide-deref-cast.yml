@@ -4,15 +4,17 @@ id: c-unaligned-wide-deref-cast
 language: c
 severity: warning
 message: >-
-  Direct dereference of a pointer cast to a wider integer type may read
-  unaligned or aliased storage; copy the bytes through a byte-copy accessor
-  instead.
+  Check alignment and effective type before accessing an object through this
+  fixed-width integer pointer cast. Use memcpy when copying from byte storage.
 note: >-
-  Matches only the literal syntax of a dereferenced cast to a uint16_t,
-  uint32_t, or uint64_t pointer. It does not verify buffer alignment,
-  aliasing, or the pointer's runtime value.
+  Matches direct dereferences of the parenthesized casts to uint16_t,
+  uint32_t and uint64_t pointers in both read and write positions. The
+  original object's alignment, type and provenance require separate review.
 rule:
-  pattern: '*((uint32_t *) $P)'
+  any:
+    - pattern: '*((uint16_t *) $P)'
+    - pattern: '*((uint32_t *) $P)'
+    - pattern: '*((uint64_t *) $P)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -21,10 +23,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'uint16_t f(unsigned char *p) { return *((uint16_t *) p); }'
-    - 'uint64_t g(unsigned char *p) { return *((uint64_t *) p); }'
-  cwe: 'CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_source_ids: 'CWE-704'
-  taxonomy_cited_keys: 'cwe'
