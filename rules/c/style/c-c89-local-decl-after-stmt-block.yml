@@ -4,32 +4,47 @@ id: c-c89-local-decl-after-stmt-block
 language: c
 severity: 'off'
 message: >-
-  Deprecated rule ID; use c-c89-decl-after-statement-block. A declaration
-  follows a statement in the same block, which C89 does not allow.
+  Compatibility ID for c-c89-decl-after-statement-block. If this source
+  must compile as C89, arrange declarations before statements within the block
+  while preserving initializer timing and the order of dependent assignments.
 note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use c-c89-decl-after-statement-block and do not emit this rule.
 rule:
   all:
-    - kind: declaration
+    - any:
+        - kind: declaration
+        - kind: type_definition
     - follows:
         any:
-          - kind: expression_statement
-          - kind: compound_statement
-          - kind: if_statement
-          - kind: switch_statement
-          - kind: while_statement
-          - kind: do_statement
-          - kind: for_statement
-          - kind: goto_statement
-          - kind: continue_statement
-          - kind: break_statement
-          - kind: return_statement
-          - kind: labeled_statement
+          - matches: block-statement
+          - kind: preproc_if
+            all:
+              - has:
+                  field: condition
+                  kind: number_literal
+                  regex: '^1$'
+              - has:
+                  matches: block-statement
         stopBy: end
     - inside:
         kind: compound_statement
         stopBy: end
+utils:
+  block-statement:
+    any:
+      - kind: expression_statement
+      - kind: compound_statement
+      - kind: if_statement
+      - kind: switch_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+      - kind: goto_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - kind: return_statement
+      - kind: labeled_statement
 metadata:
   deprecated_alias_of: c-c89-decl-after-statement-block
   rule_modified_at: '2026-11-15'

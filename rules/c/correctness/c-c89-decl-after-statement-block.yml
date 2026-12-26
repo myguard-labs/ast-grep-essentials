@@ -4,34 +4,50 @@ id: c-c89-decl-after-statement-block
 language: c
 severity: warning
 message: >-
-  A declaration follows an executable statement in the same block, which C89
-  does not allow.
+  This declaration follows a statement. If the source must compile as C89,
+  arrange declarations before statements within the block while preserving
+  initializer timing and the order of dependent assignments.
 note: >-
-  Syntactic only. Matches a declaration, with or without an initializer, that
-  follows a statement among its siblings, including inside case
-  labels and preprocessor conditional blocks within a function body. It does
-  not check the target language standard, macros, or type information.
+  Matches declarations and typedefs after a statement among their parsed
+  siblings in a compound statement. A preceding #if 1 group also counts
+  when its first branch contains a direct statement. Other preprocessor
+  conditions require separate review. The build target determines whether
+  C89 rules apply.
 rule:
   all:
-    - kind: declaration
+    - any:
+        - kind: declaration
+        - kind: type_definition
     - follows:
         any:
-          - kind: expression_statement
-          - kind: compound_statement
-          - kind: if_statement
-          - kind: switch_statement
-          - kind: while_statement
-          - kind: do_statement
-          - kind: for_statement
-          - kind: goto_statement
-          - kind: continue_statement
-          - kind: break_statement
-          - kind: return_statement
-          - kind: labeled_statement
+          - matches: block-statement
+          - kind: preproc_if
+            all:
+              - has:
+                  field: condition
+                  kind: number_literal
+                  regex: '^1$'
+              - has:
+                  matches: block-statement
         stopBy: end
     - inside:
         kind: compound_statement
         stopBy: end
+utils:
+  block-statement:
+    any:
+      - kind: expression_statement
+      - kind: compound_statement
+      - kind: if_statement
+      - kind: switch_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+      - kind: goto_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - kind: return_statement
+      - kind: labeled_statement
 metadata:
   rule_modified_at: '2026-11-15'
   ast_grep_tested_version: 0.51.0
