@@ -4,22 +4,55 @@ id: go-panic-in-error-returning-func
 language: go
 severity: warning
 message: >-
-  Panic with a literal message inside a function whose results include error;
-  consider returning the error instead.
+  This panic passes a string literal in a function that declares an error
+  result. Consider returning an error for failures the caller can handle.
 note: >-
-  Single-file syntactic match on a panic call with a string literal argument
-  inside a function_declaration whose source text includes error in its result
-  list. It does not resolve types, check whether the panic guards a true
-  invariant, or verify reachability.
+  Checks the nearest named function, method or function literal for a result
+  spelled error. Panics can be intentional for invariants. The matcher cannot
+  resolve a shadowed name or determine whether the panic is recovered.
 rule:
+  kind: call_expression
   all:
-    - pattern: 'panic("invalid line")'
-    - inside:
-        kind: function_declaration
+    - has:
+        field: function
+        kind: identifier
+        regex: '^panic$'
+    - has:
+        field: arguments
         has:
-          field: result
-          regex: error
-        stopBy: end
+          any:
+            - kind: interpreted_string_literal
+            - kind: raw_string_literal
+          nthChild:
+            position: 1
+            ofRule:
+              not:
+                kind: comment
+    - inside:
+        matches: error-returning-function
+        stopBy:
+          matches: function-boundary
+utils:
+  function-boundary:
+    any:
+      - kind: function_declaration
+      - kind: method_declaration
+      - kind: func_literal
+  error-returning-function:
+    matches: function-boundary
+    has:
+      field: result
+      any:
+        - matches: spelled-error
+        - kind: parameter_list
+          has:
+            kind: parameter_declaration
+            has:
+              field: type
+              matches: spelled-error
+  spelled-error:
+    kind: type_identifier
+    regex: '^error$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -28,13 +61,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'func f(l string) myerror { panic("invalid line") } is reported because the result regex error matches the substring in a non-error type name'
-  todo_cases:
-    - |-
-      package p
-      func (s *S) f() error { panic("invalid line") }
-  cwe: 'CWE-248'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/248.html'
-  taxonomy_source_ids: 'CWE-248'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'

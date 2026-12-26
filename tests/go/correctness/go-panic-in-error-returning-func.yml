@@ -32,7 +32,35 @@ valid:
     	return "line:" + l
     }
 
+  - |
+    package p
+    type myerror string
+    func f() myerror { panic("not the builtin result") }
+  - |
+    package p
+    func outer() error {
+        func() { panic("callback") }()
+        return nil
+    }
+  - |
+    package p
+    func f() func() error { panic("returns a function") }
+  - |
+    package p
+    func f(message string) error { panic(message) }
 invalid:
+  - |
+    package p
+    type S struct{}
+    func (s *S) f() error { panic("literal failure") }
+  - |
+    package p
+    func outer() {
+        use(func() (int, error) { panic(`callback error`) })
+    }
+  - |
+    package p
+    func f() (err error) { panic(/* literal */ "named result") }
   - "package p\n\nfunc evaluateLine(l string) error {\n\tif l == \"\" {\n\t\tpanic(\"invalid line\")\n\t}\n\treturn nil\n}\n"
   - |-
     package p
