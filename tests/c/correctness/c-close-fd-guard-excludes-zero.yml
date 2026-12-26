@@ -8,6 +8,9 @@ valid:
   - 'void release(int fd, int other) { if (fd > 0) { close(other); } }'
   - 'void release(int fd) { if (fd > 0) { puts("open"); } else { close(fd); } }'
 invalid:
+  - |-
+    #include <unistd.h>
+    void release(int fd) { if (fd > 0) { close(fd); } if (fd == 0) { close(fd); } }
   - "static int fd;\nvoid release(void) {\n\tif (fd > 0) {\n\t\tclose(fd);\n\t}\n}"
   - 'void release(struct ctx *c) { if (c->fd > 0) { close(c->fd); } }'
   - "void release(int *fds, int n) {\n\tfor (int i = 0; i < n; i++) {\n\t\tif (fds[i] > 0) {\n\t\t\tclose(fds[i]);\n\t\t}\n\t}\n}"
