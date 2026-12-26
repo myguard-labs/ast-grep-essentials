@@ -4,16 +4,16 @@ id: js-platform-arch-package-name-typescript
 language: typescript
 severity: warning
 message: >-
-  Package path built from process.platform and process.arch has the path
-  separator directly after process.arch. If the package is split by libc or
-  another variant, check that the name includes it.
+  This package-like template interpolates process.platform and has a slash
+  immediately after process.arch. If it selects a package with libc-specific
+  or other variants, check that the path selects the intended one.
 note: |-
-  Syntactic only. Matches template literals that directly interpolate both
-  process.platform and process.arch, with '/' immediately after the arch
-  interpolation. Escaped \${...} text is not an interpolation. A libc or variant
-  segment placed before process.arch is not recognized. It cannot tell whether
-  the package is actually split by libc, or whether the platform is ever Linux
-  at runtime.
+  Matches templates that start with a scoped package prefix or a node_modules/
+  path (including ./ or ../). It also matches a bare-looking template passed
+  directly as the first argument to require or import. Both process properties
+  must be interpolated directly, with '/' as the next text after process.arch.
+  A variant before process.arch can still match. The rule cannot resolve the
+  package, identify its variants, or follow a variable to a later call.
 rule:
   kind: template_string
   all:
@@ -26,10 +26,26 @@ rule:
         precedes:
           kind: string_fragment
           regex: '^/'
+    - any:
+        - regex: '^`(?:@[a-z0-9][a-z0-9._-]*|(?:\.{1,2}/)?node_modules)/'
+        - all:
+            - regex: '^`(?:[a-z0-9_-][a-z0-9._-]*(?:/|\$\{)|\$\{)'
+            - nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+            - inside:
+                kind: arguments
+                inside:
+                  kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(?:require|import)$'
 metadata:
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: MyGuard
   modified_by: MyGuard
