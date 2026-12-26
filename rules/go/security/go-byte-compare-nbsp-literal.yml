@@ -4,14 +4,38 @@ id: go-byte-compare-nbsp-literal
 language: go
 severity: warning
 message: >-
-  A string byte index is compared with 160 (0xA0), a UTF-8 continuation byte,
-  not the non-breaking space character U+00A0.
+  This compares an indexed value with 160. For UTF-8 text, one byte
+  cannot establish that the character is the non-breaking space U+00A0.
 note: >-
-  Purely syntactic match on an index expression compared with the literal 160.
-  It does not resolve types or prove the operand is a string, and it does not
-  check surrounding code for correct UTF-8 handling.
+  Checks equality and inequality with a decimal or hexadecimal spelling
+  of 160 on either side. The matcher cannot tell whether the indexed
+  value is text, or whether the comparison is part of a larger decoding
+  check.
 rule:
-  pattern: '$X[$I] == 160'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^(==|!=)$'
+    - any:
+        - all:
+            - has:
+                field: left
+                kind: index_expression
+            - has:
+                field: right
+                matches: byte-160
+        - all:
+            - has:
+                field: left
+                matches: byte-160
+            - has:
+                field: right
+                kind: index_expression
+utils:
+  byte-160:
+    kind: int_literal
+    regex: '^(?:1_?6_?0|0[xX]_?[aA]_?0)$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -20,10 +44,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-176'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/176.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - |-
-      package p
-      func f(s []byte) bool { return s[0] == 0xA0 || s[0] != 160 }
