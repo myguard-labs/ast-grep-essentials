@@ -8,9 +8,10 @@ message: |-
   ->post_type property in the same condition.
 note: |-
   Syntactic check of one condition at a time. It reports an if or elseif whose
-  condition contains a get_page_templates() call with no arguments and no
-  ->post_type property access. Branch bodies and other conditions are not
-  considered, and it does not resolve types or dataflow.
+  condition contains a get_page_templates() or \get_page_templates() call with
+  no arguments and no ->post_type or ?->post_type property access. Branch bodies
+  and other conditions are not considered, and it does not resolve types or
+  dataflow.
 rule:
   all:
     - any:
@@ -19,13 +20,17 @@ rule:
     - has:
         field: condition
         has:
-          pattern: 'get_page_templates()'
+          any:
+            - pattern: 'get_page_templates()'
+            - pattern: '\get_page_templates()'
           stopBy: end
     - not:
         has:
           field: condition
           has:
-            pattern: '$POST->post_type'
+            any:
+              - pattern: '$POST->post_type'
+              - pattern: '$POST?->post_type'
             stopBy: end
 metadata:
   known_false_positives: >-
