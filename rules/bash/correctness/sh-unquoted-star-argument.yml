@@ -4,15 +4,17 @@ id: sh-unquoted-star-argument
 language: bash
 severity: warning
 message: >-
-  Unquoted $* as a command argument word-splits and globs; quote it as "$*" or
-  use "$@" where appropriate.
+  Unquoted $* or ${*} as a command argument word-splits and globs. Use "$@"
+  to preserve argument boundaries.
 note: >-
-  Syntactic match only on a bare $* word outside double quotes; does not
-  verify that the enclosing command or variable context is actually
-  problematic.
+  Matches a bare, unquoted positional-parameter expansion passed directly
+  to a command. Assignments, loop word lists and expansions inside larger
+  words are outside the match.
 rule:
-  kind: simple_expansion
-  regex: '^\$\*$'
+  any:
+    - kind: simple_expansion
+    - kind: expansion
+  regex: '^\$(?:\*|\{\*\})$'
   inside:
     kind: command
 metadata:
@@ -23,3 +25,8 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+  cwe: 'CWE-88'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/88.html'
+  taxonomy_source_ids: 'CWE-88'
+  taxonomy_cited_keys: 'cwe'
+  owasp: 'A05:2025'
