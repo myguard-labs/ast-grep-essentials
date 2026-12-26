@@ -8,17 +8,47 @@ message: >-
   in every including translation unit.
 note: >-
   Single-file syntactic check for a file-scope declaration whose declarator is
-  a parenthesized pointer to function with no extern or static storage class;
-  it does not verify that the declaration is in a header or resolve linkage
-  across files.
-rule:
-  all:
-    - kind: declaration
-    - pattern: 'void (*$NAME)($$$ARGS);'
-    - not:
+  a parenthesized pointer to function with no extern or static storage class.
+  This includes initialized definitions and declarations inside top-level
+  preprocessor conditionals. It does not check the file extension or resolve
+  linkage across files.
+utils:
+  function-pointer:
+    kind: function_declarator
+    has:
+      field: declarator
+      kind: parenthesized_declarator
+      has:
+        kind: pointer_declarator
         has:
-          kind: storage_class_specifier
-          regex: '^(extern|static)$'
+          field: declarator
+          kind: identifier
+  pointer-wrapper:
+    any:
+      - kind: init_declarator
+      - kind: pointer_declarator
+rule:
+  kind: declaration
+  inside:
+    kind: translation_unit
+    stopBy:
+      kind: compound_statement
+  all:
+    - has:
+        regex: '^;$'
+    - has:
+        any:
+          - matches: function-pointer
+          - matches: pointer-wrapper
+            has:
+              matches: function-pointer
+              stopBy:
+                not:
+                  matches: pointer-wrapper
+  not:
+    has:
+      kind: storage_class_specifier
+      regex: '^(extern|static)$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -27,7 +57,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'int g(void) { void (*cb)(int); cb = h; return 0; } is reported although the pointer is a function-local variable, not a file-scope definition'
-  todo_cases:
-    - 'void (*handler)(int) = NULL;'
-    - 'int (*handler2)(int);'
