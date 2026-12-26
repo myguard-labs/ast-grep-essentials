@@ -4,15 +4,21 @@ id: php-kinvariant-utf8-cpp
 language: cpp
 severity: warning
 message: >-
-  UnicodeString is built from a char buffer with the kInvariant tag;
-  kInvariant does not decode UTF-8 input.
+  UnicodeString::kInvariant expects invariant characters. Use
+  UnicodeString::fromUTF8 when the input contains UTF-8 that needs decoding.
 note: >-
-  Syntactic match only. It flags a three-argument UnicodeString construction
-  whose third argument is UnicodeString::kInvariant. It cannot tell whether
-  the buffer holds UTF-8 bytes or ASCII literal data, and it does not check
-  types, dataflow, or buffer provenance.
+  Matches the unqualified three-argument UnicodeString construction
+  expression with UnicodeString::kInvariant. Simple literals made up of
+  letters, digits and spaces are excluded. Buffer contents and type resolution
+  require separate review.
 rule:
   pattern: 'UnicodeString($BUF, $LEN, UnicodeString::kInvariant)'
+constraints:
+  BUF:
+    not:
+      all:
+        - kind: string_literal
+        - regex: '^"[A-Za-z0-9 ]*"$'
 metadata:
   todo_cases:
     - |-
