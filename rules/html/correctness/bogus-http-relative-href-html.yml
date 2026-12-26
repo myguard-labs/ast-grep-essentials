@@ -3,26 +3,30 @@
 id: bogus-http-relative-href-html
 language: html
 severity: warning
-message: 'This href value uses "http:" without "//", which is a malformed link.'
-note: |-
-  Syntactic check on the literal href attribute value only; it does not
-  resolve URLs, base hrefs, or runtime values. Browsers treat such a value as
-  relative when the base URL uses http; with an https base, any text after
-  "http:" that does not start with a slash is read as a host name. Use a full
-  http:// URL, or remove "http:" if a relative link is intended.
+message: >-
+  This href starts with http: followed by fewer than two literal slashes
+  in the HTML source. Check the decoded URL before changing it.
+note: >-
+  HTML character references can supply slashes, so the decoded href may
+  already be a full HTTP URL. Check how it resolves against the document's
+  base URL. For example, with an HTTPS base, http:mod/core.html and
+  http:/mod/core.html resolve with host mod and path /core.html. If it
+  does not resolve as intended, write the intended full HTTP URL or
+  relative path.
+
+  [REFERENCES]
+      - https://html.spec.whatwg.org/multipage/parsing.html#character-reference-state
+      - https://url.spec.whatwg.org/#special-relative-or-authority-state
 rule:
   kind: attribute
   all:
     - has:
         kind: attribute_name
         regex: '(?i)^href$'
-    - any:
-        - has:
-            kind: quoted_attribute_value
-            regex: '(?i)^["''][ \t\r\n\f]*http:([^/]|/[^/])'
-        - has:
-            kind: attribute_value
-            regex: '(?i)^http:([^/]|/[^/]|/?$)'
+    - has:
+        kind: attribute_value
+        stopBy: end
+        regex: '(?i)^[ \t\r\n\f]*http:([^/]|/[^/]|/?$)'
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
@@ -31,3 +35,4 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+  references: 'https://url.spec.whatwg.org/#special-relative-or-authority-state'
