@@ -14,7 +14,14 @@ valid:
   - |-
     func (p *proposer) Has() bool { return p.state.Load() != nil }
 
+  - |-
+    func Preview(store *Store) string { return store.Load("key").Name }
 invalid:
+  - |-
+    type Snapshot struct{ Name string }
+    type Store struct{}
+    func (*Store) Load() Snapshot { return Snapshot{Name: "state"} }
+    func Preview(store *Store) string { return store.Load().Name }
   - |-
     type proposer struct{ state atomic.Pointer[build] }
     func (p *proposer) Pre() *Pre { return p.state.Load().Pre }

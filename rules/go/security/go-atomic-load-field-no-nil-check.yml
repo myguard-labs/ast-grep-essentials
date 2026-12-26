@@ -4,13 +4,16 @@ id: go-atomic-load-field-no-nil-check
 language: go
 severity: warning
 message: >-
-  Field selected directly on a Load() result without a nil check; the loaded
-  pointer may be nil before the first Store.
+  This selector uses a Load() result directly. If Load can return nil,
+  store the result and check it before selecting a field.
 note: >-
-  Syntactic match only: flags a field selector applied directly to a
-  zero-argument .Load() call. It does not verify the receiver is an
-  atomic.Pointer or that the value can be nil at runtime, and it does not
-  detect guards elsewhere in the function.
+  Checks selectors on a zero-argument Load call. The matcher cannot
+  resolve the receiver or distinguish a nullable pointer from a
+  non-pointer value. It does not check earlier guards or how a selected
+  method handles a nil receiver.
+
+  [REFERENCES]
+      - https://pkg.go.dev/sync/atomic#Pointer.Load
 rule:
   pattern: '$X.Load().$F'
 metadata:
@@ -21,7 +24,4 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
+  references: 'https://pkg.go.dev/sync/atomic#Pointer.Load'
