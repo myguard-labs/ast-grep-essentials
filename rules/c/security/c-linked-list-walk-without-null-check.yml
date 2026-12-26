@@ -7,10 +7,14 @@ message: >-
   This empty-body for-loop walks a pointer via ->next with no NULL test in its
   condition; the search may dereference NULL if the target is absent.
 note: >-
-  Purely syntactic single-file match on a for-loop whose condition compares a
-  pointer member (->tag != value) and whose update advances via ->next. It
-  does not prove the pointer can be NULL at runtime, does not check for guards
-  elsewhere in the function, and does not resolve types or aliasing.
+  Checks an empty-body for loop whose condition compares ->tag and whose
+  update follows ->next. The warning applies if the pointer can be null
+  when the comparison runs. Review earlier guards and list invariants.
+  The C standard discusses invalid pointer dereference in 6.5.3.2.
+
+  [REFERENCES]
+      - https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf
+      - https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/
 rule:
   pattern: 'for (; $P->tag != $W; $P = $P->next);'
 metadata:
@@ -22,8 +26,10 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html|https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/'
+  taxonomy_source_ids: 'CWE-476|CWE-476'
   taxonomy_cited_keys: 'cwe'
+  references: 'https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf|https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/'
   owasp: 'A10:2025'
   todo_cases:
     - "void f(struct n *p, int want) { for (p = head; p->tag != want; p = p->next); }"

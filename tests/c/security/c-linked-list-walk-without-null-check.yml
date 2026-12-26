@@ -9,7 +9,17 @@ valid:
     void f(struct n *p, int want) { for (; p; p = p->next) { if (p->tag == want) break; } }
   - |-
     void f(struct n *p, int want) { for (; p && p->tag != want; p = p->next) { use(p); } }
+  - |-
+    struct node { int tag; struct node *next; };
+    void f(struct node *p, int value) {
+        for (; (0 != p) && p->tag != value; p = p->next);
+    }
 invalid:
+  - |-
+    struct node { int tag; struct node *next; };
+    void f(struct node *p, int value) {
+        for (; p->tag != value; p = p->next);
+    }
   - 'void f(struct n *p, int want) { for (; p->tag != want; p = p->next); }'
   - |-
     void f(struct n *cur, int want) { for (; cur->tag != want; cur = cur->next); }
