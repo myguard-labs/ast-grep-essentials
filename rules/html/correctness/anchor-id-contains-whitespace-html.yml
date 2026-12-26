@@ -7,22 +7,26 @@ message: >-
   This anchor id contains whitespace, so a fragment link to it cannot target
   it.
 note: >-
-  Matches a literal a element whose id attribute value contains a space
-  character in the shown syntax; it does not check whether any link actually
-  references the id.
+  Matches an anchor whose id value contains ASCII whitespace. It does not
+  check whether a link references that id.
 rule:
   kind: element
-  all:
-    - has:
-        kind: start_tag
-        has:
+  has:
+    kind: start_tag
+    all:
+      - has:
           kind: tag_name
-          regex: '^a$'
-    - has:
-        kind: start_tag
-        has:
+          regex: (?i)^a$
+      - has:
           kind: attribute
-          regex: '^id=[''"][^''"]*\s[^''"]*[''"]$'
+          all:
+            - has:
+                kind: attribute_name
+                regex: (?i)^id$
+            - has:
+                kind: attribute_value
+                stopBy: end
+                regex: '[ \t\r\n\f]'
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
