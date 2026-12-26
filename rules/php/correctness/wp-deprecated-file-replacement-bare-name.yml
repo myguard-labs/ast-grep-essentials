@@ -7,30 +7,40 @@ message: >-
   The replacement argument of _deprecated_file() is a hard-coded string; pass
   a path relative to ABSPATH, for example WPINC . '/file.php' for a file in
   wp-includes.
-note: >-
-  Syntactic check only. Matches a _deprecated_file call whose third argument
-  is a non-empty quoted string without interpolation, with or without later
-  arguments, including literals that already contain a directory. It does not
-  resolve constants, includes, or runtime values.
+note: |-
+  Syntactic check only. Matches a _deprecated_file or \_deprecated_file call
+  whose replacement argument (the third positional argument, or the argument
+  named replacement) is a non-empty quoted string without interpolation,
+  including literals that already contain a directory. It does not resolve
+  constants, includes, or runtime values.
 rule:
   kind: function_call_expression
   all:
     - has:
         field: function
-        regex: '^_deprecated_file$'
+        regex: '^\\?_deprecated_file$'
     - has:
         field: arguments
         has:
           kind: argument
-          nthChild:
-            position: 3
-            ofRule:
-              kind: argument
-          has:
-            any:
-              - kind: string
-              - kind: encapsed_string
-            regex: '^(''.+''|"[^$]+")$'
+          all:
+            - any:
+                - nthChild:
+                    position: 3
+                    ofRule:
+                      kind: argument
+                  not:
+                    has:
+                      field: name
+                      kind: name
+                - has:
+                    field: name
+                    regex: '^replacement$'
+            - has:
+                any:
+                  - kind: string
+                  - kind: encapsed_string
+                regex: '^(''.+''|"[^$]+")$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
