@@ -1,10 +1,38 @@
 id: c-buffer-writepos-without-readpos
 valid:
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 && ((a->readpos < a->writepos)); }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 && a->writepos > a->readpos; }
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn (stream->writepos - stream->readpos) > 0;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->writepos != stream->readpos;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->readpos < stream->writepos;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->writepos - stream->readpos > 0;\n}"
 invalid:
+  - |-
+    struct buffer { int writepos, readpos; };
+    int record(int ready);
+    int f(struct buffer *a) { return record(a->writepos > 0) && a->readpos < a->writepos; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a, struct buffer *b) { return a->writepos > 0 && b->readpos < b->writepos; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 && a->writepos >= a->readpos; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 || a->readpos > 0; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 || a->writepos > a->readpos; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a) { return a->writepos > 0 && a->readpos > 0; }
+  - |-
+    struct buffer { int writepos, readpos; };
+    int f(struct buffer *a, struct buffer *b) { return a->writepos > 0 && b->readpos > 0; }
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->writepos > 0;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream, int ok) {\n\tif (stream->writepos > 0) { return ok; }\n\treturn 0;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream, int ok) {\n\treturn stream->writepos > 0 && ok;\n}"

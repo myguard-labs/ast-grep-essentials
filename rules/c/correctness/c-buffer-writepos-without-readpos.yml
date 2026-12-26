@@ -4,22 +4,39 @@ id: c-buffer-writepos-without-readpos
 language: c
 severity: warning
 message: >-
-  Buffered-data check uses writepos alone; buffered byte count is writepos
-  minus readpos.
+  This comparison checks writepos alone. If this buffer tracks an unread range
+  from readpos to writepos, check whether those positions differ.
 note: >-
-  Syntactic check only. Flags a comparison of a writepos member against a
-  literal inside a return statement that contains no readpos; it does not
-  prove the struct uses readpos or resolve types or aliases.
+  Matches an expression of the form object->writepos > 0. Exempts a direct
+  && operand, allowing parentheses, when the other operand requires writepos
+  to exceed readpos on the same written receiver.
 rule:
   all:
     - pattern: '$OBJ->writepos > 0'
     - not:
         inside:
           kind: binary_expression
-          stopBy: end
-          has:
-            pattern: readpos
-            stopBy: end
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: operator
+                regex: '^&&$'
+            - has:
+                any:
+                  - matches: unread-range
+                  - kind: parenthesized_expression
+                    has:
+                      matches: unread-range
+                      stopBy:
+                        not:
+                          kind: parenthesized_expression
+utils:
+  unread-range:
+    any:
+      - pattern: '$OBJ->writepos > $OBJ->readpos'
+      - pattern: '$OBJ->readpos < $OBJ->writepos'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
