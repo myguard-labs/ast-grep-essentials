@@ -7,7 +7,32 @@ valid:
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\ntype loggerKey struct{}\n\nfunc f(ctx context.Context, h slog.Handler) context.Context {\n\treturn context.WithValue(ctx, loggerKey{}, slog.New(h))\n}\n"
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\ntype loggerKey struct{}\n\nfunc f(ctx context.Context) context.Context {\n\treturn context.WithValue(ctx, loggerKey{}, slog.Default())\n}\n"
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\ntype valueKey struct{}\n\nfunc f(ctx context.Context, id string) context.Context {\n\treturn context.WithValue(ctx, valueKey{}, slog.StringValue(id))\n}\n"
+  - |
+    package p
+
+    import (
+        "context"
+        "log/slog"
+    )
+
+    type ctxKey struct{}
+    func addAttr(ctx context.Context, a slog.Attr) context.Context {
+        return context.WithValue(ctx, ctxKey{}, a)
+    }
 invalid:
+  - |
+    package p
+
+    import (
+        "context"
+        "log/slog"
+        "time"
+    )
+
+    type startKey struct{}
+    func addStart(ctx context.Context, now time.Time) context.Context {
+        return context.WithValue(ctx, startKey{}, slog.Time("started", now))
+    }
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\nfunc f(ctx context.Context, id string) context.Context {\n\treturn context.WithValue(ctx, correlationKey, slog.Any(\"correlation_id\", id))\n}\n"
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\ntype ctxKey struct{}\n\nfunc f(ctx context.Context, n int) context.Context {\n\treturn context.WithValue(ctx, ctxKey{}, slog.Int(\"attempt\", n))\n}\n"
   - "package p\n\nimport (\n\t\"context\"\n\t\"log/slog\"\n)\n\ntype ctxKey struct{}\n\nfunc f(ctx context.Context, id string) context.Context {\n\tctx = context.WithValue(ctx, ctxKey{}, slog.String(\"request_id\", id))\n\treturn ctx\n}\n"

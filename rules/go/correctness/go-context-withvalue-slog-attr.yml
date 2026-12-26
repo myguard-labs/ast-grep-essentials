@@ -4,13 +4,13 @@ id: go-context-withvalue-slog-attr
 language: go
 severity: warning
 message: >-
-  context.WithValue stores an slog.Attr constructor result as the context
-  value; store the raw value instead.
+  This context value is written as an slog.Attr constructor call.
+  Check whether callers expect the attribute or its underlying value.
 note: >-
-  Syntactic match only. Checks that the third argument of a literal
-  context.WithValue call is a literal slog.Any, slog.String, or similar slog
-  attribute constructor call. Does not resolve imports, aliases, or the
-  runtime type of the stored value.
+  Checks the third argument of a context.WithValue call for an slog
+  attribute constructor spelling. Storing an attribute is appropriate
+  when consumers deliberately retrieve it as an slog.Attr. The matcher
+  does not resolve imports, aliases or runtime types.
 rule:
   pattern: 'context.WithValue($CTX, $KEY, slog.$ATTR($$$ARGS))'
 metadata:
@@ -21,10 +21,6 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    package p; func f(ctx context.Context, h slog.Handler) { _ =
-    context.WithValue(ctx, k, slog.New(h)) } reports a stored *slog.Logger,
-    which is not an slog.Attr
 constraints:
   ATTR:
     regex: '^(Any|Bool|Duration|Float64|Group|GroupAttrs|Int|Int64|String|Time|Uint64)$'
