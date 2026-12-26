@@ -4,21 +4,51 @@ id: go-or-assign-short-circuit-skips-call
 language: go
 severity: warning
 message: |-
-  This assignment short-circuits a call on the right side of `||` when the
-  assigned variable or field is already true; the call is skipped.
+  When the left operand of `||` is true, the right operand is skipped. Check
+  whether the right-hand call needs to run for its side effects.
 note: |-
-  Syntactic check only. Matches a plain `=` assignment whose right side is a
-  binary `||` with the assigned identifier or selector (such as s.ok) as the
-  left operand and a call as the right operand. It does not verify that the
-  call has side effects or that skipping it matters at runtime.
+  Matches a plain `=` assignment whose left side is an identifier or an
+  identifier-rooted field selector such as o.in.ok. The right side must be
+  a `||` expression with the same identifier or selector as its left
+  operand and a call-shaped right operand. Inspect whether short-circuiting
+  skips a required side effect, which can be a CWE-768 weakness.
 rule:
   any:
     - pattern: '$X = $X || $F($$$ARGS)'
     - pattern: '$O.$P = $O.$P || $F($$$ARGS)'
+constraints:
+  O:
+    any:
+      - matches: selector-root-identifier
+      - all:
+          - kind: selector_expression
+          - not:
+              any:
+                - matches: selector-with-unsupported-operand
+                - has:
+                    matches: selector-with-unsupported-operand
+                    stopBy: end
+utils:
+  selector-root-identifier:
+    # Go gives these predeclared names dedicated kinds even when shadowed.
+    any:
+      - kind: identifier
+      - kind: 'true'
+      - kind: 'false'
+      - kind: 'nil'
+      - kind: iota
+  selector-with-unsupported-operand:
+    kind: selector_expression
+    not:
+      has:
+        field: operand
+        any:
+          - matches: selector-root-identifier
+          - kind: selector_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard

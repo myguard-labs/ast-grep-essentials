@@ -13,6 +13,51 @@ valid:
   - "package p\n\ntype state struct{ ok bool }\n\nfunc f(s *state, bind func() bool) {\n\ts.ok = bind() || s.ok\n}\n"
   - "package p\n\ntype state struct{ ok bool }\n\nfunc f(s, t *state, bind func() bool) {\n\ts.ok = t.ok || bind()\n}\n"
   - "package p\n\ntype state struct{ ok, seen bool }\n\nfunc f(s *state, bind func() bool) {\n\ts.ok = s.seen || bind()\n}\n"
+  - |-
+    package p
+
+    type state struct{ ok bool }
+
+    func f(first, second *state) {
+        states := []*state{first, second}
+        next := func() *state {
+            current := states[0]
+            states = states[1:]
+            return current
+        }
+        ready := func() bool { return true }
+        next().ok = next().ok || ready()
+    }
+  - |-
+    package p
+
+    type inner struct{ ok bool }
+    type outer struct{ in inner }
+
+    func f(next func() *outer, ready func() bool) {
+        next().in.ok = next().in.ok || ready()
+    }
+  - |-
+    package p
+
+    type state struct{ ok bool }
+
+    func f(states <-chan *state, ready func() bool) {
+        (<-states).ok = (<-states).ok || ready()
+    }
+  - |-
+    package p
+
+    // flag = flag || ready()
+    const example = "next().ok = next().ok || ready()"
+  - |-
+    package p
+
+    type state struct{ ok bool }
+
+    func f(states []*state, next func() int, ready func() bool) {
+        states[next()].ok = states[next()].ok || ready()
+    }
 invalid:
   - |-
     package p
@@ -26,3 +71,25 @@ invalid:
   - "package p\n\nimport \"bufio\"\n\nfunc flush(w *bufio.Writer) bool {\n\treturn w.Flush() == nil\n}\n\nfunc f(done bool, w *bufio.Writer) bool {\n\tdone = done || flush(w)\n\treturn done\n}"
   - "package p\n\ntype S struct{ ok bool }\n\nfunc (s *S) bind() bool { return true }\n\nfunc (s *S) f() {\n\ts.ok = s.ok || s.bind()\n}\n"
   - "package p\n\ntype inner struct{ ok bool }\n\ntype outer struct{ in inner }\n\nfunc f(o *outer, bind func(int) bool) {\n\to.in.ok = o.in.ok || bind(1)\n}\n"
+  - |-
+    package p
+
+    type leaf struct{ ok bool }
+    type branch struct{ leaf leaf }
+    type tree struct{ branch branch }
+
+    func f(t *tree, calls *int) {
+        ready := func() bool {
+            *calls += 1
+            return true
+        }
+        t.branch.leaf.ok = t.branch.leaf.ok || ready()
+    }
+  - "package p\n\ntype outer struct{ ok bool }\n\nfunc f(true *outer, ready func() bool) {\n\ttrue.ok = true.ok || ready()\n}\n"
+  - "package p\n\ntype inner struct{ ok bool }\ntype outer struct{ in inner }\n\nfunc f(true *outer, ready func() bool) {\n\ttrue.in.ok = true.in.ok || ready()\n}\n"
+  - "package p\n\ntype outer struct{ ok bool }\n\nfunc f(false *outer, ready func() bool) {\n\tfalse.ok = false.ok || ready()\n}\n"
+  - "package p\n\ntype inner struct{ ok bool }\ntype outer struct{ in inner }\n\nfunc f(false *outer, ready func() bool) {\n\tfalse.in.ok = false.in.ok || ready()\n}\n"
+  - "package p\n\ntype outer struct{ ok bool }\n\nfunc f(nil *outer, ready func() bool) {\n\tnil.ok = nil.ok || ready()\n}\n"
+  - "package p\n\ntype inner struct{ ok bool }\ntype outer struct{ in inner }\n\nfunc f(nil *outer, ready func() bool) {\n\tnil.in.ok = nil.in.ok || ready()\n}\n"
+  - "package p\n\ntype outer struct{ ok bool }\n\nfunc f(iota *outer, ready func() bool) {\n\tiota.ok = iota.ok || ready()\n}\n"
+  - "package p\n\ntype inner struct{ ok bool }\ntype outer struct{ in inner }\n\nfunc f(iota *outer, ready func() bool) {\n\tiota.in.ok = iota.in.ok || ready()\n}\n"
