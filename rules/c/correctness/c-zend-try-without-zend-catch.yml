@@ -4,25 +4,72 @@ id: c-zend-try-without-zend-catch
 language: c
 severity: warning
 message: >-
-  This zend_try block is closed by zend_end_try() without a zend_catch block,
-  so cleanup on bailout is skipped.
+  This Zend try block closes without a zend_catch. Check whether a bailout
+  needs cleanup or another response.
 note: >-
-  Purely syntactic check of the macro sequence in a single file. It does not
-  verify whether any cleanup is actually needed or whether bailout can occur
-  in the body.
+  Checks adjacent Zend macro tokens in a function, including the C parser's
+  recovered inner block for some nested try sequences. It skips comments
+  between siblings and empty parser-recovery nodes after the opener.
+  A comment can also be part of a recovered zend_first_try opener.
+  Bailout behavior and cleanup requirements need separate review.
 rule:
-  all:
+  inside:
+    kind: function_definition
+    stopBy: end
+  precedes:
+    pattern: 'zend_end_try();'
+    stopBy:
+      not:
+        kind: comment
+  any:
     - kind: compound_statement
-    - has:
-        pattern: 'zend_end_try()'
-        stopBy: end
-    - not:
-        has:
-          pattern: zend_catch
-          stopBy: end
-    - inside:
-        kind: function_definition
-        stopBy: end
+      # Keep parser-dependent opener ranges out of the diagnostic labels.
+      not:
+        not:
+          follows:
+            matches: zend-commented-first-try
+            stopBy:
+              regex: '(?s).+'
+    - kind: compound_statement
+      follows:
+        matches: zend-try-name
+        stopBy:
+          matches: zend-opener-stop
+    - kind: function_definition
+      all:
+        - has:
+            field: type
+            matches: zend-try-name
+        - has:
+            field: declarator
+            kind: identifier
+            matches: zend-try-name
+utils:
+  zend-try-name:
+    regex: '^(?:zend_try|zend_first_try)$'
+  zend-commented-first-try:
+    any:
+      # The recovery node includes the comment and a missing semicolon.
+      - kind: expression_statement
+        all:
+          - has:
+              kind: identifier
+              regex: '^zend_first_try$'
+          - has:
+              kind: comment
+          - has:
+              regex: '^$'
+      # The comment can also be a sibling of the opener.
+      - kind: comment
+        follows:
+          regex: '^zend_first_try$'
+          stopBy:
+            matches: zend-opener-stop
+  zend-opener-stop:
+    all:
+      - regex: '(?s).+'
+      - not:
+          kind: comment
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -31,8 +78,3 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-460'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/460.html'
-  taxonomy_source_ids: 'CWE-460'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'

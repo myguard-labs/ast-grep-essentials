@@ -24,7 +24,40 @@ valid:
     	} zend_end_try();
     	return failed;
     }
+  - |-
+    void f(void) {
+        zend_end_try();
+    }
+  - |-
+    void f(void) {
+        { run_user_code(); }
+        zend_end_try();
+    }
+  - |-
+    const char *description(void) { return "zend_try { work(); } zend_end_try();"; }
+  - |-
+    void f(void) {
+        zend_first_try /* start */ { record(); } zend_catch { reset(); } zend_end_try();
+    }
+  - |-
+    void f(void) {
+        zend_first_try /* start */; { record(); } zend_end_try();
+    }
 invalid:
+  - |-
+    void f(void) {
+        zend_first_try /* start */ { record(); } zend_end_try();
+    }
+  - |-
+    void f(void) {
+        zend_try /* start */ { run_user_code(); } /* end */ zend_end_try();
+    }
+  - |-
+    void f(void) {
+        zend_try {
+            zend_try { run_user_code(); } zend_end_try();
+        } zend_end_try();
+    }
   - "void f(void) {\n\tzend_try {\n\t\trun_user_code();\n\t} zend_end_try();\n}"
   - |-
     void f(void) {
