@@ -4,14 +4,17 @@ id: go-defer-in-loop
 language: go
 severity: warning
 message: >-
-  defer inside a for/range loop body — deferred calls run when the enclosing
-  function returns, not at the end of each iteration, so files, rows, locks and
-  connections accumulate for the whole loop. Move the body into its own function
-  (or a closure invoked per iteration) so each defer fires on that iteration.
+  This loop can schedule deferred calls that run when the enclosing function
+  exits. If cleanup belongs to each iteration, put it in a per-iteration
+  function.
 note: >-
-  Fires on a defer whose nearest enclosing function is outside the loop.
-  Dismiss when the loop provably runs a small bounded number of times and the
-  held resource is cheap; prefer restructuring anyway.
+  Reports defer in a for or range loop in the same function. The matcher
+  cannot establish how many calls accumulate or whether the calls hold
+  resources. Keeping the calls deferred to function exit is appropriate
+  for deliberate reverse-order work.
+
+  [REFERENCES]
+      - https://go.dev/ref/spec#Defer_statements
 rule:
   kind: defer_statement
   inside:
@@ -25,7 +28,4 @@ metadata:
   source: 'MyGuard'
   modified_by: 'MyGuard'
   license: 'MyGuard Internal Use License 1.0'
-  cwe: 'CWE-772|CWE-400'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/772.html|https://cwe.mitre.org/data/definitions/400.html'
-  taxonomy_source_ids: 'CWE-772|CWE-400'
-  taxonomy_cited_keys: 'cwe'
+  references: 'https://go.dev/ref/spec#Defer_statements'
