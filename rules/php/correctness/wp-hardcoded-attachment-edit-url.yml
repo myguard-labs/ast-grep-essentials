@@ -9,14 +9,18 @@ message: >-
 note: |-
   Matches the literal media.php?action=edit&attachment_id= in single or double
   quotes when a value is concatenated after it, with or without a concatenated
-  prefix before it. Does not match strings that interpolate the value, and does
-  not resolve runtime values or whether the string is used as an admin URL.
+  prefix before it. Also matches a double-quoted string that starts with that
+  literal and interpolates a variable right after it. Does not match heredocs or
+  strings with other text before media.php inside the same quotes, and does not
+  resolve runtime values or whether the string is used as an admin URL.
 rule:
   any:
     - pattern: '''media.php?action=edit&attachment_id='' . $POST'
     - pattern: '"media.php?action=edit&attachment_id=" . $POST'
     - pattern: '$PRE . ''media.php?action=edit&attachment_id='' . $POST'
     - pattern: '$PRE . "media.php?action=edit&attachment_id=" . $POST'
+    - kind: encapsed_string
+      regex: '^"media\.php\?action=edit&attachment_id=(\{\$|\$\{|\$[A-Za-z_])'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
@@ -25,5 +29,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '<?php $u = "media.php?action=edit&attachment_id={$post->ID}";'
