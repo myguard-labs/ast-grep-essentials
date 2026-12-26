@@ -4,20 +4,17 @@ id: go-header-get-transfer-encoding-stripped
 language: go
 severity: warning
 message: >-
-  Transfer-Encoding is read from a Header field. When net/http parses a request
-  or response it removes Transfer-Encoding from Header and stores it in
-  TransferEncoding, so on a parsed message this read is always empty and any
-  check on it is dead. Test len(r.TransferEncoding) > 0 (or
-  resp.TransferEncoding) instead.
+  The HTTP/1 parser in net/http removes Transfer-Encoding from the Header
+  map. For a request or response from that parser, inspect TransferEncoding
+  on the message instead.
 note: >-
-  Syntactic check only. It flags a call to `.Header.Get("Transfer-Encoding")` or
-  `.Header.Values("Transfer-Encoding")` on any receiver, with the header name
-  matched case-insensitively as the first argument. It does not resolve types
-  and does not know where the Header came from. Dismiss the finding when the
-  program built that Header itself (for example an outgoing request whose
-  Header it set), since net/http does not strip headers the program writes.
-  Report location is the call_expression. The call on a ResponseWriter
-  (`w.Header().Get`) is not matched on purpose: its Header is not parsed.
+  Checks Header.Get or Header.Values with a literal Transfer-Encoding
+  argument. It cannot resolve the receiver or track the header's provenance.
+  A manually built or later modified Header can contain the field.
+
+  [REFERENCES]
+      - https://pkg.go.dev/net/http#Request
+      - https://pkg.go.dev/net/http#Response
 rule:
   kind: call_expression
   all:
@@ -28,13 +25,29 @@ rule:
           - pattern: $R.Header.Values
     - has:
         field: arguments
-        has:
-          kind: interpreted_string_literal
-          nthChild: 1
-          regex: '(?i)^"transfer-encoding"$'
+        all:
+          - has:
+              any:
+                - kind: interpreted_string_literal
+                  regex: '(?i)^"transfer-encoding"$'
+                - kind: raw_string_literal
+                  regex: '(?i)^`transfer-encoding`$'
+              nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+          - not:
+              has:
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      kind: comment
 metadata:
-  known_false_negatives: 'The Header copied to a variable before the read (`h := r.Header; h.Get("Transfer-Encoding")`), a header name held in a variable or constant, the name passed through http.CanonicalHeaderKey, a direct map index (`r.Header["Transfer-Encoding"]`), and a raw string literal (backquoted name) are not flagged; a comment inside the argument list before the header name shifts nthChild and is not flagged'
-  known_false_positives: 'A Header the program built itself (outgoing request or response it filled in) is still reported; dismiss it'
+  known_false_negatives: >-
+    Header aliases, dynamic names and direct Header map indexing are
+    outside the matcher.
   rule_modified_at: '2026-11-22'
   ast_grep_tested_version: 0.51.3
   validated_at: '2026-11-22'
@@ -42,8 +55,4 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-571|CWE-444'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/571.html|https://cwe.mitre.org/data/definitions/444.html'
-  taxonomy_source_ids: 'CWE-571|CWE-444'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A06:2025'
+  references: 'https://pkg.go.dev/net/http#Request|https://pkg.go.dev/net/http#Response'
