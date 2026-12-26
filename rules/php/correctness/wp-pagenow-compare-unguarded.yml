@@ -6,16 +6,26 @@ severity: warning
 message: >-
   Global $pagenow is compared with a string literal in an if-condition without
   an isset($pagenow) guard.
-note: >-
-  Purely syntactic single-file match on a literal string compared with
-  $pagenow inside an if condition. It does not verify that the global is
-  absent at runtime, that no earlier guard exists outside the condition, or
-  the variable's scope.
+note: |-
+  Purely syntactic single-file match on == or === between $pagenow and a
+  quoted string literal, in either order, inside an if or elseif condition.
+  Only an isset($pagenow) within that same condition counts as a guard. It
+  does not verify that the global is absent at runtime, that no earlier guard
+  exists outside the condition, or the variable's scope.
 rule:
-  pattern: '''$LIT'' == $pagenow'
+  any:
+    - pattern: '$LIT == $pagenow'
+    - pattern: '$pagenow == $LIT'
+    - pattern: '$LIT === $pagenow'
+    - pattern: '$pagenow === $LIT'
   inside:
-    kind: if_statement
     stopBy: end
+    kind: parenthesized_expression
+    any:
+      - inside:
+          kind: if_statement
+      - inside:
+          kind: else_if_clause
     not:
       has:
         pattern: 'isset($pagenow)'
@@ -25,10 +35,17 @@ metadata:
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php if ( \"edit.php\" == $pagenow ) { }"
-    - "<?php if ( 'edit.php' === $pagenow ) { }"
-    - "<?php if ( $pagenow == 'edit.php' ) { }"
+constraints:
+  LIT:
+    any:
+      - kind: string
+      - kind: encapsed_string
+        not:
+          has:
+            stopBy: end
+            any:
+              - kind: variable_name
+              - kind: dynamic_variable_name
