@@ -25,7 +25,22 @@ valid:
     }
   - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); return; }'
   - 'int f(void) { zend_throw_error(NULL, "x"); return 0; }'
+  - |-
+    PHP_FUNCTION(f) {
+      zend_throw_error(NULL, "x");
+      /* Propagate the pending error to the caller. */
+      RETURN_THROWS();
+    }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); /* Stop now. */ return; }'
+  - 'const char *example(void) { return "zend_throw_error(NULL, message);"; }'
 invalid:
+  - |-
+    PHP_FUNCTION(f) {
+      zend_throw_error(NULL, "x");
+      /* The next statement still runs. */
+      do_more();
+      return;
+    }
   - >-
     PHP_METHOD(Foo, bar) { if (!ok) { zend_throw_error(NULL, "x"); }
     RETURN_NULL(); }
