@@ -1,5 +1,11 @@
 id: c-bare-return-in-nonvoid-function
 valid:
+  - 'void ((*f(void))(int)) { return 0; }'
+  - 'void (((use(int (*callback)(int))))) { return; }'
+  - |-
+    void ((use))(int (*callback)(int)) { return; }
+  - |-
+    void ((*get_cb(void)))(int) { return 0; }
   - |-
     static void f(int x) {
       if (x) return;
@@ -9,6 +15,12 @@ valid:
   - 'int compute(void) { return 1; }'
   - 'void process(int *value) { return; }'
 invalid:
+  - 'void ((*f(void))(int)) { return; }'
+  - 'void ((((*deep(void))(int)))) { return; }'
+  - 'void (*get_value(void)) { return; }'
+  - 'void (/* callback */ *get_cb(void))(int) { return; }'
+  - |-
+    void ((*get_cb(void)))(int) { return; }
   - |-
     static int f(int x) {
       if (x) return;

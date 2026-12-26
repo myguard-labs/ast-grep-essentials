@@ -7,9 +7,10 @@ message: >-
   Bare return statement inside a function whose declared return type is not
   void.
 note: >-
-  Syntactic match only on a bare return statement inside a function definition
-  whose declared type text is not void; it does not resolve typedefs, macros,
-  or whether the return is reachable.
+  The check uses the written type and declarator to recognize non-void
+  function definitions, including common pointer returns. It does not resolve
+  typedefs or macros. In C99 and later, returning without a value in a non-void
+  function violates a language constraint even if that line is unreachable.
 rule:
   all:
     - pattern: 'return;'
@@ -25,11 +26,23 @@ rule:
             - not:
                 has:
                   field: declarator
-                  kind: pointer_declarator
-            - not:
-                has:
-                  field: declarator
-                  regex: '^\([\w\s]*\*'
+                  matches: pointer-return-declarator
+utils:
+  pointer-return-declarator:
+    any:
+      - kind: pointer_declarator
+      - all:
+          - matches: declarator-wrapper
+          - has:
+              kind: pointer_declarator
+              # Parameter lists are outside the function's declarator chain.
+              stopBy:
+                not:
+                  matches: declarator-wrapper
+  declarator-wrapper:
+    any:
+      - kind: parenthesized_declarator
+      - kind: function_declarator
 metadata:
   rule_modified_at: '2026-10-14'
   ast_grep_tested_version: 0.50.0
@@ -38,7 +51,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-758'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/758.html'
-  taxonomy_source_ids: 'CWE-758'
-  taxonomy_cited_keys: 'cwe'
