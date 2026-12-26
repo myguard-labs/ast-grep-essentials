@@ -1,60 +1,62 @@
 id: imagesharp-zip-short-read-zero-check-csharp
 language: csharp
 severity: warning
-message: An if-statement that throws when a byte count accumulated from stream reads
-  is compared with the literal 0, instead of with the expected uncompressed size,
-  is reported.
-note: A zero-only check accepts a partially read stream, so truncated input passes
-  as valid. Completeness needs a comparison to the expected size. Any decoder that
-  trusts a short read has this shape. Needs dataflow to know the count comes from
-  reads, so it is recorded as taint.
+message: >-
+  The zero-count branch contains a throw. If this check is meant to verify
+  a complete read, compare the count with the expected size.
+note: >-
+  Checks names containing a read, total, count or bytes component.
+  Reports explicit zero equality with such a name when the true
+  branch contains a direct throw. A zero check can be appropriate at
+  end-of-stream. The matcher does not follow the value back to a read or
+  check whether the surrounding code already verifies completeness.
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
-        pattern: $COUNT == 0
+        any:
+          - matches: zero-equality
+          - kind: parenthesized_expression
+            has:
+              matches: zero-equality
+              stopBy:
+                not:
+                  kind: parenthesized_expression
     - has:
         field: consequence
+        any:
+          - kind: throw_statement
+          - kind: block
+            has:
+              kind: throw_statement
+utils:
+  zero-equality:
+    kind: binary_expression
+    pattern: '$LEFT == $RIGHT'
+    any:
+      - all:
+          - has:
+              field: left
+              matches: count-name
+          - has:
+              field: right
+              matches: integer-zero
+      - all:
+          - has:
+              field: left
+              matches: integer-zero
+          - has:
+              field: right
+              matches: count-name
+  count-name:
+    any:
+      - kind: identifier
+        regex: '^@?(?:(?:.*_)?(?i:read|total|count|bytes)(?:$|[_0-9])|(?:.*_)?(?:read|total|count|bytes|Read|Total|Count|Bytes)[A-Z]|.*(?:Read|Total|Count|Bytes)(?:$|[A-Z_0-9]))'
+      - kind: member_access_expression
         has:
-          kind: throw_statement
-          stopBy: end
-constraints:
-  COUNT:
-    regex: '(?i)(read|total|count|bytes)'
-metadata:
-  cwe: 'CWE-20'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/20.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A05:2025'
-  todo_cases:
-    - |-
-      class A {
-          void F() {
-              if (count == 0) throw new InvalidImageContentException("short");
-          }
-      }
-    - |-
-      class A {
-          void F() {
-              if (0 == totalRead) {
-                  throw new InvalidImageContentException("short");
-              }
-          }
-      }
-    - |-
-      class A {
-          void F() {
-              if ((totalRead == 0)) {
-                  throw new InvalidImageContentException("short");
-              }
-          }
-      }
-    - |-
-      class A {
-          void F() {
-              if (totalRead == 0L) {
-                  throw new InvalidImageContentException("short");
-              }
-          }
-      }
+          field: name
+          regex: '^@?(?:(?:.*_)?(?i:read|total|count|bytes)(?:$|[_0-9])|(?:.*_)?(?:read|total|count|bytes|Read|Total|Count|Bytes)[A-Z]|.*(?:Read|Total|Count|Bytes)(?:$|[A-Z_0-9]))'
+  integer-zero:
+    kind: integer_literal
+    regex: '(?i)^0(?:u?l?|lu)$'
