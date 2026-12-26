@@ -4,20 +4,17 @@ id: stdio-return-ignored-cpp
 language: cpp
 severity: warning
 message: >-
-  Return value of a stdio call is discarded by using the call as a bare
-  statement. These functions report failure or short transfers only through
-  their result, so an ignored result lets the program continue with unread
-  input, unwritten output or a file that was never removed or renamed.
+  This call discards the stdio result. Check the returned status, count or
+  pointer when failure or a short transfer matters to the caller.
 note: >-
   [CWE-252]: Unchecked Return Value
   [OWASP A10:2025]
-  Syntactic subset of cert-err33-c. A match is an expression statement whose
-  call names fgets, fread, fwrite, fputs, fputc, fseek, fsetpos, fopen,
-  tmpfile or setvbuf unqualified or as ::name or std::name, or remove/rename
-  as ::name or std::name with the C argument count. A discarded fputs or
-  fputc to stdout or stderr is reported by design, as in cert-err33-c. An explicit (void) cast parses as a cast
-  expression and is not matched. A same-named member function called without
-  an object, or a user overload, is not told apart from the C function.
+  Syntactic subset of cert-err33-c. Reports a bare call to fgets, fread,
+  fwrite, fputs, fputc, fseek, fsetpos, fopen, tmpfile or setvbuf, and
+  qualified remove or rename with one or two arguments respectively.
+  The matcher checks spellings and cannot resolve overloads. Explicit
+  (void) casts are allowed. Stream indicators can provide separate evidence
+  of an error or end-of-file for APIs that operate on a stream.
 rule:
   kind: expression_statement
   has:
@@ -25,24 +22,52 @@ rule:
     any:
       - has:
           field: function
-          regex: '^(::|std::)?(fgets|fread|fwrite|fputs|fputc|fseek|fsetpos|fopen|tmpfile|setvbuf)$'
+          regex: '^(?:(?:::\s*)?std\s*::\s*|::\s*)?(fgets|fread|fwrite|fputs|fputc|fseek|fsetpos|fopen|tmpfile|setvbuf)$'
       - all:
           - has:
               field: function
-              regex: '^(::|std::)remove$'
+              regex: '^(?:(?:::\s*)?std\s*::\s*|::\s*)remove$'
           - has:
               field: arguments
+              matches: one-argument
+      - all:
+          - has:
+              field: function
+              regex: '^(?:(?:::\s*)?std\s*::\s*|::\s*)rename$'
+          - has:
+              field: arguments
+              matches: two-arguments
+utils:
+  one-argument:
+    all:
+      - has:
+          nthChild:
+            position: 1
+            ofRule:
               not:
-                has:
-                  nthChild: 2
-      - all:
-          - has:
-              field: function
-              regex: '^(::|std::)rename$'
-          - has:
-              field: arguments
-              has:
-                nthChild: 2
+                kind: comment
+      - not:
+          has:
+            nthChild:
+              position: 2
+              ofRule:
+                not:
+                  kind: comment
+  two-arguments:
+    all:
+      - has:
+          nthChild:
+            position: 2
+            ofRule:
+              not:
+                kind: comment
+      - not:
+          has:
+            nthChild:
+              position: 3
+              ofRule:
+                not:
+                  kind: comment
 metadata:
   rule_modified_at: '2026-11-16'
   ast_grep_tested_version: 0.51.0
