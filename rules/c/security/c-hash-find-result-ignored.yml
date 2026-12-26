@@ -4,14 +4,23 @@ id: c-hash-find-result-ignored
 language: c
 severity: warning
 message: >-
-  The return value of zend_hash_find is discarded; the out-parameter is only
-  valid on SUCCESS.
+  Check the return value of zend_hash_find before using the lookup result.
 note: >-
-  Matches only a bare zend_hash_find call statement. It does not verify that
-  the out-parameter is later tested or dereferenced, and it does not resolve
-  the callee identity.
+  Matches bare call statements named zend_hash_find. PHP 5.6 returns a status
+  and writes the result through an output parameter on success. PHP 8.5
+  returns a pointer. The rule compares syntax without resolving the callee or
+  following later uses of the lookup result.
 rule:
-  pattern: 'zend_hash_find($$$ARGS);'
+  kind: expression_statement
+  # Apply the call check without adding secondary diagnostic spans.
+  not:
+    not:
+      has:
+        kind: call_expression
+        has:
+          field: function
+          kind: identifier
+          pattern: zend_hash_find
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
@@ -21,6 +30,7 @@ metadata:
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   cwe: 'CWE-252'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/252.html'
-  taxonomy_cited_keys: 'cwe'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/252.html|https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/#list-of-mapped-cwes'
+  taxonomy_source_ids: 'CWE-252|CWE-252'
+  taxonomy_cited_keys: 'cwe|owasp'
   owasp: 'A10:2025'

@@ -8,6 +8,28 @@ valid:
   - |-
     int rc = zend_hash_find(ht, key, len, (void **) &val);
     if (rc != SUCCESS) { return rc; }
+  - |-
+    zval *value = zend_hash_find(table, key);
+    if (value) { use(value); }
+  - |-
+    if (zend_hash_find(table, key) != NULL) { use_key(key); }
+  - |-
+    /* Example statement: zend_hash_find(table, key); */
+    return 0;
+  - |-
+    if (zend_hash_find /* check */ (table, key) != NULL) { use_key(key); }
+  - |-
+    ops->zend_hash_find /* callback */ (table, key);
+  - |-
+    ops.zend_hash_find(table, key);
+  - |-
+    (void) zend_hash_find /* explicitly unused */ (table, key);
+  - |-
+    return use(zend_hash_find /* lookup */ (table, key));
+  - |-
+    zend_hash_find_extra(table, key);
+  - |-
+    consume(zend_hash_find, table, key);
 invalid:
   - |-
     zend_hash_find(&EG(symbol_table), str, str_len, (void **) &val);
@@ -16,3 +38,14 @@ invalid:
     { zend_hash_find(ht, key, len, (void **) &val); use(val); }
   - |-
     zend_hash_find(Z_ARRVAL_P(arr), key, klen + 1, (void **) &slot);
+  - |-
+    zend_hash_find(table, key);
+  - |-
+    zend_hash_find /* lookup */ (table, key);
+  - |-
+    zend_hash_find /* lookup */ (ht, key, len, (void **) &val);
+  - |-
+    if (key) {
+        zend_hash_find // lookup
+            (table, key);
+    }
