@@ -141,6 +141,24 @@ valid:
     import kotlinx.coroutines.DelicateCoroutinesApi
     @DelicateCoroutinesApi(/* empty arguments */)
     fun acknowledged() { GlobalScope.launch { println(1) } }
+  - |-
+    import kotlinx.coroutines.GlobalScope as Background
+    import kotlinx.coroutines.launch
+    fun useAlias() { `Background`.launch {} }
+  - |-
+    import kotlinx.coroutines.CoroutineScope
+    import kotlinx.coroutines.launch
+    fun useOwnedScope(GlobalScopeForTests: CoroutineScope) { `GlobalScopeForTests`.launch {} }
+  - |-
+    import kotlinx.coroutines.DelicateCoroutinesApi
+    import kotlinx.coroutines.GlobalScope
+    import kotlinx.coroutines.launch
+    @kotlin.OptIn(DelicateCoroutinesApi::class)
+    fun acknowledged() { `GlobalScope`.launch {} }
+  - |-
+    @file:OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    import kotlinx.coroutines.async
+    fun acknowledged() { kotlinx.coroutines.`GlobalScope`.async { 1 } }
 invalid:
   - |-
     import example.DelicateCoroutinesApi
@@ -274,3 +292,16 @@ invalid:
     package demo
     object Local { annotation class OptIn(val marker: kotlin.reflect.KClass<*>) }
     fun f() { GlobalScope.launch { println(1) } }
+  - |-
+    import kotlinx.coroutines.GlobalScope
+    import kotlinx.coroutines.launch
+    fun send() { `GlobalScope`.launch {} }
+  - |-
+    import kotlinx.coroutines.async
+    fun compute() { kotlinx.coroutines.`GlobalScope` /* app scope */ .async { 1 } }
+  - |-
+    import example.DelicateCoroutinesApi
+    import kotlinx.coroutines.GlobalScope
+    import kotlinx.coroutines.launch
+    @kotlin.OptIn(DelicateCoroutinesApi::class)
+    fun unacknowledged() { `GlobalScope`.launch {} }
