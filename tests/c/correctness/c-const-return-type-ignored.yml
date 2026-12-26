@@ -1,5 +1,10 @@
 id: c-const-return-type-ignored
 valid:
+  - 'int (*const (*returns_table(void))[4])(int) { return 0; }'
+  - 'const int (*returns_table(void))[4] { return 0; }'
+  - 'int (*const (*returns_callback(void))(void))(void) { return 0; }'
+  - 'const int (*returns_callback(void))(int) { return 0; }'
+  - 'const int ((*returns_callback(void)))(int) { return 0; }'
   - |-
     static const char *check_name(const char *name) {
         return name;
@@ -21,7 +26,22 @@ valid:
     char *const *f(void) {
       return 0;
     }
+  - 'const char *name [[deprecated]] (void) { return 0; }'
+  - 'char *const *names [[deprecated]] (void) { return 0; }'
+  - |-
+    /* const int count [[deprecated]] (void) { return 1; } */
+    int count(void) { return 1; }
 invalid:
+  - 'int (*(*const returns_callback(void))(void))(void) { return 0; }'
+  - 'int (*(*const returns_table(void))[4])(int) { return 0; }'
+  - 'const int (count(void)) { return 1; }'
+  - 'int (*const (returns_callback)(void))(int) { return 0; }'
+  - 'int *const (address)(void) { return 0; }'
+  - 'int (*const returns_callback(void))(int) { return 0; }'
+  - 'const int ((*const returns_callback(void)))(int) { return 0; }'
+  - |-
+    const int count(void);
+    const int count(void) { return 1; }
   - |-
     static const int check_name(const char *name) {
         return 0;
@@ -61,3 +81,6 @@ invalid:
     const text_t f(void) {
       return 0;
     }
+  - 'const int count [[deprecated]] (void) { return 1; }'
+  - 'char *const name [[deprecated]] (void) { return 0; }'
+  - 'int (*const (callback [[deprecated]])(void))(int) { return 0; }'

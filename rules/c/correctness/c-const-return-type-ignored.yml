@@ -3,12 +3,15 @@
 id: c-const-return-type-ignored
 language: c
 severity: warning
-message: A const qualifier on a by-value return type has no effect.
+message: >-
+  This function definition has a top-level const on the return type. Check
+  its other declarations before changing the qualifier.
 note: >-
-  Syntactic only. In const char *f(void), const qualifies the pointed-to type
-  and is not reported; in char *const f(void), it qualifies the returned
-  pointer and is reported. A const on a pointer typedef also qualifies the
-  returned pointer, not the pointed-to type.
+  This syntactic check distinguishes a top-level qualifier on a returned
+  value or pointer from a qualifier on the pointed-to type. A change to the
+  return type can affect declaration compatibility. The pointer check follows
+  declarators back to the declared function's name, including parenthesized
+  names.
 rule:
   kind: function_definition
   any:
@@ -18,10 +21,10 @@ rule:
             regex: '^const$'
         - has:
             field: declarator
-            kind: function_declarator
+            matches: named-function
     - has:
         field: declarator
-        matches: const-pointer-return
+        matches: const-return-pointer
 metadata:
   rule_modified_at: '2026-10-19'
   ast_grep_tested_version: 0.51.0
@@ -30,19 +33,38 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'int (*const f(void))(int) { return 0; }'
 utils:
-  const-pointer-return:
-    kind: pointer_declarator
+  named-function:
     any:
-      - all:
+      - kind: function_declarator
+        has:
+          field: declarator
+          matches: declarator-name
+      - kind: parenthesized_declarator
+        has:
+          matches: named-function
+  declarator-name:
+    any:
+      - kind: identifier
+      - kind: parenthesized_declarator
+        has:
+          matches: declarator-name
+      - kind: attributed_declarator
+        has:
+          matches: declarator-name
+  const-return-pointer:
+    any:
+      - kind: pointer_declarator
+        all:
           - has:
               kind: type_qualifier
               regex: '^const$'
           - has:
               field: declarator
-              kind: function_declarator
+              matches: named-function
       - has:
           field: declarator
-          matches: const-pointer-return
+          matches: const-return-pointer
+      - kind: parenthesized_declarator
+        has:
+          matches: const-return-pointer
