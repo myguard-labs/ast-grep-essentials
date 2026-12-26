@@ -9,9 +9,9 @@ message: >-
   produce a large negative delay. For a fixed delay, pass the duration
   directly to apr_sleep().
 note: >-
-  Purely syntactic check for a literal apr_time_now() call as the right
-  operand of a subtraction inside apr_sleep(); it does not resolve types,
-  aliasing, or runtime values.
+  Matches apr_sleep(value - apr_time_now()). APR expects a relative
+  interval. Subtracting the current time from an absolute deadline can
+  supply that interval. Review the origin and units of value.
 rule:
   pattern: 'apr_sleep($A - apr_time_now())'
 metadata:
@@ -22,11 +22,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    void f(apr_time_t deadline) { apr_sleep(deadline - apr_time_now()); } is
-    reported although subtracting now from an absolute deadline is the intended
-    relative delay
-  cwe: 'CWE-687'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/687.html'
-  taxonomy_source_ids: 'CWE-687'
-  taxonomy_cited_keys: 'cwe'
