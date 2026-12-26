@@ -7,12 +7,16 @@ message: >-
   is_plugin_active() is used alongside is_network_admin(); in network admin,
   use is_plugin_active_for_network() to check network-wide activation.
 note: |-
-  Syntactic match only. It flags a literal is_plugin_active() call inside an
-  if or elseif condition that also contains a literal is_network_admin() call;
-  it does not resolve runtime values, types, or whether the plugin is
-  network-activated.
+  Syntactic match only. It flags an is_plugin_active() call, with or without a
+  leading backslash, inside an if or elseif condition that also contains an
+  is_network_admin() call. It does not evaluate boolean logic, so it also
+  reports conditions where negation or || means the plugin check runs outside
+  network admin. It does not resolve runtime values, types, or whether the
+  plugin is network-activated.
 rule:
-  pattern: 'is_plugin_active($F)'
+  any:
+    - pattern: 'is_plugin_active($F)'
+    - pattern: '\is_plugin_active($F)'
   inside:
     kind: parenthesized_expression
     stopBy: end
@@ -22,7 +26,9 @@ rule:
         - kind: else_if_clause
       field: condition
     has:
-      pattern: 'is_network_admin()'
+      any:
+        - pattern: 'is_network_admin()'
+        - pattern: '\is_network_admin()'
       stopBy: end
 metadata:
   rule_modified_at: '2026-10-15'
