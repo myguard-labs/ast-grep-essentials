@@ -7,13 +7,16 @@ message: >-
   curl writes directly to a path that a preceding existence test guards; an
   interrupted download can leave a truncated file that later runs skip.
 note: >-
-  Syntactic match only. Both the [ -f ] test and curl's -o argument must use
-  the exact quoted variable "$file" in a || list. Other variable names and if
-  statements are outside this pattern. Download to a temporary file and move
-  it into place only after curl succeeds. The rule does not verify runtime
-  file state, exit handling, or cleanup.
+  Matches a [ -f ] test in a || list followed by a curl -o argument using the
+  same spelling of a quoted shell variable. It does not cover if statements,
+  compare variable values at runtime, or verify exit handling or cleanup.
+  Download to a temporary file and move it into place after curl succeeds.
 rule:
-  pattern: '[ -f "$file" ] || curl $$$ARGS -o "$file" $$$REST'
+  pattern: '[ -f $OUTPUT ] || curl $$$ARGS -o $OUTPUT $$$REST'
+constraints:
+  OUTPUT:
+    kind: string
+    regex: '^"\$(?:[a-zA-Z_][a-zA-Z_0-9]*|\{[a-zA-Z_][a-zA-Z_0-9]*\})"$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
