@@ -4,51 +4,36 @@ id: go-header-get-presence-multivalue
 language: go
 severity: warning
 message: >-
-  A presence test on a repeatable header uses Header.Get, which returns only the first
-  value. A request with an empty first Content-Encoding value and a later gzip value
-  passes this check. Test all values instead: len(r.Header.Values("Content-Encoding")) > 0
-  for presence, or == 0 for absence.
+  Header.Get returns the first value. When checking whether Content-Encoding
+  is present, inspect Header.Values so later values are considered.
 note: >-
-  Fires on a call to a Get method on a Header field (for example r.Header.Get or
-  resp.Header.Get) with the literal name Content-Encoding, in any letter case, when its
-  result is compared with == or != against the empty string, in either operand order.
-  Header.Get returns only the first of the repeated values, so this is a presence check
-  that can miss a later value. Transfer-Encoding is not covered: net/http removes it from
-  Header when parsing and exposes it as Request.TransferEncoding or Response.TransferEncoding.
-  Dismissed when the code also rejects or normalizes repeated headers elsewhere, or when
-  the value is only logged.
-
-  Known false negatives: a Header copied to a variable and then h.Get(...) compared;
-  the header name held in a variable or constant; the len form wrapped around the Get call;
-  an http.Header.Values call with only index [0] read; Get on a header map reached
-  through another name.
-
-  [CWE-444] [A06:2025]
+  Checks direct equality or inequality with an empty string on a
+  Header.Get("Content-Encoding") call, in either operand order. The
+  matcher cannot resolve custom Header types or tell if repeated
+  values were already validated. Check the length of Header.Values
+  for presence, or examine each value if nonempty content is required.
 
   [REFERENCES]
-      - https://cwe.mitre.org/data/definitions/444.html
+      - https://pkg.go.dev/net/http#Header.Get
+      - https://pkg.go.dev/net/http#Header.Values
 rule:
   kind: binary_expression
   all:
     - has: {field: operator, regex: '^(==|!=)$'}
-    - has:
-        field: left
-        any:
-          - kind: interpreted_string_literal
-            regex: '^""$'
-          - matches: header-get
-    - has:
-        field: right
-        any:
-          - kind: interpreted_string_literal
-            regex: '^""$'
-          - matches: header-get
-    - has:
-        kind: interpreted_string_literal
-        regex: '^""$'
-    - has:
-        matches: header-get
+    - any:
+        - all:
+            - has: {field: left, matches: header-get}
+            - has: {field: right, matches: empty-string}
+        - all:
+            - has: {field: left, matches: empty-string}
+            - has: {field: right, matches: header-get}
 utils:
+  empty-string:
+    any:
+      - kind: interpreted_string_literal
+        regex: '^""$'
+      - kind: raw_string_literal
+        regex: '^``$'
   header-get:
     kind: call_expression
     all:
@@ -57,16 +42,29 @@ utils:
           pattern: $R.Header.Get
       - has:
           field: arguments
-          has:
-            kind: interpreted_string_literal
-            nthChild: 1
-            regex: '(?i)^"content-encoding"$'
+          all:
+            - has:
+                any:
+                  - kind: interpreted_string_literal
+                    regex: '(?i)^"content-encoding"$'
+                  - kind: raw_string_literal
+                    regex: '(?i)^`content-encoding`$'
+                nthChild:
+                  position: 1
+                  ofRule:
+                    not:
+                      kind: comment
+            - not:
+                has:
+                  nthChild:
+                    position: 2
+                    ofRule:
+                      not:
+                        kind: comment
 metadata:
   created_at: '2026-11-22'
   source: 'MyGuard'
   modified_by: 'MyGuard'
   license: 'MyGuard Internal Use License 1.0'
-  cwe: 'CWE-444'
-  owasp: 'A06:2025'
   category: 'security'
-  references: 'https://cwe.mitre.org/data/definitions/444.html'
+  references: 'https://pkg.go.dev/net/http#Header.Get|https://pkg.go.dev/net/http#Header.Values'

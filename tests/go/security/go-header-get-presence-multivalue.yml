@@ -19,7 +19,18 @@ valid:
     }
   - |
     func f(r *http.Request) bool { return r.Header.Get("Transfer-Encoding") != "" }
+  - |
+    package p
+    func f(r RequestWithCustomHeader) bool {
+        return r.Header.Get("Content-Encoding", "default") != ""
+    }
 invalid:
+  - |
+    package p
+    func f(r *http.Request) bool { return r.Header.Get(`Content-Encoding`) != "" }
+  - |
+    package p
+    func f(r *http.Response) bool { return `` == r.Header.Get(/* header */ "Content-Encoding") }
   - |
     func f(r *http.Request) { if r.Header.Get("Content-Encoding") != "" { reject() } }
   - |
