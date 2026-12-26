@@ -5,14 +5,15 @@ language: php
 severity: warning
 message: 'This docblock @param or @return tag has a variable where the type should be.'
 note: |-
-  Matches /** comment text by regex for an @param or @return tag followed
-  directly by a $ sign; it does not verify the docblock is attached to a
-  function or check type semantics. Line comments and plain block comments are
-  ignored. Known limit: @return $this is also reported, although PHPDoc tools
-  accept $this as a return type for fluent methods, so keep it where intended.
+  Checks PHPDoc block tags where @param or @return is followed by a variable.
+  The exact $this return type is allowed for fluent methods. The check works
+  from comment text and does not resolve its enclosing declaration.
 rule:
   kind: comment
-  regex: '^/\*\*[\s\S]*@(param|return)\s+\$'
+  regex: >-
+    (?x) \A/\*\* (?: [\t\x20]* | [\s\S]*\n[\t\x20]*\*?[\t\x20]* ) @
+    (?: param\s+\$ | return\s+\$(?: $ | [^t]
+    | t(?:$|[^h]) | th(?:$|[^i]) | thi(?:$|[^s]) | this[A-Za-z0-9_\x{80}-\x{10FFFF}] ) )
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
@@ -21,8 +22,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      Should be valid: /** @return $this */ is an accepted PHPDoc type for fluent
-      methods. An existing invalid case still requires a finding; move it to valid
-      and exempt @return $this in the matcher.
