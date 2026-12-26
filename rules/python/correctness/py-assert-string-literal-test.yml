@@ -4,12 +4,12 @@ id: py-assert-string-literal-test
 language: python
 severity: warning
 message: >-
-  Assert uses a string literal as its condition. Check whether the condition
-  and message were swapped.
+  Assert uses a string or bytes literal as its condition. Check whether the
+  condition and message were swapped.
 note: >-
-  Matches a two-part assert with one string literal or adjacent string
-  literals as its condition, including a single pair of grouping parentheses.
-  An empty string also looks like a swapped condition and message.
+  Matches a two-part assert whose condition is a string or bytes literal,
+  including adjacent literals and one pair of grouping parentheses. Empty
+  literals and f-strings without replacement fields also match.
 rule:
   pattern: 'assert $TEST, $MSG'
 constraints:
@@ -22,15 +22,18 @@ constraints:
           any:
             - kind: string
             - kind: concatenated_string
+    not:
+      has:
+        any:
+          - kind: interpolation
+          - kind: string_start
+            regex: '^[rR]?[tT]'
+        stopBy: end
 metadata:
-  rule_modified_at: '2026-12-21'
-  ast_grep_tested_version: '0.51.3'
-  validated_at: '2026-12-21'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: '0.51.4'
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-571'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/571.html'
-  taxonomy_source_ids: 'CWE-571'
-  taxonomy_cited_keys: 'cwe'
