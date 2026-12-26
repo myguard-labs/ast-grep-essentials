@@ -9,29 +9,51 @@ message: >-
 note: |-
   Syntactic check only. Looks at the first argument of preg_match, preg_match_all,
   preg_replace, preg_replace_callback, preg_replace_callback_array, preg_split and
-  preg_grep: a single-quoted literal, or literal patterns listed in an array
-  literal. Reports a pattern containing \s whose trailing modifiers do not include
-  u. It does not parse delimiters fully, follow concatenation or variables, or
-  verify runtime input encoding or whether the call processes UTF-8 text.
+  preg_grep: a single-quoted literal, or literal patterns in an array literal
+  (the keys for preg_replace_callback_array, the values otherwise). Reports a
+  pattern containing the \s escape whose trailing modifiers do not include u. It
+  does not parse delimiters fully, follow concatenation or variables, or verify
+  runtime input encoding or whether the call processes UTF-8 text.
 rule:
   kind: function_call_expression
-  all:
-    - has:
-        field: function
-        regex: >-
-          ^\\?preg_(match|match_all|replace|replace_callback|replace_callback_array|split|grep)$
-    - has:
-        field: arguments
-        has:
-          kind: argument
-          nthChild:
-            position: 1
-            ofRule:
+  any:
+    - all:
+        - has:
+            field: function
+            regex: '^\\?preg_(match|match_all|replace|replace_callback|split|grep)$'
+        - has:
+            field: arguments
+            has:
               kind: argument
-          has:
-            any:
-              - matches: bare-whitespace-pattern
-              - kind: array_creation_expression
+              nthChild:
+                position: 1
+                ofRule:
+                  kind: argument
+              has:
+                any:
+                  - matches: bare-whitespace-pattern
+                  - kind: array_creation_expression
+                    has:
+                      kind: array_element_initializer
+                      has:
+                        nthChild:
+                          position: 1
+                          reverse: true
+                        matches: bare-whitespace-pattern
+    - all:
+        - has:
+            field: function
+            regex: '^\\?preg_replace_callback_array$'
+        - has:
+            field: arguments
+            has:
+              kind: argument
+              nthChild:
+                position: 1
+                ofRule:
+                  kind: argument
+              has:
+                kind: array_creation_expression
                 has:
                   kind: array_element_initializer
                   has:
@@ -48,6 +70,6 @@ metadata:
 utils:
   bare-whitespace-pattern:
     kind: string
-    regex: '\\s'
+    regex: '[^\\](\\{4})*\\{1,2}s'
     not:
-      regex: '[^a-zA-Z0-9\\\s][imsxuADSUXJn]*u[imsxuADSUXJn]*[''"]$'
+      regex: '[^a-zA-Z0-9\\\s][imsxuADSUXJnr]*u[imsxuADSUXJnr]*[''"]$'
