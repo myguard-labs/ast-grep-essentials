@@ -4,46 +4,190 @@ id: image-only-button-no-label-swift
 language: swift
 severity: warning
 message: >-
-  Image-only Button has no accessibilityLabel; VoiceOver will read the SF
-  Symbol name instead of the action.
+  Give this SF Symbol button an accessibility label that describes its action.
 note: |-
-  Syntactic check of a single Button expression and its modifier chain. An
-  accessibilityLabel modifier anywhere in that chain suppresses the finding.
-  Labels on enclosing containers or on views inside the button content are not
-  recognized.
+  Checks Button label closures containing a single Image(systemName:) view.
+  Recognizes grouping parentheses and escaped Swift identifiers. An
+  accessibilityLabel call on the Button or Image satisfies the check, including
+  a grouped member followed by its arguments. A member reference alone leaves
+  the warning in place. Review the accessible name in context when a wrapper or
+  custom style supplies it.
 rule:
   all:
     - kind: call_expression
     - has:
         kind: simple_identifier
-        regex: '^Button$'
+        regex: '^(Button|`Button`)$'
     - has:
         kind: lambda_literal
-        stopBy: end
-        regex: '^\{\s*Image\(systemName:[^{}]*\)\s*\}$'
+        # Keep the report on the label closure and omit its internal evidence.
+        not:
+          not:
+            matches: image-only-label
+        stopBy:
+          not:
+            any:
+              - kind: call_suffix
+              - kind: value_arguments
+              - kind: value_argument
+              - matches: grouped-expression
     - not:
-        inside:
-          kind: navigation_expression
+        matches: has-accessibility-label
+utils:
+  # Modifier calls alternate between member access and function invocation.
+  modifier-chain-node:
+    any:
+      - kind: navigation_expression
+      - kind: call_expression
+      - matches: grouped-expression
+  # The Swift parser also uses tuple_expression for ordinary parentheses.
+  grouped-expression:
+    kind: tuple_expression
+    has:
+      field: value
+      matches: only-non-comment-child
+    not:
+      has:
+        regex: '^,$'
+  accessibility-label-member:
+    kind: navigation_expression
+    has:
+      field: suffix
+      has:
+        kind: simple_identifier
+        regex: '^(accessibilityLabel|`accessibilityLabel`)$'
+  has-accessibility-label:
+    inside:
+      matches: accessibility-label-member
+      inside:
+        kind: call_expression
+        not:
+          matches: declaration-name-reference
+        stopBy:
+          not:
+            any:
+              - matches: grouped-expression
+              - matches: declaration-name-reference
+      stopBy:
+        not:
+          matches: modifier-chain-node
+  # The Swift parser represents a reference like method(_:) as a call.
+  declaration-name-reference:
+    kind: call_expression
+    has:
+      kind: call_suffix
+      has:
+        kind: value_arguments
+        has:
+          kind: value_argument
           has:
-            kind: navigation_suffix
-            regex: accessibilityLabel
+            field: reference_specifier
+            kind: value_argument_label
+  symbol-image:
+    all:
+      - kind: call_expression
+      - has:
+          kind: simple_identifier
+          regex: '^(Image|`Image`)$'
+      - has:
+          kind: call_suffix
+          has:
+            kind: value_arguments
+            has:
+              kind: value_argument
+              has:
+                field: name
+                regex: '^(systemName|`systemName`)$'
+      - not:
+          matches: has-accessibility-label
+  image-expression:
+    all:
+      - any:
+          - kind: call_expression
+          - matches: accessibility-label-member
+      - any:
+          - matches: symbol-image
+          - has:
+              matches: symbol-image
+              stopBy:
+                not:
+                  matches: modifier-chain-node
+  image-only-label:
+    kind: lambda_literal
+    any:
+      # Button { action() } label: { ... }
+      - follows:
+          kind: simple_identifier
+          regex: '^(label|`label`)$'
           stopBy:
             not:
               any:
-                - kind: navigation_expression
-                - kind: call_expression
+                - regex: '^:$'
+                - matches: comment
+      # Button(action: action) { ... }
+      - all:
+          - inside:
+              kind: call_suffix
+              has:
+                kind: value_arguments
+                has:
+                  kind: value_argument
+                  has:
+                    field: name
+                    regex: '^(action|`action`)$'
+          - nthChild:
+              position: 1
+              ofRule:
+                kind: lambda_literal
+      # Button(action: action, label: { ... })
+      - inside:
+          kind: value_argument
+          has:
+            field: name
+            regex: '^(label|`label`)$'
+          stopBy:
+            not:
+              matches: grouped-expression
+    has:
+      kind: statements
+      has:
+        all:
+          - matches: only-non-comment-child
+          - any:
+              - matches: image-expression
+              - all:
+                  - matches: grouped-expression
+                  - has:
+                      matches: image-expression
+                      stopBy:
+                        not:
+                          matches: grouped-expression
+  only-non-comment-child:
+    all:
+      - nthChild:
+          position: 1
+          ofRule:
+            not:
+              matches: comment
+      - nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              matches: comment
+  comment:
+    any:
+      - kind: comment
+      - kind: multiline_comment
 metadata:
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   known_false_positives: >-
-    `Button(action: { count += 1 }) { Image(systemName:
-    "plus.circle.fill").accessibilityLabel("Increase") }` (label applied to the
-    Image inside the button content) is reported; an HStack button content `{
-    HStack { Image(systemName: "plus") Text("Add") } }` is reported because the
-    inner closure `{ Image(systemName: ...) Text(...) }` matches the lambda
-    regex
+    A wrapper, custom style, or alternative accessibility modifier can supply
+    an accessible name without an accessibilityLabel call on the Button or
+    Image.
