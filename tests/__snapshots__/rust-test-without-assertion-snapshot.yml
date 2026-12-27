@@ -1,5 +1,15 @@
 id: rust-test-without-assertion
 snapshots:
+  "#[cfg(any())]\nfn check(v: i32) { assert_eq!(v, 1); }\n#[cfg(not(any()))]\nfn check(v: i32) { println!(\"{v}\"); }\n#[test] fn conditional_helper() { check(1); }":
+    labels:
+    - source: fn conditional_helper() { check(1); }
+      style: primary
+      start: 118
+      end: 155
+    - source: "#[test]"
+      style: secondary
+      start: 110
+      end: 117
   "#[test] fn logs_only() { log::info!(\"{}\", parse(\"x\")); }":
     labels:
     - source: fn logs_only() { log::info!("{}", parse("x")); }
@@ -30,6 +40,16 @@ snapshots:
       style: secondary
       start: 0
       end: 39
+  "async fn check(v: i32) { assert_eq!(v, 1); }\n#[test] fn unused_future() { check(1); }":
+    labels:
+    - source: fn unused_future() { check(1); }
+      style: primary
+      start: 53
+      end: 85
+    - source: "#[test]"
+      style: secondary
+      start: 45
+      end: 52
   "async fn fetch() -> u32 {\n    1\n}\n#[tokio::test]\nasync fn fetches() {\n    let _ = fetch().await;\n}":
     labels:
     - source: |-
@@ -43,6 +63,76 @@ snapshots:
       style: secondary
       start: 34
       end: 48
+  "fn check(_: i32) { fn unused() { assert_eq!(1, 2); } }\n#[test] fn nested_fn_only() { check(1); }":
+    labels:
+    - source: fn nested_fn_only() { check(1); }
+      style: primary
+      start: 63
+      end: 96
+    - source: "#[test]"
+      style: secondary
+      start: 55
+      end: 62
+  "fn check(_: i32) { let _ = || assert_eq!(1, 2); }\n#[test] fn unused_closure() { check(1); }":
+    labels:
+    - source: fn unused_closure() { check(1); }
+      style: primary
+      start: 58
+      end: 91
+    - source: "#[test]"
+      style: secondary
+      start: 50
+      end: 57
+  "fn check(v: i32) { assert_eq!(v, 1); }\n#[test] fn local_shadow() { let check = |v| println!(\"{v}\"); check(1); }":
+    labels:
+    - source: fn local_shadow() { let check = |v| println!("{v}"); check(1); }
+      style: primary
+      start: 47
+      end: 111
+    - source: "#[test]"
+      style: secondary
+      start: 39
+      end: 46
+  "fn check(v: i32) { assert_eq!(v, 1); }\n#[test] fn unused_call_in_comment() { /* check(1); */ }":
+    labels:
+    - source: fn unused_call_in_comment() { /* check(1); */ }
+      style: primary
+      start: 47
+      end: 94
+    - source: "#[test]"
+      style: secondary
+      start: 39
+      end: 46
+  "fn check(v: i32) { assert_eq!(v, 1); }\n#[test] fn unused_call_in_string() { let _ = \"check(1);\"; }":
+    labels:
+    - source: fn unused_call_in_string() { let _ = "check(1);"; }
+      style: primary
+      start: 47
+      end: 98
+    - source: "#[test]"
+      style: secondary
+      start: 39
+      end: 46
+  "fn check(v: i32) { assert_eq!(v, 1); }\nmod tests { use super::check; #[test] fn imported_helper() { check(1); } }":
+    labels:
+    - source: fn imported_helper() { check(1); }
+      style: primary
+      start: 77
+      end: 111
+    - source: "#[test]"
+      style: secondary
+      start: 69
+      end: 76
+  "fn check(v: i32) { println!(\"{v}\"); }\n#[test] fn logs_output() { check(1); }":
+    labels:
+    - source: fn logs_output() { check(1); }
+      style: primary
+      start: 46
+      end: 76
+    - source: "#[test]"
+      style: secondary
+      start: 38
+      end: 45
   "fn parse(s: &str) -> Result<i32, String> {\n    s.parse::<i32>().map_err(|e| e.to_string())\n}\n\n#[test]\nfn checks_only_inside_async_block() -> Result<(), String> {\n    let _ = async {\n        parse(\"1\")?;\n        Ok::<(), String>(())\n    };\n    Ok(())\n}":
     labels:
     - source: |-
