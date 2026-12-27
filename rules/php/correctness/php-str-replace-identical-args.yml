@@ -4,18 +4,31 @@ id: php-str-replace-identical-args
 language: php
 severity: warning
 message: >-
-  str_replace() has identical search and replacement string literals, so no
-  text is changed. Correct one literal or remove the replacement; a count
-  argument, if passed, is still set.
+  Identical search and replacement literals make the text replacement
+  redundant in PHP's built-in str_replace(). Check whether a different
+  replacement was intended.
 note: >-
-  Syntactic check only. Matches str_replace or \str_replace calls whose first
-  two arguments are identical single-quoted or double-quoted strings. Does not
-  resolve function identity, imports, or runtime values. The call can still
-  convert a non-string subject value to a string or set the count argument.
+  Matches str_replace or \str_replace calls whose first two arguments are
+  written as identical single-quoted or non-interpolated double-quoted
+  literals. The check compares syntax and does not resolve function identity
+  or different spellings of the same value. The built-in can still coerce
+  subject values to strings or write the optional replacement count.
 rule:
-  any:
-    - pattern: 'str_replace($S, $S, $$$ARGS)'
-    - pattern: '\str_replace($S, $S, $$$ARGS)'
+  all:
+    - any:
+        - pattern: 'str_replace($S, $S, $$$ARGS)'
+        - pattern: '\str_replace($S, $S, $$$ARGS)'
+    # The repeated capture treats b and B as the same binary-string prefix.
+    - not:
+        has:
+          field: arguments
+          all:
+            - has:
+                regex: '^b[''"]'
+                nthChild: { position: '-n+2', ofRule: { kind: argument } }
+            - has:
+                regex: '^B[''"]'
+                nthChild: { position: '-n+2', ofRule: { kind: argument } }
 metadata:
   rule_modified_at: '2026-10-16'
   ast_grep_tested_version: 0.50.0
@@ -26,11 +39,15 @@ metadata:
   license: MyGuard Internal Use License 1.0
 constraints:
   S:
-    any:
-      - kind: string
-      - kind: encapsed_string
-      - kind: argument
-        has:
-          any:
-            - kind: string
-            - kind: encapsed_string
+    kind: argument
+    has:
+      any:
+        - kind: string
+        - kind: encapsed_string
+          not:
+            has:
+              not:
+                any:
+                  - kind: string_content
+                  - kind: escape_sequence
+                  - regex: '^[bB]?"$'
