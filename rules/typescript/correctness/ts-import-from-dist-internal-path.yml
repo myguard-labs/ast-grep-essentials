@@ -4,14 +4,12 @@ id: ts-import-from-dist-internal-path
 language: typescript
 severity: warning
 message: >-
-  Module specifier deep-imports build output under a /dist/ path segment;
-  import from the package's public entry instead.
+  This package-style module specifier contains a /dist/ subpath segment.
+  If the subpath is internal, use a public package entry point.
 note: >-
-  Purely syntactic check on the module specifier of imports, re-exports,
-  import-require and import() calls with a quoted string. It does not check
-  plain require() calls or template literals, verify the package's exports
-  map, resolve the module, or confirm that the path is actually a build output
-  directory.
+  Checks the written text of quoted, package-style specifiers in imports,
+  re-exports, import-require and import() calls. Consult the package's public
+  API or exports map to determine whether the subpath is supported.
 rule:
   any:
     - any:
@@ -20,7 +18,7 @@ rule:
         - kind: import_require_clause
       has:
         field: source
-        regex: '/dist/'
+        matches: dist-subpath
     - kind: call_expression
       all:
         - has:
@@ -29,13 +27,17 @@ rule:
         - has:
             field: arguments
             has:
-              kind: string
-              regex: '/dist/'
+              matches: dist-subpath
 metadata:
-  rule_modified_at: '2026-10-17'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-17'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-17'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  dist-subpath:
+    kind: string
+    regex: >-
+      ^['"](?:@[A-Za-z0-9_~-][A-Za-z0-9._~-]*/)?[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:/(?:[^/\\?#]|\\['"])+)*/dist/
