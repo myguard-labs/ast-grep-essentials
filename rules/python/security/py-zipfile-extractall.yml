@@ -10,13 +10,12 @@ message: >-
   member list, reject names that escape the destination, cap the declared sizes,
   and extract members one at a time.
 note: >-
-  Fires on an extractall call and on shutil.unpack_archive. A receiver named for
-  a tar archive is excluded because py-tarfile-extractall owns that case and
-  prescribes the tar-specific extraction filter; a tar receiver under any other
-  name still matches here and gets the generic advice. The matcher cannot
-  otherwise tell a zip, tar or wheel receiver apart, nor whether the archive came
-  from a user. An archive the deployment produced and stores under a path no
-  caller controls is the routine dismissal.
+  Reviews extractall and shutil.unpack_archive. The dedicated TAR rule covers
+  receivers named tar, tarfile, tf or tgz. Also skips an extraction at the
+  start of a single-item tarfile.open suite when the bound name matches
+  and the call explicitly uses the data or tar filter. Filters do not limit
+  resource use. Other calls may involve TAR, ZIP, wheels or unrelated objects.
+  Verify the archive source and extraction limits before dismissing.
 rule:
   kind: call
   has:
@@ -29,6 +28,41 @@ rule:
       - all:
           - has: {field: object, regex: '^shutil$'}
           - has: {field: attribute, regex: '^unpack_archive$'}
+  not:
+    all:
+      - pattern: $ARCHIVE.extractall($$$ARGS)
+      - has:
+          field: arguments
+          has:
+            kind: keyword_argument
+            all:
+              - has: {field: name, regex: '^filter$'}
+              - has:
+                  field: value
+                  any:
+                    - kind: string
+                      regex: '^["''](data|tar)["'']$'
+                    - kind: attribute
+                      regex: '^tarfile\.(data|tar)_filter$'
+      # No intervening statement, scope or second context manager.
+      - inside:
+          kind: expression_statement
+          nthChild: 1
+          inside:
+            kind: block
+            inside:
+              kind: with_statement
+              has:
+                kind: with_clause
+                has:
+                  kind: with_item
+                  nthChild: 1
+                  not: {precedes: {kind: with_item, stopBy: end}}
+                  has:
+                    kind: as_pattern
+                    all:
+                      - has: {kind: call, pattern: tarfile.open($$$OPEN)}
+                      - has: {kind: as_pattern_target, pattern: $ARCHIVE}
 metadata:
   created_at: '2026-09-06'
   source: 'MyGuard'

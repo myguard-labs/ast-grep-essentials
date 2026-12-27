@@ -8,7 +8,67 @@ valid:
 - '# z.extractall(dest)'
 - text = 'z.extractall(dest)'
 - tar.extractall(dest)
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst, filter="data")
+- |
+  with tarfile.open(src, "r:gz") as bundle:
+      bundle.extractall(dst, filter='tar')
+- |
+  with tarfile.open(source) as a:
+      a.extractall(dst, filter=tarfile.tar_filter)
+- 't.extractall('
+- |
+  with zipfile.ZipFile(other) as t:
+      with tarfile.open(source) as t:
+          t.extractall(dst, filter="data")
 invalid:
 - z.extractall(dest)
 - archive.extractall()
 - shutil.unpack_archive(upload, dest)
+- |
+  with zipfile.ZipFile(source) as z:
+      z.extractall(dst)
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst)
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst, filter=policy)
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst, filter="fully_trusted")
+- |
+  with tarfile.open(source) as t:
+      z.extractall(dst, filter="data")
+- |
+  with other.open(source) as t:
+      t.extractall(dst, filter="data")
+- |
+  with tarfile.open(source) as t:
+      t = zipfile.ZipFile(other)
+      t.extractall(dst, filter="data")
+- |
+  with tarfile.open(source) as t:
+      with zipfile.ZipFile(other) as t:
+          t.extractall(dst, filter="data")
+- |
+  with tarfile.open(source) as t:
+      def unpack(t):
+          t.extractall(dst, filter="data")
+- t.extractall(dst, filter="data")
+- |
+  with tarfile.open(source) as t, zipfile.ZipFile(other) as t:
+      t.extractall(dst, filter="data")
+- |
+  with wrapper(tarfile.open(source)) as t:
+      t.extractall(dst, filter="data")
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst, filter=custom.data_filter)
+- |
+  with tarfile.open(source) as t:
+      t.extractall(dst, policy="data")
+- |
+  t = tarfile.open(source)
+  t.extractall(dst, filter="data")
