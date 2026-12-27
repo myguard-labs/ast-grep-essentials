@@ -9,6 +9,34 @@ valid:
     class A { private static $cost = 9; public function getCost() { $c = self::$cost; return $c; } }
   - |-
     class A { private static $inst; public static function boot() { static::$inst = new static(); } }
+  - |-
+    <?php
+    class Counter {
+        private static $count = 0;
+        public function getCount() {
+            $count = self :: $count;
+            $values[self :: $count] = $count;
+            return $count;
+        }
+    }
+  - |-
+    <?php
+    class ParentCounter { protected static $count = 0; }
+    class ChildCounter extends ParentCounter {
+        public function reset() { parent :: $count = 0; }
+    }
+  - |-
+    <?php
+    class Factory {
+        public function make() {
+            return new class {
+                private static $count = 0;
+                public static function reset() {
+                    self::$count = 0;
+                }
+            };
+        }
+    }
 invalid:
   - >-
     class Bcrypt { private static $_cost = 9; public function setCost($c) {
@@ -19,3 +47,26 @@ invalid:
     class A { private static $last; private function note() { self::$last = $this->id; } }
   - |-
     class A { private static $n = 0; final public function bump() { self::$n = self::$n + 1; } }
+  - |-
+    <?php
+    class SharedCounter {
+        private static $count = 0;
+        public function reset() { self :: $count = 1; }
+    }
+  - |-
+    <?php
+    class Settings {
+        protected static $level = 0;
+        public function setLevel($level) {
+            static /* shared */ :: $level = $level;
+        }
+    }
+  - |-
+    <?php
+    class Counter {
+        private static $count = 0;
+        public function reset() {
+            SELF
+                :: $count = 0;
+        }
+    }
