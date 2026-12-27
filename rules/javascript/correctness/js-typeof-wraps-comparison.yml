@@ -4,22 +4,33 @@ id: js-typeof-wraps-comparison
 language: javascript
 severity: warning
 message: >-
-  typeof is applied to a comparison expression, so its result is always the
-  string 'boolean'; review the guard.
+  typeof applied to a comparison returns the string 'boolean'. Check whether
+  the comparison belongs outside the parentheses.
 note: >-
-  Syntactic match only. Flags a typeof unary expression whose operand is a
-  parenthesized binary comparison with a literal != operator. Does not resolve
-  runtime values or types and does not check intent.
+  Matches equality, relational, in and instanceof comparisons directly inside
+  typeof(...). In a condition, the resulting nonempty string is always truthy.
 rule:
   kind: unary_expression
-  pattern: 'typeof($A != $B)'
+  regex: '^typeof\b'
+  has:
+    field: argument
+    kind: parenthesized_expression
+    has:
+      kind: binary_expression
+      all:
+        - has:
+            field: operator
+            regex: '^(===?|!==?|[<>]=?|in|instanceof)$'
+        - has:
+            field: left
+            regex: '.'
+        - has:
+            field: right
+            regex: '.'
 metadata:
-  todo_cases:
-    - 'typeof(a !== b); // other operator'
-    - 'typeof(a == b); // loose equality'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: '0.51.4'
+  validated_at: '2026-12-27'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
