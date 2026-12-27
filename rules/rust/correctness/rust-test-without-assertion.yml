@@ -6,9 +6,12 @@ severity: warning
 message: 'Test function contains no assert!, assert_eq!, or assert_ne! invocation.'
 note: >-
   Syntactic check only. It looks only at the attribute immediately before the
-  function, so other attributes in between hide the test attribute. It does
-  not count assertions made through helper functions, other macros, or panics
-  such as unwrap as checks.
+  function, so other attributes in between hide the test attribute. It also
+  recognizes a test body consisting of one bare call when a function in the
+  same module contains an assertion. The helper must be synchronous and
+  unconditional and can have the track_caller attribute. Calls with setup
+  statements, imported helpers, and other kinds of checks still require
+  inspection.
 rule:
   kind: function_item
   follows:
@@ -17,8 +20,7 @@ rule:
   all:
     - not:
         has:
-          kind: macro_invocation
-          regex: '^(::)?([A-Za-z_][A-Za-z_0-9]*::)*assert(_eq|_ne)?!'
+          matches: assertion-macro
           stopBy: end
     - not:
         all:
@@ -50,6 +52,55 @@ rule:
           stopBy:
             not:
               kind: attribute_item
+    - not:
+        all:
+          - pattern:
+              context: 'fn $TEST() { $HELPER($$$ARGS); }'
+              selector: function_item
+              strictness: ast
+          - any:
+              - follows:
+                  matches: asserting-helper
+                  stopBy: end
+              - precedes:
+                  matches: asserting-helper
+                  stopBy: end
+constraints:
+  HELPER:
+    kind: identifier
+utils:
+  assertion-macro:
+    kind: macro_invocation
+    regex: '^(::)?([A-Za-z_][A-Za-z_0-9]*::)*assert(_eq|_ne)?!'
+  asserting-helper:
+    kind: function_item
+    all:
+      - has:
+          field: name
+          pattern: $HELPER
+      - not:
+          has:
+            kind: function_modifiers
+            regex: '\b(?:async|unsafe)\b'
+      - not:
+          follows:
+            all:
+              - kind: attribute_item
+              - not:
+                  regex: '^#\[\s*track_caller\s*\]$'
+            stopBy:
+              not:
+                any:
+                  - kind: attribute_item
+                  - kind: line_comment
+                  - kind: block_comment
+      - has:
+          matches: assertion-macro
+          stopBy:
+            any:
+              - kind: function_item
+              - kind: closure_expression
+              - kind: async_block
 metadata:
   known_false_positives: >-
     #[test] fn t() -> TestResult { parse("1")?; Ok(()) } with a type alias for
@@ -59,9 +110,9 @@ metadata:
     then a line comment then #[test] is still flagged (a comment ends the
     attribute walk); a Result test fn nested in another fn body is still flagged
     even with a ? in its own body
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-09'
   source: MyGuard
   modified_by: MyGuard
