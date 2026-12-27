@@ -23,6 +23,70 @@ valid:
         XCTAssertEqual(waiter.wait(for: [expectation], timeout: 5), .completed)
       }
     }
+  - 'XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed)'
+  - 'XCTAssertEqual(.completed, XCTWaiter().wait(for: [expectation], timeout: 5, enforceOrder: true))'
+  - 'result = XCTWaiter().wait(for: [expectation], timeout: 5)'
+  - 'let _ = recordWait(XCTWaiter().wait(for: [expectation], timeout: 5))'
+  - 'let _ = previousResult, result = XCTWaiter().wait(for: [expectation], timeout: 5)'
+  - |-
+    func waitForResult(_ expectation: XCTestExpectation) -> XCTWaiter.Result {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    }
+  - |-
+    func waitForResult(_ expectation: XCTestExpectation) -> XCTWaiter.Result {
+      return XCTWaiter().wait(for: [expectation], timeout: 5, enforceOrder: true)
+    }
+  - |-
+    func waitWithDelegate(_ expectation: XCTestExpectation, delegate: XCTWaiterDelegate) {
+      XCTWaiter(delegate: delegate).wait(for: [expectation], timeout: 5, enforceOrder: true)
+    }
+  - |-
+    // XCTWaiter().wait(for: [expectation], timeout: 5)
+    let example = "XCTWaiter().wait(for: [expectation], timeout: 5, enforceOrder: true)"
+  - |-
+    func assertWait(_ expectation: XCTestExpectation, _ useWaiter: Bool) {
+      let result: XCTWaiter.Result = if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      } else {
+        .completed
+      }
+      XCTAssertEqual(result, .completed)
+    }
+  - |-
+    func waitIfNeeded(_ expectation: XCTestExpectation, _ useWaiter: Bool) -> XCTWaiter.Result {
+      if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      } else {
+        .completed
+      }
+    }
+  - |-
+    let passThrough = { (expectation: XCTestExpectation) in
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    }
+  - |-
+    let result: XCTWaiter.Result = if useWaiter {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    } else {
+      .completed
+    }
+  - |-
+    func waitIfNeeded(_ expectation: XCTestExpectation, _ useWaiter: Bool) -> XCTWaiter.Result {
+      let result: XCTWaiter.Result = if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      } else {
+        .completed
+      }
+      return result
+    }
+  - |-
+    func waitIfNeeded(_ expectation: XCTestExpectation, _ useWaiter: Bool) -> XCTWaiter.Result {
+      return if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      } else {
+        .completed
+      }
+    }
 invalid:
   - 'XCTWaiter().wait(for: [expectation], timeout: 10)'
   - |-
@@ -46,4 +110,41 @@ invalid:
         DispatchQueue.main.async { expectation.fulfill() }
         _ = XCTWaiter().wait(for: [expectation], timeout: 5)
       }
+    }
+  - 'let _ = XCTWaiter().wait(for: [expectation], timeout: 5)'
+  - 'let _: XCTWaiter.Result = XCTWaiter().wait(for: [expectation], timeout: 5, enforceOrder: true)'
+  - |-
+    func waitInOrder(_ first: XCTestExpectation, _ second: XCTestExpectation) {
+      XCTWaiter().wait(for: [first, second], timeout: 5, enforceOrder: true)
+    }
+  - 'let result = previousResult, _ = XCTWaiter().wait(for: [expectation], timeout: 5)'
+  - |-
+    func waitIfNeeded(_ expectation: XCTestExpectation, _ useWaiter: Bool) {
+      if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      }
+    }
+  - |-
+    func waitIgnoringStatus(_ expectation: XCTestExpectation) -> Void {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    }
+  - |-
+    func waitIgnoringStatus(_ expectation: XCTestExpectation) -> () {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    }
+  - |-
+    func waitThenReturnTrue(_ expectation: XCTestExpectation) -> Bool {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+      return true
+    }
+  - |-
+    if useWaiter {
+      XCTWaiter().wait(for: [expectation], timeout: 5)
+    }
+  - |-
+    func waitIfNeeded(_ expectation: XCTestExpectation, _ useWaiter: Bool) -> XCTWaiter.Result {
+      if useWaiter {
+        XCTWaiter().wait(for: [expectation], timeout: 5)
+      }
+      return .completed
     }

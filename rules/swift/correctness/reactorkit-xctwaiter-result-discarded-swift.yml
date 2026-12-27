@@ -4,31 +4,94 @@ id: reactorkit-xctwaiter-result-discarded-swift
 language: swift
 severity: warning
 message: >-
-  XCTWaiter().wait(for:timeout:) result is discarded, so a timed-out wait is
-  not detected; assert the result equals .completed.
+  The waiter result is discarded. Assert the expected outcome, usually .completed.
 note: >-
-  Syntactic only. It flags XCTWaiter().wait(for:timeout:) calls that are not
-  the direct value of a let/var declaration. It does not follow later use of
-  the result, and it does not detect other ways of using it, such as passing
-  it as an argument or assigning it.
+  Matches bare XCTWaiter().wait(for:timeout:) calls, including calls inside
+  standalone if branches, at file scope, in functions with no return type,
+  Void or (), and before an explicit return in the same statement list.
+  Also matches direct assignments and bindings to _. The call can include
+  enforceOrder:. The matcher cannot resolve receiver types or verify later
+  use of assigned results.
 rule:
-  pattern: 'XCTWaiter().wait(for: $EXPS, timeout: $TIMEOUT)'
-  not:
+  all:
+    - any:
+        - pattern: 'XCTWaiter().wait(for: $EXPECTATIONS, timeout: $TIMEOUT)'
+        - pattern: 'XCTWaiter().wait(for: $EXPECTATIONS, timeout: $TIMEOUT, enforceOrder: $ORDER)'
+    - pattern: $WAIT
+    - any:
+        - inside:
+            kind: source_file
+        - matches: before-explicit-return
+        - inside:
+            kind: statements
+            any:
+              - inside:
+                  kind: source_file
+                  stopBy:
+                    not:
+                      matches: if-statement-path
+              - inside:
+                  kind: function_body
+                  stopBy:
+                    not:
+                      matches: if-statement-path
+                  inside:
+                    kind: function_declaration
+                    any:
+                      - not:
+                          has:
+                            regex: '^->$'
+                      - has:
+                          kind: user_type
+                          regex: '^(Swift\s*\.\s*)?Void$'
+                      - has:
+                          kind: tuple_type
+                          regex: '^\(\s*\)$'
+              - inside:
+                  kind: if_statement
+                  matches: before-explicit-return
+                  stopBy:
+                    not:
+                      matches: if-statement-path
+        - inside:
+            kind: assignment
+            field: result
+            has:
+              field: target
+              regex: '^_$'
+        - inside:
+            kind: property_declaration
+          # The nearest binding pattern owns this initializer.
+          follows:
+            kind: pattern
+            regex: '^_$'
+            stopBy:
+              kind: pattern
+utils:
+  # Walking through only if and statements nodes stops at uses such as a binding or return.
+  if-statement-path:
+    any:
+      - kind: if_statement
+      - kind: statements
+  before-explicit-return:
     inside:
-      kind: property_declaration
+      kind: statements
+    precedes:
+      kind: control_transfer_statement
+      has:
+        regex: '^return$'
+      stopBy: end
+labels:
+  WAIT:
+    style: primary
 metadata:
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`XCTAssertEqual(XCTWaiter().wait(for: [e], timeout: 5), .completed)` (result passed to an assertion) is reported because only a property_declaration parent is excluded'
-  todo_cases:
-    - |-
-      let _ = XCTWaiter().wait(for: [e], timeout: 5)
-      XCTWaiter().wait(for: [e], timeout: 5, enforceOrder: true)
   cwe: 'CWE-252'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/252.html'
   taxonomy_source_ids: 'CWE-252'
