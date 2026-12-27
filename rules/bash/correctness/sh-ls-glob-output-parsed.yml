@@ -3,29 +3,50 @@
 id: sh-ls-glob-output-parsed
 language: bash
 severity: warning
-message: 'Avoid parsing ls output of a glob; iterate the glob directly instead.'
+message: >-
+  Iterate over the glob directly. Parsing ls output can split a single
+  filename into multiple entries.
 note: >-
-  Matches a literal ls command with an unquoted, unescaped asterisk in a shell
-  word inside a process substitution. It does not resolve runtime values,
-  filenames, or whether the substitution is used for parsing.
+  Checks ls in command and process substitutions for unquoted * and ?
+  wildcards and simple bracket patterns. Quoted and escaped wildcard
+  characters stay literal. This check does not evaluate shell options
+  or determine how the output is consumed.
+utils:
+  wildcard:
+    kind: word
+    regex: '(?:^|[^\\])(?:\\\\)*[*?]'
+  bracket:
+    kind: word
+    regex: '^\[$'
+    precedes:
+      any:
+        - kind: word
+        - kind: number
+      regex: '^[!^]?[^!^\[\]\\].*$'
+      precedes:
+        kind: word
+        regex: '^\]$'
 rule:
   all:
     - pattern: 'ls $$$ARGS'
     - inside:
-        kind: process_substitution
+        any:
+          - kind: process_substitution
+          - kind: command_substitution
         stopBy: end
     - has:
-        kind: word
-        regex: '(?:^|[^\\])(?:\\\\)*\*'
-        stopBy: end
+        any:
+          - matches: wildcard
+          - kind: concatenation
+            has:
+              any:
+                - matches: wildcard
+                - matches: bracket
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'files=$(ls /var/log/*.log)'
-    - 'mapfile -t p < <(ls /var/log/file?.log)'
