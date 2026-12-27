@@ -4,24 +4,31 @@ id: wp-primary-blog-hardcoded-id
 language: php
 severity: warning
 message: >-
-  update_usermeta() sets primary_blog to a literal integer; use the ID
-  captured from $wpdb->insert_id.
+  primary_blog is set to a literal integer; use the ID of the intended blog,
+  for example the value captured from $wpdb->insert_id after creating it.
 note: >-
-  Syntactic single-node check only. It matches a literal integer third
-  argument to update_usermeta() with key 'primary_blog' and does not verify
-  that a $wpdb->insert() call exists in the same function or that the integer
-  is wrong at runtime.
+  Syntactic single-call check only. It matches update_user_meta() or the
+  deprecated update_usermeta() with a quoted 'primary_blog' key and an integer
+  literal as the third and last argument. It does not check for a
+  $wpdb->insert() call or whether the integer is wrong at runtime.
 rule:
-  pattern: 'update_usermeta($UID, ''primary_blog'', 1)'
+  any:
+    - pattern: 'update_usermeta($UID, $KEY, $ID)'
+    - pattern: 'update_user_meta($UID, $KEY, $ID)'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php update_usermeta( $uid, 'primary_blog', 2 );"
-    - "<?php update_usermeta( $uid, \"primary_blog\", 1 );"
-    - "<?php update_user_meta( $uid, 'primary_blog', 1 );"
+constraints:
+  KEY:
+    regex: '^(''primary_blog''|"primary_blog")$'
+  ID:
+    any:
+      - kind: integer
+      - kind: argument
+        has:
+          kind: integer
