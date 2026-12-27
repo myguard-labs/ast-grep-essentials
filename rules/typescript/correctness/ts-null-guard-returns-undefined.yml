@@ -3,13 +3,13 @@
 id: ts-null-guard-returns-undefined
 language: typescript
 severity: warning
-message: 'Null guard returns undefined, erasing the null-versus-undefined distinction.'
+message: 'This branch uses `return undefined` when a strict null comparison succeeds.'
 note: |-
-  Syntactic only. It flags an if statement whose condition contains a strict
-  equality comparison with null, in either operand order, and whose direct
-  consequent is `return undefined`. It cannot tell whether callers actually
-  depend on telling null apart from undefined, and it does not look inside
-  block consequents.
+  This rule checks direct `return undefined` consequents. It follows
+  parentheses and logical OR in the condition to a strict equality
+  comparison with null in either operand order. If evaluated and true,
+  that comparison is sufficient to take the return branch. Caller
+  expectations and the binding of `undefined` require separate analysis.
 rule:
   kind: if_statement
   all:
@@ -19,14 +19,21 @@ rule:
           any:
             - pattern: '$X === null'
             - pattern: 'null === $X'
-          stopBy: end
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^\|\|$'
     - has:
         field: consequence
         pattern: return undefined
 metadata:
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: MyGuard
   modified_by: MyGuard
