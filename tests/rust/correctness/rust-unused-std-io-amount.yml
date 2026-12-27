@@ -1,0 +1,45 @@
+id: rust-unused-std-io-amount
+valid:
+  - |
+    fn write_full(out: &mut impl std::io::Write, bytes: &[u8]) -> std::io::Result<()> {
+        std::io::Write::write_all(out, bytes)?;
+        Ok(())
+    }
+  - |
+    fn read_full(input: &mut impl std::io::Read, buf: &mut [u8]) -> std::io::Result<()> {
+        std::io::Read::read_exact(input, buf)?;
+        Ok(())
+    }
+  - |
+    fn read_once(input: &mut impl std::io::Read, buf: &mut [u8]) -> std::io::Result<usize> {
+        let amount = std::io::Read::read(input, buf)?;
+        Ok(amount)
+    }
+  - |
+    fn write_once(out: &mut impl std::io::Write, bytes: &[u8]) -> std::io::Result<usize> {
+        std::io::Write::write(out, bytes)
+    }
+  - |
+    fn use_custom(out: &mut Custom, bytes: &[u8]) -> Result<(), CustomError> {
+        out.write(bytes)?;
+        Ok(())
+    }
+  - '// std::io::Write::write(out, bytes)?;'
+  - 'let diagnostic = "std::io::Read::read(input, buf)?;";'
+  - 'std::io::Read::read(input)?;'
+invalid:
+  - |
+    fn write_some(out: &mut impl std::io::Write, bytes: &[u8]) -> std::io::Result<()> {
+        std::io::Write::write(out, bytes)?;
+        Ok(())
+    }
+  - |
+    fn read_some(input: &mut impl std::io::Read, buf: &mut [u8]) -> std::io::Result<()> {
+        std::io::Read::read(input, buf)?;
+        Ok(())
+    }
+  - |
+    fn write_header(out: &mut impl std::io::Write) -> std::io::Result<()> {
+        std::io::Write::write(out, b"header")?;
+        Ok(())
+    }

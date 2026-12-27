@@ -1,0 +1,28 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: rust-unused-std-io-amount
+language: rust
+severity: warning
+message: Handle the byte count from this I/O call or use the full-buffer operation.
+note: >-
+  A successful read or write can transfer fewer bytes than requested.
+  Inspect the returned count when partial transfers are allowed. Use
+  read_exact or write_all when the entire buffer must be transferred.
+  Matches standalone, explicitly qualified std::io trait calls followed
+  by ? and a semicolon. Method calls and imported aliases require name
+  resolution and are outside this rule's scope.
+rule:
+  any:
+  - pattern:
+      context: fn f() { std::io::Read::read($READER, $BUF)?; }
+      selector: expression_statement
+  - pattern:
+      context: fn f() { std::io::Write::write($WRITER, $BUF)?; }
+      selector: expression_statement
+metadata:
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  references:
+  - https://rust-lang.github.io/rust-clippy/master/index.html#unused_io_amount
