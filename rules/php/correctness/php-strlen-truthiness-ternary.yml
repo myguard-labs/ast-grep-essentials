@@ -4,21 +4,31 @@ id: php-strlen-truthiness-ternary
 language: php
 severity: warning
 message: |-
-  A bare strlen() call is used as the condition of a ternary; if the intent
-  is a non-empty string check, compare the string with '' explicitly.
+  A full ternary tests strlen(). Use !== '' on the argument when the call
+  resolves to PHP's built-in strlen() and binds exactly one string argument.
 note: |-
-  Syntactic match only. For a string $s, strlen($s) as a condition is true for
-  every non-empty string, including '0', while $s alone is false for '0'.
-  Replacing the call with $s changes behavior, whereas $s !== '' keeps it.
-  Advisory only, not auto-fixed.
+  Confirm that the argument expression evaluates to a string before any
+  coercion. The comparison preserves branch selection even for '0', which
+  a bare string condition treats as false.
 rule:
   any:
-    - pattern: 'strlen($$$ARGS) ? $$$THEN : $$$ELSE'
-    - pattern: '\strlen($$$ARGS) ? $$$THEN : $$$ELSE'
+    - pattern: 'strlen($ARG) ? $THEN : $ELSE'
+    - pattern: '\strlen($ARG) ? $THEN : $ELSE'
+constraints:
+  ARG:
+    kind: argument
+    not:
+      any:
+        - has:
+            kind: variadic_unpacking
+        - has:
+            field: name
+            not:
+              regex: '^string$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
