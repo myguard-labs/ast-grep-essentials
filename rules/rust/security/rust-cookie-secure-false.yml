@@ -1,0 +1,37 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: rust-cookie-secure-false
+language: rust
+severity: warning
+message: Keep the Secure attribute enabled on cookies served over HTTPS.
+note: >-
+  This chain explicitly clears the Secure attribute on a qualified cookie
+  builder. A later secure(true) in the same chain takes precedence. Check
+  that cookies containing session or other sensitive values are served only
+  over HTTPS. This rule matches direct chains spelled with the cookie crate
+  path and cannot resolve aliases or determine how the cookie is used.
+rule:
+  all:
+  - pattern: '$BUILDER.secure(false)'
+  - not:
+      inside:
+        pattern: '$RECEIVER.secure(true)'
+        stopBy:
+          not:
+            any:
+            - kind: call_expression
+            - kind: field_expression
+constraints:
+  BUILDER:
+    kind: call_expression
+    regex: '^(?:::)?\s*cookie\s*::\s*(?:Cookie\s*::\s*build|CookieBuilder\s*::\s*new)\s*\('
+metadata:
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  references: 'https://codeql.github.com/codeql-query-help/rust/rust-insecure-cookie/'
+  cwe: 'CWE-614'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/614.html'
+  taxonomy_source_ids: 'CWE-614'
+  taxonomy_cited_keys: 'cwe'
