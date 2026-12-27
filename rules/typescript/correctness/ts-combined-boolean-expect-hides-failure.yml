@@ -3,32 +3,43 @@
 id: ts-combined-boolean-expect-hides-failure
 language: typescript
 severity: warning
-message: |-
-  This expect call asserts a combined && or || condition to be true, so a
-  failure does not show the operand values behind it. For &&, check each operand
-  in its own expect call. For ||, do not split it that way, because that would
-  require every operand to pass; assert on the underlying value or report the
-  operand values in the failure message.
-note: |-
-  Syntactic check only. It matches expect(...).toBe(true), with or without
-  further expect arguments, when the first argument is itself a binary && or ||
-  expression. It does not match .not.toBe(true) or a condition wrapped in extra
-  parentheses. It does not resolve types, runtime values, or whether the
-  assertion is intended.
+message: >-
+  This assertion hides which operand caused the failure. For &&, consider
+  checking each operand separately. For ||, keep the alternatives together
+  and include their values in the failure message.
+note: >-
+  Matches expect(...).toBe(true) when its first argument is an && or ||
+  expression, optionally grouped in parentheses. Logical expressions in
+  a message, callback or nested call do not trigger this check.
+utils:
+  logical-expression:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^(&&|\|\|)$'
+      - has:
+          field: left
+          regex: '.'
+      - has:
+          field: right
+          regex: '.'
 rule:
   any:
     - pattern: 'expect($COND).toBe(true)'
     - pattern: 'expect($COND, $$$ARGS).toBe(true)'
+constraints:
+  COND:
+    any:
+      - matches: logical-expression
+      - kind: parenthesized_expression
+        has:
+          matches: logical-expression
 metadata:
-  rule_modified_at: '2026-10-17'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-17'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: '0.51.4'
+  validated_at: '2026-12-27'
   created_at: '2026-10-17'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-constraints:
-  COND:
-    any:
-      - pattern: '$A && $B'
-      - pattern: '$A || $B'
