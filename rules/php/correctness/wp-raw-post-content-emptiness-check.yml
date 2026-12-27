@@ -6,20 +6,26 @@ severity: warning
 message: >-
   strlen() is applied to the raw post_content property as an emptiness check;
   filtered output may differ.
-note: >-
-  Syntactic match only on the literal $post->post_content receiver inside
-  strlen() compared with zero. It does not resolve types, filters, or whether
-  the value is a WordPress post object, and does not check reachability.
+note: |-
+  Syntactic match only on strlen() of the literal $post->post_content on the
+  left of > 0, === 0, == 0, !== 0, or != 0. Other receivers, reversed operands,
+  and other comparison forms are not matched. It does not resolve types,
+  filters, or whether the value is a WordPress post object, and does not check
+  reachability.
 rule:
-  pattern: 'strlen($post->post_content) > 0'
+  any:
+    - pattern: 'strlen($post->post_content) > 0'
+    - pattern: 'strlen($post->post_content) === 0'
+    - pattern: 'strlen($post->post_content) == 0'
+    - pattern: 'strlen($post->post_content) !== 0'
+    - pattern: 'strlen($post->post_content) != 0'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
-    - "<?php if ( strlen( $post->post_content ) === 0 ) { }"
-    - "<?php if ( strlen( $page->post_content ) > 0 ) { }"
+    - '<?php if ( strlen( $page->post_content ) > 0 ) { }'
