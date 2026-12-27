@@ -7,12 +7,15 @@ message: >-
   Raw $wpdb query reads an options table directly; use get_blog_option() or
   get_option() instead.
 note: |-
-  Matches only a literal $wpdb get_var call with a single argument whose source
-  text contains option_value followed later by options, on the same or a later
-  line. The reverse order is not reported. It does not resolve table prefixes,
-  runtime SQL values, or whether the call is in multisite code.
+  Matches only a get_var call written on $wpdb or $this->wpdb with a single
+  argument whose source text contains option_value followed later by options,
+  on the same or a later line. The reverse order is not reported. It does not
+  resolve table prefixes, runtime SQL values, or whether the call is in
+  multisite code.
 rule:
-  pattern: '$wpdb->get_var($SQL)'
+  any:
+    - pattern: '$wpdb->get_var($SQL)'
+    - pattern: '$this->wpdb->get_var($SQL)'
   has:
     regex: '(?s)option_value.*options'
     stopBy: end
@@ -24,7 +27,3 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      <?php $this->wpdb->get_var( "SELECT option_value FROM $wpdb->options WHERE
-      option_name = 'x'" );
