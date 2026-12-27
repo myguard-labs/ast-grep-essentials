@@ -4,34 +4,302 @@ id: reactorkit-asyncafter-fixed-delay-swift
 language: swift
 severity: warning
 message: >-
-  DispatchQueue.main.asyncAfter with a fixed delay fulfils an expectation;
-  await a deterministic signal instead of sleeping.
+  This call schedules test expectation fulfillment using a time offset.
+  Fulfill the expectation when the behavior under test completes.
 note: >-
-  Purely syntactic match on a literal DispatchQueue.main.asyncAfter call with
-  a .now() + delay deadline whose trailing closure calls
-  expectation.fulfill(). It does not resolve types, imports, or runtime
-  values.
+  Matches DispatchQueue.main.asyncAfter with a .now() + offset deadline and
+  a sole trailing closure containing one no-argument fulfill() call. The
+  receiver is named expectation or initialized by an earlier let in the same
+  statement list using an XCTest-style factory or constructor. Literal
+  zero and DispatchTimeInterval.never offsets are skipped. Types and
+  runtime offsets are not resolved.
 rule:
-  pattern: |
-    DispatchQueue.main.asyncAfter(deadline: .now() + $DELAY) {
-      expectation.fulfill()
-    }
+  kind: call_expression
+  all:
+    - any:
+        - pattern: 'DispatchQueue.main.asyncAfter(deadline: .now() + $OFFSET)'
+        - pattern: 'DispatchQueue.main.asyncAfter(deadline: .now() + .$UNIT($OFFSET))'
+        - pattern: 'DispatchQueue.main.asyncAfter(deadline: .now() + DispatchTimeInterval.$UNIT($OFFSET))'
+    # The receiver and call-shape checks must see the same trailing closure.
+    - not:
+        has:
+          kind: call_suffix
+          has:
+            nthChild:
+              position: 2
+              ofRule:
+                kind: lambda_literal
+    - any:
+        - all:
+            - pattern: |
+                DispatchQueue.main.asyncAfter(deadline: $DEADLINE) { $EXPECTATION.fulfill() }
+            # Verify the body without changing the existing diagnostic labels.
+            - not:
+                not:
+                  matches: single-fulfill-closure
+        - matches: single-fulfill-closure
+    - any:
+        - not:
+            not:
+              matches: conventional-receiver
+        - follows:
+            stopBy: end
+            kind: property_declaration
+            all:
+              - has:
+                  kind: value_binding_pattern
+                  regex: '^let$'
+              - has:
+                  kind: pattern
+                  all:
+                    - has:
+                        field: bound_identifier
+                        pattern: $EXPECTATION
+                    # A binding's initializer is the next substantive sibling,
+                    # after a type annotation if present.
+                    - precedes:
+                        stopBy:
+                          not:
+                            any:
+                              - kind: type_annotation
+                              - regex: '^=$'
+                              - matches: comment
+                        matches: expectation-initializer
+constraints:
+  OFFSET:
+    not:
+      any:
+        - matches: immediate-value
+        - all:
+            - matches: offset-wrapper
+            - has:
+                stopBy:
+                  not:
+                    matches: offset-wrapper
+                matches: immediate-value
+        # An interval pattern captures the argument node, not its value.
+        - kind: value_argument
+          has:
+            field: value
+            matches: zero-amount
+  UNIT:
+    matches: interval-unit
+  EXPECTATION:
+    kind: simple_identifier
+utils:
+  single-fulfill-closure:
+    kind: call_expression
+    has:
+      kind: call_suffix
+      has:
+        kind: lambda_literal
+        all:
+          - not:
+              has:
+                any:
+                  - kind: capture_list
+                  - kind: lambda_function_type
+          - has:
+              kind: statements
+              all:
+                - not:
+                    has:
+                      nthChild:
+                        position: 2
+                        ofRule:
+                          not:
+                            matches: comment
+                - has:
+                    all:
+                      - pattern: $EXPECTATION.fulfill()
+                      - not:
+                          has:
+                            kind: call_suffix
+                            has:
+                              kind: lambda_literal
+  conventional-receiver:
+    kind: call_expression
+    has:
+      kind: call_suffix
+      has:
+        kind: lambda_literal
+        has:
+          kind: statements
+          has:
+            pattern: expectation.fulfill()
+  expectation-initializer:
+    any:
+      - pattern: 'expectation(description: $_)'
+      - pattern: 'self.expectation(description: $_)'
+      - pattern: XCTestExpectation($$$)
+      - kind: call_expression
+        all:
+          - not:
+              has:
+                regex: '^\?$'
+          - has:
+              any:
+                - pattern: expectation
+                - kind: navigation_expression
+                  all:
+                    - has:
+                        field: target
+                        kind: self_expression
+                    - has:
+                        field: suffix
+                        has:
+                          field: suffix
+                          pattern: expectation
+                    - not:
+                        has:
+                          regex: '^\?$'
+          - has:
+              kind: call_suffix
+              all:
+                - not:
+                    has:
+                      kind: lambda_literal
+                - has:
+                    kind: value_arguments
+                    all:
+                      - has:
+                          kind: value_argument
+                          has:
+                            field: name
+                            regex: '^description$'
+                      - not:
+                          has:
+                            nthChild:
+                              position: 2
+                              ofRule:
+                                kind: value_argument
+  comment:
+    any:
+      - kind: comment
+      - kind: multiline_comment
+  offset-wrapper:
+    any:
+      - all:
+          - kind: tuple_expression
+          - not:
+              has:
+                field: name
+                kind: simple_identifier
+          - not:
+              has:
+                field: value
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      matches: comment
+      - kind: prefix_expression
+        has:
+          field: operation
+          regex: '^[+-]$'
+      # Swift's parser represents a sign applied to parentheses as a call.
+      - kind: call_expression
+        all:
+          - has:
+              regex: '^[+-]$'
+          - has:
+              kind: call_suffix
+              all:
+                - not:
+                    has:
+                      kind: lambda_literal
+                - has:
+                    kind: value_arguments
+                    all:
+                      - has:
+                          kind: value_argument
+                          not:
+                            has:
+                              field: name
+                              kind: value_argument_label
+                      - not:
+                          has:
+                            nthChild:
+                              position: 2
+                              ofRule:
+                                kind: value_argument
+      - kind: call_suffix
+      - kind: value_arguments
+      - kind: value_argument
+  zero-literal:
+    regex: >-
+      (?x) ^
+      (?: 0[0_]* (?:\.0[0_]*)? (?:[eE][+-]?[0-9][0-9_]*)?
+        | 0x0[0_]* (?:\.0[0_]*)? (?:[pP][+-]?[0-9][0-9_]*)?
+        | 0[bo]0[0_]* )
+      $
+  zero-amount:
+    any:
+      - matches: zero-literal
+      - all:
+          - matches: offset-wrapper
+          - has:
+              stopBy:
+                not:
+                  matches: offset-wrapper
+              matches: zero-literal
+  interval-unit:
+    kind: simple_identifier
+    regex: '^(?:seconds|milliseconds|microseconds|nanoseconds)$'
+  interval-callee:
+    any:
+      - kind: prefix_expression
+        regex: '^\.'
+        has:
+          field: target
+          matches: interval-unit
+      - kind: navigation_expression
+        all:
+          - has:
+              field: target
+              pattern: DispatchTimeInterval
+          - has:
+              field: suffix
+              has:
+                field: suffix
+                matches: interval-unit
+  immediate-value:
+    any:
+      - matches: zero-literal
+      - pattern: .never
+      - kind: navigation_expression
+        all:
+          - has:
+              field: target
+              pattern: DispatchTimeInterval
+          - has:
+              field: suffix
+              has:
+                field: suffix
+                pattern: never
+      - kind: call_expression
+        all:
+          - has:
+              matches: interval-callee
+          - has:
+              kind: call_suffix
+              has:
+                kind: value_arguments
+                has:
+                  kind: value_argument
+                  has:
+                    field: value
+                    matches: zero-amount
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
   todo_cases:
     - |-
-      DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
-          expectation.fulfill()
-      }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-          done.fulfill()
-      }
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
           log()
           expectation.fulfill()

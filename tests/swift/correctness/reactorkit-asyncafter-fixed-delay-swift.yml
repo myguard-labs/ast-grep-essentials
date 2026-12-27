@@ -27,6 +27,128 @@ valid:
         }
       }
     }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (-0.0e2)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(0)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (DispatchTimeInterval.microseconds((0)))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .never) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() - .nanoseconds(1)) {
+      expectation.fulfill()
+    }
+  - |-
+    func schedule(done: Promise) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+        done.fulfill()
+      }
+    }
+  - |-
+    func schedule() {
+      let other = expectation(description: "other callback")
+      let done = Promise()
+      DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+        done.fulfill()
+      }
+    }
+  - |-
+    func schedule() {
+      let done = expectation(description: "outer callback")
+      do {
+        let done = Promise()
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          done.fulfill()
+        }
+      }
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      load { expectation.fulfill() }
+    }
+  - |-
+    DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(1)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (0 /* immediate */)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (.seconds(0 /* immediate */))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds((0 /* immediate */))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (.never /* no deadline */)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      expectation.fulfill(); record()
+    }
+  - |-
+    func schedule() {
+      let other = expectation(description: "XCTest callback"), done = Promise()
+      DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+        done.fulfill()
+      }
+    }
+  - |-
+    func schedule() {
+      let done = Promise(), other = expectation(description: "XCTest callback")
+      DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+        done.fulfill()
+      }
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (-(0 /* immediate */))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(-(0))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (DispatchTimeInterval /* namespace */ .never)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      expectation.fulfill() { record() }
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) { [expectation = other] in
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      record()
+    } other: {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      expectation.fulfill() { record() }
+    } other: {
+      done.fulfill()
+    }
 invalid:
   - |-
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -55,5 +177,107 @@ invalid:
           expectation.fulfill()
         }
         wait(for: [expectation], timeout: 3)
+      }
+    }
+  - |-
+    import XCTest
+
+    final class IntervalDelayTests: XCTestCase {
+      func testLoad() {
+        let completed = expectation(description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          completed.fulfill()
+        }
+        wait(for: [completed], timeout: 2)
+      }
+    }
+  - |-
+    import XCTest
+
+    final class QualifiedIntervalTests: XCTestCase {
+      func testLoad() {
+        let finished = self.expectation(description: "loaded")
+        let delayInMilliseconds = 250
+        DispatchQueue.main.asyncAfter(deadline: .now() + DispatchTimeInterval.milliseconds(delayInMilliseconds)) {
+          finished.fulfill()
+        }
+        wait(for: [finished], timeout: 2)
+      }
+    }
+  - |-
+    import XCTest
+
+    final class ConstructorExpectationTests: XCTestCase {
+      func testLoad() {
+        let loaded = XCTestExpectation(description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+          loaded.fulfill()
+        }
+        wait(for: [loaded], timeout: 2)
+      }
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .nanoseconds(1)) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (.microseconds(1))) {
+      expectation.fulfill()
+    }
+  - |-
+    import XCTest
+
+    final class AnnotatedExpectationTests: XCTestCase {
+      func testLoad() {
+        let finished: XCTestExpectation = expectation(description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          finished.fulfill()
+        }
+        wait(for: [finished], timeout: 2)
+      }
+    }
+  - |-
+    import XCTest
+
+    final class MultiBindingExpectationTests: XCTestCase {
+      func testLoad() {
+        let timeout = 2.0, done: XCTestExpectation = /* completion */ self.expectation(description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          done.fulfill()
+        }
+        wait(for: [done], timeout: timeout)
+      }
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + (.seconds(1 /* seconds */))) {
+      expectation.fulfill()
+    }
+  - |-
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+      // The timer is the only event.
+      expectation.fulfill()
+    }
+  - |-
+    import XCTest
+
+    final class CommentedFactoryExpectationTests: XCTestCase {
+      func testLoad() {
+        let finished = expectation(/* description */ description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          finished.fulfill()
+        }
+        wait(for: [finished], timeout: 2)
+      }
+    }
+  - |-
+    import XCTest
+
+    final class CommentedMemberExpectationTests: XCTestCase {
+      func testLoad() {
+        let finished = self /* XCTest receiver */ .expectation(description: "loaded")
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1)) {
+          finished.fulfill()
+        }
+        wait(for: [finished], timeout: 2)
       }
     }
