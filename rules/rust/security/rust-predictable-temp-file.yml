@@ -1,0 +1,28 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: rust-predictable-temp-file
+language: rust
+severity: warning
+message: Create temporary files with a unique name and exclusive creation.
+note: >-
+  The system temporary directory can be shared. Creating or truncating a
+  fixed name there can overwrite an existing file or follow a symbolic link.
+  Use an API such as tempfile::NamedTempFile::new() that creates a unique
+  file exclusively. This rule matches direct, explicitly qualified standard
+  library calls with a literal path component. It does not resolve imports,
+  assigned paths, or access controls on the temporary directory.
+rule:
+  any:
+  - pattern: 'std::fs::File::create(std::env::temp_dir().join($NAME))'
+  - pattern: 'std::fs::write(std::env::temp_dir().join($NAME), $DATA)'
+constraints:
+  NAME:
+    any:
+    - kind: string_literal
+    - kind: raw_string_literal
+metadata:
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  references: 'https://doc.rust-lang.org/stable/std/env/fn.temp_dir.html'
