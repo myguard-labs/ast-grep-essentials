@@ -4,27 +4,33 @@ id: js-jquery-is-bare-class-name
 language: javascript
 severity: warning
 message: >-
-  This .is() call passes a bare lowercase word with no selector prefix; it is
-  parsed as a tag selector, so a class check may silently never match.
+  In jQuery, a bare word in .is() selects a tag. If you meant a class,
+  add a leading dot to the selector.
 note: >-
-  Syntactic check only. Matches a literal bare lowercase word string argument
-  to a .is() call on a literal receiver; it cannot tell whether the word is
-  intended as a tag name, so tag checks may be false positives.
+  Checks a single lowercase word in quotes or a static template literal.
+  Common HTML tag checks and Object.is are excluded. The receiver may be
+  another library, and less common tag names may be intentional.
 rule:
-  all:
-    - pattern: '$OBJ.is( $ARG )'
-    - kind: call_expression
-    - has:
-        field: arguments
-        kind: arguments
-        regex: '^\(\s*''[a-z]+''\s*\)$'
+  kind: call_expression
+  pattern:
+    context: '$OBJ.is($ARG)'
+    strictness: relaxed
+constraints:
+  OBJ:
+    not:
+      regex: '^Object$'
+  ARG:
+    any:
+      - kind: string
+      - kind: template_string
+    regex: '^["''`][a-z]+["''`]$'
+    not:
+      regex: '^["''`](a|body|button|div|form|html|img|input|label|li|option|p|select|span|table|td|textarea|th|tr|ul)["''`]$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "body.is( \"rtl\" ) // double-quoted bare word not matched"
