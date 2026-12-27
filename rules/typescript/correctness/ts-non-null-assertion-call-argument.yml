@@ -4,16 +4,22 @@ id: ts-non-null-assertion-call-argument
 language: typescript
 severity: warning
 message: |-
-  A non-null assertion on a property or element access is passed as a call
-  argument, which hides a possibly null or undefined value at the call site.
+  This call or constructor argument uses a non-null assertion on a property
+  or element access.
 note: |-
-  This is a syntactic match only. It cannot tell whether the accessed value can
-  actually be null or undefined at runtime or whether a guard elsewhere makes
-  the assertion safe, so review each hit.
+  The assertion affects TypeScript's static type checking. Check whether the
+  argument can be null or undefined at runtime and whether the callee accepts
+  those values.
 rule:
-  kind: 'arguments > non_null_expression'
-  has:
-    matches: member-access
+  kind: non_null_expression
+  all:
+    - inside:
+        kind: arguments
+        stopBy:
+          not:
+            kind: parenthesized_expression
+    - has:
+        matches: member-access
 metadata:
   rule_modified_at: '2026-10-09'
   ast_grep_tested_version: 0.45.3
@@ -22,11 +28,6 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_source_ids: 'CWE-476'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
 utils:
   member-access:
     any:
