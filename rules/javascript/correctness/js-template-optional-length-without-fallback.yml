@@ -8,11 +8,15 @@ message: This optional length can render as 'undefined'. Use an explicit fallbac
 note: >-
   An untagged template converts an undefined substitution to the text
   "undefined". This checks a direct optional access to length, including
-  literal bracket access and parenthesized forms. Use `?? 0` only when an
-  absent value means zero. The rule cannot prove the receiver is nullable.
+  bracket access with a quoted string or a static template as the key.
+  Parentheses around the key or access are allowed. Use `?? 0` only when
+  an absent value means zero. The rule cannot prove the receiver is nullable.
 
   [REFERENCES]
   https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals
+utils:
+  length-key:
+    regex: ^("length"|'length'|`length`)$
 rule:
   kind: template_substitution
   inside:
@@ -34,7 +38,14 @@ rule:
       - kind: subscript_expression
         has:
           field: index
-          regex: ^("length"|'length')$
+          any:
+          - matches: length-key
+          - kind: parenthesized_expression
+            has:
+              matches: length-key
+              stopBy:
+                not:
+                  kind: parenthesized_expression
     - has:
         kind: optional_chain
         field: optional_chain
@@ -43,6 +54,9 @@ rule:
       kind: ERROR
       stopBy: end
 metadata:
+  rule_modified_at: '2026-12-27'
+  validated_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
   created_at: '2026-12-27'
   source: MyGuard
   modified_by: MyGuard
