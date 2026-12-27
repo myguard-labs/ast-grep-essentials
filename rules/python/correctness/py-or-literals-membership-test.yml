@@ -4,23 +4,43 @@ id: py-or-literals-membership-test
 language: python
 severity: warning
 message: >-
-  Parenthesized boolean `or` of two string literals is the left operand of an
-  `in` / `not in` test, so only the first literal is checked.
+  Python evaluates or before testing membership, so only one value gets
+  checked. Write a separate membership test for each alternative.
 note: >-
-  Syntactic match only: it requires a comparison whose text starts with a
-  parenthesized `"..." or "..."` (single or double quoted string literals)
-  followed by `in` or `not in`. It does not verify types, runtime values, or
-  that the author intended a tuple; it does not match tuples or non-literal
-  operands.
+  Matches two string or bytes literals joined by or on the left of in
+  or not in. An empty first literal selects the second. To exclude both
+  values, combine two not in tests with and.
+utils:
+  literal:
+    any:
+      - kind: string
+      - kind: concatenated_string
+    not:
+      has:
+        kind: interpolation
+        stopBy: end
 rule:
-  all:
-    - kind: comparison_operator
-    - regex: >-
-        ^\(\s*(?:"[^"\n]*"|'[^'\n]*')\s+or\s+(?:"[^"\n]*"|'[^'\n]*')\s*\)\s+(?:not\s+)?in\s
+  kind: comparison_operator
+  has:
+    kind: parenthesized_expression
+    precedes:
+      regex: '^(not\s+)?in$'
+    has:
+      kind: boolean_operator
+      all:
+        - has:
+            field: operator
+            regex: '^or$'
+        - has:
+            field: left
+            matches: literal
+        - has:
+            field: right
+            matches: literal
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: '0.51.4'
+  validated_at: '2026-12-27'
   created_at: '2026-10-10'
   source: 'MyGuard'
   modified_by: MyGuard
