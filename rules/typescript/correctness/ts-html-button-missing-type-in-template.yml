@@ -4,32 +4,94 @@ id: ts-html-button-missing-type-in-template
 language: typescript
 severity: warning
 message: >-
-  Button markup in a template literal has no explicit type attribute; add
-  type="button" or type="submit" so it does not default to submit inside a
-  form.
+  Button markup in a template literal has no explicit type attribute. Use
+  type="button" for a regular button or type="submit" for a submit button.
 note: >-
-  Purely syntactic match on a literal button start tag inside a template
-  string. It does not check whether the template is rendered inside a form,
-  whether the tag is a real HTML element at runtime, or whether a type is set
-  dynamically.
+  Checks complete button start tags in literal template fragments. It skips
+  raw-text markup and stops at escapes or substitutions that split a markup
+  token. It checks attribute presence without resolving dynamic markup,
+  validating the type value, or inferring the button's form context.
 rule:
-  all:
-    - kind: template_string
-    - has:
-        regex: '<button[\s>]'
-        stopBy: end
-    - not:
-        has:
-          regex: 'type\s*='
-          stopBy: end
+  kind: template_string
+  has:
+    all:
+      - matches: ordinary-markup-fragment
+      # Read from the fragment boundary so a button inside a quoted attribute
+      # or an HTML comment cannot count as a start tag.
+      - regex: |-
+          (?ix)^
+          (?:
+            [^<]+
+            | <!--
+              # A --! in the body only closes a comment when followed by >.
+              (?:
+                (?: [^->] | -[^->] | -{2,}(?:!-{2,})*(?:[^>!-]|![^>-]|!-[^-]) )
+                (?: [^-] | -[^-] | -{2,}(?:!-{2,})*(?:[^>!-]|![^>-]|!-[^-]) )*
+              )? -{2,}(?:!-{2,})* >
+            | <!doctype[\t\n\f\r\x20]+html[\t\n\f\r\x20]*>
+            | </[a-z][a-z0-9._:-]*[\t\n\f\r\x20]*>
+            | <[a-z][a-z0-9._:-]*
+              (?: [\t\n\f\r\x20]+ [^\t\n\f\r\x20"'<>/=]+
+                  (?: [\t\n\f\r\x20]* = [\t\n\f\r\x20]*
+                      (?:"[^"]*"|'[^']*'|[^\t\n\f\r\x20"'<>=\x60]+)
+                  )?
+              )* [\t\n\f\r\x20]* /? >
+          )*
+          <button
+          (?:
+            [\t\n\f\r\x20]+
+            # An attribute name other than exactly "type".
+            (?:
+              [^t\t\n\f\r\x20"'<>/=][^\t\n\f\r\x20"'<>/=]*
+              | t[^y\t\n\f\r\x20"'<>/=][^\t\n\f\r\x20"'<>/=]*
+              | ty[^p\t\n\f\r\x20"'<>/=][^\t\n\f\r\x20"'<>/=]*
+              | typ[^e\t\n\f\r\x20"'<>/=][^\t\n\f\r\x20"'<>/=]*
+              | type[^\t\n\f\r\x20"'<>/=]+
+              | t | ty | typ
+            )
+            (?: [\t\n\f\r\x20]* = [\t\n\f\r\x20]*
+                (?:"[^"]*"|'[^']*'|[^\t\n\f\r\x20"'<>=\x60]+)
+            )?
+          )* [\t\n\f\r\x20]* /? >
+      # Substitutions can separate complete chunks of literal markup. Skip a
+      # later fragment if a prior chunk ended inside a tag, comment or value.
+      - not:
+          follows:
+            any:
+              - kind: escape_sequence
+              - kind: string_fragment
+                not:
+                  all:
+                    - matches: ordinary-markup-fragment
+                    - regex: |-
+                        (?ix)^
+                        (?:
+                          [^<]+
+                          | <!--
+                            # A --! in the body only closes a comment when followed by >.
+                            (?:
+                              (?: [^->] | -[^->] | -{2,}(?:!-{2,})*(?:[^>!-]|![^>-]|!-[^-]) )
+                              (?: [^-] | -[^-] | -{2,}(?:!-{2,})*(?:[^>!-]|![^>-]|!-[^-]) )*
+                            )? -{2,}(?:!-{2,})* >
+                          | <!doctype[\t\n\f\r\x20]+html[\t\n\f\r\x20]*>
+                          | </[a-z][a-z0-9._:-]*[\t\n\f\r\x20]*>
+                          | <[a-z][a-z0-9._:-]*
+                            (?: [\t\n\f\r\x20]+ [^\t\n\f\r\x20"'<>/=]+
+                                (?: [\t\n\f\r\x20]* = [\t\n\f\r\x20]*
+                                    (?:"[^"]*"|'[^']*'|[^\t\n\f\r\x20"'<>=\x60]+)
+                                )?
+                            )* [\t\n\f\r\x20]* /? >
+                        )*$
+            stopBy: end
+utils:
+  ordinary-markup-fragment:
+    kind: string_fragment
+    not:
+      regex: '(?i)<(?:iframe|noembed|noframes|noscript|plaintext|script|style|textarea|title|xmp)[\t\n\f\r\x20/>]'
 metadata:
-  todo_cases:
-    - 'const h = `<button data-type="x">go</button>`; // data-type is not a type attribute'
-    - 'const h = `<BUTTON>go</BUTTON>`; // uppercase start tag'
-    - 'const h = ''<button>go</button>''; // plain quoted string, not a template literal'
-  rule_modified_at: '2026-10-17'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-17'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-17'
   source: 'MyGuard'
   modified_by: MyGuard
