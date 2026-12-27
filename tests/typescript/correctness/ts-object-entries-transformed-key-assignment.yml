@@ -5,6 +5,21 @@ valid:
     for (const [k, v] of Object.entries(input)) { out[k] = v; }
   - 'for (const [k, v] of Object.entries(input)) { out[k] = fn(v); }'
   - 'for (const [k, v] of Object.entries(input)) { out[`${prefix}${k}`] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { count++; out[normalize(other)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { count++; out[normalize(k)] = other; }'
+  - 'for (const [k, v] of Object.entries(input)) { const k = "fixed"; out[normalize(k)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { out[normalize(k)] = v; let v = fallback; }'
+  - 'for (const [k, v] of Object.entries(input)) { k++; out[normalize(k)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { out[normalize(k)] = v; --v; }'
+  - 'for (let [k, v] of Object.entries(input)) { k = nextKey; out[normalize(k)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { if (ready) { out[normalize(k)] = v; } }'
+  - 'for (const [k, v] of Object.entries(input)) { for (const k of keys) { out[normalize(k)] = v; } }'
+  - 'for (const [k, v] of Object.entries(input)) { const write = () => { out[normalize(k)] = v; }; }'
+  - 'for (const [k, v] of otherEntries(input)) { count++; out[normalize(k)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) out[normalize(k)] = v;'
+  - 'for (const [k, v] of Object.entries(input)) { count++; out[normalize(k)] += v; }'
+  - 'for (const [k, v] of Object.entries(input)) { \u006b++; out[normalize(k)] = v; }'
+  - 'for (const [\u006b, v] of Object.entries(input)) { k++; out[normalize(\u006b)] = v; }'
 invalid:
   - |-
     const out: Record<string, unknown> = {};
@@ -12,3 +27,26 @@ invalid:
   - 'for (const [key, value] of Object.entries(obj ?? {})) { result[encodeURIComponent(key)] = value; }'
   - 'for (const [k, v] of Object.entries(a.b)) { this.out[slug(k)] = v; }'
   - 'for (const [k, v] of Object.entries(input as Record<string, string>)) { out[normalize(k)] = v; }'
+  - 'for (const [k, v] of Object.entries(input)) { count++; out[normalize(k)] = v; }'
+  - 'for (const [key, value] of Object.entries(input)) { result[normalize(key)] = value; --count; }'
+  - |-
+    for (const [key, value] of Object.entries(input)) {
+      // Each destination has its own normalization.
+      count++;
+      ;
+      left[normalize(key)] = value;
+      right[format(key)] = value;
+      ++saved;
+    }
+  - |-
+    for (const [outerKey, outerValue] of Object.entries(outer)) {
+      for (const [key, value] of Object.entries(inner)) {
+        count++;
+        result[normalize(key)] = value;
+      }
+    }
+  - |-
+    for (const [key, value] of Object.entries(input)) {
+      count++
+      result[normalize(key)] = value
+    }

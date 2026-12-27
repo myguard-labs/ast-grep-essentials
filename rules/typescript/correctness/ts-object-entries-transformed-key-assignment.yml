@@ -8,21 +8,65 @@ message: >-
   Object.entries can silently overwrite entries when distinct keys map to the
   same output key.
 note: >-
-  Syntactic match only. It checks for a for-of over Object.entries(...) whose
-  body assigns to an index with a call-expression key. It does not verify that
-  the transform is lossy, that keys collide, or that the target object is the
-  same one being iterated.
+  Checks for a direct assignment in a braced for-of over Object.entries(...)
+  that calls a key transform on the destructured key and assigns the
+  destructured value. It allows adjacent writes of the same form, standalone
+  increments or decrements of other identifiers, and empty statements or
+  comments. It skips loops with such updates when an identifier escape can
+  obscure a binding comparison. It does not establish that the transform is
+  lossy, that keys collide, or that the output object is the one being iterated.
 rule:
-  pattern: |
-    for (const [$K, $V] of Object.entries($OBJ)) {
-      $OUT[$FN($K)] = $V;
-    }
+  all:
+    - pattern: for (const [$K, $V] of Object.entries($OBJ)) { $$$_ }
+    - has:
+        field: body
+        all:
+          - has:
+              matches: entry-write
+          - not:
+              has:
+                not:
+                  any:
+                    - matches: entry-write
+                    - matches: unrelated-update
+                    - kind: comment
+                    - kind: empty_statement
+                    # The body relation also visits the unnamed brace tokens.
+                    - regex: '^[{}]$'
+    - not:
+        all:
+          - has:
+              field: left
+              regex: '\\'
+          - has:
+              field: body
+              has:
+                matches: unrelated-update
+    - pattern: $LOOP
+labels:
+  # Keep the whole loop as the sole label when using relational matches.
+  LOOP:
+    style: primary
+utils:
+  entry-write:
+    kind: expression_statement
+    has:
+      pattern: $_[$_($K)] = $V
+  unrelated-update:
+    kind: expression_statement
+    has:
+      kind: update_expression
+      has:
+        kind: identifier
+        regex: '^[^\\]+$'
+        not:
+          any:
+            - pattern: $K
+            - pattern: $V
 metadata:
-  todo_cases:
-    - 'for (const [k, v] of Object.entries(input)) { count++; out[lower(k)] = v; } // more than one statement in the body'
-  rule_modified_at: '2026-10-17'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-17'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-17'
   source: 'MyGuard'
   modified_by: MyGuard
