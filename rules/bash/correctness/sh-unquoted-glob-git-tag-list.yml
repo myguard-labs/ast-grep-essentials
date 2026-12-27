@@ -1,0 +1,29 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: sh-unquoted-glob-git-tag-list
+language: bash
+severity: warning
+message: Quote this tag pattern so Bash passes it to Git without expanding matching filenames.
+note: >-
+  Checks a bare word containing * or ? immediately after git tag --list or
+  git tag -l, including inside command substitutions. Git can match the
+  quoted pattern against tag names. Patterns after other arguments, brace expansions, bracket classes and
+  extended globs are outside this check.
+rule:
+  any:
+    - pattern: git tag --list $GLOB
+    - pattern: git tag -l $GLOB
+constraints:
+  GLOB:
+    all:
+      - kind: word
+      - regex: '^[A-Za-z0-9._/*?][A-Za-z0-9._/*?-]*$'
+      - regex: '[*?]'
+metadata:
+  created_at: '2026-12-27'
+  rule_modified_at: '2026-12-27'
+  validated_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
