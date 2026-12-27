@@ -16,10 +16,6 @@ valid:
       run(tmp)
   self.assertFalse(os.path.exists(other))
 - |-
-  with TemporaryDirectory() as tmp:
-      run(tmp)
-  self.assertFalse(os.path.exists(other))
-- |-
   with open(path) as tmp:
       run(tmp)
   self.assertFalse(os.path.exists(tmp))
@@ -34,12 +30,6 @@ valid:
   with tempfile.TemporaryDirectory() as tmp:
       run(tmp)
   tmp = make_new_dir()
-  log("x")
-  self.assertFalse(os.path.exists(tmp))
-- |-
-  with tempfile.TemporaryDirectory() as tmp:
-      run(tmp)
-  tmp = make_new_dir()
   with open(path) as f:
       f.read()
   self.assertFalse(os.path.exists(tmp))
@@ -47,6 +37,94 @@ valid:
   with tempfile.TemporaryDirectory() as tmp:
       run(tmp)
   tmp += "/sub"
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  tmp = replacement
+  with TemporaryDirectory() as other:
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  tmp: str = replacement
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  first = tmp = replacement
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  first, (other, *tmp) = replacements
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  [tmp, other] = replacements
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  for tmp, other in replacements:
+      run(tmp)
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with managed_path() as (tmp, other):
+      run(tmp)
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with managed_path() as [tmp, other]:
+      run(tmp)
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with TemporaryDirectory(delete=False) as tmp:
+      run(tmp)
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp, managed_path() as tmp:
+      run(tmp)
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      run(tmp)
+  if verify:
+      self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      run(tmp)
+  self.assertFalse(os.path.exists(os.path.join(tmp, "child")))
+- |-
+  # with TemporaryDirectory() as tmp:
+  #     run(tmp)
+  # self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with managed_path() as (tmp):
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with managed_path() as [other, *tmp]:
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp, managed_path() as (tmp):
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp, managed_path() as [other, *tmp]:
+      pass
   self.assertFalse(os.path.exists(tmp))
 invalid:
 - |-
@@ -71,4 +149,39 @@ invalid:
   with tempfile.TemporaryDirectory() as tmp:
       run(tmp)
   other = make_new_dir()
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with TemporaryDirectory() as other:
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  tmp = replacement
+  with TemporaryDirectory() as tmp:
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  for other in replacements:
+      run(other)
+  values[tmp] = replacement
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  def test_tempdir_cleanup(self):
+      with managed_path() as tmp, TemporaryDirectory() as tmp:
+          run(tmp)
+      self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp:
+      pass
+  with managed_path() as (state.tmp):
+      pass
+  self.assertFalse(os.path.exists(tmp))
+- |-
+  with TemporaryDirectory() as tmp, managed_path() as [paths[tmp], *rest]:
+      pass
   self.assertFalse(os.path.exists(tmp))
