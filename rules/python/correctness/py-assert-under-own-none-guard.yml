@@ -4,26 +4,166 @@ id: py-assert-under-own-none-guard
 language: python
 severity: warning
 message: >-
-  This assert repeats the enclosing if's 'is not None' check, so it can never
-  fail.
+  This assert repeats the enclosing 'is not None' guard. Check whether both
+  checks are needed.
 note: >-
-  This is a syntax-only check. It needs the assert and the enclosing if
-  condition to use the same expression text. It does not look at aliasing,
-  reassignment between the guard and the assert, or whether the assert is in
-  an else branch.
+  Checks binary None comparisons of names and direct attributes in the nearest
+  if body, directly or through for loops. It skips syntactic writes to the
+  checked name, attribute, or receiver and other constructs that can introduce
+  bindings. Calls and attribute access can still change or return different
+  values.
 rule:
-  pattern: 'assert $X is not None'
-  inside:
-    stopBy: end
-    kind: if_statement
+  all:
+    - pattern: 'assert $_'
+    - has:
+        nthChild:
+          position: 1
+          ofRule:
+            matches: comparison-part
+        all:
+          - matches: binary-none-test
+          - any:
+              - pattern: '$NAME.$ATTRIBUTE is not None'
+              - pattern: '$NAME is not None'
+    - not:
+        matches: follows-binding
+    - inside:
+        kind: block
+        inside:
+          kind: if_statement
+          field: consequence
+          has:
+            field: condition
+            matches: binary-none-test
+        stopBy:
+          not:
+            any:
+              - kind: block
+              - kind: for_statement
+    # A loop can affect the checked reference before the assert executes or
+    # before the next iteration. Only inspect loops within this if.
+    - not:
+        inside:
+          stopBy:
+            kind: if_statement
+          kind: for_statement
+          any:
+            - matches: target-binding
+            - matches: contains-binding
+            - matches: follows-binding
+constraints:
+  NAME:
+    kind: identifier
+utils:
+  comparison-part:
+    not:
+      kind: line_continuation
+  binary-none-test:
+    all:
+      - pattern:
+          context: '$VALUE is not None'
+          selector: comparison_operator
+      # A chain has a third operand. Explicit line continuations do not count.
+      - not:
+          has:
+            nthChild:
+              position: 3
+              ofRule:
+                matches: comparison-part
+  checked-attribute-receiver:
+    all:
+      - kind: identifier
+      - pattern: $NAME
+      # For a bare-name check this is the checked value, not its receiver.
+      - not:
+          pattern: $VALUE
+  checked-target:
+    any:
+      - kind: identifier
+        pattern: $NAME
+      - kind: attribute
+        all:
+          - has:
+              field: attribute
+              pattern: $ATTRIBUTE
+          - has:
+              field: object
+              any:
+                - matches: checked-attribute-receiver
+                - kind: parenthesized_expression
+                  has:
+                    matches: checked-attribute-receiver
+                    stopBy:
+                      not:
+                        kind: parenthesized_expression
+  unpacking-target:
+    any:
+      - kind: expression_list
+      - kind: list
+      - kind: list_pattern
+      - kind: list_splat_pattern
+      - kind: parenthesized_expression
+      - kind: pattern_list
+      - kind: tuple
+      - kind: tuple_pattern
+  binding-target:
+    any:
+      - matches: checked-target
+      # Traverse unpacking and grouping, where each element is a target.
+      - matches: unpacking-target
+        has:
+          matches: checked-target
+          stopBy:
+            not:
+              matches: unpacking-target
+  target-binding:
+    all:
+      - any:
+          - kind: assignment
+          - kind: augmented_assignment
+          - kind: for_statement
+      # Annotation-only assignments have no right-hand side.
+      - has:
+          field: right
+          pattern: $_
+      - has:
+          field: left
+          matches: binding-target
+  binding:
+    any:
+      - matches: target-binding
+      - kind: named_expression
+        has:
+          field: name
+          pattern: $NAME
+      - kind: delete_statement
+        has:
+          matches: binding-target
+      # These constructs can bind names via imports, definitions, or patterns.
+      - kind: import_statement
+      - kind: import_from_statement
+      - kind: future_import_statement
+      - kind: type_alias_statement
+      - kind: decorated_definition
+      - kind: function_definition
+      - kind: class_definition
+      - kind: match_statement
+      - kind: try_statement
+      - kind: with_statement
+  contains-binding:
     has:
-      field: condition
-      pattern: '$X is not None'
+      stopBy: end
+      matches: binding
+  follows-binding:
+    follows:
+      stopBy: end
+      any:
+        - matches: binding
+        - matches: contains-binding
 metadata:
-  known_false_positives: 'an assert in an elif or else branch of the same if is flagged although the guard does not hold there'
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-09'
   source: 'MyGuard'
   modified_by: MyGuard
