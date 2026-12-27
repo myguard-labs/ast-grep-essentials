@@ -4,24 +4,80 @@ id: php-strpos-literal-haystack
 language: php
 severity: warning
 message: >-
-  strpos() receives a string literal as haystack and a non-literal needle;
-  check that the arguments are not reversed.
+  strpos() searches a fixed string. Verify the argument order if this was
+  meant to search the second argument.
 note: >-
-  Purely syntactic check on a literal first argument and a non-literal second
-  argument in a single call; it does not resolve types, runtime values, or
-  whether the call is reachable.
+  Reviews unqualified strpos() with two positional arguments and a
+  non-interpolated single- or double-quoted haystack. Direct literal needles,
+  including parenthesized literals, are excluded. Searching a fixed string
+  for a dynamic needle can be intentional. Function identity and the values
+  of expressions depend on the surrounding code.
 rule:
-  pattern: 'strpos("$LIT", $NEEDLE)'
+  pattern: 'strpos($HAYSTACK, $NEEDLE)'
   inside:
     kind: program
     stopBy: end
+constraints:
+  HAYSTACK:
+    matches: positional-argument
+    # Double negation checks the literal without adding a diagnostic label.
+    not:
+      not:
+        has:
+          matches: static-quoted-string
+          stopBy:
+            not:
+              kind: parenthesized_expression
+  NEEDLE:
+    matches: positional-argument
+    not:
+      has:
+        matches: static-literal
+        stopBy:
+          not:
+            kind: parenthesized_expression
+utils:
+  positional-argument:
+    kind: argument
+    not:
+      any:
+        - has:
+            kind: name
+            field: name
+        - has:
+            kind: variadic_unpacking
+  static-quoted-string:
+    any:
+      - kind: string
+      - kind: encapsed_string
+        not:
+          has:
+            not:
+              any:
+                - kind: string_content
+                - kind: escape_sequence
+                - regex: '^"$'
+  static-literal:
+    any:
+      - matches: static-quoted-string
+      - kind: nowdoc
+      - kind: heredoc
+        not:
+          has:
+            kind: heredoc_body
+            has:
+              not:
+                any:
+                  - kind: string_content
+                  - kind: escape_sequence
+      - kind: integer
+      - kind: float
+      - kind: boolean
+      - kind: 'null'
 metadata:
-  known_false_positives: 'Observed match on a both-literal call strpos("abc", "b") although the note claims a non-literal needle; low-noise, not pinned'
-  todo_cases:
-    - "<?php $p = strpos('abc', $needle);"
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
