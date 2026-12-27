@@ -1,0 +1,53 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: android-deprecated-external-storage-directory-kotlin
+language: kotlin
+severity: warning
+message: Android deprecated this shared storage root in API 29. Choose app-specific
+  storage or the appropriate shared-storage API.
+note: >-
+  Choose Context.getExternalFilesDir for app-specific external files,
+  MediaStore for shared media, or the Storage Access Framework for
+  user-selected documents. Review deliberate use in legacy compatibility
+  paths. This syntax check recognizes fully qualified calls and calls
+  supported by a direct Android Environment import. It cannot resolve
+  shadowing or import aliases.
+
+  [REFERENCES]
+  https://developer.android.com/reference/android/os/Environment#getExternalStorageDirectory()
+rule:
+  kind: call_expression
+  any:
+  - pattern:
+      context: val path = android.os.Environment.getExternalStorageDirectory()
+      selector: call_expression
+  - all:
+    - pattern:
+        context: val path = Environment.getExternalStorageDirectory()
+        selector: call_expression
+    - inside:
+        kind: source_file
+        stopBy: end
+        has:
+          kind: import_list
+          has:
+            kind: import_header
+            pattern: import android.os.Environment
+            not:
+              has:
+                kind: import_alias
+  not:
+    inside:
+      kind: ERROR
+      stopBy: end
+metadata:
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  category: correctness
+  references: 'https://developer.android.com/reference/android/os/Environment#getExternalStorageDirectory()'
+  cwe: CWE-477
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/477.html'
+  taxonomy_source_ids: CWE-477
+  taxonomy_cited_keys: cwe
