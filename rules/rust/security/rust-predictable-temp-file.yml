@@ -10,14 +10,16 @@ note: >-
   The system temporary directory can be shared. Creating or truncating a fixed
   filename there can overwrite an existing file. Use an API such as
   tempfile::NamedTempFile::new() that creates a uniquely named file exclusively.
-  This rule matches direct std::fs::File::create and std::fs::write calls with a
-  std::env::temp_dir().join(...) destination. The join argument must be a string
+  For copies, std::io::copy can write to the open file handle. This rule
+  matches direct std::fs::File::create, std::fs::write, and std::fs::copy
+  calls with a std::env::temp_dir().join(...) destination. The join argument must be a string
   or raw string literal spelled with ASCII letters, digits, underscores, and
   hyphens, with single dots allowed between groups of those characters.
 rule:
   any:
   - pattern: 'std::fs::File::create(std::env::temp_dir().join($NAME))'
   - pattern: 'std::fs::write(std::env::temp_dir().join($NAME), $DATA)'
+  - pattern: 'std::fs::copy($SOURCE, std::env::temp_dir().join($NAME))'
 constraints:
   NAME:
     any:
