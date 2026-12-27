@@ -95,6 +95,27 @@ valid:
         fn check(v: i32) { assert_ne!(v, 0); }
         #[test] fn checks_output() { check(1); }
     }
+  - |-
+    #[track_caller]
+    fn verify(v: &[u8]) { assert_eq!(v.len(), 2); }
+    #[test] fn checks_output() {
+        let expected = [1, 2];
+        verify(&expected);
+    }
+  - |-
+    #[test] fn checks_after_setup() {
+        let mut values = Vec::new();
+        values.push(1);
+        // Verify the contents before clearing.
+        check(&values);
+        values.clear();
+    }
+    fn check(v: &[i32]) { assert_eq!(v[0], 1); }
+  - |-
+    mod tests {
+        fn check(v: i32) { assert!(v > 0); }
+        #[test] fn grouped() { /* setup */ let n = 2; check(n); }
+    }
 invalid:
   - '#[test] fn parses_input() { let _ = parse("x"); }'
   - |-
@@ -237,3 +258,24 @@ invalid:
   - |-
     fn check(v: i32) { assert_eq!(v, 1); }
     #[test] fn unused_call_in_string() { let _ = "check(1);"; }
+  - |-
+    fn check(v: i32) { println!("{v}"); }
+    #[test] fn just_logs() { let n = 2; check(n); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn imported() { use other::check; check(1); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn tuple_shadow() { let (check, n) = pair(); check(n); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn raw_shadow() { let r#check = get_fn(); check(1); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn local_item() { fn check(_: i32) {} check(1); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn deferred() { let f = || check(1); f(); }
+  - |-
+    fn check(v: i32) { assert_eq!(v, 1); }
+    #[test] fn conditional_call() { if ready() { check(1); } }

@@ -3,15 +3,15 @@
 id: rust-test-without-assertion
 language: rust
 severity: warning
-message: 'Test function contains no assert!, assert_eq!, or assert_ne! invocation.'
+message: >-
+  No assertion was found in this test or a recognized helper. Check
+  that the test verifies the result.
 note: >-
-  Syntactic check only. It looks only at the attribute immediately before the
-  function, so other attributes in between hide the test attribute. It also
-  recognizes a test body consisting of one bare call when a function in the
-  same module contains an assertion. The helper must be synchronous and
-  unconditional and can have the track_caller attribute. Calls with setup
-  statements, imported helpers, and other kinds of checks still require
-  inspection.
+  Checks the attribute immediately before the function. A direct call
+  to a synchronous sibling helper with an assertion can follow simple
+  local bindings and method calls. The first bare call is checked.
+  Imports, destructuring, local items and possible helper shadowing
+  prevent that exemption. The check cannot prove execution.
 rule:
   kind: function_item
   follows:
@@ -54,10 +54,38 @@ rule:
               kind: attribute_item
     - not:
         all:
-          - pattern:
-              context: 'fn $TEST() { $HELPER($$$ARGS); }'
-              selector: function_item
-              strictness: ast
+          - has:
+              field: parameters
+              regex: '^\(\s*\)$'
+          - has:
+              field: body
+              all:
+                - has:
+                    kind: expression_statement
+                    has:
+                      kind: call_expression
+                      has:
+                        field: function
+                        kind: identifier
+                        pattern: $HELPER
+                - not:
+                    has:
+                      pattern: $_
+                      not:
+                        any:
+                          - kind: line_comment
+                          - kind: block_comment
+                          - kind: let_declaration
+                            has:
+                              field: pattern
+                              kind: identifier
+                              not:
+                                any:
+                                  - pattern: $HELPER
+                                  - regex: '^r#'
+                          - kind: expression_statement
+                            has:
+                              kind: call_expression
           - any:
               - follows:
                   matches: asserting-helper
