@@ -1,0 +1,60 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: php-wpcli-success-after-unchecked-write
+language: php
+severity: warning
+message: Check file_put_contents for false before reporting success in WP-CLI.
+note: >-
+  A file write can return false or report a successful write of zero bytes.
+  Compare the result strictly with false and take the failure path before
+  reporting success. This checks adjacent statements in the same scope,
+  allowing comments between them. It recognizes the fully qualified WP-CLI
+  class and a global file_put_contents call. Function imports, namespace
+  aliases and additional intervening statements are outside the check.
+rule:
+  kind: expression_statement
+  has:
+    kind: function_call_expression
+    has:
+      field: function
+      any:
+        - regex: '(?i)^\\file_put_contents$'
+        - all:
+            - regex: '(?i)^file_put_contents$'
+            - not:
+                inside:
+                  kind: program
+                  stopBy: end
+                  has:
+                    any:
+                      - kind: namespace_definition
+                      - all:
+                          - kind: namespace_use_declaration
+                          - regex: '(?i)\bfile_put_contents\b'
+  precedes:
+    kind: expression_statement
+    stopBy:
+      not:
+        kind: comment
+    has:
+      kind: scoped_call_expression
+      all:
+        - has:
+            field: scope
+            regex: '(?i)^\\WP_CLI$'
+        - has:
+            field: name
+            regex: '(?i)^success$'
+metadata:
+  created_at: '2026-12-27'
+  rule_modified_at: '2026-12-27'
+  validated_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  cwe: CWE-252
+  owasp: A10:2025
+  taxonomy_source: https://cwe.mitre.org/data/definitions/252.html
+  taxonomy_source_ids: CWE-252
+  taxonomy_cited_keys: cwe

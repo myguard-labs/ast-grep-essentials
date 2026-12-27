@@ -1,0 +1,20 @@
+id: php-wpcli-success-after-unchecked-write
+invalid:
+  - '<?php file_put_contents($path, $data); \WP_CLI::success("Saved.");'
+  - '<?php namespace Plugin; \file_put_contents($other, $body); \WP_CLI::success("Saved.");'
+  - |-
+    <?php
+    function update_file($path, $data) {
+        FILE_PUT_CONTENTS($path, $data, FILE_APPEND); // Append a record.
+        \Wp_Cli::SUCCESS('Saved.');
+    }
+valid:
+  - '<?php if (false === file_put_contents($path, $data)) { \WP_CLI::error("Failed."); } \WP_CLI::success("Saved.");'
+  - '<?php $written = file_put_contents($path, $data); if ($written !== false) { \WP_CLI::success("Saved."); }'
+  - '<?php namespace Plugin; file_put_contents($path, $data); \WP_CLI::success("Saved.");'
+  - '<?php use function Tests\write as file_put_contents; file_put_contents($path, $data); \WP_CLI::success("Saved.");'
+  - '<?php Vendor\file_put_contents($path, $data); \WP_CLI::success("Saved.");'
+  - '<?php file_put_contents($path, $data); OtherCLI::success("Saved.");'
+  - '<?php file_put_contents($path, $data); \WP_CLI::warning("Done."); \WP_CLI::success("Saved.");'
+  - '<?php if ($enabled) { file_put_contents($path, $data); } \WP_CLI::success("Saved.");'
+  - '<?php // file_put_contents($path, $data); \WP_CLI::success("Saved.");'
