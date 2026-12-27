@@ -3,25 +3,42 @@
 id: js-typeof-compared-to-invalid-string
 language: javascript
 severity: warning
-message: typeof is compared to a string that is not a valid typeof result.
+message: >-
+  This string is never a typeof result. Check its spelling or use a
+  value check such as Array.isArray for arrays.
 note: >-
-  Syntactic check only: typeof on the left and a string literal on the right,
-  in files without parse error nodes.
+  Checks equality and inequality in either order. Accepts one grouping
+  layer around typeof and skips interpolated templates, escaped strings
+  and files with parse errors.
+utils:
+  typeof-expression:
+    kind: unary_expression
+    regex: '^typeof\b'
+  invalid-result:
+    any:
+      - kind: string
+      - kind: template_string
+    not:
+      any:
+        - regex: '^["''`](undefined|object|boolean|number|bigint|string|symbol|function)["''`]$'
+        - has:
+            kind: escape_sequence
+        - has:
+            kind: template_substitution
 rule:
+  kind: binary_expression
   all:
-    - kind: binary_expression
     - has:
         field: operator
         regex: '^(==|!=|===|!==)$'
     - has:
-        field: left
-        kind: unary_expression
-        regex: '^typeof\b'
+        any:
+          - matches: typeof-expression
+          - kind: parenthesized_expression
+            has:
+              matches: typeof-expression
     - has:
-        field: right
-        kind: string
-        not:
-          regex: '^["''](undefined|object|boolean|number|bigint|string|symbol|function)["'']$'
+        matches: invalid-result
     - inside:
         stopBy: end
         kind: program
@@ -30,9 +47,9 @@ rule:
             stopBy: end
             kind: ERROR
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-27'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-27'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard
