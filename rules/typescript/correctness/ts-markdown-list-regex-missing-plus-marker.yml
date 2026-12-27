@@ -4,20 +4,42 @@ id: ts-markdown-list-regex-missing-plus-marker
 language: typescript
 severity: warning
 message: >-
-  This regex matches Markdown unordered-list markers but omits '+', so lists
-  using '+' bullets are missed.
+  If this regex parses Markdown lists, check that it accepts '+' as an
+  unordered-list marker.
 note: |-
-  Purely syntactic match on a regex literal that starts with ^, allows leading
-  whitespace with \s*, then has the class [-*] or [*-] followed by \s. Patterns
-  that also contain \+ or [+] are skipped. Other spellings and RegExp() strings
-  are not checked, nor is whether the regex is used to parse Markdown.
+  Checks anchored regex literals that start with optional indentation and use
+  [-*] or [*-] before whitespace. A simple same-level alternative using \+ or
+  [+] is recognized when its \s can consume at least one whitespace character.
+  Escapes, character classes and non-nested groups in the preceding
+  alternatives are skipped when looking for that marker. RegExp() strings and
+  Markdown usage are outside this check.
 rule:
   kind: regex
   has:
     field: pattern
     regex: '^\^(\(\\s\*\)|\(?\\s\*)(\(\?:|\()?\[(-\*|\*-)\]\\s([^*?{]|$)'
     not:
-      regex: '\\\+|\[\+\]'
+      regex: |-
+        (?x)
+        ^\^ (\(\\s\*\)|\(?\\s\*) (\(\?:|\()? \[(-\*|\*-)\] \\s
+        (?:
+          \\. | \[(?:\\.|[^\]\\])*\]                        # Escape or class
+          | \((?:\\.|\[(?:\\.|[^\]\\])*\]|[^\[()\\])*\)     # Non-nested group
+          | [^\[()\\]
+        )*
+        \| \^? (?:\\s\*)? (?:\\\+|\[\+\]) \\s
+        # Accept any suffix except a closed zero-only repeat ({0} or {0,0},
+        # including leading zeros). A literal opening brace stays eligible.
+        (?:
+          $ | [^{]
+          | \{ (?:
+            $ | [^0]
+            | 0+ (?:
+              $ | [^0,}]
+              | , (?: $ | [^0] | 0+ (?: $ | [^0}] ) )
+            )
+          )
+        )
 metadata:
   rule_modified_at: '2026-10-17'
   ast_grep_tested_version: 0.50.0
