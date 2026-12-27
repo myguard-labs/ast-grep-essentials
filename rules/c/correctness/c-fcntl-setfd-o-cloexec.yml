@@ -1,0 +1,47 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: c-fcntl-setfd-o-cloexec
+language: c
+severity: warning
+message: Pass FD_CLOEXEC to fcntl with F_SETFD to set the descriptor's close-on-exec flag.
+note: >-
+  F_SETFD takes file descriptor flags. O_CLOEXEC is an open-time flag.
+  This checks direct fcntl calls with O_CLOEXEC as the third argument or in
+  a bitwise OR within that argument. Flags hidden behind aliases, variables
+  or other operators are outside this check.
+rule:
+  pattern: fcntl($FD, F_SETFD, $FLAGS)
+constraints:
+  FLAGS:
+    any:
+      - matches: open-cloexec
+      - all:
+          - matches: flag-expression
+          - has:
+              matches: open-cloexec
+              stopBy:
+                not:
+                  matches: flag-expression
+utils:
+  open-cloexec:
+    kind: identifier
+    regex: '^O_CLOEXEC$'
+  flag-expression:
+    any:
+      - kind: parenthesized_expression
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^\|$'
+metadata:
+  created_at: '2026-12-27'
+  rule_modified_at: '2026-12-27'
+  validated_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  cwe: CWE-687
+  taxonomy_source: https://cwe.mitre.org/data/definitions/687.html
+  taxonomy_source_ids: CWE-687
+  taxonomy_cited_keys: cwe
