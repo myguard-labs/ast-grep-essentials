@@ -3,14 +3,17 @@
 id: rust-predictable-temp-file
 language: rust
 severity: warning
-message: Create temporary files with a unique name and exclusive creation.
+message: >-
+  Fixed filename passed to std::env::temp_dir().join().
+  Use a unique filename and exclusive creation.
 note: >-
-  The system temporary directory can be shared. Creating or truncating a
-  fixed name there can overwrite an existing file or follow a symbolic link.
-  Use an API such as tempfile::NamedTempFile::new() that creates a unique
-  file exclusively. This rule matches direct, explicitly qualified standard
-  library calls with a literal path component. It does not resolve imports,
-  assigned paths, or access controls on the temporary directory.
+  The system temporary directory can be shared. Creating or truncating a fixed
+  filename there can overwrite an existing file. Use an API such as
+  tempfile::NamedTempFile::new() that creates a uniquely named file exclusively.
+  This rule matches direct std::fs::File::create and std::fs::write calls with a
+  std::env::temp_dir().join(...) destination. The join argument must be a string
+  or raw string literal spelled with ASCII letters, digits, underscores, and
+  hyphens, with single dots allowed between groups of those characters.
 rule:
   any:
   - pattern: 'std::fs::File::create(std::env::temp_dir().join($NAME))'
@@ -19,7 +22,9 @@ constraints:
   NAME:
     any:
     - kind: string_literal
+      regex: '^"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"$'
     - kind: raw_string_literal
+      regex: '^r#*"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*"#*$'
 metadata:
   created_at: '2026-12-27'
   source: MyGuard
