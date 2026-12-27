@@ -1,0 +1,51 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: js-template-optional-length-without-fallback
+language: javascript
+severity: warning
+message: This optional length can render as 'undefined'. Use an explicit fallback
+  when the count is absent.
+note: >-
+  An untagged template converts an undefined substitution to the text
+  "undefined". This checks a direct optional access to length, including
+  literal bracket access and parenthesized forms. Use `?? 0` only when an
+  absent value means zero. The rule cannot prove the receiver is nullable.
+
+  [REFERENCES]
+  https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals
+rule:
+  kind: template_substitution
+  inside:
+    kind: template_string
+    not:
+      inside:
+        kind: call_expression
+        field: arguments
+  has:
+    stopBy:
+      not:
+        kind: parenthesized_expression
+    all:
+    - any:
+      - kind: member_expression
+        has:
+          field: property
+          regex: ^length$
+      - kind: subscript_expression
+        has:
+          field: index
+          regex: ^("length"|'length')$
+    - has:
+        kind: optional_chain
+        field: optional_chain
+  not:
+    inside:
+      kind: ERROR
+      stopBy: end
+metadata:
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  category: correctness
+  references: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals'
