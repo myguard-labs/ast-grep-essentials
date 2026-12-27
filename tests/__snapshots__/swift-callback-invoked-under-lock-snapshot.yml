@@ -27,6 +27,26 @@ snapshots:
       style: secondary
       start: 147
       end: 208
+  "import Foundation\n\nfinal class Registry {\n  let lock = NSLock()\n  var onUpdate: ((Int, Bool) -> Void)?\n\n  func update() {\n    lock.withLock {\n      self.onUpdate?(\n        /* updated count */ 2,\n        true\n      )\n    }\n  }\n}":
+    labels:
+    - source: |-
+        self.onUpdate?(
+                /* updated count */ 2,
+                true
+              )
+      style: primary
+      start: 148
+      end: 215
+    - source: |-
+        lock.withLock {
+              self.onUpdate?(
+                /* updated count */ 2,
+                true
+              )
+            }
+      style: secondary
+      start: 126
+      end: 221
   "import Foundation\n\nfinal class Registry {\n  private let guardLock = NSLock()\n  private var names: [String] = []\n  var onUpdate: (() -> Void)?\n\n  func add(_ name: String) {\n    guardLock.withLock {\n      names.append(name)\n      onUpdate?()\n    }\n  }\n}":
     labels:
     - source: onUpdate?()
@@ -41,3 +61,128 @@ snapshots:
       style: secondary
       start: 176
       end: 245
+  "import Foundation\n\nfunc notify(_ lock: NSLock, _ ready: Bool, _ onChange: ((Int) -> Void)?) {\n  lock.withLock {\n    if ready {\n      onChange?(1)\n    }\n  }\n}":
+    labels:
+    - source: onChange?(1)
+      style: primary
+      start: 133
+      end: 145
+    - source: |-
+        lock.withLock {
+            if ready {
+              onChange?(1)
+            }
+          }
+      style: secondary
+      start: 96
+      end: 155
+  "import Foundation\n\nfunc notifyBeforeRelease(_ lock: NSLock, _ callback: (() -> Void)?) {\n  lock.withLock {\n    defer { callback?() }\n    _ = 1\n  }\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 119
+      end: 130
+    - source: |-
+        lock.withLock {
+            defer { callback?() }
+            _ = 1
+          }
+      style: secondary
+      start: 91
+      end: 146
+  "import Foundation\n\nfunc notifyUnderInnerLock(_ outer: NSLock, _ inner: NSLock, _ callback: (() -> Void)?) {\n  let deferred: () -> Void = outer.withLock {\n    return {\n      inner.withLock {\n        callback?()\n      }\n    }\n  }\n  deferred()\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 198
+      end: 209
+    - source: |-
+        inner.withLock {
+                callback?()
+              }
+      style: secondary
+      start: 173
+      end: 217
+  "import Foundation\n\nfunc readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {\n  return lock.withLock {\n    let value = {\n      callback?()\n      return 1\n    }()\n    return value\n  }\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 139
+      end: 150
+    - source: |-
+        lock.withLock {
+            let value = {
+              callback?()
+              return 1
+            }()
+            return value
+          }
+      style: secondary
+      start: 99
+      end: 194
+  "import Foundation\n\nfunc readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {\n  return lock.withLock {\n    return (((/* closure */ {\n      callback?()\n      return 1\n    })))()\n  }\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 151
+      end: 162
+    - source: |-
+        lock.withLock {
+            return (((/* closure */ {
+              callback?()
+              return 1
+            })))()
+          }
+      style: secondary
+      start: 99
+      end: 192
+  "import Foundation\n\nfunc readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {\n  return lock.withLock {\n    return (({\n      callback?()\n      return 1\n    }))()\n  }\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 136
+      end: 147
+    - source: |-
+        lock.withLock {
+            return (({
+              callback?()
+              return 1
+            }))()
+          }
+      style: secondary
+      start: 99
+      end: 176
+  "import Foundation\n\nfunc readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {\n  return lock.withLock {\n    return ({\n      callback?()\n      return 1\n    })()\n  }\n}":
+    labels:
+    - source: callback?()
+      style: primary
+      start: 135
+      end: 146
+    - source: |-
+        lock.withLock {
+            return ({
+              callback?()
+              return 1
+            })()
+          }
+      style: secondary
+      start: 99
+      end: 174
+  "import Foundation\n\nfunc register(_ lock: NSLock, _ store: ((() -> Void) -> Void)?, _ onChange: (() -> Void)?) {\n  lock.withLock {\n    store?() {\n      onChange?()\n    }\n  }\n}":
+    labels:
+    - source: |-
+        store?() {
+              onChange?()
+            }
+      style: primary
+      start: 134
+      end: 168
+    - source: |-
+        lock.withLock {
+            store?() {
+              onChange?()
+            }
+          }
+      style: secondary
+      start: 114
+      end: 172

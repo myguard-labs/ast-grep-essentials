@@ -4,33 +4,59 @@ id: swift-callback-invoked-under-lock
 language: swift
 severity: warning
 message: >-
-  Optional callback is invoked inside a withLock closure; capture it under the
-  lock and call it after releasing the lock.
+  Review this optional call in a withLock body. Where possible, capture the
+  callback and its arguments under the lock, then call it after release.
 note: >-
-  Purely syntactic match on a call of the form name?() located inside a
-  withLock trailing closure body. It does not resolve whether name is a stored
-  closure property, whether the receiver is a lock, or whether the callback
-  re-enters the same object.
+  Matches parenthesized optional calls in member-style withLock trailing
+  closures, including directly invoked closures and defer bodies. Other nested
+  closure bodies, local functions, property getters, lock receiver expressions
+  and capture initializers are outside the match. A callback that reacquires
+  the same nonrecursive lock can deadlock. The matcher cannot resolve the
+  receiver or callback types, or determine whether the callback reenters the
+  lock.
 rule:
   all:
-    - pattern: '$CB?()'
-      inside:
-        pattern: '$LOCK.withLock { $$$BODY }'
-        stopBy: end
+    - pattern: '$CB?($$$ARGS)'
+    - inside:
+        matches: lock-call
+        stopBy:
+          any:
+            - kind: capture_list
+            - kind: computed_property
+            - kind: function_body
+            - kind: navigation_expression
+              inside:
+                matches: lock-call
+            - kind: lambda_literal
+              not:
+                matches: synchronous-closure
+utils:
+  lock-call:
+    pattern: '$LOCK.withLock { $$$BODY }'
+  synchronous-closure:
+    any:
+      - inside:
+          kind: call_expression
+          # Swift parses redundant parentheses as single-expression tuples.
+          stopBy:
+            not:
+              pattern: '($GROUPED)'
+      # Additional labeled trailing closures may run outside the lock.
+      - nthChild:
+          position: 1
+          ofRule:
+            kind: lambda_literal
+        inside:
+          kind: call_suffix
+          inside:
+            any:
+              - matches: lock-call
+              - pattern: 'defer { $$$DEFER_BODY }'
 metadata:
-  rule_modified_at: '2026-10-17'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-17'
+  rule_modified_at: '2026-12-26'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-26'
   created_at: '2026-10-17'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      lock.withLock {
-          onChange?(1)
-      }
-  cwe: 'CWE-833'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/833.html'
-  taxonomy_source_ids: 'CWE-833'
-  taxonomy_cited_keys: 'cwe'

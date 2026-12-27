@@ -40,6 +40,93 @@ valid:
         }
       }
     }
+  - |-
+    import Foundation
+
+    func notifyAfterRelease(_ lock: NSLock, _ onChange: (() -> Void)?) {
+      let callback: () -> Void = lock.withLock {
+        return { onChange?() }
+      }
+      callback()
+    }
+  - |-
+    import Foundation
+
+    func notifyAfterRelease(_ lock: NSLock, _ onChange: (() -> Void)?) {
+      let callback = lock.withLock {
+        func invoke() { onChange?() }
+        return invoke
+      }
+      callback()
+    }
+  - |-
+    import Foundation
+
+    func readAfterRelease(_ lock: NSLock, _ read: (() -> Int)?) -> Int? {
+      let getter: () -> Int? = lock.withLock {
+        var value: Int? { read?() }
+        return { value }
+      }
+      return getter()
+    }
+  - |-
+    import Foundation
+
+    func lookupBeforeLock(_ lookup: (() -> NSLock)?, _ read: (() -> Int)?) -> Int? {
+      return (lookup?() ?? NSLock()).withLock { [value = read?()] in value }
+    }
+  - |-
+    import Foundation
+
+    struct LockWithCompletion {
+      let lock = NSLock()
+
+      func withLock(_ update: () -> Void, completion: () -> Void) {
+        lock.withLock(update)
+        completion()
+      }
+    }
+
+    func update(_ lock: LockWithCompletion, _ onChange: (() -> Void)?) {
+      lock.withLock {
+        _ = 1
+      } completion: {
+        onChange?()
+      }
+    }
+  - |-
+    import Foundation
+
+    final class Listener {
+      func receive(_ value: Int) {}
+    }
+
+    func update(_ lock: NSLock, _ listener: Listener?, _ values: [Int]?, _ callback: (Int) -> Void) {
+      lock.withLock {
+        callback(1)
+        listener?.receive(1)
+        _ = values?[0]
+      }
+    }
+  - |-
+    import Foundation
+
+    func notifyAfterRelease(_ lock: NSLock, _ callback: (() -> Void)?) {
+      let deferred: () -> Void = lock.withLock {
+        return (({ callback?() }))
+      }
+      deferred()
+    }
+  - |-
+    import Foundation
+
+    func notifyAfterRelease(_ lock: NSLock, _ callback: (() -> Void)?) {
+      func save(_ body: @escaping () -> Void) -> () -> Void { return body }
+      let deferred = lock.withLock {
+        return save((({ callback?() })))
+      }
+      deferred()
+    }
 invalid:
   - |-
     final class Manager {
@@ -79,5 +166,108 @@ invalid:
           names.append(name)
           onUpdate?()
         }
+      }
+    }
+  - |-
+    import Foundation
+
+    func notify(_ lock: NSLock, _ ready: Bool, _ onChange: ((Int) -> Void)?) {
+      lock.withLock {
+        if ready {
+          onChange?(1)
+        }
+      }
+    }
+  - |-
+    import Foundation
+
+    final class Registry {
+      let lock = NSLock()
+      var onUpdate: ((Int, Bool) -> Void)?
+
+      func update() {
+        lock.withLock {
+          self.onUpdate?(
+            /* updated count */ 2,
+            true
+          )
+        }
+      }
+    }
+  - |-
+    import Foundation
+
+    func notifyBeforeRelease(_ lock: NSLock, _ callback: (() -> Void)?) {
+      lock.withLock {
+        defer { callback?() }
+        _ = 1
+      }
+    }
+  - |-
+    import Foundation
+
+    func readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {
+      return lock.withLock {
+        return ({
+          callback?()
+          return 1
+        })()
+      }
+    }
+  - |-
+    import Foundation
+
+    func notifyUnderInnerLock(_ outer: NSLock, _ inner: NSLock, _ callback: (() -> Void)?) {
+      let deferred: () -> Void = outer.withLock {
+        return {
+          inner.withLock {
+            callback?()
+          }
+        }
+      }
+      deferred()
+    }
+  - |-
+    import Foundation
+
+    func register(_ lock: NSLock, _ store: ((() -> Void) -> Void)?, _ onChange: (() -> Void)?) {
+      lock.withLock {
+        store?() {
+          onChange?()
+        }
+      }
+    }
+  - |-
+    import Foundation
+
+    func readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {
+      return lock.withLock {
+        let value = {
+          callback?()
+          return 1
+        }()
+        return value
+      }
+    }
+  - |-
+    import Foundation
+
+    func readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {
+      return lock.withLock {
+        return (({
+          callback?()
+          return 1
+        }))()
+      }
+    }
+  - |-
+    import Foundation
+
+    func readUnderLock(_ lock: NSLock, _ callback: (() -> Void)?) -> Int {
+      return lock.withLock {
+        return (((/* closure */ {
+          callback?()
+          return 1
+        })))()
       }
     }
