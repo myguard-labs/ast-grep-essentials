@@ -8,33 +8,80 @@ message: >-
   expects the underscored option name user_agent, so the value may be silently
   ignored.
 note: >-
-  Purely syntactic match on a literal 'user-agent' string key whose value sits
-  inside an array literal nested directly under an 'http' key within array().
-  It does not resolve whether the array is passed to a stream context function
-  and does not check runtime option handling.
+  Checks the local syntax of arrays used as the value of an 'http' entry.
+  The warning requires a direct 'user-agent' literal key and is suppressed by
+  a direct 'user_agent' literal key. Grouping parentheses are transparent.
+utils:
+  keyed-entry:
+    pattern:
+      context: '[$_ => $_]'
+      selector: array_element_initializer
+  entry-key:
+    nthChild:
+      position: 1
+      ofRule:
+        not:
+          kind: comment
+  group-boundary:
+    not:
+      kind: parenthesized_expression
+  http-entry:
+    matches: keyed-entry
+    has:
+      matches: entry-key
+      any:
+        - regex: ^(?:'http'|"http")$
+        - kind: parenthesized_expression
+          has:
+            regex: ^(?:'http'|"http")$
+            stopBy:
+              matches: group-boundary
+  hyphenated-agent-entry:
+    matches: keyed-entry
+    # Keep the whole keyed entry as the secondary label.
+    not:
+      not:
+        has:
+          matches: entry-key
+          any:
+            - regex: ^(?:'user-agent'|"user-agent")$
+            - kind: parenthesized_expression
+              has:
+                regex: ^(?:'user-agent'|"user-agent")$
+                stopBy:
+                  matches: group-boundary
+  underscored-agent-entry:
+    matches: keyed-entry
+    has:
+      matches: entry-key
+      any:
+        - regex: ^(?:'user_agent'|"user_agent")$
+        - kind: parenthesized_expression
+          has:
+            regex: ^(?:'user_agent'|"user_agent")$
+            stopBy:
+              matches: group-boundary
 rule:
   all:
     - kind: array_creation_expression
     - has:
-        pattern: '''user-agent'' => $VAL'
-        stopBy: end
+        matches: hyphenated-agent-entry
     - inside:
-        pattern: 'array(''http'' => array($$$ARGS))'
-        stopBy: end
+        kind: array_creation_expression
+        # Reach the outer array only through parentheses and its 'http' entry.
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - matches: http-entry
     - not:
         has:
-          pattern: '''user_agent'' => $VAL2'
-          stopBy: end
+          matches: underscored-agent-entry
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'array(''http'' => array(''header'' => array(''user-agent'' => $ua))) is reported for the nested header array as well'
-  todo_cases:
-    - "<?php $ctx = ['http' => ['user-agent' => $ua]];"
-    - "<?php $ctx = array('http' => array('user-agent' => $ua), 'ssl' => array('verify_peer' => true));"
-    - "<?php $ctx = array(\"http\" => array(\"user-agent\" => $ua));"
