@@ -4,17 +4,27 @@ id: php-strpos-identity-true
 language: php
 severity: warning
 message: >-
-  strpos() is compared with identity to true, which can never hold because
-  strpos returns an int offset or false. Review this comparison.
+  If this call resolves to PHP's built-in strpos(), the comparison is always
+  false. Its return value is an integer offset or false.
 note: >-
-  Single-file syntactic match on a literal strpos(...) call compared with ===
-  true. It does not resolve whether strpos is the global PHP function or a
-  namespaced/user-defined function, and it does not check runtime values.
+  Matches a direct invocation of strpos and true as the operands of === in
+  either order. The first-class callable form strpos(...) creates a Closure
+  and is excluded. CWE-570 applies when an invocation resolves to PHP's
+  built-in strpos().
+  Check for a namespace-local function or function import before applying
+  that conclusion.
 rule:
-  pattern: 'strpos($$$ARGS) === true'
+  any:
+  - pattern: 'strpos($$$ARGS) === true'
+  - pattern: 'true === strpos($$$ARGS)'
+  not:
+    has:
+      kind: function_call_expression
+      has:
+        field: arguments
+        has:
+          kind: variadic_placeholder
 metadata:
-  todo_cases:
-    - "<?php $ok = true === strpos($s, 'x');"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
