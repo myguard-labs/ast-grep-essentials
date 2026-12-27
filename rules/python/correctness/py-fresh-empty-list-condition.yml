@@ -1,0 +1,49 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+
+id: py-fresh-empty-list-condition
+language: python
+severity: warning
+message: >-
+  This list looks empty when the if statement tests it. Check whether an
+  earlier assignment was overwritten or a step that adds items is missing.
+note: >-
+  Matches a simple name assigned [] or list() immediately before an if
+  statement that tests the same name. Allows a type annotation or one
+  pair of parentheses around the condition. An intervening statement,
+  a negated test or an explicit comparison falls outside this check.
+  The check assumes list refers to the built-in constructor.
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - kind: identifier
+            pattern: $NAME
+          - kind: parenthesized_expression
+            has:
+              kind: identifier
+              pattern: $NAME
+    - follows:
+        kind: expression_statement
+        has:
+          kind: assignment
+          all:
+            - has:
+                field: left
+                kind: identifier
+                pattern: $NAME
+            - has:
+                field: right
+                any:
+                  - kind: list
+                    regex: '^\[\s*\]$'
+                  - pattern: 'list()'
+metadata:
+  created_at: '2026-12-27'
+  rule_modified_at: '2026-12-27'
+  validated_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
