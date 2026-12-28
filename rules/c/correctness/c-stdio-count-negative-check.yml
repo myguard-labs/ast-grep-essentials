@@ -1,0 +1,80 @@
+# https://deb.myguard.nl/articles/ast-grep-security-rules-pack/ | https://github.com/myguard-labs/ast-grep-essentials
+# https://github.com/zlib-ng/minizip-ng/commit/dab094fc31e08edacc763552fdff1d9bf9f60b7a
+
+id: c-stdio-count-negative-check
+language: c
+severity: warning
+message: Standard fread and fwrite return unsigned item counts. A negative test misses
+  short transfers. Compare the size_t result with the requested item count.
+note: Check ferror on a short transfer and feof for end of input. Narrowing the count
+  can produce a negative value unrelated to an I/O error. This rule checks adjacent
+  syntax only and cannot resolve macros, shadowed names, types or API versions.
+rule:
+  all:
+  - kind: parenthesized_expression
+  - regex: '\)$'
+  - pattern: $CHECK
+  - any:
+    - pattern: (($COUNT) < 0)
+    - pattern: (($COUNT < 0))
+    - pattern: ($COUNT < 0)
+  - inside:
+      kind: if_statement
+      field: condition
+      inside:
+        kind: compound_statement
+      follows:
+        stopBy:
+          not:
+            kind: comment
+        kind: declaration
+        regex: ';$'
+        has:
+          kind: init_declarator
+          not:
+            precedes:
+              stopBy: end
+              regex: "^,$"
+          all:
+          - has:
+              field: declarator
+              kind: identifier
+              pattern: $COUNT
+          - has:
+              field: value
+              any:
+              - pattern: $IO($BUF, $SIZE, $ITEMS, $STREAM)
+              - pattern: ($TYPE)$IO($BUF, $SIZE, $ITEMS, $STREAM)
+              - pattern: ($IO($BUF, $SIZE, $ITEMS, $STREAM))
+              - kind: cast_expression
+                has:
+                  field: value
+                  pattern: ($IO($BUF, $SIZE, $ITEMS, $STREAM))
+url: https://man7.org/linux/man-pages/man3/fread.3.html
+constraints:
+  IO:
+    kind: identifier
+    regex: '^(fread|fwrite)$'
+  BUF:
+    regex: '.'
+  SIZE:
+    regex: '.'
+  ITEMS:
+    regex: '.'
+  STREAM:
+    regex: '.'
+labels:
+  CHECK:
+    style: primary
+metadata:
+  rule_modified_at: '2026-12-27'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-27'
+  created_at: '2026-12-27'
+  source: MyGuard
+  modified_by: MyGuard
+  license: MyGuard Internal Use License 1.0
+  cwe: CWE-253
+  taxonomy_source: https://cwe.mitre.org/data/definitions/253.html
+  taxonomy_source_ids: CWE-253
+  taxonomy_cited_keys: cwe
