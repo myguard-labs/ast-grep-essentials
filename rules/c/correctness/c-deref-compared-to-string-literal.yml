@@ -2,15 +2,29 @@
 
 id: c-deref-compared-to-string-literal
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  A dereferenced value is compared with a string literal using == or !=, which
-  does not compare text. Use a character constant to test a single char, or
-  strcmp to compare strings.
+  Deprecated rule ID; use c-deref-char-compared-to-string-literal. A
+  dereferenced value is compared with a string literal.
 note: >-
-  Matches a * dereference, optionally parenthesized, on one side of == or !=
-  and a string literal (including adjacent literals) on the other. It does not
-  resolve types, so the dereferenced value may be a char or a pointer.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-deref-char-compared-to-string-literal and do not emit
+  this rule.
+utils:
+  deref-operand:
+    any:
+      - kind: pointer_expression
+        regex: '^\*'
+      - kind: parenthesized_expression
+        has:
+          matches: deref-operand
+  string-operand:
+    any:
+      - kind: string_literal
+      - kind: concatenated_string
+      - kind: parenthesized_expression
+        has:
+          matches: string-operand
 rule:
   kind: binary_expression
   all:
@@ -33,28 +47,9 @@ rule:
                 field: right
                 matches: deref-operand
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-deref-char-compared-to-string-literal
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-19'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-597'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/597.html'
-  taxonomy_source_ids: 'CWE-597'
-  taxonomy_cited_keys: 'cwe'
-utils:
-  deref-operand:
-    any:
-      - kind: pointer_expression
-        has:
-          field: operator
-          regex: '^\*$'
-      - kind: parenthesized_expression
-        has:
-          matches: deref-operand
-  string-operand:
-    any:
-      - kind: string_literal
-      - kind: concatenated_string
