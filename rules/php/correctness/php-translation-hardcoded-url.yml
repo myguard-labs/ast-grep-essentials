@@ -4,24 +4,57 @@ id: php-translation-hardcoded-url
 language: php
 severity: warning
 message: >-
-  Move the URL out of the translatable string so translators do not
-  re-translate the whole sentence when the link changes.
+  A translatable sentence embeds a hardcoded HTTP URL. Move the URL to a
+  placeholder so link changes do not require retranslation.
 note: >-
-  Single-file syntactic match on a literal string argument to __() or _e()
-  whose text contains http:// or https://. Does not resolve whether the
-  function is the WordPress translation function, nor verify runtime string
-  values.
+  Syntactic match on the first positional or named text argument of
+  WordPress __, _e, esc_html__, esc_html_e, esc_attr__, or esc_attr_e calls.
+  It requires a literal single- or double-quoted string with an HTTP(S)
+  scheme followed by a plausible host character, covers text domains,
+  leading global backslashes and PHP function-name case variants, and
+  ignores comments or nested expressions outside the literal. A string
+  consisting only of a URL is excluded because localized URLs may be
+  intentional. Concatenation, heredoc, nowdoc, other translation APIs, and
+  unqualified namespaced function identity are not resolved.
+utils:
+  translatable-url-literal:
+    all:
+      - any:
+          - kind: string
+          - kind: encapsed_string
+      - has:
+          kind: string_content
+          regex: '(?i)https?://[A-Za-z0-9\[]'
+      - not:
+          any:
+            - regex: '(?i)^b?''https?://[^\\\s<>]+''$'
+            - regex: '(?i)^b?"https?://[^\\\s<>]+"$'
 rule:
-  pattern: '__($STR)'
-  regex: 'https?://'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        any:
+          - kind: name
+            regex: '(?i)^(__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)$'
+          - kind: qualified_name
+            regex: '(?i)^\\(__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          all:
+            - any:
+                - all:
+                    - nthChild: {position: 1, ofRule: {kind: argument}}
+                    - not: {has: {field: name, kind: name}}
+                - has: {field: name, kind: name, regex: '^text$'}
+            - has: {matches: translatable-url-literal}
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php echo __( 'Visit https://example.com', 'td' );"
-    - "<?php _e( 'Visit https://example.com' );"
