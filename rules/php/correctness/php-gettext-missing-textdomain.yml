@@ -4,19 +4,48 @@ id: php-gettext-missing-textdomain
 language: php
 severity: warning
 message: >-
-  This gettext call has a single string argument and no text domain; pass the
-  theme or plugin text domain as the second argument.
+  This WordPress gettext call has one literal string argument and no text
+  domain; pass the theme or plugin domain as the second argument.
 note: >-
-  Syntactic check only. It matches literal __() or _e() calls whose sole
-  argument is one string literal and does not verify the file is theme or
-  plugin code, resolve the active text domain, or check aliased gettext
-  functions.
+  Syntactic check on direct __() and _e() calls with exactly one static
+  single- or double-quoted argument. Case variants and explicit global
+  qualification are covered. Dynamic arguments, methods and other
+  namespace-qualified functions are excluded; file context and the active
+  text domain are not resolved.
 rule:
-  pattern: '__( $STR )'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?(?:__|_e)$'
+    - has:
+        field: arguments
+        kind: arguments
+        all:
+          - has:
+              kind: argument
+              nthChild: 1
+              matches: static-string-argument
+          - not:
+              has:
+                kind: argument
+                nthChild: 2
+utils:
+  static-string-argument:
+    has:
+      any:
+        - kind: string
+        - all:
+            - kind: encapsed_string
+            - not:
+                has:
+                  kind: variable_name
+                  stopBy: end
+      stopBy: neighbor
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

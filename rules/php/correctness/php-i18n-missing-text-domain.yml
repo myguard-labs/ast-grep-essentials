@@ -10,7 +10,35 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use php-gettext-missing-textdomain and do not emit this rule.
 rule:
-  pattern: '__( $STR )'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?(?:__|_e)$'
+    - has:
+        field: arguments
+        kind: arguments
+        all:
+          - has:
+              kind: argument
+              nthChild: 1
+              matches: static-string-argument
+          - not:
+              has:
+                kind: argument
+                nthChild: 2
+utils:
+  static-string-argument:
+    has:
+      any:
+        - kind: string
+        - all:
+            - kind: encapsed_string
+            - not:
+                has:
+                  kind: variable_name
+                  stopBy: end
+      stopBy: neighbor
 metadata:
   deprecated_alias_of: php-gettext-missing-textdomain
   rule_modified_at: '2026-11-16'
