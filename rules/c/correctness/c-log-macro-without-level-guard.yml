@@ -7,20 +7,23 @@ message: >-
   Variadic logging macro calls the log function directly with no level check,
   so arguments are evaluated even when filtered out.
 note: >-
-  Matches macro body text only. The callee has to be log, syslog or vlog,
-  optionally with a prefix ending in an underscore or a suffix such as
-  _message or _printf. Any if, ?, && or || outside strings and line comments
-  counts as a check, whether or not it tests the level. It does not resolve
-  whether the called function checks the level internally.
+  Matches a preprocessor function whose body contains an apparent log,
+  syslog or vlog-family call that receives __VA_ARGS__, without an inline
+  if, conditional, && or || guard outside string and character literals.
+  Callees may have a prefix ending in an underscore or a recognized logging
+  suffix. It does not resolve whether a same-named function is mathematical,
+  checks the level internally, or is enclosed by a compile-time level guard.
 rule:
   kind: preproc_function_def
   has:
     field: value
     kind: preproc_arg
     all:
-      - regex: '(^|[^A-Za-z]|sys|v)log(f|_?(message|msg|write|printf|print))?\s*\([^;]*__VA_ARGS__'
+      - regex: >-
+          ^(?:[^"']|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*?(?:^|[^A-Za-z0-9_])(?:[A-Za-z_][A-Za-z0-9_]*_)?(?:log(?:f|_?(?:message|msg|write|printf|print))?|syslog|vlogf)\s*\((?:[^()"']+|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\([^()]*\))*__VA_ARGS__
       - not:
-          regex: '^([^/"]|"([^"\\]|\\.)*"|/[^/"])*(\?|&&|\|\||\bif\b)'
+          regex: >-
+            ^([^/"']|"([^"\\]|\\.)*"|'([^'\\]|\\.)*'|/[^/"'])*(\?|&&|\|\||\bif\b)
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
