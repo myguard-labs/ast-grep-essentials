@@ -22,6 +22,14 @@ valid:
   - >-
     <?php function f() { if ( did_action( "init" ) ) { $u =
     wp_get_current_user(); } }
+  - |-
+    <?php function f($force) { if (!did_action('init') && $force) { wp_get_current_user(); } }
+  - |-
+    <?php function f() { if (!did_action('init')) { add_action('init', function () { wp_get_current_user(); }); } }
+  - |-
+    <?php function f() { if (!did_action('init')) { add_action('init', fn() => wp_get_current_user()); } }
+  - |-
+    <?php namespace App; if (!App\did_action('init')) { wp_get_current_user(); }
 invalid:
   - >-
     <?php function switch_blog_user($blog_id) { if ( ! did_action('init') ) {
@@ -36,3 +44,7 @@ invalid:
   - >-
     <?php function f() { if ( ! did_action( "init" ) ) { wp_get_current_user();
     } }
+  - |-
+    <?php function f() { if (!(\DID_ACTION(/* hook */ 'init'))) { \WP_GET_CURRENT_USER(); } }
+  - |-
+    <?php function f() { if (!did_action(hook_name: 'init')) { wp_get_current_user(); } else { return; } }

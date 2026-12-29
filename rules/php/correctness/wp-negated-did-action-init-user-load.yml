@@ -4,32 +4,66 @@ id: wp-negated-did-action-init-user-load
 language: php
 severity: warning
 message: >-
-  This negated did_action('init') guard wraps a wp_get_current_user() call;
-  review whether the user refresh runs before init has fired.
-note: |-
-  Syntactic check only. It matches a braced if statement whose condition is a
-  literal negated did_action('init'), in either quote style, and whose body
-  contains a wp_get_current_user() call at any depth. It does not search else
-  branches, resolve function identity, or analyze runtime hook timing.
+  This negated did_action('init') guard directly loads the current user;
+  defer the load until init or confirm that the early refresh is required.
+note: >-
+  Syntactic check on an if condition consisting only of a negated
+  did_action('init') call and a direct wp_get_current_user() call in its
+  body. Quote styles, comments before the hook, redundant parentheses,
+  function case and global qualification are covered. Else branches and
+  nested callable bodies are excluded. Aliases, runtime hook timing and
+  function identity are not resolved.
 rule:
-  any:
-    - pattern: |
-        if ( ! did_action('init') ) {
-          $$$BODY
-        }
-    - pattern: |
-        if ( ! did_action("init") ) {
-          $$$BODY
-        }
-  has:
-    field: body
-    has:
-      pattern: 'wp_get_current_user()'
-      stopBy: end
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        all:
+          - regex: '(?is)^\(\s*!\s*\(*\s*\\?did_action\s*\(\s*(?:/\*[\s\S]*?\*/\s*)*(?:hook_name\s*:\s*)?["'']init["'']\s*\)\s*\)*\s*\)$'
+          - has:
+              kind: function_call_expression
+              stopBy: end
+              all:
+                - has:
+                    field: function
+                    regex: '(?i)^\\?did_action$'
+                - has:
+                    field: arguments
+                    all:
+                      - has:
+                          kind: argument
+                          nthChild:
+                            position: 1
+                            ofRule:
+                              kind: argument
+                          regex: '^(?:hook_name\s*:\s*)?["'']init["'']$'
+                      - not:
+                          has:
+                            kind: argument
+                            nthChild:
+                              position: 2
+                              ofRule:
+                                kind: argument
+    - has:
+        field: body
+        has:
+          kind: function_call_expression
+          stopBy:
+            matches: function-boundary
+          has:
+            field: function
+            regex: '(?i)^\\?wp_get_current_user$'
+utils:
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
