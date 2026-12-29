@@ -12,8 +12,32 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use php-http-vars-legacy-superglobal and do not emit this rule.
 rule:
-  kind: variable_name
-  regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+  any:
+    - matches: legacy-http-variable
+    - matches: legacy-globals-key
+utils:
+  legacy-http-variable:
+    all:
+      - kind: variable_name
+      - regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+      - not:
+          inside:
+            any:
+              - kind: property_declaration
+              - all:
+                  - kind: scoped_property_access_expression
+                  - has:
+                      field: name
+                      regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+              - all:
+                  - kind: member_access_expression
+                  - has:
+                      field: name
+                      regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+            stopBy: end
+  legacy-globals-key:
+    kind: subscript_expression
+    regex: '^\$GLOBALS\s*\[\s*[\"'']HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)[\"'']\s*\]'
 metadata:
   deprecated_alias_of: php-http-vars-legacy-superglobal
   rule_modified_at: '2026-11-18'

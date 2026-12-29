@@ -4,19 +4,45 @@ id: php-http-vars-legacy-superglobal
 language: php
 severity: warning
 message: >-
-  Legacy HTTP_*_VARS arrays and HTTP_POST_FILES were removed in PHP 5.4; use
-  the modern superglobals such as _GET, _POST, _COOKIE, _SERVER, _ENV,
-  _SESSION or _FILES instead.
+  This variable or GLOBALS key uses a removed HTTP_*_VARS or HTTP_POST_FILES
+  name; use the corresponding modern PHP superglobal.
 note: >-
-  Matches the literal variable name syntactically; it does not distinguish
-  reads from writes or detect user-defined variables of the same name.
+  Syntactic check on exact uppercase legacy variable names and literal
+  GLOBALS keys in reads and writes. Static properties, property declarations
+  and dynamic object-property names with the same spelling are excluded.
+  User-defined local variables that deliberately reuse an exact legacy name
+  are still reported.
 rule:
-  kind: variable_name
-  regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+  any:
+    - matches: legacy-http-variable
+    - matches: legacy-globals-key
+utils:
+  legacy-http-variable:
+    all:
+      - kind: variable_name
+      - regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+      - not:
+          inside:
+            any:
+              - kind: property_declaration
+              - all:
+                  - kind: scoped_property_access_expression
+                  - has:
+                      field: name
+                      regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+              - all:
+                  - kind: member_access_expression
+                  - has:
+                      field: name
+                      regex: '^\$?HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)$'
+            stopBy: end
+  legacy-globals-key:
+    kind: subscript_expression
+    regex: '^\$GLOBALS\s*\[\s*[\"'']HTTP_((GET|POST|COOKIE|SERVER|ENV|SESSION)_VARS|POST_FILES)[\"'']\s*\]'
 metadata:
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: 'MyGuard'
   modified_by: MyGuard
