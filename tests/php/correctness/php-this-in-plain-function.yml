@@ -5,9 +5,17 @@ valid:
   - "<?php trait T { function f() { return $this->get_var('a'); } }"
   - "<?php class A { function f() { return function() { return $this->get_var('a'); }; } }"
   - "<?php function f($db) { return $db->get_var('a'); }"
+  - |-
+    <?php echo $this->get_var('SELECT 1');
+  - '<?php function makeReader() { return new class { function read() { return $this->name; } }; }'
 invalid:
   - '<?php function f() { return $this->get_var( ''SELECT 1'' ); }'
   - "<?php function f() { $r = $this->get_var( 'SELECT 1' ); return $r; }"
   - "<?php function f($x) { if ($x) { return $this->get_var($x, 1); } }"
   - "<?php function f() { return $this->get_var(); }"
   - "<?php namespace N; function f() { return $this->get_var('a'); }"
+  - |-
+    <?php function f() { return $this->get_row('a'); }
+  - '<?php function f() { return $this->name; }'
+  - |-
+    <?php class A { function f() { function g() { return $this->get_var('a'); } } }

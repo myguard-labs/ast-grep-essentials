@@ -4,30 +4,33 @@ id: php-this-in-plain-function
 language: php
 severity: warning
 message: >-
-  $this is used inside a plain function that is not nested in a class; $this
-  is undefined here.
+  $this is used in a named function whose nearest callable scope is not a
+  method; $this is undefined there.
 note: >-
-  Syntactic check only. Matches a $this-> member access inside a function
-  declaration with no class declaration ancestor; it does not verify runtime
-  binding, closures, or traits.
+  Syntactic check on any $this variable use whose nearest enclosing
+  function-like scope is a named function_definition. It covers property
+  reads and arbitrary method calls, including a named function nested in a
+  method. It stops at methods, closures and arrow functions, where runtime
+  binding and rebinding are not resolved.
 rule:
-  all:
-    - pattern: '$this->get_var($$$ARGS)'
-    - inside:
-        kind: function_definition
-        stopBy: end
-    - not:
-        inside:
-          kind: class_declaration
-          stopBy: end
+  kind: variable_name
+  regex: '^\$this$'
+  inside:
+    kind: function_definition
+    stopBy:
+      matches: function-boundary
+utils:
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php class A { function f() { function g() { return $this->get_var('a'); } } }"
-    - "<?php function f() { return $this->get_row('a'); }"
