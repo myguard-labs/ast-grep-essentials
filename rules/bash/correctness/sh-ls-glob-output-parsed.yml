@@ -4,13 +4,16 @@ id: sh-ls-glob-output-parsed
 language: bash
 severity: warning
 message: >-
-  Iterate over the glob directly. Parsing ls output can split a single
-  filename into multiple entries.
+  Parsing ls output can split a filename into multiple entries. Iterate over
+  the glob directly when order is irrelevant; preserve required ordering
+  with an explicit filename-safe comparison or NUL-delimited find/sort
+  pipeline.
 note: >-
-  Checks ls in command and process substitutions for unquoted * and ?
-  wildcards and simple bracket patterns. Quoted and escaped wildcard
-  characters stay literal. This check does not evaluate shell options
-  or determine how the output is consumed.
+  Checks ls in command and process substitutions for unquoted *, ? and
+  bracket globs. Leading assignments, command/env wrappers, absolute and
+  escaped command names are covered. Quoted and escaped wildcard characters
+  stay literal. It does not evaluate shell options or determine how the
+  output is consumed.
 utils:
   wildcard:
     kind: word
@@ -19,21 +22,27 @@ utils:
     kind: word
     regex: '^\[$'
     precedes:
+      stopBy: neighbor
       any:
         - kind: word
         - kind: number
-      regex: '^[!^]?[^!^\[\]\\].*$'
+      regex: '^[!^]?[^/\[\]\\].*$'
       precedes:
+        stopBy: neighbor
         kind: word
         regex: '^\]$'
 rule:
   all:
-    - pattern: 'ls $$$ARGS'
+    - kind: command
+    - regex: >-
+        ^(?:[A-Za-z_][A-Za-z0-9_]*=[^ \t\n]+[ \t]+)*(?:(?:env(?:[ \t]+[A-Za-z_][A-Za-z0-9_]*=[^ \t\n]+)*|command)[ \t]+)*(?:\\|[^ \t\n]*/)?(?:ls|"ls"|'ls')([ \t\n<>&;|]|$)
     - inside:
         any:
           - kind: process_substitution
           - kind: command_substitution
         stopBy: end
+    - not:
+        regex: '\[[^]\n]*/[^]\n]*\]'
     - has:
         any:
           - matches: wildcard
@@ -42,10 +51,20 @@ rule:
               any:
                 - matches: wildcard
                 - matches: bracket
+          - kind: command_substitution
+            has:
+              any:
+                - matches: wildcard
+                - matches: bracket
+              stopBy: end
+            not:
+              inside:
+                kind: string
+                stopBy: neighbor
 metadata:
-  rule_modified_at: '2026-12-27'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-27'
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
