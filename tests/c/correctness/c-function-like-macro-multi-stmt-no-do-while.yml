@@ -1,17 +1,27 @@
 id: c-function-like-macro-multi-stmt-no-do-while
 valid:
-  - '#define RETURN_LEN(s) do { foo(s); return; } while (0)'
-  - |-
-    #define SWAP_INT(a, b) do { int t = a; a = b; b = t; } while (0)
-  - |-
-    #define MAX_OF(a, b) ((a) > (b) ? (a) : (b))
-  - |-
-    #define BUMP(a, b, c) do { a++; b++; c++; } while (0)
+  - '#define CLR(p) do { (p)->a = 0; (p)->b = 0; } while (0)'
+  - '#define INIT_PAIR(a, b) { (a), (b) }'
+  - '#define CALL_R(p) ({ int r_ = f(p); r_; })'
+  - '#define CLR2(p) do { (p)->a = 0; } while (0)'
+  - '#define LABEL_PAIR(x) { (x), ";" }'
+  - '#define CHAR_PAIR(x) { (x), '';'' }'
+  - '#define SQUARE(x) ((x) * (x))'
+  - '#define LIMIT(v) { .max = ({ int t_ = (v); t_ > 0 ? t_ : 1; }) }'
+  - '#define SIZES(T) { sizeof(struct { T v; }), sizeof(T) }'
+  - '#define L(x) { (x), "quoted \";\" text" }'
+  - '/* #define A(p) { f(p); } */'
 invalid:
+  - '#define CLR(p) { (p)->a = 0; (p)->b = 0; }'
+  - "#define SWAP(a, b) { \\\n\tint t_ = (a); \\\n\t(a) = (b); \\\n\t(b) = t_; \\\n}"
+  - '#define GUARD(c, f) { if (c) f(); }'
+  - '#define RESET(p) {(p)->x = 0; (p)->y = 0;}'
+  - '#define SET_LABEL(p) { (p)->label = ";"; }'
+  - '#define SET_CHAR(p) { (p)->ch = '';''; }'
   - '#define RETURN_LEN(s) { foo(s); return; }'
   - |-
-    #define SWAP_INT(a, b) { int t = a; a = b; b = t; }
-  - |-
-    #define BUMP(a, b, c) { a++; b++; c++; }
-  - |-
-    #define CLEAR(p) {  (p)->a = 0;  (p)->b = 0;  }
+    #define CLEAR(p) \
+        { (p)->a = 0; (p)->b = 0; }
+  - '#define CLR(p) { (p)->a = 0; };'
+  - '#define CLR(p) { (p)->a = 0; } // reset'
+  - '#define G(c) { if (c) { f(); } }'
