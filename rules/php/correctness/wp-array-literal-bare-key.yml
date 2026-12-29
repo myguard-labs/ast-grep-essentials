@@ -4,22 +4,35 @@ id: wp-array-literal-bare-key
 language: php
 severity: warning
 message: >-
-  Array literal key is a bare identifier next to quoted string keys; it will
-  be read as a constant name, not a string.
+  This array has a bare identifier key alongside quoted string keys; PHP
+  reads it as a constant name, not a string.
 note: >-
-  Syntactic check only. Matches an array(...) literal containing a bare name
-  key followed by "=>" next to a quoted string key. It does not resolve
-  whether the identifier is a defined constant.
+  Syntactic check on any top-level bare name key in an array() or [] literal
+  that also has a top-level single- or double-quoted key. The bare key may
+  appear in any position. It does not resolve whether the identifier is an
+  intentionally defined constant; arrays without a quoted-key sibling are
+  outside the rule.
 rule:
-  pattern: 'array($$$A, ids => $$$B)'
+  kind: array_element_initializer
+  all:
+    - has:
+        nthChild: 1
+        kind: name
+    - inside:
+        kind: array_creation_expression
+        stopBy: neighbor
+        has:
+          kind: array_element_initializer
+          has:
+            nthChild: 1
+            any:
+              - kind: string
+              - kind: encapsed_string
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $a = array( ids => $p, 'trashed' => 1 );"
-    - "<?php $a = [ 'trashed' => 1, ids => $post_id ];"
