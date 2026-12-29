@@ -2,45 +2,67 @@
 
 id: c-nonvoid-switch-tail-no-return
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Non-void function ends with a switch that has no default label and no return
-  after it.
+  Deprecated rule ID; use c-nonvoid-switch-falls-off-end. The canonical rule
+  covers the same final default-less switch with return-type boundaries.
 note: >-
-  Syntactic check only; it cannot tell whether the case labels cover every
-  possible value, and a default in a nested switch may be misjudged.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-nonvoid-switch-falls-off-end and do not emit this rule.
+utils:
+  defaultless-switch:
+    kind: switch_statement
+    not:
+      has:
+        kind: case_statement
+        regex: '^default\b'
+        stopBy:
+          kind: switch_statement
+  tail-switch:
+    any:
+      - matches: defaultless-switch
+      - kind: compound_statement
+        has:
+          matches: defaultless-switch
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule:
+              not:
+                kind: comment
+      - kind: labeled_statement
+        has:
+          matches: defaultless-switch
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
+    - not:
+        all:
+          - has:
+              field: type
+              regex: '^(void|VOID)$'
+          - has:
+              field: declarator
+              kind: function_declarator
     - not:
         has:
-          field: type
-          regex: '^void$'
+          field: declarator
+          regex: '^main\s*\('
     - has:
         field: body
         kind: compound_statement
         has:
-          all:
-            - kind: switch_statement
-            - nthChild:
-                position: 1
-                reverse: true
-            - not:
-                has:
-                  kind: case_statement
-                  regex: '^default\b'
-                  stopBy: end
+          matches: tail-switch
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule:
+              not:
+                kind: comment
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-nonvoid-switch-falls-off-end
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static int f(int x) { switch (x) { case 1: return 1; case 2: switch (x) { default: break; } } }'
-  cwe: 'CWE-758'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/758.html'
-  taxonomy_source_ids: 'CWE-758'
-  taxonomy_cited_keys: 'cwe'
