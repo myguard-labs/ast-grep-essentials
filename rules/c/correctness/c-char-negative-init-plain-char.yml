@@ -4,17 +4,17 @@ id: c-char-negative-init-plain-char
 language: c
 severity: warning
 message: >-
-  Plain char declaration initialized with a negative integer literal;
-  signedness is implementation-defined. Consider signed char.
-note: |-
-  Single-file syntactic match on a declaration whose type is the bare char
-  keyword and whose identifier is initialized with a minus sign on a nonzero
-  integer literal without an unsigned suffix. Declarations with type
-  qualifiers are skipped. Does not resolve typedefs, target signedness, or
-  whether the variable is used in a way that matters.
+  A plain char, or an array of plain char, is initialized with a negative
+  integer literal. Whether plain char is signed depends on the target; use
+  signed char.
+note: >-
+  Matches a declaration that spells the type as char and a nonzero literal
+  without an unsigned suffix. Pointer declarations, designated and nested
+  initializers are not checked. It does not resolve typedefs or the
+  signedness of the target, or tell whether the value matters.
 rule:
+  kind: declaration
   all:
-    - kind: declaration
     - has:
         field: type
         kind: primitive_type
@@ -24,23 +24,26 @@ rule:
         all:
           - has:
               field: declarator
-              kind: identifier
+              any:
+                - kind: identifier
+                - kind: array_declarator
           - has:
               field: value
               any:
-                - kind: number_literal
-                - kind: unary_expression
-              regex: '^-\s*(0[xX][0-9a-fA-F\x27]+|0[bB][01\x27]+|[0-9][0-9\x27]*)[lL]*$'
-              not:
-                regex: '^-\s*(0[xXbB])?[0\x27]+[lL]*$'
-    - not:
-        has:
-          kind: type_qualifier
-          stopBy: end
+                - &negative
+                  any:
+                    - kind: number_literal
+                    - kind: unary_expression
+                    - kind: parenthesized_expression
+                  regex: '^[\s(]*-\s*(0[xX][0-9a-fA-F\x27]+|0[bB][01\x27]+|[0-9][0-9\x27]*)[lL]*[\s)]*$'
+                  not:
+                    regex: '^[\s(]*-\s*(0[xXbB])?[0\x27]+[lL]*[\s)]*$'
+                - kind: initializer_list
+                  has: *negative
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
