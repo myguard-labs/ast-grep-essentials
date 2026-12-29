@@ -4,34 +4,59 @@ id: sh-unquoted-test-operand
 language: bash
 severity: warning
 message: >-
-  Unquoted parameter expansion used as an operand of a test comparison; quote
-  it.
+  An unquoted shell expansion in [ ] or test can split, glob or disappear
+  and change the expression; quote it.
 note: >-
-  Syntactic only; matches a bare parameter expansion operand directly in a
-  bracket test comparison, without knowing the runtime value or whether word
-  splitting can occur.
+  Syntactic check for bare parameter and command substitutions in
+  single-bracket tests and the test builtin, including unary, negated,
+  grouped and compound expressions. Numeric special parameters and length
+  expansions are excluded. Double-bracket and arithmetic tests are excluded
+  because they do not perform shell word splitting. Concatenated operands
+  remain outside this check.
+utils:
+  safe-test-expansion:
+    any:
+      - kind: simple_expansion
+        has:
+          kind: special_variable_name
+          regex: '^[?#$!-]$'
+      - kind: expansion
+        regex: '^\$\{#(?:[A-Za-z_][A-Za-z0-9_]*(?:\[[^]\n]+\])?|[@*#?])\}$'
+  unsafe-test-expansion:
+    any:
+      - kind: simple_expansion
+        not:
+          matches: safe-test-expansion
+      - kind: expansion
+        not:
+          matches: safe-test-expansion
+      - kind: command_substitution
 rule:
   all:
+    - matches: unsafe-test-expansion
     - any:
-        - kind: simple_expansion
-        - kind: expansion
-    - inside:
-        kind: binary_expression
-        inside:
-          kind: test_command
-          not:
+        - inside:
+            kind: test_command
             has:
-              regex: '^\[\[$'
+              regex: '^\[$'
+            stopBy:
+              not:
+                any:
+                  - kind: unary_expression
+                  - kind: binary_expression
+        - inside:
+            kind: command
+            has:
+              field: name
+              regex: '^(?:.*/)?test$'
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'test $a = yes && echo ok'
   cwe: 'CWE-88'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/88.html'
   taxonomy_source_ids: 'CWE-88'
