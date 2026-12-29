@@ -2,25 +2,35 @@
 
 id: c-bitwise-or-unparenthesized-in-and-condition
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Bitwise | has an unparenthesized & operand; precedence may group the flag
-  test unexpectedly.
+  Deprecated rule ID; use c-bitand-bitor-no-parens. Bitwise & and | are
+  combined without parentheses.
 note: >-
-  Matches only the literal syntax of an unparenthesized & as the left operand
-  of |; it does not check whether it is in an if/while condition or the
-  intended meaning.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-bitand-bitor-no-parens and do not emit this rule.
 rule:
-  pattern: '$A & $B | $C'
+  kind: binary_expression
+  has:
+    field: operator
+    regex: '^\|$'
+  any:
+    - has:
+        field: left
+        kind: binary_expression
+        has:
+          field: operator
+          regex: '^&$'
+    - has:
+        field: right
+        kind: binary_expression
+        has:
+          field: operator
+          regex: '^&$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-bitand-bitor-no-parens
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'unsigned x = a & b | c; and return a & b | c; (outside any condition; rule matches the syntax anywhere)'
