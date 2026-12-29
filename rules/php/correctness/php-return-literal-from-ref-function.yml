@@ -4,26 +4,65 @@ id: php-return-literal-from-ref-function
 language: php
 severity: warning
 message: >-
-  This function is declared to return by reference but returns a literal
-  value.
+  This callable is declared to return by reference but directly returns a
+  literal scalar or array value.
 note: >-
-  Single-file syntactic match on a by-reference function whose return operand
-  is a literal false; does not resolve types, runtime values, or reachability.
+  Single-file syntactic match on a function, method or closure declared to
+  return by reference whose own return operand is a boolean, null, integer,
+  float, static quoted string or array expression, optionally wrapped in
+  parentheses. Nested callable returns, interpolated strings and
+  by-reference generators are excluded. Types, reachability and runtime
+  behavior are not resolved.
 rule:
+  kind: return_statement
   all:
-    - kind: function_definition
     - has:
-        kind: reference_modifier
-    - has:
-        kind: return_statement
-        stopBy: end
+        matches: literal-value
+        stopBy: neighbor
+    - inside:
+        matches: by-reference-callable
+        stopBy:
+          matches: function-boundary
+        not:
+          has:
+            kind: yield_expression
+            stopBy:
+              matches: function-boundary
+utils:
+  literal-value:
+    any:
+      - kind: boolean
+      - kind: 'null'
+      - kind: integer
+      - kind: float
+      - kind: string
+      - kind: encapsed_string
+        not:
+          has:
+            kind: variable_name
+            stopBy: end
+      - kind: array_creation_expression
+      - kind: parenthesized_expression
         has:
-          kind: boolean
-          regex: '^(?i)false$'
+          matches: literal-value
+          stopBy: neighbor
+  by-reference-callable:
+    any:
+      - kind: anonymous_function
+      - kind: function_definition
+      - kind: method_declaration
+    has:
+      kind: reference_modifier
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
