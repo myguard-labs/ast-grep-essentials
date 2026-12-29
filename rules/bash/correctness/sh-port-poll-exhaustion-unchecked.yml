@@ -4,79 +4,88 @@ id: sh-port-poll-exhaustion-unchecked
 language: bash
 severity: warning
 message: >-
-  A for loop polls a /dev/tcp port and only breaks on success. Nothing records
-  the success, so exhausting every attempt falls through as if the port were ready.
+  A for loop polls a /dev/tcp port and only breaks on success. Nothing
+  records the success, so exhausting every attempt falls through as if the
+  port were ready.
 note: >-
-  Syntactic approximation only. It flags a for loop that opens a /dev/tcp
-  connection (a file redirect to /dev/tcp/, or a sh/bash -c string naming
-  /dev/tcp/ where the shell is the command name or the first word after a
-  timeout/env/nice/nohup/sudo/stdbuf/command/exec wrapper, past only option
-  and number/duration words) and contains a break, but no variable assignment
-  and no return inside the loop, and no later /dev/tcp/ text among the
-  following siblings. A loop that is an operand of a && or || list, an if or
-  while condition, or is directly followed by a statement reading $? counts
-  as checked. tree-sitter-bash does not parse `! for ...` as a loop, so a
-  negated loop is never reported. Known false negatives: any later sibling
-  naming /dev/tcp/ suppresses the report even when its status is ignored; any
-  variable assignment in the loop body suppresses it even when unrelated to
-  readiness (for example last=$i); with an `if probe; then break; fi` body the
-  loop exits 0 on exhaustion, so a following || exit does not guard, yet the
-  loop is excluded; a wrapper argument such as env FOO=1 before the shell
-  word hides the probe. It does not see a readiness check that uses a flag set
-  outside the loop, nor a re-probe in another scope. A break with a literal
-  numeric level (`break 2`) counts as a break, while a variable level such as
-  `break $n` is not recognised (a known false negative).
-rule:
-  kind: for_statement
-  all:
-    - has:
-        stopBy: end
-        any:
-          - kind: file_redirect
-            regex: '/dev/tcp/'
-          - kind: command
-            all:
-              - any:
-                  - has:
-                      kind: command_name
-                      regex: '^(\S*/)?(ba)?sh$'
-                  - all:
-                      - has:
-                          kind: command_name
-                          regex: '^(\S*/)?(timeout|env|nice|nohup|sudo|stdbuf|command|exec)$'
-                      - has:
-                          kind: word
-                          regex: '^(\S*/)?(ba)?sh$'
-                          not:
-                            follows:
-                              stopBy: end
-                              not:
-                                any:
-                                  - kind: command_name
-                                  - kind: number
-                                  - kind: word
-                                    regex: '^(-\S*|[0-9.]+[smhd]?)$'
+  Syntactic approximation for iterator and C-style for loops. It finds an
+  exact /dev/tcp redirect target or a sh/bash -c script argument that names
+  /dev/tcp, plus a break, but no assignment, return or exit in the loop
+  body. A logical-list operand, an if/while condition, a following $? read
+  or a later /dev/tcp sibling counts as checked. It cannot prove that a list
+  guard observes exhaustion: a successful final body command can still make
+  an ineffective &&/|| guard look checked. Assignments or later /dev/tcp
+  text unrelated to readiness can suppress a finding. Wrapper parsing
+  recognizes shell words after option and duration arguments, but not an env
+  assignment before the shell. Literal numeric break levels are covered;
+  variable break levels are not.
+utils:
+  tcp-file-redirect:
+    kind: file_redirect
+    regex: '^(?:[0-9]+|&)?(?:<>|>>?|<)[ \t]*["'']?/dev/tcp/'
+  tcp-shell-command:
+    kind: command
+    all:
+      - any:
+          - has:
+              kind: command_name
+              regex: '^(\S*/)?(ba)?sh$'
+          - all:
+              - has:
+                  kind: command_name
+                  regex: '^(\S*/)?(timeout|env|nice|nohup|sudo|stdbuf|command|exec)$'
               - has:
                   kind: word
-                  regex: '^-[a-zA-Z]*c[a-zA-Z]*$'
-              - has:
-                  any:
-                    - kind: string
-                    - kind: raw_string
-                  regex: '/dev/tcp/'
+                  regex: '^(\S*/)?(ba)?sh$'
+                  not:
+                    follows:
+                      stopBy: end
+                      not:
+                        any:
+                          - kind: command_name
+                          - kind: number
+                          - kind: word
+                            regex: '^(-\S*|[0-9.]+[smhd]?)$'
+      - has:
+          any:
+            - kind: string
+            - kind: raw_string
+          regex: '/dev/tcp/'
+          follows:
+            stopBy: neighbor
+            kind: word
+            regex: '^-[a-zA-Z]*c[a-zA-Z]*$'
+rule:
+  any:
+    - kind: for_statement
+    - kind: c_style_for_statement
+  all:
     - has:
-        stopBy: end
-        kind: command
-        regex: '^break(\s+[0-9]+)?$'
-    - not:
+        field: body
         has:
           stopBy: end
-          kind: variable_assignment
-    - not:
+          any:
+            - matches: tcp-file-redirect
+            - matches: tcp-shell-command
+    - has:
+        field: body
         has:
           stopBy: end
           kind: command
-          regex: '^return\b'
+          regex: '^break(\s+[0-9]+)?$'
+    - not:
+        has:
+          field: body
+          has:
+            stopBy: end
+            kind: variable_assignment
+    - not:
+        has:
+          field: body
+          has:
+            stopBy: end
+            kind: command
+            regex: '^(return|exit)\b'
     - not:
         precedes:
           stopBy: end
@@ -85,25 +94,30 @@ rule:
         any:
           - inside:
               kind: list
+              stopBy: end
           - inside:
               kind: if_statement
               field: condition
+              stopBy: end
           - inside:
               kind: while_statement
               field: condition
+              stopBy: end
     - not:
         precedes:
           stopBy:
             not:
-              regex: '^;$'
+              any:
+                - regex: '^;$'
+                - kind: comment
           has:
             stopBy: end
             kind: special_variable_name
             regex: '^\?$'
 metadata:
-  rule_modified_at: '2026-12-15'
-  ast_grep_tested_version: 0.51.3
-  validated_at: '2026-12-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-12-10'
   source: 'MyGuard'
   modified_by: MyGuard

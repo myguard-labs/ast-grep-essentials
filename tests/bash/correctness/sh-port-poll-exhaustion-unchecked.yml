@@ -83,6 +83,33 @@ valid:
       : </dev/tcp/127.0.0.1/8080 2>/dev/null && breakfast
       sleep 0.2
     done
+  - |-
+    for i in 1 2 3; do
+      : </dev/tcp/127.0.0.1/8080 && break
+      if [ "$i" = 3 ]; then exit 1; fi
+      sleep 1
+    done
+    start_app
+  - |-
+    for i in 1 2 3; do
+      : </dev/tcp/127.0.0.1/8080 && break
+    done
+    # Check the final connection attempt
+    [ "$?" -eq 0 ] || exit 1
+  - |-
+    for host in primary backup; do
+      cat <"/srv/staging/dev/tcp/$host" && break
+    done
+  - |-
+    for host in primary backup; do
+      bash -c 'printf "%s\n" "$1"' _ "/dev/tcp/$host/8080" && break
+    done
+  - |-
+    for i in 1 2 3; do
+      sleep 0.2
+      : </dev/tcp/127.0.0.1/8080 && break
+    done 2>/dev/null || exit 1
+    start_app
 invalid:
   - |-
     srv &
@@ -142,3 +169,9 @@ invalid:
       : </dev/tcp/127.0.0.1/8080 2>/dev/null && break 2
       sleep 0.2
     done
+  - |-
+    for ((i=0; i<10; i++)); do
+      : </dev/tcp/127.0.0.1/8080 && break
+      sleep 1
+    done
+    start_app
