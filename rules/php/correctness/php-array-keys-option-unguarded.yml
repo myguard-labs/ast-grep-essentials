@@ -2,28 +2,47 @@
 
 id: php-array-keys-option-unguarded
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  array_keys() is called directly on a get_option() result without a cast or
-  is_array() guard.
+  Deprecated rule ID; use wp-array-keys-of-get-option. The maintained rule
+  covers global, case, named, filtered and site-option call forms.
 note: >-
-  Matches only the literal call shape array_keys(get_option(...)) in one file.
-  It does not resolve function identity, confirm the option value type, or
-  detect guards applied elsewhere.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use wp-array-keys-of-get-option and do not emit this rule.
+utils:
+  wordpress-option-call:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '^\\?(?i:get_(site_)?option)$'
+  direct-option-value:
+    any:
+      - matches: wordpress-option-call
+      - kind: parenthesized_expression
+        has:
+          matches: wordpress-option-call
 rule:
-  pattern: 'array_keys(get_option($$$ARGS))'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:array_keys)$'
+    - has:
+        field: arguments
+        kind: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              not:
+                kind: comment
+          has:
+            matches: direct-option-value
 metadata:
-  todo_cases:
-    - "<?php \\array_keys( get_option( 'a' ) );"
-    - "<?php array_keys( get_site_option( 'a' ) );"
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: wp-array-keys-of-get-option
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-1287'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/1287.html'
-  taxonomy_source_ids: 'CWE-1287'
-  taxonomy_cited_keys: 'cwe'
