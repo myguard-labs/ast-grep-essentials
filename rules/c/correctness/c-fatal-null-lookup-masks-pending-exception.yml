@@ -11,6 +11,11 @@ note: >-
   immediately following null test calls zend_error_noreturn(E_ERROR, ...)
   without naming EG(exception). It cannot tell whether an exception is
   actually pending at runtime.
+utils:
+  exception-check:
+    pattern:
+      context: 'EG(exception);'
+      selector: call_expression
 rule:
   kind: if_statement
   all:
@@ -26,7 +31,11 @@ rule:
           stopBy: end
           pattern: 'zend_error_noreturn(E_ERROR, $$$ARGS)'
     - not:
-        regex: '\bEG\(exception\)'
+        has:
+          field: consequence
+          has:
+            stopBy: end
+            matches: exception-check
     - follows:
         any:
           - pattern: '$V = $F($$$CALLARGS);'
@@ -40,7 +49,7 @@ rule:
                       - pattern: '$V'
                       - kind: pointer_declarator
                         has:
-                          field: declarator
+                          stopBy: end
                           pattern: '$V'
                 - has:
                     field: value
