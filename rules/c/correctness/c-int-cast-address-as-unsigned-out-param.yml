@@ -2,25 +2,56 @@
 
 id: c-int-cast-address-as-unsigned-out-param
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Address of a variable is cast to an unsigned int pointer and passed as an
-  argument; verify the pointed-to type matches the variable.
+  Deprecated rule ID; use c-out-param-pointer-cast-width. The maintained
+  rule enforces call-argument context and covers common integer pointer
+  spellings and parenthesized addresses.
 note: >-
-  Matches the literal syntax of a cast of an address-of expression to unsigned
-  int * inside a call argument. It does not resolve the variable's declared
-  type, aliasing, or whether the callee writes through the pointer.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-out-param-pointer-cast-width and do not emit this rule.
+utils:
+  addressed-lvalue:
+    any:
+      - kind: pointer_expression
+        regex: '^&'
+        has:
+          field: argument
+          any:
+            - kind: identifier
+            - kind: field_expression
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          kind: pointer_expression
+          regex: '^&'
+          has:
+            field: argument
+            any:
+              - kind: identifier
+              - kind: field_expression
 rule:
-  pattern: '(unsigned int *)&$VAR'
+  kind: cast_expression
+  all:
+    - has:
+        field: type
+        kind: type_descriptor
+        regex: >-
+          ^(?:(?:const|volatile|restrict)\s+)*(?:unsigned(?:\s+int)?|signed(?:\s+int)?|int|u?int(?:8|16|32|64)_t|DWORD|WORD|socklen_t)(?:\s+(?:const|volatile|restrict))*\s*\*(?:\s+(?:const|volatile|restrict))*$
+    - has:
+        field: value
+        matches: addressed-lvalue
+    - inside:
+        kind: argument_list
+        stopBy:
+          not:
+            kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-out-param-pointer-cast-width
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-843'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/843.html'
-  taxonomy_source_ids: 'CWE-843'
-  taxonomy_cited_keys: 'cwe'
