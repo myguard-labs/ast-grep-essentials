@@ -4,42 +4,54 @@ id: js-jqui-destroy-without-instance-check
 language: javascript
 severity: warning
 message: >-
-  This if-statement checks only a class name before calling
-  .draggable('destroy'); confirm a widget instance exists before tearing it
-  down.
-note: |-
-  Syntactic match only. It flags an if-statement whose condition contains a
-  hasClass('ui-draggable') call and whose consequence contains a
-  .draggable('destroy') call, unless the statement also calls data('draggable').
-  It does not compare the two receivers, account for negation, or resolve
-  runtime widget state, so a class check paired with other instance checks may
-  still be safe.
+  This condition relies on the ui-draggable class before destroying a widget
+  on the same receiver, but no recognized instance check was found.
+note: >-
+  Syntactic match only. It accepts single- or double-quoted arguments and
+  requires the hasClass and destroy calls to use the same receiver. It
+  recognizes data('draggable'), data('ui-draggable'), and
+  draggable('instance') guards in the condition. The first data key is
+  legacy jQuery UI syntax; use the guard supported by the deployed version.
+  Aliases, computed keys, and runtime widget state are not resolved.
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
         has:
-          pattern: '$X.hasClass(''ui-draggable'')'
+          pattern: '$RECV.hasClass($CLASS)'
           stopBy: end
     - has:
         field: consequence
         has:
-          pattern: '$RECV.draggable(''destroy'')'
+          pattern: '$RECV.draggable($DESTROY)'
           stopBy: end
     - not:
         has:
-          pattern: '$Y.data(''draggable'')'
-          stopBy: end
+          field: condition
+          has:
+            any:
+              - pattern: '$RECV.data($DATA_KEY)'
+              - pattern: '$RECV.draggable($INSTANCE)'
+            stopBy: end
+constraints:
+  CLASS:
+    kind: string
+    regex: '^[\"'']ui-draggable[\"'']$'
+  DESTROY:
+    kind: string
+    regex: '^[\"'']destroy[\"'']$'
+  DATA_KEY:
+    kind: string
+    regex: '^[\"''](?:draggable|ui-draggable|uiDraggable)[\"'']$'
+  INSTANCE:
+    kind: string
+    regex: '^[\"'']instance[\"'']$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    if ( el.hasClass( 'ui-draggable' ) && el.data( 'uiDraggable' ) )
-    el.draggable( 'destroy' ) // false positive: uiDraggable data key is a real
-    instance check, only data('draggable') is recognised
