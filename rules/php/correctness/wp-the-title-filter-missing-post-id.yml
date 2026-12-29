@@ -4,29 +4,65 @@ id: wp-the-title-filter-missing-post-id
 language: php
 severity: warning
 message: >-
-  apply_filters('the_title') is called with only the title value; pass the
-  post ID as the additional argument.
-note: |-
-  Syntactic match on apply_filters or \apply_filters with the literal hook name
-  the_title, in single or double quotes, and exactly one value argument. A lone
-  spread argument is skipped because it may supply both the title and the post
-  ID. It does not resolve whether the call is a WordPress filter invocation or
-  verify callback expectations.
+  apply_filters('the_title', ...) omits the post ID. Pass the post ID as the
+  third apply_filters argument so title callbacks receive it.
+note: >-
+  Matches bare global apply_filters calls, including a leading backslash and
+  case variants, when the hook is exactly the_title and there are exactly
+  two argument nodes. Comments do not affect the count. A direct spread in
+  the second position is excluded because it can supply multiple arguments.
+  The post ID is the third apply_filters argument but the second argument
+  passed to the_title callbacks. It does not resolve wrappers or dynamic
+  hook names.
 rule:
-  any:
-    - pattern: 'apply_filters(''the_title'', $VALUE)'
-    - pattern: 'apply_filters("the_title", $VALUE)'
-    - pattern: '\apply_filters(''the_title'', $VALUE)'
-    - pattern: '\apply_filters("the_title", $VALUE)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:apply_filters)$'
+    - has:
+        field: arguments
+        kind: arguments
+        all:
+          - has:
+              kind: argument
+              nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+              regex: '^(hook_name\s*:\s*)?\(*\s*(''the_title''|"the_title")\s*\)*$'
+          - has:
+              kind: argument
+              nthChild:
+                position: 2
+                ofRule:
+                  not:
+                    kind: comment
+          - not:
+              has:
+                kind: argument
+                nthChild:
+                  position: 3
+                  ofRule:
+                    not:
+                      kind: comment
+          - not:
+              has:
+                kind: argument
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      kind: comment
+                has:
+                  kind: variadic_unpacking
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-constraints:
-  VALUE:
-    not:
-      regex: '^[.]{3}'
+constraints: {}
