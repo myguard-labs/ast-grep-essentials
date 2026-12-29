@@ -7,19 +7,22 @@ message: >-
   Initializer element is followed by a preprocessor conditional and another
   element with no separating comma.
 note: >-
-  Text-level match over the source file because tree-sitter-c does not
-  reliably parse preprocessor directives inside brace initializers. The
-  element before #else or #elif is not checked, because the two branches
-  exclude each other. An element line that is one upper-case macro call is
-  skipped, since such table macros usually expand to their own comma. String
-  elements, and lines that contain a slash, are not checked. Commented-out
-  initializers are matched too. It does not evaluate which configurations
-  are active.
+  Text-level check for an initializer row followed by #if, #ifdef, #ifndef
+  or #endif and another row without a separating comma. It covers brace
+  rows, scalar and character elements, designators, unary values and nested
+  brace initializers. #else and #elif are excluded because their branches
+  are mutually exclusive. Upper-case table macros, including wrapped calls,
+  are skipped because they commonly supply their own comma; &UPPERCASE after
+  a directive is treated as a bitwise continuation. Lines containing slash
+  characters are not checked, commented-out initializers may still match,
+  and active preprocessor configurations are not evaluated.
 rule:
   kind: translation_unit
-  regex: >-
-    =\s*\{([^}]*\n)?\s*([a-z&(*!~-][^}\n/#]*\)|[^}\n/#]*[A-Za-z0-9_\]])[
-    \t]*\r?\n\s*#\s*(if|ifdef|ifndef|endif)\b[^\n]*\n\s*([A-Za-z0-9_(]|&[A-Za-z_(]|\.[A-Za-z_])
+  any:
+    - regex: >-
+        (?m)=\s*\{(?:[^}]|\}[ \t]*,?[ \t]*(?://[^\n]*)?\r?\n)*?^[ \t]*(?:[a-z_&(*!~.-][^}\n/#]*\([^}\n/#]*\)|[^}\n/#]*[A-Za-z0-9_\]]|'(?:\\.|[^'\\])+'|\{[^}\n]*\})[ \t]*\r?\n[ \t]*#[ \t]*(?:if|ifdef|ifndef|endif)\b[^\n]*\n^[ \t]*(?:[A-Za-z0-9_({'.*!~\[-]|&[a-z_(])
+    - regex: >-
+        (?m)=\s*\{[^\n}/#]*[A-Za-z0-9_\]][ \t]*\r?\n[ \t]*#[ \t]*(?:if|ifdef|ifndef|endif)\b[^\n]*\n[ \t]*(?:[A-Za-z0-9_({'.*!~\[-]|&[a-z_(])
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4

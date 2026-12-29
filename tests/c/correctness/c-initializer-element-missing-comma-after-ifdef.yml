@@ -93,6 +93,30 @@ valid:
     #endif
         c_fn
     };
+  - |-
+    enum { MASK = 15 };
+    static unsigned t[] = {
+     255
+    #ifdef A
+     &MASK
+    #endif
+    };
+  - |-
+    static const zend_function_entry fe[] = {
+     PHP_FE(foo,
+            arginfo_foo)
+    #ifdef X
+     PHP_FE(bar, arginfo_bar)
+    #endif
+     PHP_FE_END
+    };
+  - |-
+    static int rows[][2] = {
+     {1, 2},
+    #ifdef X
+     {3, 4},
+    #endif
+    };
 invalid:
   - |-
     static void *table[] = {
@@ -145,4 +169,74 @@ invalid:
     # if A
         x[3],
     # endif
+    };
+  - |-
+    static int t[] = { 1, x[2]
+    # if X
+     x[3],
+    # endif
+    };
+  - |-
+    static struct opt o[] = {
+     {1, 2}
+    #ifdef X
+     {3, 4},
+    #endif
+    };
+  - |-
+    static struct cfg c = {
+     .range = {0, 10},
+     .x = 1
+    #ifdef X
+     .y = 2,
+    #endif
+    };
+  - |-
+    static struct cfg c = {
+     .size = sizeof(struct foo)
+    #ifdef X
+     .flags = 1,
+    #endif
+    };
+  - |-
+    static int slots[] = {
+     [0] = 1
+    #ifdef X
+     [2] = 3,
+    #endif
+    };
+  - |-
+    static char c[] = {
+     ','
+    #ifdef X
+     ';',
+    #endif
+    };
+  - |-
+    static int *t[] = {
+     &x[0]
+    #ifdef X
+     &y[0],
+    #endif
+    };
+  - |-
+    static struct cfg c = {
+     &value
+    #ifdef X
+     -1,
+    #endif
+    };
+  - |-
+    static int t[] = {
+     1
+    #ifdef X
+     *p,
+    #endif
+    };
+  - |-
+    static int t[] = {
+     1
+    #ifdef X
+     !flag,
+    #endif
     };
