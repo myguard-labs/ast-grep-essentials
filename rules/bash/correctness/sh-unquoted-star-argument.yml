@@ -4,23 +4,52 @@ id: sh-unquoted-star-argument
 language: bash
 severity: warning
 message: >-
-  Unquoted $* or ${*} as a command argument word-splits and globs. Use "$@"
-  to preserve argument boundaries.
+  Unquoted $* or a ${*} slice word-splits and globs. Use "$@" or the
+  corresponding quoted ${@} slice to preserve boundaries; use "$*" only when
+  one joined string is required.
 note: >-
-  Matches a bare, unquoted positional-parameter expansion passed directly
-  to a command. Assignments, loop word lists and expansions inside larger
-  words are outside the match.
+  Matches unquoted $*, ${*} and numeric ${*:offset[:length]} forms as
+  command names or arguments, including concatenations, declaration and
+  unset builtins, and parser-wrapped arguments after a redirect. Redirect
+  destinations, assignments, loop lists and deliberate set -- splitting are
+  excluded. Unquoted $@ and nonnumeric slice expressions are outside this
+  star-specific rule.
+utils:
+  unquoted-star-expansion:
+    any:
+      - kind: simple_expansion
+        regex: '^\$\*$'
+      - kind: expansion
+        regex: '^\$\{\*(?::[-+0-9]+(?::[-+0-9]+)?)?\}$'
 rule:
-  any:
-    - kind: simple_expansion
-    - kind: expansion
-  regex: '^\$(?:\*|\{\*\})$'
-  inside:
-    kind: command
+  all:
+    - matches: unquoted-star-expansion
+    - any:
+        - inside:
+            any:
+              - kind: command
+              - kind: declaration_command
+              - kind: unset_command
+            stopBy:
+              not:
+                any:
+                  - kind: command_name
+                  - kind: concatenation
+        - all:
+            - inside:
+                kind: file_redirect
+                regex: '^(?:[0-9]+|&)?(?:<>|>>?|<)[^ \t\n]+[ \t]+'
+    - not:
+        inside:
+          kind: command
+          stopBy: end
+          has:
+            field: name
+            regex: '^set$'
 metadata:
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
