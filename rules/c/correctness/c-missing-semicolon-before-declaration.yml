@@ -3,19 +3,66 @@
 id: c-missing-semicolon-before-declaration
 language: c
 severity: warning
-message: Array declaration lacks a terminating semicolon before the next declaration.
+message: >-
+  Array declaration lacks a terminating semicolon before the next
+  declaration.
 note: >-
-  Matches syntax only; it relies on the parser's error recovery and does not
-  check preprocessor conditions.
+  Parser-recovery check for an array declaration or struct member followed
+  by another declaration. It checks the terminal semicolon rather than
+  semicolons inside initializers, inline types or comments, accepts
+  intervening comments and typedefs, and excludes function declarations
+  whose parameters contain arrays. A quoted array initializer that absorbs
+  the following declaration during recovery is handled separately.
+  Preprocessor conditions are not evaluated.
+utils:
+  unterminated-owned-array:
+    all:
+      - has:
+          field: declarator
+          any:
+            - kind: array_declarator
+            - has:
+                kind: array_declarator
+                stopBy: end
+      - not:
+          has:
+            field: declarator
+            kind: function_declarator
+      - not:
+          regex: '(?s);\s*(?://[^\n]*|/\*.*?\*/\s*)*$'
 rule:
-  kind: declaration
-  regex: '^[^;]*$|\]\s*$'
-  has:
-    stopBy: end
-    kind: array_declarator
-  precedes:
-    kind: declaration
-    stopBy: neighbor
+  any:
+    - all:
+        - kind: declaration
+        - matches: unterminated-owned-array
+        - precedes:
+            any:
+              - kind: declaration
+              - kind: type_definition
+            stopBy:
+              not:
+                kind: comment
+    - all:
+        - kind: field_declaration
+        - matches: unterminated-owned-array
+        - precedes:
+            kind: field_declaration
+            stopBy:
+              not:
+                kind: comment
+    - all:
+        - kind: declaration
+        - has:
+            field: declarator
+            kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  kind: array_declarator
+              - has:
+                  field: value
+                  kind: concatenated_string
+                  regex: '(?s)\r?\n\s*[A-Za-z_][A-Za-z0-9_]*\s+[A-Za-z_][A-Za-z0-9_]*\s*;?\s*$'
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
