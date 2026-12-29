@@ -4,13 +4,13 @@ id: c-deref-char-compared-to-string-literal
 language: c
 severity: warning
 message: >-
-  Dereferenced value compared with a string literal using == or !=; this does
-  not compare string contents. For a char, use a character literal; for a
-  string pointer, use strcmp.
+  Dereferenced value compared with a string literal using == or !=; this
+  does not compare text. Compare a single char with a character literal, and
+  a string with strcmp, or wcscmp for wide strings.
 note: >-
-  Matches a unary * expression, optionally parenthesized, compared with a
-  string literal on either side using == or !=; does not check the operand's
-  actual type.
+  Matches a unary * expression compared with a string literal or adjacent
+  string literals on either side of == or !=. Both sides may be
+  parenthesized. It does not check the operand's type.
 rule:
   kind: binary_expression
   all:
@@ -24,18 +24,18 @@ rule:
                 matches: deref-operand
             - has:
                 field: right
-                kind: string_literal
+                matches: string-operand
         - all:
             - has:
                 field: left
-                kind: string_literal
+                matches: string-operand
             - has:
                 field: right
                 matches: deref-operand
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
@@ -52,3 +52,10 @@ utils:
       - kind: parenthesized_expression
         has:
           matches: deref-operand
+  string-operand:
+    any:
+      - kind: string_literal
+      - kind: concatenated_string
+      - kind: parenthesized_expression
+        has:
+          matches: string-operand
