@@ -7,21 +7,29 @@ message: >-
   Unresolved Git merge-conflict marker remains in C source.
 note: >-
   Matches an ERROR node beginning with an exact seven-character Git conflict
-  delimiter followed by whitespace or the node end, including diff3 base
-  markers. Markers inside an inactive #if 0 block are skipped. Parser
-  recovery can absorb marker characters as C operators and miss a conflict;
-  conversely unusual valid macro-stringification input can produce the same
-  ERROR node and be reported.
+  delimiter, including diff3 base markers. A bare separator inside the
+  inactive arm of #if 0 is skipped, including nested content; labelled
+  conflict markers and markers in a live #else arm remain findings. Parser
+  recovery can absorb delimiters into other C nodes or split an attached
+  label from the ERROR prefix, causing false negatives or positives; unusual
+  macro-stringification input can also be reported.
 rule:
   all:
     - kind: ERROR
     - regex: '^(<<<<<<<|>>>>>>>|=======|\|{7})([ \t\r]|$)'
     - not:
-        inside:
-          kind: preproc_if
-          has:
-            field: condition
-            regex: '^0$'
+        all:
+          - regex: '^=======$'
+          - inside:
+              kind: preproc_if
+              has:
+                field: condition
+                regex: '^0$'
+              stopBy: end
+          - not:
+              inside:
+                kind: preproc_else
+                stopBy: end
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
