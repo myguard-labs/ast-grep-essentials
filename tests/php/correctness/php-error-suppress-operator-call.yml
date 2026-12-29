@@ -1,33 +1,35 @@
 id: php-error-suppress-operator-call
 valid:
-  - |
-    <?php
-    $parsed = parse_url( $url );
-  - '<?php $fh = fopen( $p, ''r'' ); if ( false === $fh ) { return; }'
-  - '<?php $r = parse_url( $u ) ?: [];'
-  - 'function f($m) { error_log($m, 0); }'
-  - '<?php if ( ! error_log( $m, 3, ''/tmp/l'' ) ) { return; }'
-  - "<?php @header('X');"
-  - "<?php @rename($a, $b);"
-  - |
-    <?php
-    $parsed = @parse_url( $url );
-  - "<?php @closedir($d); @dl($x); @constant($n); @mb_internal_encoding('UTF-8');"
-  - "<?php @parse_url($u, PHP_URL_HOST);"
+  - '<?php $ok = is_dir( $path );'
+  - '<?php if ( is_dir( $path ) ) { $x = 1; }'
+  - '<?php $m = ''user@example.com''; // @unlink( $m );'
+  - '<?php $m = ''user@example.com'';'
+  - |-
+    <?php // @unlink( $f );
+    $x = 1;
+  - '<?php $ok = is_dir('
+  - '<?php echo @foo();'
+  - '<?php $reader = @file_get_contents(...);'
+  - |-
+    <?php @trigger_error( 'old_api is deprecated', E_USER_DEPRECATED );
+  - '<?= @file_get_contents( $path ) ?>'
+  - '<?php echo trim( @file_get_contents( $path ) );'
 invalid:
-  - '<?php $data = @file_get_contents( $url, false, $ctx );'
-  - '<?php if ( @unlink( $f ) ) { log_it(); }'
-  - 'function f($m) { @error_log($m, 0); }'
-  - '<?php @error_log( ''x'', 3, ''/tmp/l'' );'
-  - '<?php $ok = @error_log( $m );'
-  - '<?php @\error_log( $m );'
-  - '<?php @syslog( LOG_ERR, $m );'
-  - "<?php @HEADER('X');"
-  - "<?php @\\header('X');"
-  - "<?php @unlink($f);"
-  - "<?php @error_log($m);"
-  - "<?php @syslog(LOG_ERR, $m);"
-  - "<?php @header_remove('X');"
-  - "<?php @renamed($a, $b);"
-  - "<?php @Constant($n);"
-  - "<?php @\\App\\header('X');"
+  - '<?php $ok = @is_dir( $path );'
+  - '<?php @unlink( $f );'
+  - '<?php $h = @fopen( $p, ''r'' );'
+  - '<?php @$obj->prop;'
+  - '<?php @include ''f.php'';'
+  - '<?php $v = @$arr[''key''];'
+  - '<?php process( @file_get_contents( $p ) );'
+  - '<?php \process( @file_get_contents( $p ) );'
+  - |-
+    <?php
+    use function process as process_alias; process_alias( @file_get_contents( $p ) );
+  - '<?php $data = @$reader->read( $path );'
+  - '<?php $data = @Reader::read( $path );'
+  - '<?php $client = @new SoapClient( $wsdl );'
+  - '<?php while ( $line = @fgets( $stream ) ) { process( $line ); }'
+  - '<?php $value = @$possibly_undefined;'
+  - |-
+    <?php if ( is_file( $tmp ) ) { echo 'cleanup'; @unlink( $tmp ); }
