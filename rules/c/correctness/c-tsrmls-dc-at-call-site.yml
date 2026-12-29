@@ -4,29 +4,53 @@ id: c-tsrmls-dc-at-call-site
 language: c
 severity: warning
 message: >-
-  TSRMLS_DC (declaration form) is passed as a call argument. After other
-  arguments, write TSRMLS_CC with no comma before it; use TSRMLS_C when it is
-  the only argument.
+  TSRMLS_DC uses the declaration form at a call site. Use TSRMLS_C when it
+  is a comma-separated context argument, or TSRMLS_CC without a preceding
+  comma after existing arguments.
 note: >-
-  Purely syntactic check for a literal TSRMLS_DC identifier parsed as a direct
-  argument of a call expression, in any position. The comma-less spelling,
-  such as g(a TSRMLS_DC), can require parser recovery; this check needs
-  the parser to represent the macro as a direct argument. It does not resolve macros, types, or whether the call
-  target is a ZTS-aware function.
+  Matches a direct TSRMLS_DC argument in any position and the
+  parser-recovery shape produced by a comma-less call such as g(a TSRMLS_DC)
+  in a function body. Nested expressions are assessed only when TSRMLS_DC is
+  itself a direct argument of their call. It does not resolve macro
+  definitions, callee signatures, variable shadowing, or ZTS configuration.
 rule:
-  kind: identifier
-  regex: '^TSRMLS_DC$'
-  inside:
-    kind: argument_list
-    inside:
-      kind: call_expression
+  any:
+    - all:
+        - kind: identifier
+        - regex: '^TSRMLS_DC$'
+        - any:
+            - inside:
+                kind: argument_list
+                inside:
+                  kind: call_expression
+            - inside:
+                any:
+                  - kind: ERROR
+                  - kind: concatenated_string
+                inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+    - all:
+        - kind: macro_type_specifier
+        - has:
+            field: type
+            kind: type_descriptor
+            has:
+              any:
+                - kind: identifier
+                  regex: '^TSRMLS_DC$'
+                - kind: type_identifier
+                  regex: '^TSRMLS_DC$'
+              stopBy: end
+        - inside:
+            kind: compound_statement
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - void f(int a) { g(a TSRMLS_DC); }
