@@ -4,23 +4,26 @@ id: c-function-like-macro-multistatement-no-braces
 language: c
 severity: warning
 message: >-
-  Function-like macro body has multiple statements without braces or
-  do-while(0).
+  Function-like macro body has several statements. After an unbraced if or
+  loop only the first one is controlled. Wrap the body in do { ... } while
+  (0).
 note: >-
-  Textual check on the raw macro body; it cannot tell semicolons in strings or
-  comments from statements.
+  Matches a semicolon outside parentheses, braces and literals that more
+  code follows. Bodies that start with a case label are skipped. Macros that
+  expand to several declarations are reported too, although a do loop does
+  not suit them. Nesting is followed a few levels deep.
 rule:
   kind: preproc_function_def
   has:
     kind: preproc_arg
     all:
-      - regex: ';[\s\\]*[^\s\\]'
+      - regex: '^(?:[^\x22\x27(){};]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\))*\))*\))*\)|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\})*\})*\}|;[\s\\]*else\b)*;[\s\\;]*(?:[^\s\\;/e]|e(?:[^l]|l[^s]|ls[^e]))'
       - not:
-          regex: '^[\s\\]*(\{|do\b)'
+          regex: '^[\s\\]*(case|default)\b'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
