@@ -8,8 +8,8 @@ message: >-
   value check such as Array.isArray for arrays.
 note: >-
   Checks equality and inequality in either order. Accepts one grouping
-  layer around typeof and skips interpolated templates, escaped strings
-  and files with parse errors.
+  layer on each side. Skips interpolated templates, escaped strings and
+  files with parse errors.
 utils:
   typeof-expression:
     kind: unary_expression
@@ -38,7 +38,11 @@ rule:
             has:
               matches: typeof-expression
     - has:
-        matches: invalid-result
+        any:
+          - matches: invalid-result
+          - kind: parenthesized_expression
+            has:
+              matches: invalid-result
     - inside:
         stopBy: end
         kind: program
@@ -47,9 +51,9 @@ rule:
             stopBy: end
             kind: ERROR
 metadata:
-  rule_modified_at: '2026-12-27'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-27'
+  validated_at: '2026-12-29'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard
