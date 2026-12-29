@@ -4,41 +4,73 @@ id: c-nonvoid-switch-falls-off-end
 language: c
 severity: warning
 message: >-
-  Non-void function ends with a switch that has no default label and no
-  trailing return.
+  Non-void function can reach its closing brace after a final switch with no
+  default label or trailing return.
 note: >-
-  Syntactic check only; it does not prove the case labels are non-exhaustive,
-  and a default label in a nested switch also suppresses the match.
+  Matches a default-less switch at the end of the function body, one
+  trailing brace block deep, or behind a label; trailing comments are
+  ignored. Nested switch defaults do not suppress the outer warning. Plain
+  void, common uppercase VOID, and main are skipped, while pointer-to-void
+  returns remain checked. It does not resolve typedefs or prove that enum
+  cases are exhaustive.
+utils:
+  defaultless-switch:
+    kind: switch_statement
+    not:
+      has:
+        kind: case_statement
+        regex: '^default\b'
+        stopBy:
+          kind: switch_statement
+  tail-switch:
+    any:
+      - matches: defaultless-switch
+      - kind: compound_statement
+        has:
+          matches: defaultless-switch
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule:
+              not:
+                kind: comment
+      - kind: labeled_statement
+        has:
+          matches: defaultless-switch
 rule:
   kind: function_definition
   all:
     - not:
+        all:
+          - has:
+              field: type
+              regex: '^(void|VOID)$'
+          - has:
+              field: declarator
+              kind: function_declarator
+    - not:
         has:
-          field: type
-          regex: '^void$'
+          field: declarator
+          regex: '^main\s*\('
     - has:
         field: body
         kind: compound_statement
         has:
-          kind: switch_statement
+          matches: tail-switch
           nthChild:
             position: 1
             reverse: true
-          not:
-            has:
-              kind: case_statement
-              regex: '^default'
-              stopBy: end
+            ofRule:
+              not:
+                kind: comment
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static int f(int k) { switch (k) { case 1: switch (k) { default: break; } return 1; } }'
   cwe: 'CWE-758'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/758.html'
   taxonomy_source_ids: 'CWE-758'
