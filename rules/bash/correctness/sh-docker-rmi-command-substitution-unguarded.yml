@@ -4,27 +4,32 @@ id: sh-docker-rmi-command-substitution-unguarded
 language: bash
 severity: warning
 message: >-
-  docker rm/rmi takes its arguments from a docker ps/images substitution
-  without a || true guard.
+  This Docker removal command has only a generated target list and no ||
+  true or || : guard; an empty substitution can fail the command.
 note: >-
-  Syntax only: matches literal docker commands and an enclosing || true; does
-  not check set -e or whether the list can be empty.
+  Syntactic check on literal docker rm/rmi, container rm and image rm
+  commands whose only non-option target is one docker ps/images or
+  container/image ls substitution. Dollar-parenthesis and backtick forms,
+  quotes and common long global options are covered. A trailing || true or
+  || : suppresses the finding. Multiple generated targets, aliases, runtime
+  output and set -e state are not resolved.
 rule:
+  kind: command
   all:
-    - kind: command
-    - regex: '^docker\s+rmi?\s'
+    - regex: '(?s)^docker(?:\s+--[A-Za-z0-9_-]+(?:=\S+|\s+\S+))*\s+(?:rm|rmi|container\s+rm|image\s+rm)(?:\s+-\S+)*\s+["'']?(?:\$\(\s*docker\s+(?:ps|images|container\s+ls|image\s+ls)\b[\s\S]*\)|`\s*docker\s+(?:ps|images|container\s+ls|image\s+ls)\b[\s\S]*`)["'']?\s*$'
     - has:
         kind: command_substitution
-        regex: '^\$\(\s*docker\s+(images|ps)\b[\s\S]*\)$'
+        stopBy: end
+        regex: '(?s)^(?:\$\(\s*docker\s+(?:ps|images|container\s+ls|image\s+ls)\b[\s\S]*\)|`\s*docker\s+(?:ps|images|container\s+ls|image\s+ls)\b[\s\S]*`)$'
     - not:
         inside:
           kind: list
-          regex: '\|\|\s*true$'
+          regex: '\|\|\s*(?:true|:)\s*$'
           stopBy: end
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-29'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard

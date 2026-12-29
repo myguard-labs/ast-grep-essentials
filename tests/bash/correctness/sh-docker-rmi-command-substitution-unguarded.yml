@@ -20,6 +20,9 @@ valid:
     # docker rmi -f $(docker images --filter=label=stage=builder --quiet)
   - |
     snippet=$'docker rmi -f $(docker images --filter=label=stage=builder --quiet)'
+  - 'docker rm build-container $(docker ps -aq --filter label=temporary)'
+  - 'docker rm $(docker ps -aq) || true'
+  - 'docker rmi $(docker images -q) || :'
 invalid:
   - |
     docker rmi -f $(docker images --filter=label=stage=builder --quiet)
@@ -27,6 +30,11 @@ invalid:
     docker rm $(docker ps -aq)
   - |
     docker rm -f $(docker ps -q --filter name=test)
+  - 'docker rm "$(docker ps -lq)"'
+  - 'docker rmi `docker images -q --filter dangling=true`'
+  - 'docker --context staging rm $(docker ps -aq)'
+  - 'docker container rm -f $(docker container ls -aq)'
+  - 'docker image rm $(docker image ls -q --filter dangling=true)'
 near_miss:
   - |
     docker ps -aq | xargs -r docker rm
