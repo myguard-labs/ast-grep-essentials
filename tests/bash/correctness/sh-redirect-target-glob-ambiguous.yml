@@ -8,7 +8,6 @@ valid:
   - 'echo x > ''/tmp/out?.log'''
   - 'echo "unterminated >> out*.log'
   - 'echo x > out"*".log'
-  - 'echo x > out''?'' .log'
   - 'echo x > out\*.log'
   - 'echo x > "out[abc].log"'
   - 'echo x > out''[abc]''.log'
@@ -16,6 +15,19 @@ valid:
   - 'echo x > ${file%.*}.out'
   - 'echo x > ${logs[0]}'
   - 'echo x > out.$((n*2))'
+  - 'echo x > report[abc\].log'
+  - 'echo x > report[abc"]".log'
+  - 'echo x > logs[old/report].txt'
+  - |-
+    echo x > out'?'.log
+  - |-
+    make 2> >(while read -r line; do
+      [ -n "$line" ] && echo "err: $line"
+    done)
+  - 'echo done > "$(echo "$url" | sed "s/[^a-z]/_/g").log"'
+  - |-
+    echo done > $(echo "$title" | sed 's/).*//').txt
+  - 'echo x > $*.log'
 invalid:
   - 'echo "[docker : production]" >> $dir/application.ini*'
   - 'echo x >> /var/log/app-*.log'
@@ -30,3 +42,5 @@ invalid:
   - 'echo x > ${dir}/*.log'
   - 'echo x > ${file%.*}*.out'
   - 'echo x > /tmp/status.$??'
+  - 'echo x > report[]a].log'
+  - 'echo x > `echo hello`*.log'
