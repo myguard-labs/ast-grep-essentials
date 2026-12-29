@@ -1,39 +1,56 @@
 id: nginx-http-version-space-literal
 valid:
-  - 'http_response_ver = "HTTP/1.1";'
-  - 'const char *v = "HTTP/1.0 200 OK";'
-  - 'const char *v = "HTTP/2";'
-  - 'const char *v = "HTTP version mismatch";'
-  - 'const char *v = "HTTP 404 Not Found";'
-  - 'const char *v = "HTTP 500";'
-  - 'const char *v = "HTTP 10 retries";'
-  - 'const wchar_t *t = L"HTTP/1.1";'
-  - 'const char *u = u8"HTTP 404 Not Found";'
-  - 'const char *v = u8"HTTP/2.0 200 OK";'
-  - 'const wchar_t *v = L"HTTP 1.1;'
-  - 'const char *v = "upstream returned HTTP 5xx";'
-  - 'const char *v = "retry on HTTP 4XX";'
-  - 'const char *v = "dir\\nHTTP 1";'
+  - 'static const char *v = "HTTP/1.1";'
+  - 'static const char *f(void) { return "HTTP/1.0"; }'
+  - 'static const char *f(void) { return "HTTP/2"; }'
+  - 'static const char *f(void) { return "HTTP/1.1 200 OK\r\n"; }'
+  - 'static const char *f(void) { return "HTTP status"; }'
+  - >-
+    const char *http_response_ver(int major) { return major == 2 ? "HTTP/2.0" :
+    "HTTP/3.0"; }
+  - 'static const char *v = "http 1.1";'
+  - 'static const char *v = "HTTP version 1.1";'
+  - 'static const char *v = u8"HTTP/1.1";'
+  - 'static const wchar_t *v = L"HTTP status";'
+  - 'static const char *v = "HTTP 404 Not Found";'
+  - 'static const char *v = "HTTP 200";'
+  - 'static const char *v = "HTTP 2xx response";'
+  - 'static const wchar_t *v = L"HTTP 500";'
+  - 'static const char *v = "X-HTTP 1.1";'
+  - 'static const char *v = "HTTP 10";'
+  - 'static const char *v = "HTTP 2XX responses";'
+  - 'static const char *v = "HTTP 1a";'
+  - 'static const char *v = "HTTP 1-";'
+  - 'static const char *v = "HTTP 5-second timeout expired";'
+  - 'static const char *v = "HTTP  1.1";'
+  - 'static const char *v = "X-HTTP 1.1";'
+  - 'static const char *v = "\x41HTTP 1.1";'
+  - 'static const char *v = "say \"HTTP 1.1\"";'
+  - 'static const char *v = "C:\\dir\\HTTP 1.1";'
 invalid:
-  - 'http_response_ver = "HTTP 1.1";'
-  - 'const char *v = "HTTP 1.0";'
-  - 'const char *v = "HTTP 2";'
-  - 'const char *v = "HTTP 1.1 200 OK";'
-  - 'const char *v = "HTTP 3";'
-  - 'const char *v = "HTTP 1.1";'
-  - 'const char *v = "HTTP 1.1\r\n";'
-  - 'const char *v = "HTTP 2\r\n";'
+  - 'static const char *v = "HTTP 1.1";'
+  - 'static const char *f(void) { return "HTTP 1.0"; }'
+  - 'static const char *f(void) { return "HTTP 2"; }'
+  - 'static const char *f(void) { return "HTTP 1.1 200 OK\r\n"; }'
+  - 'static const char *v[] = { "HTTP 1.0", NULL };'
+  - >-
+    const char *http_response_ver(int major) { if (major == 2) { return "HTTP
+    2.0"; } return "HTTP 3.0"; }
+  - 'ngx_str_t proto = ngx_string("HTTP 3.0");'
+  - 'static const char *v = "HTTP 0";'
+  - 'static const char *v = u8"HTTP 1.1";'
+  - 'static const wchar_t *v = L"HTTP 2";'
+  - 'static const char16_t *v = u"HTTP 1.0";'
+  - 'static const char32_t *v = U"HTTP 3.0";'
+  - 'static const char *v = "HTTP 2\r\n";'
+  - 'static const char *v = "HTTP 1.1: bad request";'
+  - 'static const char *v = "GET / HTTP 1.1\r\n";'
+  - 'static const char *v = "protocol HTTP 1.x";'
+  - 'static const char *v = U"HTTP 2";'
+  - 'static const char *v = "\r\nHTTP 1.1";'
+  - 'static const char *v = "\012HTTP 1.0";'
+  - 'static const char *v = "\x20HTTP 2";'
+  - 'static const char *v = "protocol\u2014HTTP 1.1";'
   - |-
-    #include <stdio.h>
-
-    void show(void) {
-        puts("HTTP 404 Not Found");
-        puts("HTTP 1.1 200 OK");
-    }
-  - 'const wchar_t *t = L"HTTP 1.1";'
-  - 'const char *u = u8"HTTP 2.0";'
-  - 'const char16_t *w = u"HTTP 3.0";'
-  - 'const wchar_t *v = L"HTTP 2";'
-  - 'const char *v = "\r\nHTTP 1.1";'
-  - 'const char *v = "OK\nHTTP 2";'
-  - 'const char *v = "\012HTTP 1.0";'
+    static const char *v = "HTTP 1.1 400 Bad Request\r\n\
+    Connection: close\r\n\r\n";
