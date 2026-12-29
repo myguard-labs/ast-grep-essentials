@@ -4,22 +4,24 @@ id: php-single-quoted-interpolation-placeholder
 language: php
 severity: warning
 message: >-
-  A single-quoted string literal contains a {$...} placeholder that PHP will
-  not interpolate.
+  A plausible {$...} interpolation placeholder appears in a single-quoted
+  PHP string, where PHP leaves it literal.
 note: >-
-  Syntactic check only. Matches single-quoted string literals containing
-  {$name}, optionally followed by property accesses (-> or ?->) or simple
-  array offsets before the closing brace. Other forms, such as method calls,
-  static access, nested brackets or braces inside an offset, and non-ASCII
-  names, are not matched. It does not resolve how the string is later used, so
-  intentional literal template placeholders are also reported.
+  Syntactic heuristic for single-quoted and binary-prefixed string literals
+  containing a complete {$name} placeholder. Repeated property or
+  nullsafe-property accesses, optional whitespace around the operator, and
+  nonempty simple array offsets are covered. Method calls, static access,
+  empty or nested offsets, digit-starting names, and incomplete {$ text are
+  excluded. It does not determine whether the placeholder is intentionally
+  literal for a template or regular expression; those are routine
+  dismissals.
 rule:
-  pattern: '''$$$TEXT'''
-  regex: '\{\$[A-Za-z_][A-Za-z0-9_]*(?:\??->[A-Za-z_][A-Za-z0-9_]*|\[[^\]{}]*\])*\}'
+  kind: string
+  regex: '^[bB]?''[\s\S]*\{\$[A-Za-z_][A-Za-z0-9_]*(?:(?:\s*\??->\s*[A-Za-z_][A-Za-z0-9_]*)|\[[^\[\]{}]+\])*\s*\}'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
