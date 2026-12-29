@@ -16,10 +16,40 @@ rule:
     - kind: string_literal
     - follows:
         kind: string_literal
-        stopBy: neighbor
+        stopBy:
+          not:
+            kind: comment
     - inside:
         kind: initializer_list
         stopBy: end
+    - not:
+        inside:
+          kind: call_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: sizeof_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: parenthesized_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: initializer_pair
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: initializer_list
+          inside:
+            kind: declaration
+            regex: '(?s)^\s*(?:(?:static|const|volatile)\s+)*char\s+[A-Za-z_][A-Za-z0-9_]*\s*\[[^]]*\]\s*='
+            stopBy: end
+          stopBy: end
 metadata:
   deprecated_alias_of: c-adjacent-string-literal-in-initializer
   rule_modified_at: '2026-11-15'

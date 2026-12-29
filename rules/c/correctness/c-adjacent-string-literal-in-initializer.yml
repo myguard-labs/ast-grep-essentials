@@ -4,25 +4,59 @@ id: c-adjacent-string-literal-in-initializer
 language: c
 severity: warning
 message: >-
-  Adjacent string literals with no comma inside an initializer list are
-  concatenated into one element, shifting later indices.
+  Adjacent string literals form one positional initializer element; a
+  missing comma can remove an expected element and shift later positions.
 note: >-
-  Syntactic check only. Matches two string literals directly adjacent inside
-  an initializer list; intentional line-wrapped literals may also match and
-  need review.
+  Syntactic check for adjacent string literals used directly as a positional
+  initializer-list element. Comments between the literals are ignored.
+  Concatenation inside calls or sizeof, parenthesized concatenation,
+  designated fields, plain initializers, and braced char array
+  initialization are excluded as intentional single values. It does not
+  determine whether an unparenthesized positional concatenation was
+  deliberate.
 rule:
   all:
     - kind: string_literal
     - follows:
         kind: string_literal
-        stopBy: neighbor
+        stopBy:
+          not:
+            kind: comment
     - inside:
         kind: initializer_list
         stopBy: end
+    - not:
+        inside:
+          kind: call_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: sizeof_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: parenthesized_expression
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: initializer_pair
+          stopBy:
+            kind: initializer_list
+    - not:
+        inside:
+          kind: initializer_list
+          inside:
+            kind: declaration
+            regex: '(?s)^\s*(?:(?:static|const|volatile)\s+)*char\s+[A-Za-z_][A-Za-z0-9_]*\s*\[[^]]*\]\s*='
+            stopBy: end
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-11-15'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-11-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
