@@ -4,32 +4,101 @@ id: sh-unguarded-grep-substitution
 language: bash
 severity: warning
 message: >-
-  Command substitution running grep is assigned to a variable without a
-  fallback; under set -e, grep exiting 1 on no match will abort the script.
+  An assignment takes the status of a final grep command substitution
+  without a guard; under set -e, no matches can abort the script.
 note: >-
-  Syntactic heuristic only. It matches a plain assignment whose value is a
-  grep command substitution with no fallback in the shown syntax; it does not
-  verify that set -e is active or that a no-match result is possible.
+  Syntactic heuristic for plain assignments whose direct command
+  substitution is grep, redirected grep or a pipeline ending in grep. Quoted
+  and legacy substitutions and leading environment assignments are covered.
+  Declaration builtins, command environment assignments, if/while/until
+  conditions, non-final &&/|| operands and fallbacks inside the substitution
+  are excluded. It does not verify that errexit is active or that grep can
+  return one.
+utils:
+  grep-command:
+    kind: command
+    has:
+      field: name
+      regex: '^(?:.*/)?grep$'
+  redirected-grep:
+    kind: redirected_statement
+    has:
+      field: body
+      matches: grep-command
+  grep-status-source:
+    any:
+      - matches: grep-command
+      - matches: redirected-grep
+      - kind: pipeline
+        has:
+          all:
+            - nthChild:
+                position: 1
+                reverse: true
+            - any:
+                - matches: grep-command
+                - matches: redirected-grep
+  direct-grep-substitution:
+    kind: command_substitution
+    all:
+      - has:
+          all:
+            - matches: grep-status-source
+            - nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+            - nthChild:
+                position: 1
+                reverse: true
+                ofRule:
+                  not:
+                    kind: comment
+      - not:
+          inside:
+            kind: command_substitution
+            stopBy: end
 rule:
   kind: variable_assignment
   all:
     - has:
-        kind: command_substitution
-        pattern: '$(grep $$$ARGS)'
+        matches: direct-grep-substitution
+        stopBy: end
     - not:
-        has:
-          kind: command_substitution
-          pattern: '$(grep $$$ARGS || $$$FALLBACK)'
+        inside:
+          kind: declaration_command
+          stopBy: end
+    - not:
+        inside:
+          kind: command
+          stopBy: end
+    - not:
+        inside:
+          kind: if_statement
+          field: condition
+          stopBy: end
+    - not:
+        inside:
+          kind: while_statement
+          field: condition
+          stopBy: end
+    - not:
+        all:
+          - inside:
+              kind: list
+          - not:
+              nthChild:
+                position: 1
+                reverse: true
+                ofRule:
+                  not:
+                    kind: comment
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'files=$(grep -rl pattern .github/) || files="": flagged although a || fallback follows the assignment; if files=$(grep -rl pattern .github/); then ...: flagged although the status is tested by the if'
-  todo_cases:
-    - 'files="$(grep -rl pattern .github/)"'
-    - 'files=$(git ls-files | grep -v vendor)'
-    - 'f=`grep -rl pattern .github/`'
