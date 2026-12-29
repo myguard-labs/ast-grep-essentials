@@ -2,32 +2,105 @@
 
 id: c-zts-body-tsrm-without-dc
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Function body uses TSRMLS_CC or TSRMLS_C but the parameter list does not
-  include TSRMLS_DC.
+  Deprecated rule ID; use c-tsrmls-macro-without-context-param. The
+  canonical rule covers TSRMLS_C and TSRMLS_CC with scoped parameter and
+  fetch exclusions.
 note: >-
-  Syntactic check on a single function definition only. It matches the literal
-  macro names in the body and the absence of TSRMLS_DC in the parameter text;
-  it does not resolve macro definitions, types, or whether the body usage is
-  reachable.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-tsrmls-macro-without-context-param and do not emit this
+  rule.
+utils:
+  call-context-use:
+    any:
+      - all:
+          - kind: identifier
+          - regex: '^TSRMLS_C(C)?$'
+          - any:
+              - inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+              - inside:
+                  any:
+                    - kind: ERROR
+                    - kind: concatenated_string
+                  inside:
+                    kind: argument_list
+                    inside:
+                      kind: call_expression
+      - all:
+          - kind: macro_type_specifier
+          - has:
+              field: type
+              kind: type_descriptor
+              has:
+                any:
+                  - kind: identifier
+                    regex: '^TSRMLS_CC$'
+                  - kind: type_identifier
+                    regex: '^TSRMLS_CC$'
+                stopBy: end
+  own-context-parameter:
+    all:
+      - kind: function_declarator
+      - has:
+          field: declarator
+          kind: identifier
+      - has:
+          field: parameters
+          kind: parameter_list
+          has:
+            any:
+              - kind: identifier
+                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
+              - kind: type_identifier
+                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
+            stopBy:
+              not:
+                any:
+                  - kind: parameter_declaration
+                  - kind: pointer_declarator
+  fetch-call:
+    kind: call_expression
+    has:
+      field: function
+      kind: identifier
+      regex: '^TSRMLS_FETCH(_FROM_CTX)?$'
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
     - has:
-        pattern: TSRMLS_CC
-        stopBy: end
+        field: body
+        kind: compound_statement
+        has:
+          matches: call-context-use
+          stopBy:
+            kind: function_definition
     - not:
         has:
-          pattern: TSRMLS_DC
-          stopBy: end
+          matches: own-context-parameter
+          stopBy:
+            not:
+              any:
+                - kind: function_declarator
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+    - not:
+        has:
+          field: body
+          kind: compound_statement
+          has:
+            any:
+              - matches: fetch-call
+              - kind: identifier
+                regex: '^tsrm_ls$'
+            stopBy:
+              kind: function_definition
 metadata:
-  known_false_positives: '`int f(void) { TSRMLS_FETCH(); return g(1 TSRMLS_CC); }` is reported although the body declares its own TSRM context with TSRMLS_FETCH'
-  todo_cases:
-    - 'int f(void) { return TSRMLS_C != 0; }'
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: c-tsrmls-macro-without-context-param
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard

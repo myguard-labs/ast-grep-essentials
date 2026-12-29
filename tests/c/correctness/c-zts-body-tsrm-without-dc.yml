@@ -1,12 +1,36 @@
 id: c-zts-body-tsrm-without-dc
 valid:
+  - 'int g(int x TSRMLS_DC) { return h(x TSRMLS_CC); }'
+  - 'int g(int x) { TSRMLS_FETCH(); return h(x TSRMLS_CC); }'
+  - 'int g(int x) { return h(x); }'
+  - 'int g(int x) { TSRMLS_FETCH(); if (x) { return h(x TSRMLS_CC); } return 0; }'
+  - 'int g(int x TSRMLS_CC) { return h(x TSRMLS_CC); }'
+  - 'int g(TSRMLS_D) { return h(x TSRMLS_CC); }'
+  - >-
+    int g(int x, void *ctx) { TSRMLS_FETCH_FROM_CTX(ctx); return h(x TSRMLS_CC);
+    }
   - 'int f(char *s TSRMLS_DC) { return php_error(E_WARNING, "x" TSRMLS_CC); }'
   - 'int f(char *s TSRMLS_DC) { return g(s TSRMLS_CC) + h(s TSRMLS_CC); }'
   - 'int f(int a TSRMLS_DC, int b) { return g(a TSRMLS_CC); }'
   - 'int f(void) { return 0; }'
-
+  - 'void g(void *ctx, void ***tsrm_ls) { void *args[] = { ctx TSRMLS_CC }; }'
+  - 'static int g(int x, void ***tsrm_ls) { return h(x TSRMLS_CC); }'
+  - 'static void php_foo_impl(INTERNAL_FUNCTION_PARAMETERS) { php_error_docref(NULL TSRMLS_CC, E_WARNING, "failed"); }'
+  - 'int g(int x) { int TSRMLS_FETCH = 0; return h(x); }'
+  - 'int g(int x) { void ***tsrm_ls = ts_resource(0); return h(x TSRMLS_CC); }'
+  - 'int g(int x) { TSRMLS_FETCH_FROM_CTX(ctx); return h(x TSRMLS_CC); }'
+  - 'static int (*factory(int x TSRMLS_DC))(void) { return cb(x TSRMLS_CC); }'
 invalid:
+  - 'int g(int x) { return h(x TSRMLS_CC); }'
+  - 'int g(int x) { if (x) { return h(x TSRMLS_CC); } return 0; }'
+  - 'static int g(int x, char *s) { int r = h(x, s TSRMLS_CC); return r; }'
+  - 'int g(int x) { while (x) { x = h(x TSRMLS_CC); } return x; }'
   - 'int f(char *s) { return php_error(E_WARNING, "x" TSRMLS_CC); }'
   - 'int f(void) { return g(1 TSRMLS_CC) + h(2 TSRMLS_CC); }'
   - 'int f(int a, char *s) { if (a) { return g(s TSRMLS_CC); } return 0; }'
   - 'void f(zval *z) { add_next_index_long(z, 1 TSRMLS_CC); }'
+  - 'int g(int x, int (*callback)(int TSRMLS_DC)) { return h(x TSRMLS_CC); }'
+  - 'int g(int x) { int TSRMLS_FETCH = 0; return h(x TSRMLS_CC); }'
+  - 'int f(void) { extern int g(int x TSRMLS_DC); return g(1 TSRMLS_CC); }'
+  - 'int f(void) { return g(TSRMLS_C); }'
+  - 'int g(int x) { int inner(int y) { return h(y TSRMLS_CC); } return inner(x); }'
