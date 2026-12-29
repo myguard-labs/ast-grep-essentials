@@ -4,20 +4,42 @@ id: php-underscore-translate-call
 language: php
 severity: warning
 message: >-
-  Bare _() call found; WordPress translation should use __() with a text
-  domain.
+  Bare _() is called with static text; WordPress translation should use __()
+  with the project text domain.
 note: >-
-  Purely syntactic match on the literal call name _ with one string literal
-  argument. It does not resolve whether gettext alias _() exists or check text
-  domains, imports, or runtime values.
+  Syntactic match on a direct _() call whose first argument is a static
+  single- or double-quoted string. One-argument gettext aliases and
+  multi-argument likely WordPress typos are both reported. Explicit global
+  qualification is covered; dynamic text, methods, other namespace-qualified
+  functions, imports and runtime identity are not resolved.
 rule:
-  pattern: '_($STR)'
   kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?_$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild: 1
+          matches: static-text-argument
+utils:
+  static-text-argument:
+    has:
+      any:
+        - kind: string
+        - all:
+            - kind: encapsed_string
+            - not:
+                has:
+                  kind: variable_name
+                  stopBy: end
+      stopBy: neighbor
 metadata:
-  known_false_positives: '`_( $label )` with a variable argument is flagged although the note says one string literal argument (matcher accepts any single argument)'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
