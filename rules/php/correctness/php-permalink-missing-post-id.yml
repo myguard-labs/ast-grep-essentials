@@ -4,21 +4,50 @@ id: php-permalink-missing-post-id
 language: php
 severity: warning
 message: >-
-  get_permalink() is called with no argument inside a function that declares a
-  $post_id parameter, so the parameter is ignored.
+  get_permalink() omits the $post_id that is available as a parameter of the
+  nearest callable; pass it explicitly when that permalink is intended.
 note: >-
-  Purely syntactic check for a literal zero-argument get_permalink() call. It
-  does not verify that the enclosing function declares $post_id or resolve the
-  WordPress function at runtime.
+  Syntactic check on a direct zero-argument get_permalink() call whose
+  nearest function, method or closure declares $post_id. Case variants and
+  explicit global qualification are covered; methods and other
+  namespace-qualified calls are excluded. It does not resolve
+  setup_postdata, global post state, aliases or runtime intent.
 rule:
-  pattern: 'get_permalink()'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?get_permalink$'
+    - has:
+        field: arguments
+        not:
+          has:
+            kind: argument
+    - inside:
+        any:
+          - kind: anonymous_function
+          - kind: function_definition
+          - kind: method_declaration
+        stopBy:
+          matches: function-boundary
+        has:
+          field: parameters
+          has:
+            kind: variable_name
+            regex: '^\$post_id$'
+            stopBy: end
+utils:
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php function f($post_id) { return \\get_permalink(); }"
