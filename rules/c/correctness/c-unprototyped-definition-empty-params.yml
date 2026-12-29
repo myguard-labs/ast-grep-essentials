@@ -12,12 +12,25 @@ note: >-
 rule:
   kind: function_definition
   has:
-    field: declarator
     kind: function_declarator
-    has:
-      field: parameters
-      kind: parameter_list
-      pattern: '()'
+    stopBy:
+      not:
+        any:
+          - kind: pointer_declarator
+          - kind: parenthesized_declarator
+          - kind: function_declarator
+    all:
+      - has:
+          field: declarator
+          any:
+            - kind: identifier
+            - kind: parenthesized_declarator
+              has:
+                kind: identifier
+      - has:
+          field: parameters
+          kind: parameter_list
+          regex: '^\(\s*\)$'
 metadata:
   deprecated_alias_of: c-empty-parameter-list-definition
   rule_modified_at: '2026-11-15'

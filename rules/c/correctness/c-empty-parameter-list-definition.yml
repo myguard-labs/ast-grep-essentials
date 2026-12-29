@@ -4,25 +4,38 @@ id: c-empty-parameter-list-definition
 language: c
 severity: warning
 message: >-
-  Function definition uses an empty parameter list; declare (void) to get a
-  prototype.
+  Function definition uses an empty parameter list, which before C23 gives
+  callers no prototype. Write (void).
 note: >-
-  Matches a function definition whose parameter list is literally empty. It is
-  syntactic only and does not check whether the function is ever called with
-  arguments or whether a prior declaration exists.
+  Matches definitions whose own parameter list is empty, including functions
+  that return a pointer or a function pointer. It does not look for a
+  separate prototype or the C standard in use.
 rule:
   kind: function_definition
   has:
-    field: declarator
     kind: function_declarator
-    has:
-      field: parameters
-      kind: parameter_list
-      pattern: '()'
+    stopBy:
+      not:
+        any:
+          - kind: pointer_declarator
+          - kind: parenthesized_declarator
+          - kind: function_declarator
+    all:
+      - has:
+          field: declarator
+          any:
+            - kind: identifier
+            - kind: parenthesized_declarator
+              has:
+                kind: identifier
+      - has:
+          field: parameters
+          kind: parameter_list
+          regex: '^\(\s*\)$'
 metadata:
-  rule_modified_at: '2026-11-15'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-11-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

@@ -2,35 +2,40 @@
 
 id: c-unprototyped-empty-parens-decl
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Before C23, an empty parameter list does not provide a prototype. Write
-  (void) to explicitly declare that the function takes no arguments.
+  Deprecated rule ID; use c-empty-parameter-list-definition. A function
+  definition uses an empty parameter list.
 note: >-
-  Syntactic check only. Matches function definitions whose parameter list is
-  literally empty, with no parameters or comments inside the parentheses; does
-  not resolve macros, typedefs, or declarations in other files.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-empty-parameter-list-definition and do not emit this
+  rule.
 rule:
   kind: function_definition
   has:
     kind: function_declarator
     stopBy:
-      any:
-        - kind: parameter_list
-        - kind: compound_statement
-    has:
-      field: parameters
-      kind: parameter_list
-      regex: '^\(\s*\)$'
+      not:
+        any:
+          - kind: pointer_declarator
+          - kind: parenthesized_declarator
+          - kind: function_declarator
+    all:
+      - has:
+          field: declarator
+          any:
+            - kind: identifier
+            - kind: parenthesized_declarator
+              has:
+                kind: identifier
+      - has:
+          field: parameters
+          kind: parameter_list
+          regex: '^\(\s*\)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-empty-parameter-list-definition
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-685'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/685.html'
-  taxonomy_source_ids: 'CWE-685'
-  taxonomy_cited_keys: 'cwe'
