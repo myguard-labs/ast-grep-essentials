@@ -4,37 +4,50 @@ id: sh-pipe-printf-into-grep-q
 language: bash
 severity: 'off'
 message: >-
-  Deprecated rule ID; use sh-grep-quiet-pipe-under-pipefail. Piping printf
-  output into grep -q can fail under pipefail when grep exits early and SIGPIPE
-  hits the producer.
+  An early-exit grep stage can close the pipe while an upstream writer is
+  still producing output, making pipefail report a SIGPIPE failure.
 note: >-
-  Compatibility alias for consumers that explicitly promote the former ID.
-  Normal scans use sh-grep-quiet-pipe-under-pipefail and do not emit this rule.
+  Syntactic check on a noninitial pipeline stage whose grep, egrep or fgrep
+  arguments contain a real short -q option or --quiet/--silent.
+  Path-qualified commands are covered; operands after an unconsumed -- and
+  values consumed by another option are excluded. The preceding stage can be
+  any producer, and both | and |& pipelines are covered. It does not resolve
+  the effective pipefail setting, input size or runtime aliases.
 rule:
-  pattern: '$LEFT | grep $$$FLAGS'
-  inside:
-    kind: program
-    stopBy: end
-  has:
-    kind: command
-    follows:
-      stopBy: end
-      regex: '(?s).+'
-      not:
-        kind: comment
-    all:
-      - has:
-          field: name
-          regex: '^grep$'
-      - has:
-          field: argument
-          kind: word
-          regex: '^-[A-Za-z]*q[A-Za-z]*$'
+  kind: command
+  all:
+    - has:
+        field: name
+        regex: '^(?:.*/)?[ef]?grep$'
+    - inside:
+        kind: pipeline
+        stopBy: neighbor
+    - follows:
+        stopBy: end
+        regex: '(?s).+'
+        not:
+          kind: comment
+    - has:
+        all:
+          - regex: '^["'']?(--quiet|--silent|-[^efmABCdDq \t"'']*q[^ \t]*)["'']?$'
+          - not:
+              follows:
+                stopBy: end
+                all:
+                  - regex: '^["'']?--["'']?$'
+                  - not:
+                      follows:
+                        stopBy: neighbor
+                        regex: '^["'']?(-[^efmABCdD]*[efmABCdD]|--(regexp|file|max-count|after-context|before-context|context|directories|devices|binary-files|label|include|exclude|exclude-dir|exclude-from|group-separator))["'']?$'
+          - not:
+              follows:
+                stopBy: neighbor
+                regex: '^["'']?(-[^efmABCdD]*[efmABCdD]|--(regexp|file|max-count|after-context|before-context|context|directories|devices|binary-files|label|include|exclude|exclude-dir|exclude-from|group-separator))["'']?$'
 metadata:
   deprecated_alias_of: sh-grep-quiet-pipe-under-pipefail
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

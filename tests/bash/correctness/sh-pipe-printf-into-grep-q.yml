@@ -35,6 +35,14 @@ valid:
   - 'producer -q | grep foo'
   - 'grep -q foo | grep bar'
   - 'producer <(grep -q foo input) | grep bar'
+  - |-
+    printf '%s\n' "$text" | grep -- -q
+  - |-
+    printf '%s\n' "$text" | grep -e -q
+  - |-
+    printf '%s\n' "$text" | grep -equery
+  - |-
+    printf '%s\n' "$text" | grep -c -- -eq
 invalid:
   - 'printf ''%s\n'' "$changed" | grep -qvE ''^#'''
   - |-
@@ -74,3 +82,42 @@ invalid:
   - 'producer | grep -q foo | cat'
   - 'producer | grep foo | grep -q bar'
   - '(echo foo) | grep -q foo'
+  - |-
+    set -o pipefail
+    printf '%s\n' "$text" | grep --quiet foo
+  - |-
+    set -o pipefail
+    printf '%s\n' "$text" | grep --silent foo
+  - |-
+    set -o pipefail
+    printf '%s\n' "$list" | grep -qm1 "$item"
+  - |-
+    set -o pipefail
+    printf '%s\n' "$text" | LC_ALL=C grep -q foo
+  - |-
+    set -o pipefail
+    printf '%s\n' "$csv" | tr ',' '\n' | grep -qx "$item"
+  - |-
+    set -o pipefail
+    nginx -V |& grep -q http_v3_module
+  - |-
+    set -o pipefail
+    printf '%s\n' "$text" | grep '-q' foo
+  - |-
+    set -o pipefail
+    printf '%s\n' "$text" | grep -E -q 'foo|bar'
+  - |-
+    set -o pipefail
+    journalctl -b | /usr/bin/grep -q oom-killer
+  - |-
+    set -o pipefail
+    cat application.log | grep -qFequeue
+  - |-
+    set -o pipefail
+    cat application.log | grep -qe'^ERROR:'
+  - |-
+    set -o pipefail
+    cat changes.diff | grep -e -- -q
+  - |-
+    set -o pipefail
+    dmesg | grep -efailure -q
