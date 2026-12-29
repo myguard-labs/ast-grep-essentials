@@ -4,19 +4,44 @@ id: c-deref-postdecrement-discarded
 language: c
 severity: warning
 message: >-
-  Dereferenced pointer with postfix decrement in an expression statement moves
-  the pointer and discards the value; parenthesize as (*p)-- if the pointee
-  was meant to be decremented.
+  This statement moves the pointer and discards the value it reads, because
+  postfix -- binds tighter than *. Write (*p)-- to decrement the pointed-to
+  value, or p-- to move only the pointer.
 note: >-
-  Syntactic match only on a bare expression statement whose expression is a
-  pointer identifier dereferenced with postfix decrement; does not resolve
-  types, aliasing, or whether the pointer is intended to advance.
+  Matches an expression statement that only dereferences a postfix
+  decrement, with optional extra parentheses. The last statement of a GNU
+  statement expression is skipped because its value is used. It does not
+  resolve types, so a deliberate discarded read, such as one through a
+  volatile pointer, is reported too.
 rule:
-  pattern: '*$P--;'
+  kind: pointer_expression
+  regex: '^\*'
+  all:
+    - has:
+        kind: update_expression
+        regex: '--$'
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - kind: pointer_expression
+    - inside:
+        kind: expression_statement
+        stopBy:
+          not:
+            kind: parenthesized_expression
+        not:
+          nthChild:
+            position: 1
+            reverse: true
+          inside:
+            kind: compound_statement
+            inside:
+              kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
