@@ -4,34 +4,46 @@ id: sh-make-install-after-make-unchecked
 language: bash
 severity: warning
 message: >-
-  make install follows a plain make with no failure check, so it can run after
-  a failed build.
+  make install follows an unchecked build, so installation can run after the
+  build fails.
 note: >-
-  Syntactic only: checks adjacent commands and a literal set -e flag anywhere
-  in the file; shebang flags, errexit via -o, and traps are not resolved.
+  Syntactic check for an install command immediately after a plain make
+  build, ignoring comments and semicolon separators. make options before
+  install, sudo install and a checked install command are covered. Literal
+  set -e flags anywhere in the file suppress the finding; shebang flags,
+  traps and runtime shell state are not resolved.
 rule:
   kind: command
-  regex: '^make[ \t]+install([ \t]|$)'
-  follows:
-    kind: command
-    regex: '^make([ \t]+(-[^ \t]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \t]*))*$'
-  inside:
-    kind: program
-    stopBy: end
-    all:
-      - not:
-          has:
-            kind: ERROR
-            stopBy: end
-      - not:
+  all:
+    - regex: '^(?:sudo[ \t]+)?make(?:[ \t]+(?:-[^ \t]+|[0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \t]*))*[ \t]+install(?:[ \t]|$)'
+    - follows:
+        stopBy: end
+        kind: command
+        regex: '^make(?:[ \t]+(-[^ \t]+|all|[0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \t]*|"?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"?))*$'
+    - not:
+        inside:
+          kind: list
+          stopBy: end
           has:
             kind: command
-            regex: '^set[ \t]+-[A-Za-z]*e'
-            stopBy: end
+            regex: '^make(?:[ \t]+(-[^ \t]+|all|[0-9]+|[A-Za-z_][A-Za-z0-9_]*=[^ \t]*|"?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"?))*$'
+    - inside:
+        kind: program
+        stopBy: end
+        all:
+          - not:
+              has:
+                kind: ERROR
+                stopBy: end
+          - not:
+              has:
+                kind: command
+                regex: '^set(?:[ \t]+-[A-Za-z]*e[A-Za-z]*|(?:[ \t]+-[A-Za-z]+)*[ \t]+-e(?:[ \t]|$)|[ \t]+-o[ \t]+errexit)'
+                stopBy: end
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-29'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard
