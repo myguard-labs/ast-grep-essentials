@@ -3,29 +3,54 @@
 id: sh-mapfile-herestring-empty-count-check
 language: bash
 severity: warning
-message: |-
-  A here-string appends a newline even when its source is empty, so mapfile
-  (also named readarray) normally reads one empty line. Test the source
-  variable for emptiness before reading it into the array.
-note: |-
-  Matches a test containing an array-length expansion ([@] or [*]) within a
-  statement directly after a mapfile or readarray line that uses a
-  here-string; it does not verify the array name matches or whether the source
-  variable can be empty.
+message: >-
+  A here-string appends a newline for empty input, so this mapfile array
+  normally has one empty element and the zero/nonzero count check is
+  misleading. Check the source before reading it.
+note: >-
+  Matches zero/nonzero array-length tests that are the next executable
+  statement after mapfile/readarray with a direct here-string. Bracket
+  tests, the test builtin, comments, leading assignments and builtin
+  invocation are covered. A positive -s skip count is excluded. It does not
+  verify the tested array is the one populated or that the source can be
+  empty.
+utils:
+  herestring-mapfile:
+    kind: command
+    all:
+      - regex: '^(?:[A-Za-z_][A-Za-z0-9_]*=[^ \t\n]*[ \t]+)*(?:builtin[ \t]+)?(mapfile|readarray)\b'
+      - has:
+          field: redirect
+          kind: herestring_redirect
+      - not:
+          regex: '(?:^|[ \t])-s(?:[ \t]+)?[1-9][0-9]*(?:[ \t]|$)'
 rule:
-  kind: test_command
-  regex: '\$\{#[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}'
-  any:
-    - follows:
-        regex: '^(mapfile|readarray)\b.*<<<'
-    - inside:
-        stopBy: end
-        follows:
-          regex: '^(mapfile|readarray)\b.*<<<'
+  all:
+    - any:
+        - kind: test_command
+        - kind: command
+          has:
+            field: name
+            regex: '^test$'
+    - regex: '\$\{#[A-Za-z_][A-Za-z0-9_]*\[[@*]\]\}'
+    - regex: '(-eq[ \t]+0|-ne[ \t]+0|-gt[ \t]+0|-ge[ \t]+1)'
+    - any:
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            matches: herestring-mapfile
+        - inside:
+            stopBy: end
+            follows:
+              stopBy:
+                not:
+                  kind: comment
+              matches: herestring-mapfile
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard

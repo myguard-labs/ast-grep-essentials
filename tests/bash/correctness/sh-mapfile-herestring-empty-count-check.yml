@@ -22,6 +22,18 @@ valid:
   - |-
     readarray -t FILES < "$list_file"
     [ "${#FILES[*]}" -gt 0 ] || exit 0
+  - |-
+    mapfile -t F < <(grep x <<<"$X")
+    [ "${#F[@]}" -gt 0 ]
+  - |-
+    mapfile -t F <<<"$X"
+    [ "${#F[@]}" -eq 3 ]
+  - |-
+    mapfile -t F <<<"$X"
+    [ "${#F[@]}" -le 100 ]
+  - |-
+    mapfile -t -s 1 F <<<"$X"
+    [ "${#F[@]}" -gt 0 ]
 invalid:
   - |-
     mapfile -t FILES <<<"$FILES_LIST"
@@ -45,3 +57,16 @@ invalid:
   - |-
     mapfile -t FILES <<<"$FILES_LIST"
     [ "${#FILES[*]}" -eq 0 ] && exit 0
+  - |-
+    mapfile -t F <<<"$X"
+    test "${#F[@]}" -gt 0
+  - |-
+    mapfile -t F <<<"$X"
+    # note
+    [ "${#F[@]}" -gt 0 ]
+  - |-
+    IFS= mapfile -t F <<<"$X"
+    [ "${#F[@]}" -gt 0 ]
+  - |-
+    builtin mapfile -t F <<<"$X"
+    [ "${#F[@]}" -gt 0 ]
