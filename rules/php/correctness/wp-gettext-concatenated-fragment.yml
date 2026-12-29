@@ -2,28 +2,46 @@
 
 id: wp-gettext-concatenated-fragment
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  A translation call is a direct operand of '.' concatenation, which can split
-  a translatable sentence into fragments.
-note: |-
-  Keep each sentence whole in one translation string and insert dynamic values with sprintf() placeholders. A complete sentence that is only wrapped in markup is still reported.
-  Matches a __() or \__() call that is directly an operand of a '.' concatenation. It does not resolve whether __ is the WordPress gettext function or check types, imports, or dataflow.
-rule:
-  kind: function_call_expression
-  has:
-    field: function
-    regex: '^\\?__$'
-  inside:
-    kind: binary_expression
+  Deprecated rule ID; use wp-translation-concatenation. The maintained
+  target covers the full translation API set, qualification, case, and
+  parentheses.
+note: >-
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use wp-translation-concatenation and do not emit this rule.
+utils:
+  translation-call:
+    kind: function_call_expression
     has:
-      field: operator
-      regex: '^\.$'
+      field: function
+      regex: '^(?i:\\?(?:__|_x|_n|_nx|esc_html__|esc_attr__|esc_html_x|esc_attr_x))$'
+  translation-operand:
+    any:
+      - matches: translation-call
+      - kind: parenthesized_expression
+        has:
+          matches: translation-call
+          stopBy:
+            not:
+              kind: parenthesized_expression
+rule:
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^\.$'
+    - any:
+        - has:
+            field: left
+            matches: translation-operand
+        - has:
+            field: right
+            matches: translation-operand
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: wp-translation-concatenation
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
