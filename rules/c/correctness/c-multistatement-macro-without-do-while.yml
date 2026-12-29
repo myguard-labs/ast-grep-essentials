@@ -2,37 +2,37 @@
 
 id: c-multistatement-macro-without-do-while
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Function-like macro has multiple statements but is not wrapped in do { }
-  while (0).
+  Deprecated rule ID; use c-macro-statements-without-do-while. The canonical
+  rule covers the same unsafe multi-statement macro forms and boundaries.
 note: >-
-  Syntactic only; matches the definition text, not whether any use site is an
-  unbraced if or loop body. Semicolons in strings or comments may miscount.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-macro-statements-without-do-while and do not emit this
+  rule.
 rule:
   kind: preproc_function_def
-  all:
+  any:
+    - has:
+        kind: preproc_arg
+        all:
+          - regex: ^(?:[^\x22\x27(){};]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\))*\))*\))*\)|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\})*\})*\}|;[\s\\]*else\b)*;[\s\\;]*(?:[^\s\\;/e]|e(?:[^l]|l[^s]|ls[^e]))
+          - not:
+              regex: ^[\s\\]*(case|default)\b
+    - has:
+        kind: preproc_arg
+        regex: ^[\s\\]*\{(?:[^\x22\x27();]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\))*\))*\))*\))*;(?s:.*)\}[\s\\;]*(?://.*|/\*.*)?$
     - has:
         field: value
         kind: preproc_arg
-        regex: ';[^;]*;'
-    - not:
-        has:
-          field: value
-          kind: preproc_arg
-          regex: '^\s*do\b'
+        all:
+          - regex: ^[\s\\]*if\b
+          - not:
+              regex: \belse\b
 metadata:
-  known_false_positives: '`#define LOOP(n) for (int i = 0; i < (n); i++) foo(i)` (single statement, two semicolons in the for header) is reported'
-  todo_cases:
-    - '#define TWICE(p) a(p); b(p)'
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-macro-statements-without-do-while
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-483'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/483.html'
-  taxonomy_source_ids: 'CWE-483'
-  taxonomy_cited_keys: 'cwe'
