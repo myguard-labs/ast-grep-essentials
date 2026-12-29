@@ -18,17 +18,22 @@ valid:
       efree(buf);
       break;
     }
+  - 'void f(void) { rc = fetch_errmsg(p, &msg); log_it(msg); efree(msg); }'
+  - 'efree(errbuf);'
+  - 'void f(void) { rc = fetch_errmsg(p, &msg); report(msg); if (msg) { efree(msg); } }'
+  - 'void a(void) { fetch_errmsg(p, &msg); report(msg); efree(msg); } void b(char *msg) { efree(msg); }'
+  - 'void f(int rc, char *msg) { if (rc) { fetch_errmsg(p, &msg); report(msg); efree(msg); } else { efree(msg); } }'
+  - 'void f(void) { fetch_errmsg(p, &msg); report("%s", (char *)msg); efree(msg); }'
+  - 'void f(char *buf) { efree(buf); }'
+  - 'void f(void) { rc = fetch_errmsg(p, &msg); efree(other); }'
+  - 'void f(void) { log("fetch_errmsg(p, &msg); efree(msg);"); efree(msg); }'
 invalid:
   - >-
     php_error_docref(NULL, E_WARNING, "OCI_NO_DATA"); errcode =
     php_oci_fetch_errmsg(err_p, &errbuf); if (errbuf) { efree(errbuf); }
-  - 'efree(errbuf);'
-  - |-
-    php_error_docref(NULL, E_WARNING, "%s", other);
-    efree(errbuf);
-  - |-
-    if (rc) {
-     php_error_docref(NULL, E_WARNING, "%s", errbuf);
-    } else {
-     efree(errbuf);
-    }
+  - 'void f(void) { int rc = fetch_errmsg(p, (char **)&msg); efree(msg); }'
+  - 'void f(void) { int rc = fetch_errmsg(p, &msg); if (rc) { efree(msg); } }'
+  - 'void a(char *msg) { report(msg); } void b(void) { fetch_errmsg(p, &msg); if (msg) { efree(msg); } }'
+  - 'void f(void) { rc = fetch_errmsg(p, &msg); efree(msg); }'
+  - 'void f(void) { php_error_docref(NULL, E_WARNING, "%s", other); get_error(p, &msg); if (msg) { efree(msg); } }'
+  - 'void f(void) { rc = fetch_errmsg(p, &msg); if (rc) { php_error_docref(NULL, E_WARNING, "%s", msg); } else { efree(msg); } }'
