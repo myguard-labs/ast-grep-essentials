@@ -6,6 +6,16 @@ valid:
   - '<?php function f( $post ) { return has_post_format( array( ''gallery'', ''video'' ), $post ); }'
   - '<?php function f( WP_Post $post ) { return has_post_format( ''quote'', $post->ID ); }'
   - '<?php function f( $post ) { return has_post_format( ''video'', get_post( $post ) ); }'
+  - |-
+    <?php if (has_post_format('gallery')) { echo 'gallery'; }
+  - |-
+    <?php function f($name) { return has_post_format('gallery'); }
+  - |-
+    <?php function f($post) { return function () { return has_post_format('gallery'); }; }
+  - '<?php function f($post) { return has_post_format(post: $post); }'
+  - |-
+    <?php function f($post) { return has_post_format(...['gallery', $post]); }
+  - '<?php function f($post) { return has_post_format(...); }'
 invalid:
   - >-
     <?php function f( &$post ) { if ( has_post_format( 'gallery' ) ) { return 1;
@@ -13,3 +23,9 @@ invalid:
   - '<?php function f( $post ) { return has_post_format( array( ''gallery'', ''video'' ) ); }'
   - '<?php function f( WP_Post $post ) { if ( ! has_post_format( ''quote'' ) ) { return 0; } }'
   - '<?php function f( $post ) { $is = has_post_format( $fmt ); return $is; }'
+  - |-
+    <?php function f($post) { return \HAS_POST_FORMAT('gallery',); }
+  - |-
+    <?php class C { function f($post) { return has_post_format('quote'); } }
+  - |-
+    <?php $f = function ($post) { return has_post_format('video'); };
