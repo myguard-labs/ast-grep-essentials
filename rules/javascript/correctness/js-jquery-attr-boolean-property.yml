@@ -4,23 +4,29 @@ id: js-jquery-attr-boolean-property
 language: javascript
 severity: warning
 message: >-
-  Use .prop() instead of .attr() for boolean DOM properties such as checked,
-  selected, or disabled.
+  Review .attr() on checked, selected, or disabled. Use .prop() for the
+  current boolean state or to set it; keep .attr() only when intentionally
+  inspecting the original markup attribute.
 note: >-
-  Matches a literal receiver.attr() call whose first argument is the string
-  'checked', 'selected', or 'disabled'. It does not resolve whether the
-  receiver is a jQuery object or whether the call targets a DOM property at
-  runtime.
+  Syntactic check for getter and setter calls with a literal checked,
+  selected, or disabled name, including case variants, static template
+  literals, and an optional-chained receiver. It does not resolve whether
+  the receiver is jQuery; unrelated libraries with attr() may require
+  different advice.
 rule:
-  pattern: '$RECV.attr($PROP, $$$ARGS)'
+  any:
+    - pattern: '$RECV.attr($PROP)'
+    - pattern: '$RECV.attr($PROP, $$$ARGS)'
+    - pattern: '$RECV?.attr($PROP)'
+    - pattern: '$RECV?.attr($PROP, $$$ARGS)'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
 constraints:
   PROP:
-    regex: '^("(checked|selected|disabled)"|''(checked|selected|disabled)'')$'
+    regex: '(?i)^("(checked|selected|disabled)"|''(checked|selected|disabled)''|`(checked|selected|disabled)`)$'
