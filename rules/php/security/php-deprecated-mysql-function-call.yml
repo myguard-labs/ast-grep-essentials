@@ -2,30 +2,27 @@
 
 id: php-deprecated-mysql-function-call
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  Direct call to a removed or deprecated mysql_* function; migrate to mysqli
-  or PDO.
+  Deprecated rule ID; use php-mysql-legacy-api-call. The maintained rule
+  uses the official API list and excludes unrelated mysql_-prefixed helpers.
 note: >-
-  Matches only a direct bare call whose function name starts with mysql_ in
-  the shown syntax. It does not resolve namespaces, imports, aliases, or
-  whether the function exists at runtime.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-mysql-legacy-api-call and do not emit this rule.
 rule:
   kind: function_call_expression
-  has:
-    field: function
-    regex: '^mysql_'
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:mysql_(affected_rows|client_encoding|close|connect|create_?db|data_seek|db_?name|db_query|drop_?db|errno|error|escape_string|fetch_array|fetch_assoc|fetch_field|fetch_lengths|fetch_object|fetch_row|field_?(flags|len|name|seek|table|type)|free_?result|get_client_info|get_host_info|get_proto_info|get_server_info|info|insert_id|list_?(dbs|fields|tables)|list_processes|num_?(fields|rows)|pconnect|ping|query|real_escape_string|result|select_?db|set_charset|stat|tablename|thread_id|unbuffered_query))$'
+    - not:
+        has:
+          field: arguments
+          regex: '^\(\s*\.\.\.\s*\)$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: php-mysql-legacy-api-call
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-477'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/477.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "<?php $r = MYSQL_QUERY( $q );"
-    - "<?php $r = \\mysql_query( $q );"
