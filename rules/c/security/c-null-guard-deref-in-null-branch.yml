@@ -3,25 +3,74 @@
 id: c-null-guard-deref-in-null-branch
 language: c
 severity: warning
-message: Pointer is dereferenced inside the branch that runs only when it is NULL.
+message: >-
+  Pointer is dereferenced inside the branch that runs only when it is NULL.
 note: >-
-  Single-file syntactic match on a negated pointer test whose body
-  dereferences the same identifier; does not check aliasing, reassignment
-  inside the body, or reachability.
+  Single-file syntactic match on a negated pointer or an equality test
+  against NULL or 0 whose consequence dereferences the same identifier with
+  *, ->, or []. Unevaluated sizeof operands, &*p, and branches that
+  redeclare the identifier are excluded. It does not check aliasing,
+  reassignment, reachability, or declarations hidden behind macros; a
+  declaration later in the branch can conservatively suppress an earlier
+  dereference.
+utils:
+  dereference:
+    any:
+      - all:
+          - any:
+              - pattern: '*$P'
+              - pattern:
+                  context: '*($P);'
+                  selector: pointer_expression
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
+          - not:
+              inside:
+                kind: pointer_expression
+                regex: '^&'
+                stopBy: end
+      - all:
+          - pattern:
+              context: '$P->$FIELD;'
+              selector: field_expression
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
+      - all:
+          - pattern: '$P[$INDEX]'
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
 rule:
+  kind: if_statement
   all:
     - any:
-        - pattern: 'if (!$P) { $$$BODY }'
-        - pattern: 'if ($P == NULL) { $$$BODY }'
-        - pattern: 'if (NULL == $P) { $$$BODY }'
+        - pattern: 'if (!($P)) $BODY'
+        - pattern: 'if (!$P) $BODY'
+        - pattern: 'if ($P == NULL) $BODY'
+        - pattern: 'if (NULL == $P) $BODY'
+        - pattern: 'if ($P == 0) $BODY'
+        - pattern: 'if (0 == $P) $BODY'
     - has:
         field: consequence
-        pattern: '*$P'
-        stopBy: end
+        has:
+          matches: dereference
+          stopBy: end
+    - not:
+        has:
+          field: consequence
+          any:
+            - pattern: '$TYPE *$P = $_;'
+            - pattern: '$TYPE $P = $_;'
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -30,5 +79,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A10:2025'
-  todo_cases:
-    - 'void f(int *p) { if (!p) *p = 0; }'

@@ -11,7 +11,14 @@ valid:
     void f(int *found) { if (!found) { x = 0; } else { *found = 1; } }
   - |-
     void f(int *found) { if (found == NULL) { x = 0; } else { *found = 1; } }
-
+  - 'int f(int *p) { if (!p) { return sizeof *p; } return 0; }'
+  - 'int f(int *p) { if (!p) { return sizeof(*p); } return 0; }'
+  - 'int *f(int *p) { if (!p) { return &*p; } return p; }'
+  - 'void f(int *p) { if (!p) { int x = 0; int *p = &x; *p = 1; } }'
+  - 'typedef int *intptr; void f(int *p) { if (!p) { int x = 0; intptr p = &x; *p = 1; } }'
+  - 'void f(int *p) { if (p != NULL) { *p = 1; } }'
+  - 'void f(int *p) { if (NULL != p) { *p = 1; } }'
+  - 'void f(int *p) { if (NULL == p) { return; } *p = 1; }'
 invalid:
   - 'void f(int *found) { if (!found) { *found = 0; } }'
   - |-
@@ -26,3 +33,13 @@ invalid:
     void f(int *p) { if (p == NULL) { *p = 0; } }
   - |-
     void f(int *p) { if (NULL == p) { *p = 0; } }
+  - 'void f(int *p) { if (!p) *p = 0; }'
+  - 'void f(int *p) { if (!p) { log(); if (x) { *p = 1; } } }'
+  - 'void f(int *p) { if (!p /* null */) { *p = 0; } }'
+  - 'void f(int *p) { if (!p) { *p = 0; } else { use(p); } }'
+  - 'void f(int *p) { if (p == 0) { *p = 1; } }'
+  - 'void f(int *p) { if (0 == p) { *p = 1; } }'
+  - 'void f(int *p) { if (!(p)) { *p = 1; } }'
+  - 'void f(int *p) { if (!p) { *(p) = 1; } }'
+  - 'void f(struct s *p) { if (!p) { p->x = 1; } }'
+  - 'void f(char *p) { if (NULL == p) { p[0] = 0; } }'
