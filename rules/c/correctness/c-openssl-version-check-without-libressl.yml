@@ -4,14 +4,16 @@ id: c-openssl-version-check-without-libressl
 language: c
 severity: warning
 message: >-
-  OPENSSL_VERSION_NUMBER gate without a LIBRESSL_VERSION_NUMBER reference in
-  the conditional block. This may break LibreSSL builds.
-note: |-
-  Version tests in #if and #elif conditions are checked, and the finding is
-  reported on the whole block. Any LIBRESSL_VERSION_NUMBER identifier in the
-  block suppresses the finding, including nested conditions and alternative
-  branches. The rule does not verify exclusion logic, API usage, or guards
-  outside the block.
+  OpenSSL version comparison has no recognized LibreSSL guard. Check whether
+  the selected API or branch is compatible with LibreSSL.
+note: >-
+  Reports #if and #elif blocks with a comparison whose direct operand is the
+  exact OPENSSL_VERSION_NUMBER identifier and no LIBRESSL_VERSION_NUMBER or
+  HAVE_LIBRESSL identifier in the block. Pure macro-presence checks and
+  similarly named identifiers are excluded. The rule does not interpret
+  comparison thresholds, so a threshold that already selects or excludes
+  LibreSSL can still be reported; it also does not follow build-system
+  aliases or macros outside the block.
 rule:
   all:
     - any:
@@ -20,29 +22,44 @@ rule:
     - matches: openssl-gate
     - not:
         has:
+          matches: libressl-reference
           stopBy: end
-          kind: identifier
-          regex: '^LIBRESSL_VERSION_NUMBER$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
 utils:
+  openssl-version-comparison:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^(?:<|<=|>|>=|==|!=)$'
+      - any:
+          - has:
+              field: left
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+          - has:
+              field: right
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
   openssl-gate:
     any:
       - has:
           field: condition
           any:
-            - kind: identifier
-              regex: '^OPENSSL_VERSION_NUMBER$'
+            - matches: openssl-version-comparison
             - has:
+                matches: openssl-version-comparison
                 stopBy: end
-                kind: identifier
-                regex: '^OPENSSL_VERSION_NUMBER$'
       - has:
           field: alternative
           matches: openssl-gate
+  libressl-reference:
+    kind: identifier
+    regex: '^(?:LIBRESSL_VERSION_NUMBER|HAVE_LIBRESSL)$'
