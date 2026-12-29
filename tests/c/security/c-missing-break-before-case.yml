@@ -1,21 +1,33 @@
 id: c-missing-break-before-case
 valid:
   - >-
-    void f(int t, int *x) { switch (t) { case 1: *x = 1; break; case 2: *x = 2;
+    void f(int x, int y) { switch (x) { case 1: y = 1; break; case 2: y = 2;
     break; } }
   - |-
     void f(int t, int *x) { switch (t) { case 1: *x = 1; return; case 2: *x = 2; break; } }
   - |-
-    void f(int t, int *x) { switch (t) { case 1: case 2: *x = 2; break; } }
+    void f(int t, int *x) { switch (t) { case 1: *x = 1; goto out; case 2: break; } out: return; }
   - |-
-    void f(int t, int *x) { switch (t) { case 1: *x = 1; goto out; case 2: *x = 2; break; } out: return; }
+    void f(int t, int *x) { switch (t) { case 1: case 2: *x = 2; break; } }
+  - 'void f(int t, int *x) { switch (t) { case 1: *x = 1; break; case 2: *x = 2; break; } }'
+  - 'void f(int t, int *x) { switch (t) { case 1: *x = 1; goto out; case 2: *x = 2; break; } out: return; }'
+  - 'void f(int t) { for (;;) { switch (t) { case 1: g(); continue; case 2: break; } } }'
+  - 'void f(int t) { switch (t) { case 1: g(); __attribute__((fallthrough)); case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: { g(); break; } case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: g(); break; ; case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: break; default: g(); } }'
 invalid:
-  - >-
-    void f(int t, int *x) { switch (t) { case 1: *x = 1; case 2: *x = 2; break;
-    } }
+  - 'void f(int x, int y) { switch (x) { case 1: y = 1; case 2: y = 2; break; } }'
   - |-
     void f(int t, int *x) { switch (t) { case 1: *x = 1; default: *x = 2; } }
   - |-
     void f(int t, int *x) { switch (t) { case 1: g(x); case 2: break; } }
   - |-
-    void f(int t, int *x) { switch (t) { case 1: *x = 1; (*x)++; case 2: break; } }
+    void f(int t, int *x) { switch (t) { case 1: if (t) *x = 1; case 2: break; } }
+  - 'void f(int t, int *x) { switch (t) { case 1: *x = 1; case 2: *x = 2; break; } }'
+  - 'void f(int t, int *x) { switch (t) { case 1: *x = 1; (*x)++; case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: { g(); } case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: g(); /* reset state */ case 2: break; } }'
+  - 'void f(int t) { switch (t) { default: g(); case 1: break; } }'
+  - 'void f(int t) { switch (t) { case 1: if (t) g(); case 2: break; } }'
+  - 'void f(int t) { switch (t) { case 1: for (;;) { break; } g(); case 2: break; } }'
