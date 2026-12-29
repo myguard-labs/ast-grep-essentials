@@ -27,7 +27,10 @@ rule:
     - not:
         has:
           kind: attribute_specifier
-          regex: '\bgnu_inline\b'
+          has:
+            kind: identifier
+            regex: '^(__gnu_inline__|gnu_inline)$'
+            stopBy: end
     - not:
         inside:
           kind: function_definition
@@ -47,25 +50,17 @@ utils:
   named-function-declarator:
     any:
       - kind: function_declarator
-        has:
-          field: declarator
-          kind: identifier
-          pattern: $F
-      - any:
-          - kind: pointer_declarator
-          - kind: parenthesized_declarator
-        has:
-          stopBy:
-            not:
-              any:
-                - kind: pointer_declarator
-                - kind: parenthesized_declarator
-                - kind: function_declarator
-          kind: function_declarator
-          has:
-            field: declarator
-            kind: identifier
-            pattern: $F
+      - kind: pointer_declarator
+      - kind: parenthesized_declarator
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: pointer_declarator
+            - kind: parenthesized_declarator
+            - kind: function_declarator
+      kind: identifier
+      pattern: $F
 metadata:
   deprecated_alias_of: c-inline-nonstatic-function-definition
   rule_modified_at: '2026-11-15'

@@ -9,32 +9,25 @@ message: >-
 note: >-
   Matches file-scope definitions whose own specifiers use inline, __inline
   or __inline__ without static or extern. GNU nested functions and
-  definitions carrying the gnu_inline attribute are skipped. It does not
-  search for a separate external definition in this or another translation
-  unit.
+  definitions carrying the gnu_inline or __gnu_inline__ attribute are
+  skipped. A preceding same-scope static declaration is recognized; other
+  declarations, definitions, conditional scopes, and translation units are
+  not resolved.
 utils:
   named-function-declarator:
     any:
       - kind: function_declarator
-        has:
-          field: declarator
-          kind: identifier
-          pattern: $F
-      - any:
-          - kind: pointer_declarator
-          - kind: parenthesized_declarator
-        has:
-          stopBy:
-            not:
-              any:
-                - kind: pointer_declarator
-                - kind: parenthesized_declarator
-                - kind: function_declarator
-          kind: function_declarator
-          has:
-            field: declarator
-            kind: identifier
-            pattern: $F
+      - kind: pointer_declarator
+      - kind: parenthesized_declarator
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: pointer_declarator
+            - kind: parenthesized_declarator
+            - kind: function_declarator
+      kind: identifier
+      pattern: $F
 rule:
   kind: function_definition
   all:
@@ -51,7 +44,10 @@ rule:
     - not:
         has:
           kind: attribute_specifier
-          regex: '\bgnu_inline\b'
+          has:
+            kind: identifier
+            regex: '^(__gnu_inline__|gnu_inline)$'
+            stopBy: end
     - not:
         inside:
           kind: function_definition
