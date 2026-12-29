@@ -17,6 +17,12 @@ valid:
             zend_hash_add_ptr(ht, key, tmp);
         } ZEND_HASH_FOREACH_END();
     }
+  - 'void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); ht = src; ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); }'
+  - |-
+    void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); { HashTable *ht = src; ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); } }
+  - 'void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); fill(ht); ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); if (c) { fill(ht); ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); } }'
+  - 'void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); /* ZEND_HASH_FOREACH_VAL(ht, v) { } */ use(ht); }'
 invalid:
   - >-
     zend_hash_init(p->x, 0, NULL, dtor, 1); ZEND_HASH_FOREACH_STR_KEY_PTR(p->x,
@@ -44,3 +50,10 @@ invalid:
             use(tmp);
         } ZEND_HASH_FOREACH_END();
     }
+  - 'void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); ZEND_HASH_FOREACH(ht, 0) { use(_z); } ZEND_HASH_FOREACH_END(); }'
+  - |-
+    void f(HashTable *ht) { zend_hash_init(ht, 8, NULL, NULL, 0); zend_hash_destroy(ht); zend_hash_init(ht, 8, NULL, NULL, 0); ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); }
+  - |-
+    void f(HashTable *t, int c) { zend_string *k; void *v; zend_hash_init(t, 8, NULL, NULL, 0); if (c) { ZEND_HASH_FOREACH_STR_KEY_PTR(t, k, v) { use(v); } ZEND_HASH_FOREACH_END(); } }
+  - |-
+    void f(HashTable *ht) { zend_hash_destroy(ht); zend_hash_init(ht, 8, NULL, NULL, 0); ZEND_HASH_FOREACH_VAL(ht, v) { use(v); } ZEND_HASH_FOREACH_END(); }
