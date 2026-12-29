@@ -4,22 +4,24 @@ id: php-legacy-gravatar-avatar-php-url
 language: php
 severity: warning
 message: >-
-  This string names the retired Gravatar avatar.php endpoint; use the
-  /avatar/<hash> endpoint instead.
+  This string names the retired Gravatar avatar.php endpoint and supplies
+  gravatar_id; use the /avatar/<hash> endpoint instead.
 note: >-
-  Purely syntactic check on a string literal containing
-  gravatar.com/avatar.php with a gravatar_id parameter. It does not resolve
-  how the string is used at runtime or whether the URL is reached.
+  Syntactic check on a single- or double-quoted HTTP(S) or protocol-relative
+  URL for the gravatar.com, www.gravatar.com or secure.gravatar.com
+  avatar.php endpoint with a gravatar_id parameter. Query parameters may
+  precede gravatar_id. Heredocs, URL decoding, runtime construction and
+  whether the URL is reached are not resolved.
 rule:
-  kind: string
-  regex: 'gravatar\.com/avatar\.php\?gravatar_id='
+  any:
+    - kind: string
+    - kind: encapsed_string
+  regex: '(?i)(?:https?:)?//(?:www\.|secure\.)?gravatar\.com/avatar\.php\?(?:[^"''\s&]+=[^"''\s&]*&)*gravatar_id='
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $u = \"http://www.gravatar.com/avatar.php?gravatar_id=\" . md5($e);"
