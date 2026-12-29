@@ -4,22 +4,61 @@ id: js-keycode-plus-minus-missing-numpad
 language: javascript
 severity: warning
 message: >-
-  This keyCode check for the plus or minus key does not include the numpad
-  keyCode (107 or 109).
+  This legacy keyCode pair handles the main-keyboard plus or minus key but
+  omits the corresponding numpad code. Include 107 for plus or 109 for
+  minus.
 note: >-
-  Matches literal keyCode comparisons syntactically; it does not resolve the
-  event type, runtime key values, or whether a numpad code is handled
-  elsewhere.
+  Syntactic match on == or === comparisons in either pair order. Plus pairs
+  are 61/187 and minus pairs are 173/189; the comparisons must read the same
+  receiver. A pair nested in an OR expression that checks the corresponding
+  numpad code is excluded. It does not resolve aliases, key values handled
+  in another statement, or modern KeyboardEvent.key handling.
 rule:
-  pattern: '$E.keyCode == 61 || $E.keyCode == 187'
+  any:
+    - all:
+        - matches: plus-pair
+        - not:
+            inside:
+              kind: binary_expression
+              stopBy: end
+              has:
+                matches: plus-numpad
+                stopBy: end
+    - all:
+        - matches: minus-pair
+        - not:
+            inside:
+              kind: binary_expression
+              stopBy: end
+              has:
+                matches: minus-numpad
+                stopBy: end
+utils:
+  plus-pair:
+    any:
+      - pattern: '$E.keyCode == 61 || $E.keyCode == 187'
+      - pattern: '$E.keyCode == 187 || $E.keyCode == 61'
+      - pattern: '$E.keyCode === 61 || $E.keyCode === 187'
+      - pattern: '$E.keyCode === 187 || $E.keyCode === 61'
+  minus-pair:
+    any:
+      - pattern: '$E.keyCode == 173 || $E.keyCode == 189'
+      - pattern: '$E.keyCode == 189 || $E.keyCode == 173'
+      - pattern: '$E.keyCode === 173 || $E.keyCode === 189'
+      - pattern: '$E.keyCode === 189 || $E.keyCode === 173'
+  plus-numpad:
+    any:
+      - pattern: '$E.keyCode == 107'
+      - pattern: '$E.keyCode === 107'
+  minus-numpad:
+    any:
+      - pattern: '$E.keyCode == 109'
+      - pattern: '$E.keyCode === 109'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "e.keyCode === 61 || e.keyCode === 187 // strict equality not matched"
-    - "e.keyCode == 187 || e.keyCode == 61 // reversed operand order not matched"
