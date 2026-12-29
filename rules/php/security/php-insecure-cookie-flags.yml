@@ -4,27 +4,30 @@ id: php-insecure-cookie-flags
 language: php
 severity: warning
 message: >-
-  Cookie set without both httponly and secure enabled — script on the page can
-  read it via document.cookie, or the browser can send it over plaintext HTTP
-  where it can be captured (CWE-1004, CWE-614). For a session or auth cookie
-  that is account takeover. Enable both flags and set samesite as appropriate.
+  Cookie security flags are not both provably enabled. Set secure and
+  httponly to literal true; missing flags can expose a sensitive cookie to
+  script access or plaintext transport.
 note: >-
-  Fires on a positional or named expires_or_options array in which either
-  httponly or secure is absent or not literally true. Named options are
-  recognized in any argument order. For duplicate option keys, PHP keeps the
-  last value, so an earlier unsafe value followed by literal true is accepted
-  while a later false or computed value still matches. Outside the options-array form, secure and
-  httponly must each be literally true, supplied either at positional arguments
-  six and seven or by a named argument. Mixed positional/named calls are
-  supported. A deliberately readable, non-sensitive preference cookie is the
-  routine dismissal.
+  Fires on an inline expires_or_options array when secure or httponly is
+  absent, false, computed, or potentially overridden by array unpacking.
+  Duplicate literal keys follow PHP last-value behavior. In the legacy form,
+  positional or named secure and httponly arguments must each be literal
+  true; comments and redundant parentheses are accepted. A third-argument
+  variable, property, subscript, or array_merge call with no fourth argument
+  is treated as an unknown options array and skipped. First-class callable
+  creation and the standard empty-value time-minus deletion form are
+  excluded. The rule does not resolve other computed options sources. A
+  deliberately readable, non-sensitive preference cookie is the routine
+  dismissal.
 utils:
   positional-options-array:
     kind: array_creation_expression
     inside:
       stopBy: neighbor
       kind: argument
-      nthChild: 3
+      nthChild:
+        position: 3
+        ofRule: {kind: argument}
   named-options-array:
     kind: array_creation_expression
     inside:
@@ -37,28 +40,62 @@ utils:
     any:
       - matches: positional-options-array
       - matches: named-options-array
+  inline-options-argument:
+    kind: argument
+    all:
+      - any:
+          - nthChild:
+              position: 3
+              ofRule: {kind: argument}
+          - has: {field: name, kind: name, regex: '^expires_or_options$'}
+      - has:
+          kind: array_creation_expression
+  unknown-options-argument:
+    kind: argument
+    all:
+      - nthChild:
+          position: 3
+          ofRule: {kind: argument}
+      - has:
+          any:
+            - kind: variable_name
+            - kind: member_access_expression
+            - kind: subscript_expression
+            - kind: scoped_property_access_expression
+            - kind: function_call_expression
+              has: {field: function, regex: '(?i)^\\?array_merge$'}
   positional-secure-true:
     kind: argument
-    nthChild: 6
-    regex: '(?i)^true$'
+    all:
+      - nthChild:
+          position: 6
+          ofRule: {kind: argument}
+      - any:
+          - has: {kind: boolean, regex: '(?i)^true$'}
+          - has: {kind: parenthesized_expression, regex: '(?i)^\(\s*true\s*\)$'}
   positional-httponly-true:
     kind: argument
-    nthChild: 7
-    regex: '(?i)^true$'
+    all:
+      - nthChild:
+          position: 7
+          ofRule: {kind: argument}
+      - any:
+          - has: {kind: boolean, regex: '(?i)^true$'}
+          - has: {kind: parenthesized_expression, regex: '(?i)^\(\s*true\s*\)$'}
   named-secure-true:
     kind: argument
     all:
-      - has:
-          field: name
-          regex: '^secure$'
-      - regex: '(?i):\s*true$'
+      - has: {field: name, kind: name, regex: '^secure$'}
+      - any:
+          - has: {kind: boolean, regex: '(?i)^true$'}
+          - has: {kind: parenthesized_expression, regex: '(?i)^\(\s*true\s*\)$'}
   named-httponly-true:
     kind: argument
     all:
-      - has:
-          field: name
-          regex: '^httponly$'
-      - regex: '(?i):\s*true$'
+      - has: {field: name, kind: name, regex: '^httponly$'}
+      - any:
+          - has: {kind: boolean, regex: '(?i)^true$'}
+          - has: {kind: parenthesized_expression, regex: '(?i)^\(\s*true\s*\)$'}
   secure-true:
     any:
       - matches: positional-secure-true
@@ -71,117 +108,130 @@ utils:
     kind: array_element_initializer
     all:
       - has:
-          nthChild:
-            position: 1
-            ofRule: {not: {kind: comment}}
+          nthChild: {position: 1, ofRule: {not: {kind: comment}}}
           regex: '(?i)^["\x27]secure["\x27]$'
       - has:
-          nthChild:
-            position: 2
-            ofRule: {not: {kind: comment}}
-          regex: '(?i)^true$'
+          nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+          regex: '(?i)^\(*\s*true\s*\)*$'
   httponly-true-element:
     kind: array_element_initializer
     all:
       - has:
-          nthChild:
-            position: 1
-            ofRule: {not: {kind: comment}}
+          nthChild: {position: 1, ofRule: {not: {kind: comment}}}
           regex: '(?i)^["\x27]httponly["\x27]$'
       - has:
-          nthChild:
-            position: 2
-            ofRule: {not: {kind: comment}}
-          regex: '(?i)^true$'
+          nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+          regex: '(?i)^\(*\s*true\s*\)*$'
   secure-unsafe-element:
     kind: array_element_initializer
     all:
       - has:
-          nthChild:
-            position: 1
-            ofRule: {not: {kind: comment}}
+          nthChild: {position: 1, ofRule: {not: {kind: comment}}}
           regex: '(?i)^["\x27]secure["\x27]$'
       - not:
           has:
-            nthChild:
-              position: 2
-              ofRule: {not: {kind: comment}}
-            regex: '(?i)^true$'
-      - not:
-          precedes:
-            stopBy: end
-            matches: secure-true-element
+            nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+            regex: '(?i)^\(*\s*true\s*\)*$'
+      - not: {precedes: {stopBy: end, matches: secure-true-element}}
   httponly-unsafe-element:
     kind: array_element_initializer
     all:
       - has:
-          nthChild:
-            position: 1
-            ofRule: {not: {kind: comment}}
+          nthChild: {position: 1, ofRule: {not: {kind: comment}}}
           regex: '(?i)^["\x27]httponly["\x27]$'
       - not:
           has:
-            nthChild:
-              position: 2
-              ofRule: {not: {kind: comment}}
-            regex: '(?i)^true$'
-      - not:
-          precedes:
-            stopBy: end
-            matches: httponly-true-element
+            nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+            regex: '(?i)^\(*\s*true\s*\)*$'
+      - not: {precedes: {stopBy: end, matches: httponly-true-element}}
+  cookie-deletion:
+    kind: function_call_expression
+    all:
+      - has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            nthChild: {position: 2, ofRule: {kind: argument}}
+            regex: '^["\x27]["\x27]$'
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            nthChild: {position: 3, ofRule: {kind: argument}}
+            has:
+              kind: binary_expression
+              all:
+                - regex: '-'
+                - has:
+                    field: left
+                    kind: function_call_expression
+                    has: {field: function, regex: '(?i)^\\?time$'}
 rule:
   any:
-    # Match the options array itself so each diagnostic has one array label.
     - all:
         - kind: array_creation_expression
         - inside:
             stopBy: neighbor
             kind: argument
             any:
-              - nthChild: 3
-              - has:
-                  field: name
-                  regex: '^expires_or_options$'
+              - nthChild: {position: 3, ofRule: {kind: argument}}
+              - has: {field: name, kind: name, regex: '^expires_or_options$'}
             inside:
               stopBy: neighbor
               kind: arguments
               inside:
                 stopBy: neighbor
                 kind: function_call_expression
-                has:
-                  field: function
-                  regex: '(?i)^\\?(setcookie|setrawcookie)$'
+                has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
         - any:
             - not: {has: {matches: httponly-true-element}}
             - not: {has: {matches: secure-true-element}}
             - has:
+                stopBy: end
                 any:
                   - matches: secure-unsafe-element
                   - matches: httponly-unsafe-element
-    # Non-options form missing or disabling either positional/named flag.
+                  - kind: variadic_unpacking
+                    inside:
+                      stopBy: end
+                      kind: array_creation_expression
     - all:
         - kind: function_call_expression
-        - has:
-            field: function
-            regex: '(?i)^\\?(setcookie|setrawcookie)$'
+        - has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
+        - not: {matches: cookie-deletion}
         - not:
             has:
               field: arguments
-              has:
-                stopBy: end
-                matches: options-array
+              has: {kind: variadic_placeholder}
+        - not:
+            has:
+              field: arguments
+              has: {matches: inline-options-argument}
+        - not:
+            all:
+              - has:
+                  field: arguments
+                  has: {matches: unknown-options-argument}
+              - not:
+                  has:
+                    field: arguments
+                    has:
+                      kind: argument
+                      nthChild: {position: 4, ofRule: {kind: argument}}
         - any:
             - not:
                 has:
                   field: arguments
-                  has:
-                    matches: secure-true
+                  has: {matches: secure-true}
             - not:
                 has:
                   field: arguments
-                  has:
-                    matches: httponly-true
+                  has: {matches: httponly-true}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
+  rule_modified_at: '2026-12-29'
   created_at: '2026-09-05'
   source: 'MyGuard'
   modified_by: 'MyGuard'
