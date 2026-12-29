@@ -14,6 +14,8 @@ valid:
   - 'readarray -t files < "$list"'
   - 'read -r line < <(printf ''%s\n'' ready)'
   - 'mapfile -t lines <<< "$(printf ''%s\n'' ready)"'
+  - 'mapfile -t f < <(git ls-files) < list'
+  - 'mapfile -u 3 -t f < <(git ls-files) 3< list'
 invalid:
   - 'mapfile -t files < <(find . -name ''*.sh'')'
   - 'mapfile -t files < <(git ls-files)'
@@ -27,3 +29,9 @@ invalid:
       printf '%s\n' second
     )
   - 'mapfile -t files < <(git ls-files); wait "$!"'
+  - 'mapfile < <(git ls-files)'
+  - 'mapfile -t f 2>err < <(git ls-files)'
+  - '< <(git ls-files) mapfile -t f'
+  - 'if ! mapfile -t f < <(git ls-files); then exit 1; fi'
+  - 'cd "$repo" && mapfile -t f < <(git ls-files)'
+  - 'IFS=$\n readarray -t f < <(find . -name *.sh)'
