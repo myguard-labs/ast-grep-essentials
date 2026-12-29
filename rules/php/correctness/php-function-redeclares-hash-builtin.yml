@@ -4,35 +4,34 @@ id: php-function-redeclares-hash-builtin
 language: php
 severity: warning
 message: >-
-  This top-level function is named hash, which redeclares the ext/hash
-  builtin.
-note: |-
-  Matches a function declaration named hash in any letter case, because PHP
-  function names are case-insensitive. Declarations inside a brace block,
-  including a braced namespace, are skipped. It does not check namespaces,
-  whether ext/hash is loaded, or any other file; a declaration after a
-  semicolon-style namespace statement is still reported.
+  This global-namespace function is named hash, which conflicts with the
+  case-insensitive ext/hash builtin.
+note: >-
+  Syntactic check on hash function declarations in the global namespace.
+  Declarations nested in braced or alternative-syntax blocks are excluded,
+  as are functions following a semicolon-style namespace declaration. It
+  does not prove whether ext/hash is loaded or evaluate conditional guards.
 rule:
   kind: function_definition
-  has:
-    field: name
-    regex: '^[Hh][Aa][Ss][Hh]$'
-  not:
-    inside:
-      kind: compound_statement
-      stopBy: end
-      has:
-        kind: function_definition
-        stopBy: end
-        pattern: '$X'
+  all:
+    - has:
+        field: name
+        regex: '(?i)^hash$'
+    - not:
+        inside:
+          any:
+            - kind: compound_statement
+            - kind: colon_block
+          stopBy: end
+    - not:
+        follows:
+          kind: namespace_definition
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    namespace Foo; function hash($n) { return $n; } is reported although a
-    namespaced hash does not redeclare the builtin
