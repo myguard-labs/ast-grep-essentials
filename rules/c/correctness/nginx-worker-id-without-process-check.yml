@@ -4,32 +4,69 @@ id: nginx-worker-id-without-process-check
 language: c
 severity: warning
 message: >-
-  This function reads the global ngx_worker without a ngx_process check in the
-  same function body.
+  This function reads the global ngx_worker without any ngx_process
+  reference in the same function body.
 note: >-
-  Single-file syntactic check only. It looks for a function body that reads
-  ngx_worker and has no ngx_process reference in that function; it does not
-  resolve control flow, process type at runtime, or whether the function is
-  called only from worker processes.
-rule:
-  all:
-    - pattern: '(ngx_int_t) ngx_worker'
-    - inside:
-        kind: function_definition
-        stopBy: end
-    - not:
-        inside:
-          kind: function_definition
-          stopBy: end
-          has:
-            pattern: ngx_process
+  Single-file syntactic check on functions that read an identifier named
+  ngx_worker and do not reference ngx_process. Casts, comparisons,
+  arguments, assignments, address-taking, and nested blocks are covered;
+  sizeof operands and parameters that shadow ngx_worker are excluded. It
+  does not resolve symbols, local shadowing after a declaration, control
+  flow, process type at runtime, or worker-only callers.
+utils:
+  worker-read:
+    all:
+      - kind: identifier
+      - regex: '^ngx_worker$'
+      - not:
+          inside:
+            kind: sizeof_expression
             stopBy: end
+  worker-parameter:
+    kind: parameter_declaration
+    has:
+      field: declarator
+      any:
+        - kind: identifier
+          regex: '^ngx_worker$'
+        - kind: pointer_declarator
+          has:
+            kind: identifier
+            regex: '^ngx_worker$'
+            stopBy: end
+rule:
+  kind: function_definition
+  all:
+    - has:
+        field: body
+        kind: compound_statement
+        has:
+          matches: worker-read
+          stopBy:
+            kind: function_definition
+    - not:
+        has:
+          field: declarator
+          kind: function_declarator
+          has:
+            field: parameters
+            kind: parameter_list
+            has:
+              matches: worker-parameter
+              stopBy: end
+    - not:
+        has:
+          field: body
+          kind: compound_statement
+          has:
+            kind: identifier
+            regex: '^ngx_process$'
+            stopBy:
+              kind: function_definition
 metadata:
-  todo_cases:
-    - 'static ngx_int_t worker_id(void) { return ngx_worker; }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
