@@ -32,6 +32,48 @@ valid:
         ,3
     #endif
     };
+  - |-
+    static int t[] = {
+    #ifdef A
+        a_val
+    #else
+        b_val
+    #endif
+    };
+  - |-
+    static int t[] = {
+        1, // default value
+    #ifdef A
+        sizeof(int),
+    #endif
+    };
+  - |-
+    static const zend_function_entry fe[] = {
+        PHP_FE(foo, arginfo_foo)
+    #ifdef A
+        PHP_FE(bar, arginfo_bar)
+    #endif
+        PHP_FE_END
+    };
+  - |-
+    static unsigned t[] = {
+        255
+    #ifdef A
+        & 15
+    #endif
+    };
+  - |-
+    static int t[] = {
+        a_ptr, /* no #ifdef or #endif here */
+        b_ptr
+    };
+  - |-
+    static int a[] = { 1 };
+    int b
+    #ifdef A
+    c
+    #endif
+    ;
 invalid:
   - |-
     static void *table[] = {
@@ -64,4 +106,24 @@ invalid:
         &y[0],
     #endif
         &z[0]
+    };
+  - |-
+    static int t[] = {
+        1
+    #ifdef A
+        2,
+    #endif
+    };
+  - |-
+    static struct c cfg = {
+        .x = 1
+    #ifdef A
+        .y = 2,
+    #endif
+    };
+  - |-
+    static int t[] = { 1, x[2]
+    # if A
+        x[3],
+    # endif
     };

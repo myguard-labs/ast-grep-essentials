@@ -8,17 +8,22 @@ message: >-
   element with no separating comma.
 note: >-
   Text-level match over the source file because tree-sitter-c does not
-  reliably parse preprocessor directives inside brace initializers; it does
-  not evaluate which configurations are active and may miss or over-report
-  unusual layouts.
+  reliably parse preprocessor directives inside brace initializers. The
+  element before #else or #elif is not checked, because the two branches
+  exclude each other. An element line that is one upper-case macro call is
+  skipped, since such table macros usually expand to their own comma. String
+  elements, and lines that contain a slash, are not checked. Commented-out
+  initializers are matched too. It does not evaluate which configurations
+  are active.
 rule:
   kind: translation_unit
   regex: >-
-    =\s*\{[^}]*[A-Za-z0-9_)\]]\s*\n\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b[^\n]*\n\s*[A-Za-z_&(]
+    =\s*\{([^}]*\n)?\s*([a-z&(*!~-][^}\n/]*\)|[^}\n/]*[A-Za-z0-9_\]])[
+    \t]*\r?\n\s*#\s*(if|ifdef|ifndef|endif)\b[^\n]*\n\s*([A-Za-z0-9_(]|&[A-Za-z_(]|\.[A-Za-z_])
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
