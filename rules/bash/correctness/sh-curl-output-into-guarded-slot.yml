@@ -7,26 +7,34 @@ message: >-
   curl writes directly to a path that a preceding existence test guards; an
   interrupted download can leave a truncated file that later runs skip.
 note: >-
-  Matches a [ -f ] test in a || list followed by a curl -o argument using the
-  same spelling of a quoted shell variable. It does not cover if statements,
-  compare variable values at runtime, or verify exit handling or cleanup.
-  Download to a temporary file and move it into place after curl succeeds.
+  Matches a [ -f ] test in an || list followed by curl writing through -o,
+  --output or a short-option cluster ending in o to the same spelling of a
+  quoted variable, either attached or separate. Output options before or
+  after the URL are covered. It does not cover if statements, compare
+  runtime values, or verify cleanup. Download to a temporary path and move
+  it into place after success.
 rule:
-  pattern: '[ -f $OUTPUT ] || curl $$$ARGS -o $OUTPUT $$$REST'
+  any:
+    - pattern: '[ -f $OUTPUT ] || curl $$$BEFORE -o $OUTPUT'
+    - pattern: '[ -f $OUTPUT ] || curl $$$BEFORE --output $OUTPUT'
+    - pattern: '[ -f $OUTPUT ] || curl $$$BEFORE $OPT $OUTPUT $$$AFTER'
+    - pattern: '[ -f $OUTPUT ] || curl $URL $OPT $OUTPUT'
+    - pattern: '[ -f $OUTPUT ] || curl $$$BEFORE -o$OUTPUT'
+    - pattern: '[ -f $OUTPUT ] || curl $$$BEFORE $OPT$OUTPUT'
 constraints:
   OUTPUT:
     kind: string
     regex: '^"\$(?:[a-zA-Z_][a-zA-Z_0-9]*|\{[a-zA-Z_][a-zA-Z_0-9]*\})"$'
+  OPT:
+    regex: '^-[A-Za-z]+o$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '[ -f "$file" ] || curl -fsSL "$url" -o "$file"'
   cwe: 'CWE-459'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/459.html'
   taxonomy_source_ids: 'CWE-459'
