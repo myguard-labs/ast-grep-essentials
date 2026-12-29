@@ -7,8 +7,9 @@ message: >-
   typeof applied to a comparison returns the string 'boolean'. Check whether
   the comparison belongs outside the parentheses.
 note: >-
-  Matches equality, relational, in and instanceof comparisons directly inside
-  typeof(...). In a condition, the resulting nonempty string is always truthy.
+  Matches equality, relational, in and instanceof comparisons inside
+  typeof(...) with up to one extra pair of parentheses. In a condition,
+  the resulting nonempty string is always truthy.
 rule:
   kind: unary_expression
   regex: '^typeof\b'
@@ -16,21 +17,28 @@ rule:
     field: argument
     kind: parenthesized_expression
     has:
-      kind: binary_expression
-      all:
-        - has:
-            field: operator
-            regex: '^(===?|!==?|[<>]=?|in|instanceof)$'
-        - has:
-            field: left
-            regex: '.'
-        - has:
-            field: right
-            regex: '.'
+      any:
+        - matches: comparison
+        - kind: parenthesized_expression
+          has:
+            matches: comparison
+utils:
+  comparison:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^(===?|!==?|[<>]=?|in|instanceof)$'
+      - has:
+          field: left
+          regex: '.'
+      - has:
+          field: right
+          regex: '.'
 metadata:
-  rule_modified_at: '2026-12-27'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: '0.51.4'
-  validated_at: '2026-12-27'
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
