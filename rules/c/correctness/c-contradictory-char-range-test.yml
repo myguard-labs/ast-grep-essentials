@@ -4,19 +4,49 @@ id: c-contradictory-char-range-test
 language: c
 severity: warning
 message: >-
-  These '<' and '>' comparisons on the same operand may contradict each other.
-  Check the bound order and whether you intended || to test for a value
-  outside the range.
+  The same operand must be below the lower bound and above the upper bound,
+  so this && condition is always false. Use || to test for a value outside
+  the range.
 note: >-
-  This syntactic check matches repeated operand text. It does not establish
-  bound ordering, comparison types, or whether both evaluations yield the same
-  value.
+  Compares repeated operand text and literal bounds only: digit or letter
+  characters, decimal numbers and two-digit hexadecimal numbers whose order
+  follows from their length or leading digit. Close bounds such as 6 and 8,
+  constant-first comparisons and named constants are not checked.
+  Expressions with side effects can differ between the two evaluations.
 rule:
-  pattern: '$X < $LO && $X > $HI'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^&&$'
+    - regex: >-
+        (<=?\s*'[0-4]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[5-9]'[uUlL]*|<=?\s*'[a-m]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[n-z]'[uUlL]*|<=?\s*'[A-M]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[N-Z]'[uUlL]*|<=?\s*[0-4][uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[5-9][uUlL]*|<=?\s*\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d+[uUlL]*|<=?\s*[1-4]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[5-9]\d[uUlL]*|<=?\s*[1-9]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d{2,}[uUlL]*|<=?\s*[1-9]\d\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d{3,}[uUlL]*|<=?\s*0[xX][0-3][\da-fA-F][uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*0[xX][4-9a-fA-F][\da-fA-F][uUlL]*|>=?\s*'[5-9]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[0-4]'[uUlL]*|>=?\s*'[n-z]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[a-m]'[uUlL]*|>=?\s*'[N-Z]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[A-M]'[uUlL]*|>=?\s*[5-9][uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[0-4][uUlL]*|>=?\s*[1-9]\d+[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*\d[uUlL]*|>=?\s*[5-9]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-4]\d[uUlL]*|>=?\s*[1-9]\d{2,}[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-9]\d[uUlL]*|>=?\s*[1-9]\d{3,}[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-9]\d\d[uUlL]*|>=?\s*0[xX][4-9a-fA-F][\da-fA-F][uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*0[xX][0-3][\da-fA-F][uUlL]*)[\s)]*$
+    - has:
+        field: right
+        any: &comparison
+          - &plain
+            kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^[<>]=?$'}
+              - has: {field: left, pattern: $X}
+          - kind: parenthesized_expression
+            has: *plain
+    - has:
+        field: left
+        any:
+          - any: *comparison
+          - kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^&&$'
+              - has:
+                  field: right
+                  any: *comparison
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
