@@ -4,32 +4,66 @@ id: c-object-dtor-missing-std-dtor
 language: c
 severity: warning
 message: >-
-  Function calls efree() but never calls zend_object_std_dtor(); the embedded
-  zend_object may leak.
+  Object cleanup function does not call zend_object_std_dtor(). For a PHP 5
+  free-storage handler, call it before freeing the object; for a PHP 7+
+  free_obj handler, call it but let the engine free the object allocation.
 note: >-
-  Syntactic check only; does not verify the freed value is a
-  zend_object-embedding struct or that the destructor is called in another
-  function.
+  Syntactic check for a function name that combines obj or object with free,
+  dtor, or destroy, or contains free_storage. It requires a direct
+  zend_object_std_dtor call outside sizeof. It does not resolve registered
+  handler tables, helper calls, aliases, macros, or PHP versions. PHP 5
+  free-storage handlers normally release the containing allocation; PHP 7+
+  free_obj handlers must not efree that allocation because the engine owns
+  it after the callback returns.
+utils:
+  object-cleanup-name:
+    kind: identifier
+    regex: '(?i)^(?:(?:.*(?:obj|object).*(?:free|dtor|destroy).*)|(?:.*(?:free|dtor|destroy).*(?:obj|object).*)|(?:.*free_storage.*))$'
+  std-dtor-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^\s*\(*\s*zend_object_std_dtor\s*\)*\s*$'
+      - not:
+          inside:
+            kind: sizeof_expression
+            stopBy: end
+  release-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^\s*\(*\s*(?:e|pe)free(?:_size)?\s*\)*\s*$|^zend_string_release$|^zval_ptr_dtor$'
+  object-free-entry-name:
+    kind: identifier
+    regex: '(?i).*(?:free_obj|free_storage).*'
 rule:
   kind: function_definition
   all:
     - has:
-        stopBy: end
-        kind: call_expression
+        field: declarator
+        kind: function_declarator
         has:
-          field: function
-          regex: '^efree$'
+          field: declarator
+          matches: object-cleanup-name
     - not:
         has:
+          matches: std-dtor-call
           stopBy: end
-          kind: call_expression
-          has:
-            field: function
-            regex: '^zend_object_std_dtor$'
+    - any:
+        - has:
+            matches: release-call
+            stopBy: end
+        - has:
+            field: declarator
+            kind: function_declarator
+            has:
+              field: declarator
+              matches: object-free-entry-name
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

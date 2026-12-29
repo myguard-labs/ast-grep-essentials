@@ -7,6 +7,10 @@ valid:
   - 'static int count_items(my_obj *o) { return o->n; }'
   - 'static void obj_free(void *o) { my_obj *intern = o; efree(intern->buf); zend_object_std_dtor(&intern->zo); efree(intern); }'
   - 'static void obj_free(void *o) { my_obj *intern = o; /* efree(intern); */ }'
+  - 'static void release_buffer(char *buf) { efree(buf); }'
+  - 'static void buf_free(char *buf) { efree(buf); }'
+  - 'static int count_objects(my_obj *o) { return o->n; }'
+  - 'static void obj_free(my_obj *obj) { (zend_object_std_dtor)(&obj->zo); efree(obj); }'
 invalid:
   - >-
     static void obj_free(void *o TSRMLS_DC) { my_obj *intern = o; efree(intern);
@@ -14,3 +18,9 @@ invalid:
   - 'static void obj_free(void *o) { my_obj *intern = o; efree(intern); }'
   - 'static void obj_free(void *o) { my_obj *intern = o; if (intern->buf) { efree(intern->buf); } }'
   - 'static void obj_free(void *o) { my_obj *intern = o; efree(intern->a); efree(intern->b); efree(intern); }'
+  - 'static void obj_free(my_obj *obj) { (efree)(obj); }'
+  - 'static void obj_free(my_obj *obj) { (void)sizeof((zend_object_std_dtor(&obj->zo), 0)); efree(obj); }'
+  - 'static void obj_free(my_obj *obj) { /* zend_object_std_dtor(&obj->zo); */ efree(obj); }'
+  - 'static void my_free_obj(zend_object *object) { my_obj *intern = my_obj_from_zend_object(object); zend_string_release(intern->name); }'
+  - 'static void obj_free(void *o) { my_obj *intern = o; efree_size(intern, sizeof(my_obj)); }'
+  - 'static void empty_free_obj(zend_object *object) { }'
