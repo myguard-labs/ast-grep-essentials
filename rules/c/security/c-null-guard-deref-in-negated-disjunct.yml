@@ -2,35 +2,149 @@
 
 id: c-null-guard-deref-in-negated-disjunct
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Condition has a negated null test joined by ||, and the body dereferences
-  the same pointer; the body can run with it NULL.
+  Deprecated rule ID; use c-null-deref-in-null-or-branch. The canonical rule
+  covers the same null-admitting disjunction with guarded-access boundaries.
 note: >-
-  Syntactic only; matches the same identifier text and does not check
-  reassignment, aliasing, or control flow.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-null-deref-in-null-or-branch and do not emit this rule.
+utils:
+  null-test:
+    pattern: '!$P'
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - kind: goto_statement
+      - kind: compound_statement
+        has:
+          any:
+            - kind: return_statement
+            - kind: continue_statement
+            - kind: break_statement
+            - kind: goto_statement
+  pointer-access:
+    any:
+      - pattern: '$P->$F'
+      - kind: pointer_expression
+        pattern:
+          context: 'return *$P;'
+          selector: pointer_expression
+      - pattern:
+          context: 'return $P[$I];'
+          selector: subscript_expression
+      - pattern:
+          context: 'return (*$P).$F;'
+          selector: field_expression
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
         has:
-          pattern: '!$P || $Q'
+          all:
+            - any:
+                - pattern: '!$P || $_'
+                - pattern: '$_ || !$P'
+            - not:
+                inside:
+                  kind: unary_expression
+                  regex: '^!'
+                  stopBy:
+                    not:
+                      kind: parenthesized_expression
           stopBy: end
+    - not:
+        has:
+          field: condition
+          pattern:
+            context: 'if ($P && (!$P || $_)) {}'
+            selector: parenthesized_expression
+    - not:
+        has:
+          field: consequence
+          has:
+            kind: if_statement
+            all:
+              - has:
+                  field: condition
+                  pattern:
+                    context: 'if ($P) {}'
+                    selector: parenthesized_expression
+              - has:
+                  field: consequence
+                  has:
+                    pattern: '$P->$F'
+                    stopBy: end
+    - not:
+        has:
+          field: consequence
+          kind: compound_statement
+          all:
+            - has:
+                kind: if_statement
+                all:
+                  - has:
+                      field: condition
+                      pattern:
+                        context: 'if (!$P) {}'
+                        selector: parenthesized_expression
+                  - has:
+                      field: consequence
+                      any:
+                        - kind: return_statement
+                        - kind: compound_statement
+                          has:
+                            kind: return_statement
+            - has:
+                pattern: '$P->$F'
+                stopBy: end
+    - not:
+        has:
+          field: consequence
+          has:
+            pattern: '$P ? $P->$F : $_'
+            stopBy: end
     - has:
         field: consequence
         has:
-          pattern: '$P->$F'
           stopBy: end
+          all:
+            - matches: pointer-access
+            - not:
+                inside:
+                  kind: sizeof_expression
+                  stopBy: end
+            - not:
+                inside:
+                  pattern: '$P && $C'
+                  stopBy: end
+            - not:
+                inside:
+                  stopBy: end
+                  field: alternative
+                  has:
+                    field: condition
+                    matches: null-test
+            - not:
+                inside:
+                  stopBy: end
+                  follows:
+                    stopBy: end
+                    kind: if_statement
+                    all:
+                      - has:
+                          field: condition
+                          matches: null-test
+                      - has:
+                          field: consequence
+                          matches: leaves
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-null-deref-in-null-or-branch
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  owasp: 'A10:2025'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'

@@ -1,20 +1,58 @@
 id: c-null-guard-deref-in-negated-disjunct
 valid:
+  - |-
+    int f(struct url *resource) {
+        if (!resource || !resource->path) {
+            if (resource && resource->host) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+  - |-
+    int f(struct url *p) { if (p && p->ok) { g(p->x); } return 0; }
+  - |-
+    int f(struct url *p, int c) { if (!p || c) { return 0; } g(p->x); return 1; }
+  - |-
+    int f(struct url *p) { if (!p || p->bad) { return -1; } else { g(p->x); } return 0; }
+  - |-
+    int f(struct url *p, int c) { if (!p || c) { g(0); } return 0; }
   - 'struct tp_s *tp; void f(void) { if (tp && tp->start) { g(tp->end); } }'
-  - |-
-    int f(struct t *p, int c) { if (!p || c) { return 0; } g(p->id); return 1; }
-  - |-
-    int f(struct t *p) { if (!p || p->bad) { return -1; } else { g(p->id); } return 0; }
-  - |-
-    int f(struct t *p, int c) { if (p && c) { p->x = 0; } return 0; }
-  - |-
-    int f(struct t *p, int c) { if (!p || c) { g(0); } return 0; }
-
+  - 'int f(struct t *p, int c) { if (!p || c) { return 0; } g(p->id); return 1; }'
+  - 'int f(struct t *p) { if (!p || p->bad) { return -1; } else { g(p->id); } return 0; }'
+  - 'int f(struct t *p, int c) { if (p && c) { p->x = 0; } return 0; }'
+  - 'int f(struct t *p, int c) { if (!p || c) { g(0); } return 0; }'
+  - 'int f(struct t *p, int c) { if (!p || c) { if (p) return p->x; } return 0; }'
+  - 'int f(struct t *p, int c) { if (!p || c) { if (!p) return 0; return p->x; } return 1; }'
+  - 'int f(struct t *p, int c) { if (!p || c) { if (!p) { return 0; } return p->x; } return 1; }'
+  - 'int f(struct t *p, int c) { if (!p || c) return p ? p->x : 0; return 1; }'
+  - 'int f(struct t *p, int c) { if (!p || c) return sizeof(p->x); return 0; }'
+  - 'int f(struct t *p, int c) { if (p && (!p || c)) return p->x; return 0; }'
+  - 'int f(struct t *p) { if (!(!p || p->x)) return p->x; return 0; }'
+  - 'int f(struct t *p, struct t *q, int c) { if (!p || c) return q->x; return 0; }'
 invalid:
+  - |-
+    int f(struct url *resource) {
+        if (!resource || !resource->path) {
+            if (resource->host) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+  - |-
+    int f(struct url *p) { if (!p || p->flag) { return p->id; } return 0; }
+  - |-
+    int f(struct url *p, int c) { if (!p || c) { g(p->x); } return 0; }
+  - |-
+    int f(struct url *p, int c) { if (!p || c) p->x = 1; return 0; }
+  - |-
+    int f(struct url *p) { if (!p || !p->ok) { log_it(p->name); } return 0; }
   - 'struct tp_s *tp; void f(void) { if (!tp || tp->start) { g(tp->end); } }'
-  - |-
-    int f(struct t *p, int c) { if (!p || c) { return p->id; } return 0; }
-  - |-
-    int f(struct t *p, int c, int d) { if (c && (!p || d)) { p->x = 0; } return 0; }
-  - |-
-    int f(struct t *p, struct t *q) { if (!p || q == NULL) p->x = 1; return 0; }
+  - 'int f(struct t *p, int c) { if (!p || c) { return p->id; } return 0; }'
+  - 'int f(struct t *p, int c, int d) { if (c && (!p || d)) { p->x = 0; } return 0; }'
+  - 'int f(struct t *p, struct t *q) { if (!p || q == NULL) p->x = 1; return 0; }'
+  - 'int f(struct t *p, int c) { if (c || !p) return p->x; return 0; }'
+  - 'int f(int *p, int c) { if (!p || c) return *p; return 0; }'
+  - 'int f(int *p, int c) { if (!p || c) return p[0]; return 0; }'
+  - 'int f(struct t *p, int c) { if (!p || c) return (*p).x; return 0; }'
