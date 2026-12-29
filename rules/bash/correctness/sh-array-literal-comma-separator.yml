@@ -4,40 +4,50 @@ id: sh-array-literal-comma-separator
 language: bash
 severity: warning
 message: >-
-  Bash separates array elements with whitespace. A comma after a double-quoted
-  element becomes part of an element or a separate element.
-note: |-
-  Remove the comma if it was intended as a separator. This check looks for a
-  comma following a double-quoted string, with or without intervening
-  whitespace. It skips a word that starts with unquoted text containing a
-  comma, such as type=bind,source="$dir",readonly, where commas are usually
-  deliberate. It can miss mistakes in such words, and commas after unquoted or
-  single-quoted elements.
+  Bash separates array elements with whitespace. Replace this separator
+  comma with whitespace so it does not become data or join adjacent words.
+note: >-
+  Syntactic check for a comma following a single- or double-quoted string
+  inside an array literal. Comma-delimited key=value option words and brace
+  expansions are excluded. A comment before a standalone comma and a comma
+  after an assignment-style concatenation are parser-shaped limits. Commas
+  after unquoted elements and runtime intent are not resolved.
 rule:
   kind: array
   has:
     stopBy: end
-    kind: string
     precedes:
       regex: '^,'
-    any:
-      - inside:
-          kind: array
-      - inside:
-          kind: concatenation
+    all:
+      - any:
+          - kind: string
+          - kind: raw_string
+      - any:
+          - inside:
+              kind: array
+          - inside:
+              kind: concatenation
+              inside:
+                kind: array
+      - not:
           inside:
-            kind: array
-    not:
-      inside:
-        kind: concatenation
-        has:
-          nthChild: 1
-          kind: word
-          regex: ','
+            kind: concatenation
+            has:
+              nthChild: 1
+              kind: word
+              regex: ','
+      - not:
+          inside:
+            kind: concatenation
+            regex: '\{[^}]*,[^}]*\}'
+      - not:
+          inside:
+            kind: concatenation
+            regex: ',[A-Za-z_][A-Za-z0-9_-]*='
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-10'
   source: MyGuard
   modified_by: MyGuard
