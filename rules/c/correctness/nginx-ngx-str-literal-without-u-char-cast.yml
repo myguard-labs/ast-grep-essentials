@@ -3,27 +3,51 @@
 id: nginx-ngx-str-literal-without-u-char-cast
 language: c
 severity: warning
-message: 'String literal in a brace initializer lacks a (u_char *) cast.'
+message: >-
+  Bare string literal initializes ngx_str_t data without a (u_char *) cast.
 note: >-
-  Syntactic match only on a brace initializer whose second element is a bare
-  string literal following a leading length. It does not resolve the declared
-  type or confirm the enclosing field is an ngx_str_t.
+  Matches a bare string literal used as the second positional element or the
+  .data designated value of an initializer under an exact ngx_str_t
+  declaration, including arrays. It excludes literals below a cast, length
+  expressions, ngx_string calls, and unrelated C arrays. It does not resolve
+  typedef aliases or macro-expanded initializers.
 rule:
-  kind: initializer_list
-  has:
-    kind: string_literal
-    regex: '^"GET '
-    stopBy: end
-  not:
-    has:
-      kind: cast_expression
+  kind: string_literal
+  all:
+    - any:
+        - all:
+            - nthChild:
+                position: 2
+                ofRule:
+                  not:
+                    kind: comment
+            - inside:
+                kind: initializer_list
+                stopBy: neighbor
+        - inside:
+            kind: initializer_pair
+            has:
+              field: designator
+              kind: field_designator
+              has:
+                kind: field_identifier
+                regex: '^data$'
+            stopBy: neighbor
+    - inside:
+        kind: declaration
+        has:
+          field: type
+          kind: type_identifier
+          regex: '^ngx_str_t$'
+        stopBy: end
+    - not:
+        inside:
+          kind: cast_expression
+          stopBy: neighbor
 metadata:
-  known_false_positives: '`static ngx_str_t m[] = { { 4, (u_char *) "GET " }, { 5, (u_char *) "POST " } };` is reported once (outer initializer_list has no direct cast_expression child); `static ngx_str_t s = { .len = 4, .data = (u_char *) "GET " };` is reported although the literal is cast'
-  todo_cases:
-    - 'static ngx_str_t s = { 4, "HEAD" };'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
