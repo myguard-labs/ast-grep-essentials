@@ -6,6 +6,11 @@ valid:
   - '<?php class A { public function __call($m, $args) { return $this->proxy->$m(...$args); } } ?>'
   - '<?php class A { public function __call($m, $args) { return $this->handlers[$m] ?? null; } } ?>'
   - '<?php class A { public function get($name) { return $this->$name; } } ?>'
+  - '<?php class A { private $fallback; public function __call($name, $args) { return $this->fallback; } }'
+  - '<?php class A { public function __call($name, $args) { $key = "fallback"; return $this->$key; } }'
+  - '<?php class A { public function get($name) { /* __call */ return $this->$name; } }'
+  - '<?php class A { public function __call($name, $args) { return function () use ($name) { return $this->$name; }; } }'
+  - '<?php class A { public function __call($args, $name) { return $this->$name; } }'
 invalid:
   - >-
     <?php class A { public function __call( $callee, $args ) { return
@@ -13,3 +18,5 @@ invalid:
   - '<?php class A { public function __call($method, $args) { return $this->$method; } } ?>'
   - '<?php class A { public function __call($name, $args) { log_call($name); return $this->$name; } } ?>'
   - '<?php class A { public function __call($name, $args) { if ($args) { return $this->$name; } return null; } } ?>'
+  - '<?php class A { public function __CALL($name, $args) { return $this->$name; } }'
+  - '<?php class A { public function __call($name, $args) { return $this->{$name}; } }'

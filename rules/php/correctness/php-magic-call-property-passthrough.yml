@@ -4,25 +4,48 @@ id: php-magic-call-property-passthrough
 language: php
 severity: warning
 message: >-
-  This __call() body reads a dynamically named property on $this using the
-  method name, so undefined method calls silently read properties.
+  This __call() body returns the property named by its first parameter, so
+  undefined method calls silently read properties.
 note: >-
-  Matches the literal syntax of a __call method whose body returns
-  $this->$name using the first parameter; it does not resolve runtime values,
-  inheritance, or whether the property exists.
+  Matches a direct return of $this->$name or $this->{$name} within the
+  nearest __call method when the dynamic property name is the method's first
+  parameter. It does not cross nested callable scopes or resolve runtime
+  values, inheritance, or whether the property exists.
 rule:
-  pattern: 'return $this->$CALLEE;'
+  any:
+    - pattern: 'return $this->$CALLEE;'
+    - pattern: 'return $this->{$CALLEE};'
   inside:
     kind: method_declaration
-    regex: __call
-    stopBy: end
+    stopBy:
+      matches: function-boundary
+    all:
+      - has:
+          field: name
+          regex: '(?i)^__call$'
+      - has:
+          field: parameters
+          has:
+            kind: simple_parameter
+            nthChild: 1
+            has:
+              field: name
+              pattern: '$CALLEE'
+constraints:
+  CALLEE:
+    kind: variable_name
+utils:
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php class C { function __call( $name, $a ) { return $this->{$name}; } }"
