@@ -8,6 +8,17 @@ valid:
   - '<?php function f( $id ) { wp_cache_add( ''thing_'' . $id, $v, ''g'' ); }'
   - '<?php wp_cache_add( $post->ID, $v, ''g'' );'
   - '<?php if ( $x ) { wp_cache_add( $post->ID, $v, ''g'' ); }'
+  - |-
+    <?php function current() { wp_cache_add($post->ID, $post, 'posts'); }
+  - |-
+    <?php function f($id, $post) { wp_cache_add($post->ID, $post, 'posts'); }
+  - |-
+    <?php function f($id) { $post = get_post($id); wp_cache_add($post->ID, $post, 'posts'); }
+  - |-
+    <?php function f($id, $posts) { foreach ($posts as $post) { wp_cache_add($post->ID, $post, 'posts'); } }
+  - |-
+    <?php function f($id, $items) { foreach ($items as $post => $item) { wp_cache_add($post->ID, $item, 'posts'); } }
+  - '<?php class Cache { function f($id, $post) { $this->wp_cache_add($post->ID, $post); } }'
 invalid:
   - "function get_thing_terms( $id = false ) {\n\t$terms = wp_get_object_terms( $id, 'category' );\n\twp_cache_add( $post->ID, $terms, 'thing_relationships' );\n}"
   - '<?php function f( $id ) { wp_cache_add( $post->ID, $v ); }'
@@ -20,3 +31,9 @@ invalid:
     ); } }
   - '<?php $f = function ( $id ) { wp_cache_add( $post->ID, $v, ''g'' ); };'
   - '<?php $f = fn( $id ) => wp_cache_add( $post->ID, $id, ''g'' );'
+  - |-
+    <?php function f($id) { \WP_CACHE_ADD(key: $post->ID, data: get_post($id), group: 'posts'); }
+  - |-
+    <?php function f($id) { wp_cache_set('post_' . $post->ID, get_post($id), 'posts'); }
+  - |-
+    <?php function f($id) { wp_cache_replace($post->ID, get_post($id), 'posts'); }

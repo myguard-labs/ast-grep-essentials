@@ -4,30 +4,98 @@ id: wp-cache-key-ambient-post-id
 language: php
 severity: warning
 message: >-
-  Cache write is keyed on the ambient $post->ID; check that it identifies the
-  same object as the cached data, not a different id passed to the function.
-note: |-
-  Syntactic match only. Flags a wp_cache_add call whose key is literally
-  $post->ID inside a function, method, closure or arrow function; calls outside
-  these are not flagged. It does not resolve whether $id differs from the
-  current post or whether the enclosing function has an $id parameter.
+  This cache write uses ambient $post->ID even though the nearest callable
+  receives $id; use the identifier for the object being cached.
+note: >-
+  Syntactic check on direct wp_cache_add(), wp_cache_set() or
+  wp_cache_replace() calls whose positional or named key contains $post->ID
+  in the nearest function, method, closure or arrow function with an $id
+  parameter. Case variants, global qualification and concatenated keys are
+  covered. A $post parameter, local assignment or foreach binding suppresses
+  the finding. Aliases, value flow and object identity are not resolved.
 rule:
-  pattern: 'wp_cache_add($post->ID, $$$ARGS)'
-  inside:
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?wp_cache_(?:add|set|replace)$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          all:
+            - any:
+                - all:
+                    - nthChild:
+                        position: 1
+                        ofRule:
+                          kind: argument
+                    - not:
+                        has:
+                          field: name
+                          regex: '.+'
+                - has:
+                    field: name
+                    regex: '^key$'
+            - has:
+                pattern: '$post->ID'
+                stopBy: end
+    - inside:
+        all:
+          - matches: callable-with-id
+          - not:
+              has:
+                field: parameters
+                has:
+                  kind: variable_name
+                  regex: '^\$post$'
+                  stopBy: end
+          - not:
+              has:
+                kind: assignment_expression
+                stopBy:
+                  matches: function-boundary
+                has:
+                  field: left
+                  pattern: '$post'
+          - not:
+              has:
+                kind: foreach_statement
+                stopBy:
+                  matches: function-boundary
+                has:
+                  nthChild: 2
+                  any:
+                    - pattern: '$post'
+                    - has:
+                        pattern: '$post'
+                        stopBy: end
+        stopBy:
+          matches: function-boundary
+utils:
+  callable-with-id:
     any:
-      - kind: function_definition
-      - kind: method_declaration
       - kind: anonymous_function
       - kind: arrow_function
-    stopBy: end
+      - kind: function_definition
+      - kind: method_declaration
+    has:
+      field: parameters
+      has:
+        kind: variable_name
+        regex: '^\$id$'
+        stopBy: end
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '<?php function f( $id ) { wp_cache_set( $post->ID, $v, ''g'' ); }'
-    - '<?php function f( $id ) { wp_cache_add( ''k_'' . $post->ID, $v, ''g'' ); }'
