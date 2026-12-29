@@ -14,6 +14,52 @@ note: >-
   declaration later in the branch can conservatively suppress an earlier
   dereference.
 utils:
+  null-value:
+    any:
+      - kind: 'null'
+      - kind: number_literal
+        regex: '^0$'
+  pointer-id:
+    any:
+      - kind: identifier
+        pattern: $P
+      - kind: parenthesized_expression
+        has:
+          kind: identifier
+          pattern: $P
+          stopBy: end
+  null-condition:
+    kind: parenthesized_expression
+    has:
+      stopBy:
+        not:
+          kind: parenthesized_expression
+      any:
+        - kind: unary_expression
+          regex: '^!'
+          has:
+            field: argument
+            matches: pointer-id
+        - kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^==$'
+            - any:
+                - all:
+                    - has:
+                        field: left
+                        matches: pointer-id
+                    - has:
+                        field: right
+                        matches: null-value
+                - all:
+                    - has:
+                        field: left
+                        matches: null-value
+                    - has:
+                        field: right
+                        matches: pointer-id
   dereference:
     any:
       - all:
@@ -48,13 +94,9 @@ utils:
 rule:
   kind: if_statement
   all:
-    - any:
-        - pattern: 'if (!($P)) $BODY'
-        - pattern: 'if (!$P) $BODY'
-        - pattern: 'if ($P == NULL) $BODY'
-        - pattern: 'if (NULL == $P) $BODY'
-        - pattern: 'if ($P == 0) $BODY'
-        - pattern: 'if (0 == $P) $BODY'
+    - has:
+        field: condition
+        matches: null-condition
     - has:
         field: consequence
         has:
