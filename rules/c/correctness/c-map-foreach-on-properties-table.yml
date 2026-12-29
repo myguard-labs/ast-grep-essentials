@@ -7,16 +7,25 @@ message: >-
   A ZEND_HASH_MAP_FOREACH_* loop walks a properties table returned by
   get_properties; this table may be packed, so use a generic iterator.
 note: >-
-  Syntactic match on a get_properties or get_properties_for call result that
-  is the loop's table argument, directly or through a variable set earlier
-  in the same or an enclosing block. It does not track a later reassignment,
-  resolve types, or check whether the table is actually packed at runtime.
+  Syntactic match on a handler get_properties call, zend_get_properties_for,
+  Z_OBJPROP or Z_OBJPROP_P result used as a ZEND_HASH_MAP_FOREACH_* table,
+  directly or through an earlier binding in the same or an enclosing block.
+  It does not track later reassignment or same-name shadowing, resolve
+  types, or prove that the table is packed at runtime. Direct
+  zend_std_get_properties is excluded because it does not dispatch through
+  an overridable handler.
 utils:
   properties-call:
     kind: call_expression
     has:
       field: function
-      regex: '(^|_|\.|->)get_properties(_for)?$'
+      any:
+        - kind: identifier
+          regex: '^(zend_get_properties_for|Z_OBJPROP(_P)?)$'
+        - kind: field_expression
+          has:
+            field: field
+            regex: '^get_properties(_for)?$'
 rule:
   kind: call_expression
   all:
@@ -27,15 +36,31 @@ rule:
         - has:
             field: arguments
             has:
-              nthChild: 1
+              nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
               matches: properties-call
         - all:
             - has:
                 field: arguments
                 has:
-                  nthChild: 1
-                  kind: identifier
-                  pattern: $T
+                  nthChild:
+                    position: 1
+                    ofRule:
+                      not:
+                        kind: comment
+                  any:
+                    - kind: identifier
+                      pattern: $T
+                    - kind: parenthesized_expression
+                      has:
+                        kind: identifier
+                        pattern: $T
+                        stopBy:
+                          not:
+                            kind: parenthesized_expression
             - inside:
                 stopBy: end
                 follows:
@@ -57,13 +82,50 @@ rule:
                         all:
                           - has:
                               field: declarator
-                              kind: pointer_declarator
-                              has:
-                                field: declarator
-                                pattern: $T
+                              any:
+                                - kind: identifier
+                                  pattern: $T
+                                - kind: pointer_declarator
+                                  has:
+                                    field: declarator
+                                    pattern: $T
                           - has:
                               field: value
                               matches: properties-call
+        - all:
+            - has:
+                field: arguments
+                has:
+                  nthChild:
+                    position: 1
+                    ofRule:
+                      not:
+                        kind: comment
+                  any:
+                    - kind: identifier
+                      pattern: $T
+                    - kind: parenthesized_expression
+                      has:
+                        kind: identifier
+                        pattern: $T
+                        stopBy:
+                          not:
+                            kind: parenthesized_expression
+            - inside:
+                kind: if_statement
+                has:
+                  field: condition
+                  has:
+                    kind: assignment_expression
+                    all:
+                      - has:
+                          field: left
+                          pattern: $T
+                      - has:
+                          field: right
+                          matches: properties-call
+                    stopBy: end
+                stopBy: end
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
