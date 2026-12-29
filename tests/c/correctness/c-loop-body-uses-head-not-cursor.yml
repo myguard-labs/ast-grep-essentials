@@ -11,6 +11,12 @@ valid:
     struct n { struct n *next; }; void g(struct n *); void f(struct n *head) { struct n *cur; g(head); for (cur = head; cur; cur = cur->next) { g(cur); } }
   - |-
     struct n { struct n *next; }; void g(struct n *); void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { if (cur != head) g(cur); } }
+  - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { compare(cur, head); } }'
+  - 'void f(void) { struct n *cur; for (cur = next_list(); cur; cur = cur->next) { enqueue(next_list()); } }'
+  - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { g(head->owner, cur->v); } }'
+  - 'void f(struct n *head) { for (struct n *cur = head; cur; cur = cur->next) { g(cur); } }'
+  - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->context) { g(head); } }'
+  - '/* for (cur = head; cur; cur = cur->next) { g(head); } */ int x;'
 invalid:
   - >-
     struct n { struct n *next; }; void g(struct n *); void f(struct n *head) {
@@ -23,3 +29,9 @@ invalid:
     struct n { struct n *next; }; void g(struct n *); void f(struct n *list) { struct n *it; for (it = list; it != 0; it = it->next) { g(list); } }
   - |-
     struct n { struct n *next; int v; }; void g(struct n *); int n; void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { if (cur->v) { g(head); } else { n++; } } }
+  - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { g((head)); } }'
+  - 'void f(struct n *head) { for (struct n *cur = head; cur; cur = cur->next) { g(head); } }'
+  - 'void f(struct l *l) { struct n *cur; for (cur = l->first; cur; cur = cur->next) { g(l->first); } }'
+  - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) g(head); }'
+  - 'void f(struct addrinfo *res) { struct addrinfo *ai; for (ai = res; ai; ai = ai->ai_next) { print_addr(res); } }'
+  - 'void f(struct n *head) { struct n *cur; int i; for (cur = head, i = 0; cur; cur = cur->next, i++) { g(i, head); } }'
