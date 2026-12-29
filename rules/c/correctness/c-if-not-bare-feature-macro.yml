@@ -2,25 +2,40 @@
 
 id: c-if-not-bare-feature-macro
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  #if !NAME tests the macro's value. Use #ifndef NAME only if the intent is to
-  test whether NAME is undefined.
+  Deprecated rule ID; use c-preproc-if-not-identifier. The maintained rule
+  is limited to the provably invalid case of an immediately preceding empty
+  macro definition.
 note: >-
-  If NAME is defined as 0, #if !NAME selects the branch while #ifndef NAME
-  skips it. Keep the value test for numeric feature flags. This rule matches
-  syntax only and cannot determine how NAME is defined.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-preproc-if-not-identifier and do not emit this rule.
 rule:
   kind: preproc_if
-  has:
-    field: condition
-    kind: unary_expression
-    regex: '^!\s*[A-Za-z_][A-Za-z0-9_]*$'
+  all:
+    - has:
+        field: condition
+        kind: unary_expression
+        all:
+          - regex: '^!'
+          - has:
+              field: argument
+              kind: identifier
+              pattern: $M
+    - follows:
+        kind: preproc_def
+        all:
+          - has:
+              field: name
+              pattern: $M
+          - not:
+              has:
+                field: value
+                pattern: $_
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-preproc-if-not-identifier
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
