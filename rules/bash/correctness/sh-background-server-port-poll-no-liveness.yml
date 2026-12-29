@@ -4,38 +4,74 @@ id: sh-background-server-port-poll-no-liveness
 language: bash
 severity: warning
 message: >-
-  A background process pid is captured from $!, then a /dev/tcp port is polled
-  in a loop with no later kill -0 liveness check on the pid.
-note: |-
-  Syntactic approximation only. It does not verify that the pid variable
-  refers to the polled server, and it does not see a kill -0 placed before the
-  loop, inside it, or in another scope. Only for loops, including the C-style
-  form, are checked; while and until loops are not.
+  A background pid is captured before this /dev/tcp polling loop, but no
+  actual kill -0 or kill -s 0 liveness command occurs in or after the loop.
+note: >-
+  Syntactic approximation for for and C-style for loops preceded by a plain
+  or declaration-wrapped $! assignment. The body must perform a /dev/tcp
+  redirection or pass one to bash -c. Actual kill -0 and kill -s 0 commands
+  in the loop or a later sibling scope suppress the finding; strings and
+  nested function bodies do not. The kill operand is not tied to the
+  captured variable, and redirected loop wrappers, while/until loops and
+  runtime process identity are not resolved.
 rule:
   all:
     - any:
         - kind: for_statement
         - kind: c_style_for_statement
     - has:
-        stopBy: end
-        regex: '/dev/tcp/'
+        field: body
+        has:
+          matches: port-probe
+          stopBy:
+            matches: function-boundary
     - follows:
-        stopBy: end
-        kind: variable_assignment
-        regex: '\$!'
+        stopBy:
+          matches: function-boundary
+        any:
+          - kind: variable_assignment
+            regex: '=\s*(?:\$!|\$\{!\})$'
+          - kind: declaration_command
+            has:
+              kind: variable_assignment
+              regex: '=\s*(?:\$!|\$\{!\})$'
+    - not:
+        has:
+          field: body
+          has:
+            matches: liveness-command
+            stopBy:
+              matches: function-boundary
     - not:
         precedes:
-          stopBy: end
-          regex: 'kill\s+-0'
+          stopBy:
+            matches: function-boundary
+          any:
+            - matches: liveness-command
+            - all:
+                - not:
+                    kind: function_definition
+                - has:
+                    matches: liveness-command
+                    stopBy:
+                      matches: function-boundary
+utils:
+  port-probe:
+    any:
+      - kind: file_redirect
+        regex: '/dev/tcp/'
+      - kind: command
+        regex: '^(?:timeout\s+\S+\s+)?bash\s+-c\s+["''][^"'']*/dev/tcp/'
+  liveness-command:
+    kind: command
+    regex: '^kill\s+(?:-0|-s\s+0)\b'
+  function-boundary:
+    kind: function_definition
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    a loop that runs kill -0 "$PID" on every iteration and exits on a failed
-    readiness flag after the loop is reported unless another kill -0 follows the
-    loop

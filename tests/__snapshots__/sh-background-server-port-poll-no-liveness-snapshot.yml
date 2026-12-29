@@ -1,5 +1,27 @@
 id: sh-background-server-port-poll-no-liveness
 snapshots:
+  "f() { serve & local pid=$!; for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done; }":
+    labels:
+    - source: for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+      style: primary
+      start: 28
+      end: 87
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 50
+      end: 72
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 50
+      end: 72
+    - source: pid=$!
+      style: secondary
+      start: 20
+      end: 26
+    - source: local pid=$!
+      style: secondary
+      start: 14
+      end: 26
   "nginx -g \"daemon off;\" &\nSRV=$!\nfor i in 1 2 3 4 5; do\n  if timeout 1 bash -c \"</dev/tcp/127.0.0.1/8080\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\necho started":
     labels:
     - source: |-
@@ -10,14 +32,14 @@ snapshots:
       style: primary
       start: 32
       end: 149
-    - source: |-
-        do
-          if timeout 1 bash -c "</dev/tcp/127.0.0.1/8080" 2>/dev/null; then break; fi
-          sleep 0.2
-        done
+    - source: timeout 1 bash -c "</dev/tcp/127.0.0.1/8080"
       style: secondary
-      start: 52
-      end: 149
+      start: 60
+      end: 104
+    - source: timeout 1 bash -c "</dev/tcp/127.0.0.1/8080"
+      style: secondary
+      start: 60
+      end: 104
     - source: SRV=$!
       style: secondary
       start: 25
@@ -32,18 +54,72 @@ snapshots:
       style: primary
       start: 37
       end: 134
-    - source: |-
-        do
-          (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null && break
-          sleep 0.1
-        done
+    - source: "> /dev/tcp/127.0.0.1/8000"
       style: secondary
-      start: 59
-      end: 134
+      start: 70
+      end: 95
+    - source: "> /dev/tcp/127.0.0.1/8000"
+      style: secondary
+      start: 70
+      end: 95
     - source: PID=$!
       style: secondary
       start: 30
       end: 36
+  "serve &\nPID=$!\nfor i in 1 2; do echo >/dev/tcp/localhost/80 && break; done\ncleanup() { kill -0 \"$PID\"; }":
+    labels:
+    - source: for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+      style: primary
+      start: 15
+      end: 74
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 37
+      end: 59
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 37
+      end: 59
+    - source: PID=$!
+      style: secondary
+      start: 8
+      end: 14
+  "serve &\nPID=${!}\nfor i in 1 2; do echo >/dev/tcp/localhost/80 && break; done":
+    labels:
+    - source: for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+      style: primary
+      start: 17
+      end: 76
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 39
+      end: 61
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 39
+      end: 61
+    - source: PID=${!}
+      style: secondary
+      start: 8
+      end: 16
+  "serve &\nlocal_pid=$!\nfor i in 1 2; do echo >/dev/tcp/localhost/80 && break; done\necho 'TODO: add kill -0 check'":
+    labels:
+    - source: for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+      style: primary
+      start: 21
+      end: 80
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 43
+      end: 65
+    - source: ">/dev/tcp/localhost/80"
+      style: secondary
+      start: 43
+      end: 65
+    - source: local_pid=$!
+      style: secondary
+      start: 8
+      end: 20
   "serve --port 8080 &\nPID=$!\nfor i in 1 2 3; do\n  if (exec 3<>\"/dev/tcp/127.0.0.1/8080\") 2>/dev/null; then break; fi\n  sleep 0.1\ndone":
     labels:
     - source: |-
@@ -54,14 +130,14 @@ snapshots:
       style: primary
       start: 27
       end: 131
-    - source: |-
-        do
-          if (exec 3<>"/dev/tcp/127.0.0.1/8080") 2>/dev/null; then break; fi
-          sleep 0.1
-        done
+    - source: 3<>"/dev/tcp/127.0.0.1/8080"
       style: secondary
-      start: 43
-      end: 131
+      start: 57
+      end: 85
+    - source: 3<>"/dev/tcp/127.0.0.1/8080"
+      style: secondary
+      start: 57
+      end: 85
     - source: PID=$!
       style: secondary
       start: 20
@@ -74,10 +150,14 @@ snapshots:
       style: primary
       start: 28
       end: 123
-    - source: do (echo > /dev/tcp/127.0.0.1/8080) 2>/dev/null && break; sleep 0.1; done
+    - source: "> /dev/tcp/127.0.0.1/8080"
       style: secondary
-      start: 50
-      end: 123
+      start: 59
+      end: 84
+    - source: "> /dev/tcp/127.0.0.1/8080"
+      style: secondary
+      start: 59
+      end: 84
     - source: PID=$!
       style: secondary
       start: 20
@@ -92,14 +172,14 @@ snapshots:
       style: primary
       start: 57
       end: 171
-    - source: |-
-        do
-            (exec 3<>"/dev/tcp/127.0.0.1/9000") 2>/dev/null && return 0
-            sleep 0.25
-          done
+    - source: 3<>"/dev/tcp/127.0.0.1/9000"
       style: secondary
-      start: 83
-      end: 171
+      start: 96
+      end: 124
+    - source: 3<>"/dev/tcp/127.0.0.1/9000"
+      style: secondary
+      start: 96
+      end: 124
     - source: SERVER_PID=$!
       style: secondary
       start: 41

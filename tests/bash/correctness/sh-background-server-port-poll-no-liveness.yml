@@ -46,6 +46,20 @@ valid:
       sleep 0.1
     done
     kill -0 "$PID" 2>/dev/null || exit 1
+  - |-
+    serve &
+    PID=$!
+    for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+    kill -s 0 "$PID" || exit 1
+  - |-
+    serve &
+    PID=$!
+    for i in 1 2; do kill -0 "$PID" || exit 1; echo >/dev/tcp/localhost/80 && break; done
+  - |-
+    serve &
+    PID=$!
+    for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+    kill -0 "$PID"
 invalid:
   - |-
     serve --port 8080 &
@@ -83,3 +97,18 @@ invalid:
   - >-
     serve --port 8080 & PID=$!; for ((i=0;i<20;i++)); do (echo >
     /dev/tcp/127.0.0.1/8080) 2>/dev/null && break; sleep 0.1; done
+  - |-
+    serve &
+    local_pid=$!
+    for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+    echo 'TODO: add kill -0 check'
+  - 'f() { serve & local pid=$!; for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done; }'
+  - |-
+    serve &
+    PID=${!}
+    for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+  - |-
+    serve &
+    PID=$!
+    for i in 1 2; do echo >/dev/tcp/localhost/80 && break; done
+    cleanup() { kill -0 "$PID"; }
