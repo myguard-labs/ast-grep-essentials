@@ -253,6 +253,9 @@ valid:
       other
       rc=$?
     fi
+  - 'if ! cmd; [ "$?" -eq 0 ]; then :; fi'
+  - 'if ! cmd; then STATUS=$? report "$(collect_logs)"; fi'
+  - 'if ! cmd; then 2>"$(date +%F).log" exit "$?"; fi'
 invalid:
   - |-
     if ! nginx -t -c "$conf"; then
@@ -342,3 +345,10 @@ invalid:
     if ! cmd >/dev/null 2>&1; then
       rc=$?
     fi
+  - 'if ! cmd; then cat <(date) "$?"; fi'
+  - 'if ! cmd; then [ "$?" -eq 2 ] 2>/dev/null; fi'
+  - |-
+    if # note
+     ! cmd; then exit "$?"; fi
+  - 'if ! cmd; then if [ "$?" -eq 2 ]; then :; fi; fi'
+  - 'if ! cmd; then case $? in 2) :;; esac; fi'
