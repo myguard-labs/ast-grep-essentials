@@ -4,84 +4,171 @@ id: php-setcookie-samesite-none-or-missing
 language: php
 severity: warning
 message: >-
-  Cookie set with samesite None, or a session-style cookie set without any
-  samesite option. A cookie sent on cross-site requests lets another site
-  trigger authenticated requests, which is the precondition for cross-site
-  request forgery. Pass an options array with samesite Lax or Strict unless
-  the cookie must really travel cross-site, and then pair None with secure
-  and a CSRF token.
+  A sensitive-looking cookie explicitly uses SameSite=None or omits an
+  explicit SameSite policy. Prefer Lax or Strict; use None only for an
+  intentional cross-site cookie with Secure and CSRF protection.
 note: >-
-  Fires on setcookie or setrawcookie whose options array has a samesite key
-  set to None, and on a call whose cookie name is a string literal with a name
-  segment of session, token, auth, jwt, sid, login, remember or csrf (at the
-  start of the name or after _ - . or a camelCase step, so sidebar and
-  author_pref do not count) and that carries no samesite key, including the
-  positional form, which cannot express it. A call with named arguments, or
-  one whose third argument is a variable that may hold the options array, is
-  not matched. A cookie that must be embedded cross-site is the routine
-  dismissal.
-
-  [CWE-1275] [A01:2025] [A01:2021]
-
-  [REFERENCES]
-      - https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies#samesite_attribute
+  Reports an inline setcookie or setrawcookie options array containing a
+  literal samesite=None element, and reports a literal session-, token-,
+  authentication-, login-, remember-, or CSRF-style cookie name when its
+  actual inline options omit samesite. Positional and named arguments,
+  comments, case variants, and leading global backslashes are covered.
+  Dynamic or spread options sources are skipped because their policy is
+  unknown. A positional expiry variable followed by a path is still checked.
+  First-class callable creation and the standard empty-value time-minus
+  deletion form are excluded. Missing SameSite relies on browser defaults
+  rather than necessarily enabling cross-site requests; the warning asks for
+  an explicit, portable policy.
 utils:
+  cookie-name-argument:
+    kind: argument
+    all:
+      - any:
+          - all:
+              - nthChild: {position: 1, ofRule: {kind: argument}}
+              - not: {has: {field: name, kind: name}}
+          - has: {field: name, kind: name, regex: '^name$'}
+      - has:
+          any:
+            - kind: string
+            - kind: encapsed_string
+          regex: '^(?:[''"](?i:(?:php)?sess(?:ion)?id|jsessionid|sessionid|sessid|csrftoken|xsrftoken|authtoken|accesstoken|refreshtoken|(?:session|token|auth|jwt|sid|login|remember|csrf)(?:[_.-][a-z0-9_.-]+)?|[a-z0-9_.-]+[_.-](?:session|token|auth|jwt|sid|login|remember|csrf)(?:[_.-][a-z0-9_.-]+)?)[''"]|[''"][a-z0-9]+(?:Session|Token|Auth|JWT|Sid|Login|Remember|Csrf)[A-Z0-9][A-Za-z0-9]*[''"])$'
   samesite-element:
     kind: array_element_initializer
-    regex: '(?i)^["'']samesite["'']\s*=>'
-rule:
-  kind: function_call_expression
-  all:
-    - has:
-        field: function
-        regex: '(?i)^\\?(setcookie|setrawcookie)$'
-    - not:
-        has:
+    has:
+      nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+      regex: '(?i)^[''"]samesite[''"]$'
+  samesite-none-element:
+    kind: array_element_initializer
+    all:
+      - has:
+          nthChild: {position: 1, ofRule: {not: {kind: comment}}}
+          regex: '(?i)^[''"]samesite[''"]$'
+      - has:
+          nthChild: {position: 2, ofRule: {not: {kind: comment}}}
+          regex: '(?i)^[''"]none[''"]$'
+  inline-options-array:
+    kind: array_creation_expression
+    inside:
+      stopBy: neighbor
+      kind: argument
+      any:
+        - nthChild: {position: 3, ofRule: {kind: argument}}
+        - has: {field: name, kind: name, regex: '^expires_or_options$'}
+      inside:
+        stopBy: neighbor
+        kind: arguments
+        inside:
+          stopBy: neighbor
+          kind: function_call_expression
+          has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
+  inline-options-with-samesite:
+    kind: argument
+    all:
+      - any:
+          - nthChild: {position: 3, ofRule: {kind: argument}}
+          - has: {field: name, kind: name, regex: '^expires_or_options$'}
+      - has:
+          kind: array_creation_expression
+          has: {matches: samesite-element}
+  inline-options-with-spread:
+    kind: argument
+    all:
+      - any:
+          - nthChild: {position: 3, ofRule: {kind: argument}}
+          - has: {field: name, kind: name, regex: '^expires_or_options$'}
+      - has:
+          kind: array_creation_expression
+          has: {stopBy: end, kind: variadic_unpacking}
+  unknown-positional-options:
+    kind: argument
+    all:
+      - nthChild: {position: 3, ofRule: {kind: argument}}
+      - has:
+          any:
+            - kind: variable_name
+            - kind: member_access_expression
+            - kind: subscript_expression
+            - kind: scoped_property_access_expression
+            - kind: function_call_expression
+              has: {field: function, regex: '(?i)^\\?array_merge$'}
+  unknown-named-options:
+    kind: argument
+    all:
+      - has: {field: name, kind: name, regex: '^expires_or_options$'}
+      - has:
+          any:
+            - kind: variable_name
+            - kind: member_access_expression
+            - kind: subscript_expression
+            - kind: scoped_property_access_expression
+            - kind: function_call_expression
+  cookie-deletion:
+    kind: function_call_expression
+    all:
+      - has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
+      - has:
           field: arguments
           has:
             kind: argument
-            has: {field: name, regex: '.'}
-    - any:
+            nthChild: {position: 2, ofRule: {kind: argument}}
+            regex: '^["\x27]["\x27]$'
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            nthChild: {position: 3, ofRule: {kind: argument}}
+            has:
+              kind: binary_expression
+              all:
+                - regex: '-'
+                - has:
+                    field: left
+                    kind: function_call_expression
+                    has: {field: function, regex: '(?i)^\\?time$'}
+rule:
+  any:
+    - all:
+        - matches: inline-options-array
+        - has: {matches: samesite-none-element}
+    - all:
+        - kind: function_call_expression
+        - has: {field: function, regex: '(?i)^\\?(setcookie|setrawcookie)$'}
         - has:
             field: arguments
+            has: {matches: cookie-name-argument}
+        - not: {matches: cookie-deletion}
+        - not:
             has:
-              stopBy: end
-              kind: array_element_initializer
-              regex: '(?i)^["'']samesite["'']\s*=>\s*["'']none["'']$'
-        - all:
-            - has:
-                field: arguments
-                has:
-                  kind: argument
-                  nthChild:
-                    position: 1
-                    ofRule: {kind: argument}
-                  regex: '(?:^["''`]|[_.\-])(?:(?:session|token|auth|jwt|sid|login|remember|csrf|Session|Token|Auth|Jwt|Sid|Login|Remember|Csrf)(?:["''`_.\-]|[A-Z0-9])|(?:SESSION|TOKEN|AUTH|JWT|SID|LOGIN|REMEMBER|CSRF)(?:["''`_.\-]|[0-9])|(?i:phpsessid|jsessionid|sessionid|sessid|csrftoken|xsrftoken|authtoken|accesstoken|refreshtoken)(?:["''`_.\-]))|[a-z0-9](?:(?:Session|Token|Auth|Jwt|Sid|Login|Remember|Csrf)(?:["''`_.\-]|[A-Z0-9])|(?:SESSION|TOKEN|AUTH|JWT|SID|LOGIN|REMEMBER|CSRF)(?:["''`_.\-]|[0-9]))'
-            - not:
-                has:
+              field: arguments
+              has: {kind: variadic_placeholder}
+        - not:
+            has:
+              field: arguments
+              has: {matches: inline-options-with-samesite}
+        - not:
+            has:
+              field: arguments
+              has: {matches: inline-options-with-spread}
+        - not:
+            has:
+              field: arguments
+              has: {matches: unknown-named-options}
+        - not:
+            all:
+              - has:
                   field: arguments
+                  has: {matches: unknown-positional-options}
+              - not:
                   has:
-                    stopBy: end
-                    matches: samesite-element
-            - not:
-                all:
-                  - has:
-                      field: arguments
-                      has:
-                        kind: argument
-                        nthChild:
-                          position: 3
-                          ofRule: {kind: argument}
-                        has: {kind: variable_name}
-                  - not:
-                      has:
-                        field: arguments
-                        has:
-                          kind: argument
-                          nthChild:
-                            position: 4
-                            ofRule: {kind: argument}
+                    field: arguments
+                    has:
+                      kind: argument
+                      nthChild: {position: 4, ofRule: {kind: argument}}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
+  rule_modified_at: '2026-12-29'
   created_at: '2026-11-16'
   source: 'MyGuard'
   modified_by: 'MyGuard'
