@@ -4,36 +4,49 @@ id: sh-grep-quiet-pipe-under-pipefail
 language: bash
 severity: warning
 message: >-
-  Piping a producer such as printf or echo into grep -q can cause SIGPIPE
-  failures under pipefail; use a here-string instead.
+  An early-exit grep stage can close the pipe while an upstream writer is
+  still producing output, making pipefail report a SIGPIPE failure.
 note: >-
-  Purely syntactic match on a grep pipeline stage with a short option containing
-  q; the preceding stage can be any producer. It does not verify that pipefail
-  is set, that the input is large, or the runtime behavior of grep.
+  Syntactic check on a noninitial pipeline stage whose grep, egrep or fgrep
+  arguments contain a real short -q option or --quiet/--silent.
+  Path-qualified commands are covered; operands after an unconsumed -- and
+  values consumed by another option are excluded. The preceding stage can be
+  any producer, and both | and |& pipelines are covered. It does not resolve
+  the effective pipefail setting, input size or runtime aliases.
 rule:
-  pattern: '$LEFT | grep $$$FLAGS'
-  inside:
-    kind: program
-    stopBy: end
-  has:
-    kind: command
-    follows:
-      stopBy: end
-      regex: '(?s).+'
-      not:
-        kind: comment
-    all:
-      - has:
-          field: name
-          regex: '^grep$'
-      - has:
-          field: argument
-          kind: word
-          regex: '^-[A-Za-z]*q[A-Za-z]*$'
+  kind: command
+  all:
+    - has:
+        field: name
+        regex: '^(?:.*/)?[ef]?grep$'
+    - inside:
+        kind: pipeline
+        stopBy: neighbor
+    - follows:
+        stopBy: end
+        regex: '(?s).+'
+        not:
+          kind: comment
+    - has:
+        all:
+          - regex: '^["'']?(--quiet|--silent|-[^efmABCdDq \t"'']*q[^ \t]*)["'']?$'
+          - not:
+              follows:
+                stopBy: end
+                all:
+                  - regex: '^["'']?--["'']?$'
+                  - not:
+                      follows:
+                        stopBy: neighbor
+                        regex: '^["'']?(-[^efmABCdD]*[efmABCdD]|--(regexp|file|max-count|after-context|before-context|context|directories|devices|binary-files|label|include|exclude|exclude-dir|exclude-from|group-separator))["'']?$'
+          - not:
+              follows:
+                stopBy: neighbor
+                regex: '^["'']?(-[^efmABCdD]*[efmABCdD]|--(regexp|file|max-count|after-context|before-context|context|directories|devices|binary-files|label|include|exclude|exclude-dir|exclude-from|group-separator))["'']?$'
 metadata:
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
