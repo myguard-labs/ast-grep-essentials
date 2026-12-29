@@ -4,26 +4,151 @@ id: c-null-deref-in-null-or-branch
 language: c
 severity: warning
 message: >-
-  Pointer is dereferenced inside a branch where the `!p || ...` test may mean
-  it is NULL.
+  A branch admitted by a null disjunct accesses the same pointer without a
+  dominating non-null guard.
 note: >-
-  Syntactic only; matches the same identifier text and does not track
-  reassignment, aliasing, or longer disjunction chains.
+  Matches !p on either side of an || expression, including one nested in a
+  larger condition. Arrow, unary *, subscript, and parenthesized member
+  accesses in the consequence are checked. Non-null conditions, an earlier
+  null guard that leaves, conditional expressions, else branches, and sizeof
+  are recognized. Explicit NULL comparisons, aliases, assignments, macros,
+  and full control flow are not resolved.
+utils:
+  null-test:
+    pattern: '!$P'
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - kind: goto_statement
+      - kind: compound_statement
+        has:
+          any:
+            - kind: return_statement
+            - kind: continue_statement
+            - kind: break_statement
+            - kind: goto_statement
+  pointer-access:
+    any:
+      - pattern: '$P->$F'
+      - kind: pointer_expression
+        pattern:
+          context: 'return *$P;'
+          selector: pointer_expression
+      - pattern:
+          context: 'return $P[$I];'
+          selector: subscript_expression
+      - pattern:
+          context: 'return (*$P).$F;'
+          selector: field_expression
 rule:
-  pattern: 'if (!$P || $A) $B'
-  has:
-    field: consequence
-    has:
-      stopBy: end
-      pattern: '$P->$F'
-      not:
-        inside:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          all:
+            - any:
+                - pattern: '!$P || $_'
+                - pattern: '$_ || !$P'
+            - not:
+                inside:
+                  kind: unary_expression
+                  regex: '^!'
+                  stopBy:
+                    not:
+                      kind: parenthesized_expression
           stopBy: end
-          pattern: '$P && $C'
+    - not:
+        has:
+          field: condition
+          pattern:
+            context: 'if ($P && (!$P || $_)) {}'
+            selector: parenthesized_expression
+    - not:
+        has:
+          field: consequence
+          has:
+            kind: if_statement
+            all:
+              - has:
+                  field: condition
+                  pattern:
+                    context: 'if ($P) {}'
+                    selector: parenthesized_expression
+              - has:
+                  field: consequence
+                  has:
+                    pattern: '$P->$F'
+                    stopBy: end
+    - not:
+        has:
+          field: consequence
+          kind: compound_statement
+          all:
+            - has:
+                kind: if_statement
+                all:
+                  - has:
+                      field: condition
+                      pattern:
+                        context: 'if (!$P) {}'
+                        selector: parenthesized_expression
+                  - has:
+                      field: consequence
+                      any:
+                        - kind: return_statement
+                        - kind: compound_statement
+                          has:
+                            kind: return_statement
+            - has:
+                pattern: '$P->$F'
+                stopBy: end
+    - not:
+        has:
+          field: consequence
+          has:
+            pattern: '$P ? $P->$F : $_'
+            stopBy: end
+    - has:
+        field: consequence
+        has:
+          stopBy: end
+          all:
+            - matches: pointer-access
+            - not:
+                inside:
+                  kind: sizeof_expression
+                  stopBy: end
+            - not:
+                inside:
+                  pattern: '$P && $C'
+                  stopBy: end
+            - not:
+                inside:
+                  stopBy: end
+                  field: alternative
+                  has:
+                    field: condition
+                    matches: null-test
+            - not:
+                inside:
+                  stopBy: end
+                  follows:
+                    stopBy: end
+                    kind: if_statement
+                    all:
+                      - has:
+                          field: condition
+                          matches: null-test
+                      - has:
+                          field: consequence
+                          matches: leaves
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
