@@ -4,8 +4,21 @@ valid:
   - '<?php function f($n) { do_action(''hook'', $n, $m); }'
   - '<?php function f($n) { do_action_ref_array(''hook'', array($n)); }'
   - '<?php do_action(''hook'');'
+  - |-
+    <?php function announce_ready() { do_action('ready'); }
+  - |-
+    <?php function notify($type) { do_action('ready_' . $type); }
+  - |-
+    <?php function outer($item) { $cb = function () { do_action('ready'); }; }
 invalid:
   - 'function get_footer( $name = null ) { do_action( ''get_footer'' ); }'
   - '<?php function f($n, $m) { do_action(''hook''); }'
   - '<?php function f(&$n) { do_action(''hook''); }'
   - '<?php function f($n) { if ($n) { do_action(''hook''); } }'
+  - '<?php function notify($item) { do_action("item_saved"); }'
+  - |-
+    <?php class Store { public function save($item) { do_action('item_saved'); } }
+  - |-
+    <?php $notify = function ($item) { do_action('item_saved'); };
+  - |-
+    <?php $notify = fn($item) => do_action('item_saved');
