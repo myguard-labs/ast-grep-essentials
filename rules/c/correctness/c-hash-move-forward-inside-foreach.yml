@@ -4,26 +4,41 @@ id: c-hash-move-forward-inside-foreach
 language: c
 severity: warning
 message: >-
-  zend_hash_move_forward is called inside a ZEND_HASH_FOREACH loop, which
-  already advances the iterator.
+  zend_hash_move_forward is called on the table that the enclosing
+  ZEND_HASH_FOREACH loop is iterating; the loop does not use or need that
+  position.
 note: >-
-  Matches a zend_hash_move_forward call expression by syntax when some
-  enclosing node's text contains a ZEND_HASH_FOREACH_ macro invocation. It
-  does not expand macros, confirm the call is in the loop body, or check which
-  hash table is advanced.
+  Matches the call in the braced body of a ZEND_HASH_FOREACH loop when both
+  name the same hash expression. It does not expand macros or track aliases.
 rule:
   all:
-    - kind: call_expression
-    - regex: '^zend_hash_move_forward\s*\('
+    - pattern:
+        context: 'zend_hash_move_forward($H);'
+        selector: call_expression
     - inside:
-        regex: 'ZEND_HASH_FOREACH_[A-Z_]*\s*\('
         stopBy: end
+        kind: compound_statement
+        follows:
+          stopBy:
+            not:
+              kind: comment
+          kind: expression_statement
+          has:
+            kind: call_expression
+            all:
+              - has:
+                  field: function
+                  regex: '^ZEND_HASH_[A-Z_]*FOREACH'
+              - has:
+                  field: arguments
+                  has:
+                    nthChild: 1
+                    pattern: '$H'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'void f(HashTable *h) { zval *v; ZEND_HASH_FOREACH_VAL(h, v) { use(v); } ZEND_HASH_FOREACH_END(); zend_hash_move_forward(h); } is reported although the call sits after ZEND_HASH_FOREACH_END, outside the loop body'

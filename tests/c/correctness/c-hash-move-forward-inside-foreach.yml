@@ -7,6 +7,9 @@ valid:
     void f(HashTable *h) { zend_hash_internal_pointer_reset(h); while (zend_hash_has_more_elements(h) == SUCCESS) { use(h); zend_hash_move_forward(h); } }
   - |-
     void f(HashTable *h) { HashPosition pos; for (zend_hash_internal_pointer_reset_ex(h, &pos); zend_hash_has_more_elements_ex(h, &pos) == SUCCESS; zend_hash_move_forward_ex(h, &pos)) { use(h); } }
+  - 'void f(HashTable *h) { zval *v; ZEND_HASH_FOREACH_VAL(h, v) { use(v); } ZEND_HASH_FOREACH_END(); zend_hash_move_forward(h); }'
+  - 'void f(HashTable *h, HashTable *o) { zval *v; ZEND_HASH_FOREACH_VAL(h, v) { use(v); zend_hash_move_forward(o); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *h) { zval *v; ZEND_HASH_FOREACH_VAL(h, v) { /* zend_hash_move_forward(h) */ use(v); } ZEND_HASH_FOREACH_END(); }'
 invalid:
   - >-
     ZEND_HASH_FOREACH_KEY_PTR(h, idx, k, p) { zend_hash_move_forward(h); }
@@ -17,3 +20,6 @@ invalid:
     void f(HashTable *h) { zend_string *k; zval *v; ZEND_HASH_FOREACH_STR_KEY_VAL(h, k, v) { zend_hash_move_forward(h); use(k, v); } ZEND_HASH_FOREACH_END(); }
   - |-
     void f(HashTable *h) { zval *v; ZEND_HASH_FOREACH_VAL(h, v) { if (v) { zend_hash_move_forward(h); } } ZEND_HASH_FOREACH_END(); }
+  - 'void f(HashTable *h) { ZEND_HASH_FOREACH(h, 0) { zend_hash_move_forward(h); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *h) { ZEND_HASH_FOREACH_VAL(h, v) /* each */ { zend_hash_move_forward(h); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(zval *a) { ZEND_HASH_REVERSE_FOREACH_VAL(Z_ARRVAL_P(a), v) { zend_hash_move_forward(Z_ARRVAL_P(a)); } ZEND_HASH_FOREACH_END(); }'
