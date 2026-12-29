@@ -4,24 +4,54 @@ id: wp-count-sprintf-hardcoded-plural
 language: php
 severity: warning
 message: >-
-  Hard-coded plural noun in a count sprintf() format string; wrap it in _n()
-  for translation.
-note: |-
-  Single-file syntactic check for a sprintf() format literal that is exactly
-  (%s word), where word has at least three ASCII letters and ends in s, but
-  not in is, ss or us. This heuristic can miss some plurals or flag other
-  words. It does not resolve the function, verify the count is numeric, or
-  check translation context.
+  This sprintf() format hard-codes a plural count label; select singular and
+  plural strings with _n($singular, $plural, $count, $domain) first.
+note: >-
+  Single-file syntactic check on direct sprintf() calls whose positional
+  first or named format argument is exactly "(%s word)" or "(%d word)". The
+  ASCII word has at least three letters and ends in s, excluding is, ss and
+  us case-insensitively. Case variants and global qualification are covered.
+  The heuristic can miss plurals or flag other words; function identity,
+  count types and translation context are not resolved.
 rule:
-  pattern: 'sprintf($FMT, $$$ARGS)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?sprintf$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          all:
+            - any:
+                - all:
+                    - nthChild:
+                        position: 1
+                        ofRule:
+                          kind: argument
+                    - not:
+                        has:
+                          field: name
+                          regex: '.+'
+                - has:
+                    field: name
+                    regex: '^format$'
+            - has:
+                matches: plural-format
+                stopBy: neighbor
+utils:
+  plural-format:
+    all:
+      - any:
+          - kind: string
+          - kind: encapsed_string
+      - regex: '(?i)^["'']\(%[sd] [A-Z]+[A-HJ-RTV-Z]s\)["'']$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-constraints:
-  FMT:
-    regex: '^(''\(%s [A-Za-z]+[a-hj-rtv-z]s\)''|"\(%s [A-Za-z]+[a-hj-rtv-z]s\)")$'
