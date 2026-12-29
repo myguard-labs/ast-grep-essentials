@@ -7,21 +7,24 @@ message: >-
   Variadic logging macro calls the log function directly with no level check,
   so arguments are evaluated even when filtered out.
 note: >-
-  Matches macro body text only; it does not resolve whether the called
-  function checks the level internally.
+  Matches macro body text only. The callee has to be log, syslog or vlog,
+  optionally with a prefix ending in an underscore or a suffix such as
+  _message or _printf. Any if, ?, && or || outside strings and line comments
+  counts as a check, whether or not it tests the level. It does not resolve
+  whether the called function checks the level internally.
 rule:
   kind: preproc_function_def
   has:
     field: value
     kind: preproc_arg
     all:
-      - regex: 'log\s*\(.*__VA_ARGS__'
+      - regex: '(^|[^A-Za-z]|sys|v)log(f|_?(message|msg|write|printf|print))?\s*\([^;]*__VA_ARGS__'
       - not:
-          regex: '\?|enabled|isEnabled|if\s*\('
+          regex: '^([^/"]|"([^"\\]|\\.)*"|/[^/"])*(\?|&&|\|\||\bif\b)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

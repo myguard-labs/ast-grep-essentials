@@ -11,6 +11,11 @@ valid:
     #define LOG_ERR(...) ((cur_level >= LVL_ERR) ? log(LVL_ERR, __VA_ARGS__) : (void) 0)
   - |-
     #define LOG_DEBUG(fmt, ...) (log_debug_on ? log(LVL_DEBUG, fmt, __VA_ARGS__) : (void) 0)
+  - '#define LOG(level, ...) ((void)((level) <= cur_level && (log((level), __VA_ARGS__), 1)))'
+  - '#define LOG(level, ...) ((void)((level) > cur_level || log((level), __VA_ARGS__)))'
+  - '#define OPEN_DIALOG(...) show_dialog(parent, __VA_ARGS__)'
+  - '#define LOG_ONE(msg, ...) do { log(msg); use(__VA_ARGS__); } while (0)'
+  - '/* #define LOG(...) log(LVL_INFO, __VA_ARGS__) */ int x;'
 invalid:
   - >-
     #define TLLM_LOG(level, ...) ::tensorrt_llm::common::log((level),
@@ -23,3 +28,12 @@ invalid:
     #define LOGF(...) do { log(LVL_INFO, __VA_ARGS__); } while (0)
   - |-
     #define TRACE(...) app_log(LVL_TRACE, __VA_ARGS__)
+  - '#define LOG_QUERY(...) log(LVL_DEBUG, "Ready? %s", __VA_ARGS__)'
+  - '#define LOG_FEATURE(fmt, ...) log(LVL_INFO, "if enabled: " fmt, __VA_ARGS__)'
+  - |-
+    #define LOG(level, ...) log((level), \
+        __VA_ARGS__)
+  - '#define LOG_INFO(...) log_message(LVL_INFO, __VA_ARGS__)'
+  - '#define LOG_INFO(...) syslog(LOG_INFO, __VA_ARGS__)'
+  - '#define LOG_INFO(...) vlogf(LOG_INFO, __VA_ARGS__)'
+  - '#define LOG_INFO(...) log(LVL_INFO, __VA_ARGS__) // why?'
