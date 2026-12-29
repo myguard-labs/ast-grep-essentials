@@ -4,23 +4,60 @@ id: php-ini-get-safe-mode-probe
 language: php
 severity: warning
 message: >-
-  This reads the removed 'safe_mode' PHP directive, which is always unset on
-  current PHP.
-note: |-
-  Matches ini_get or \ini_get calls, spelled in lowercase, whose single argument
-  is the literal 'safe_mode' in single or double quotes. The check is by syntax
-  only; it does not resolve function identity, imports, namespaces, or runtime
-  configuration.
+  This reads a safe-mode configuration directive removed with PHP 5.4; the
+  built-in ini_get() returns false because the directive no longer exists.
+note: >-
+  Syntactic match on the global PHP ini_get function reading safe_mode or
+  one of its removed related directives. It covers case-insensitive function
+  spellings, a leading global backslash, positional or named arguments,
+  comments, and redundant parentheses. Namespace-qualified functions,
+  sql.safe_mode (removed only in PHP 7.2), dynamic option names, and calls
+  with extra arguments are excluded. It does not resolve an unqualified
+  namespaced function declaration or infer the result of an enclosing
+  compound condition.
 rule:
-  any:
-    - pattern: 'ini_get(''safe_mode'')'
-    - pattern: 'ini_get("safe_mode")'
-    - pattern: '\ini_get(''safe_mode'')'
-    - pattern: '\ini_get("safe_mode")'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        any:
+          - kind: name
+            regex: '(?i)^ini_get$'
+          - kind: qualified_name
+            regex: '(?i)^\\ini_get$'
+    - has:
+        field: arguments
+        all:
+          - has:
+              kind: argument
+              all:
+                - any:
+                    - all:
+                        - nthChild:
+                            position: 1
+                            ofRule: {kind: argument}
+                        - not: {has: {field: name, kind: name}}
+                    - has: {field: name, kind: name, regex: '^option$'}
+                - any:
+                    - has:
+                        any:
+                          - kind: string
+                          - kind: encapsed_string
+                        regex: '^[''"]safe_mode(?:_(?:gid|include_dir|exec_dir|allowed_env_vars|protected_env_vars))?[''"]$'
+                    - has:
+                        kind: parenthesized_expression
+                        has:
+                          regex: '^[''"]safe_mode(?:_(?:gid|include_dir|exec_dir|allowed_env_vars|protected_env_vars))?[''"]$'
+          - not:
+              has:
+                kind: argument
+                nthChild:
+                  position: 2
+                  ofRule: {kind: argument}
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
