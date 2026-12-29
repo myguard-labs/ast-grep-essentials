@@ -5,22 +5,28 @@ language: php
 severity: warning
 message: 'Call to deprecated attribute_escape(); replace with esc_attr().'
 note: >-
-  Matches a bare call to the function name attribute_escape only by literal
-  syntax. It does not verify that the function is the WordPress core
-  definition, that it resolves at runtime, or that the call is in a single
-  file context.
+  Matches bare and explicitly global calls to attribute_escape in any PHP
+  function-name case, including comments before the argument list.
+  First-class callable creation, methods, static calls, and names with
+  another namespace prefix are excluded. It does not resolve whether an
+  unqualified name in a namespace falls back to the WordPress function or is
+  replaced locally.
 rule:
-  pattern: 'attribute_escape($$$ARGS)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^(?i:\\?attribute_escape)$'
+    - not:
+        regex: '\.\.\.\s*\)$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php echo \\attribute_escape( $value );"
   cwe: 'CWE-477'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/477.html'
   taxonomy_source_ids: 'CWE-477'
