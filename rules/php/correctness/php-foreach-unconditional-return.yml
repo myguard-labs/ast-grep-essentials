@@ -4,28 +4,53 @@ id: php-foreach-unconditional-return
 language: php
 severity: warning
 message: >-
-  This foreach loop returns unconditionally in its body, so it never runs a
-  second iteration.
+  This foreach body has a direct return and no continue path, so it likely
+  exits during the first iteration.
 note: >-
-  Matches a foreach whose body block has a return statement as a direct child.
-  It is purely syntactic and does not prove the return is reached on every
-  iteration or account for runtime values or control flow outside the shown
-  syntax.
+  Syntactic check on braced, alternative-syntax, and unbraced foreach
+  bodies. It requires a return to be a direct body child and excludes a
+  continue that can target the matched loop; continues in nested loops or
+  functions do not suppress it. It does not prove reachability or account
+  for exceptions, jumps, or runtime values.
 rule:
+  kind: foreach_statement
   all:
-    - kind: foreach_statement
     - has:
-        kind: compound_statement
+        field: body
+        any:
+          - kind: return_statement
+          - kind: compound_statement
+            has:
+              kind: return_statement
+              stopBy: neighbor
+          - kind: colon_block
+            has:
+              kind: return_statement
+              stopBy: neighbor
+    - not:
         has:
-          kind: return_statement
-          stopBy: neighbor
+          field: body
+          has:
+            kind: continue_statement
+            stopBy:
+              any:
+                - kind: foreach_statement
+                - kind: for_statement
+                - kind: while_statement
+                - kind: do_statement
+                - matches: function-boundary
+utils:
+  function-boundary:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+      - kind: anonymous_function
+      - kind: arrow_function
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php foreach ($a as $v) return $v;"

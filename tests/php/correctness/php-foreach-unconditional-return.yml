@@ -7,9 +7,19 @@ valid:
   - "<?php function f($items) { foreach ($items as $k => $v) { if ($v) { continue; } else { return $k; } } return null; }"
   - "<?php function f($items) { foreach ($items as $item) { if ($item->ok) { return $item; } } return null; }"
   - "<?php function f($items) { foreach ($items as $item) { $cb = function () { return 1; }; $cb(); } }"
+  - '<?php function f($xs) { foreach ($xs as $x) { if (!$x) continue; return $x; } }'
+  - '<?php function f($xs) { foreach ($xs as $x) { if ($x) return $x; } }'
+  - '<?php function f($rows) { foreach ($rows as $row) { foreach ($row as $x) { if ($x) return $x; } } }'
 invalid:
   - 'function first_item($items) { foreach ($items as $item) { return $item; } }'
   - "<?php function f($items) { foreach ($items as $k => $v) { return $k; } }"
   - "<?php function f($items) { foreach ($items as $item) { $x = g($item); return $x; } }"
   - "<?php function f($items) { foreach ($items as $item) { echo $item; return; } }"
   - "<?php function f($rows) { foreach ($rows as $row) { foreach ($row as $c) { return $c; } } }"
+  - '<?php function f($xs) { foreach ($xs as $x): return $x; endforeach; }'
+  - '<?php function f($xs) { foreach ($xs as $x) return $x; }'
+  - '<?php function f($rows) { foreach ($rows as $row) { foreach ($row as $x) { continue; } return $row; } }'
+  - '<?php function f($rows) { foreach ($rows as $row) { for (;;) { continue; } return $row; } }'
+  - '<?php function f($rows) { foreach ($rows as $row) { while (ready()) { continue; } return $row; } }'
+  - '<?php function f($rows) { foreach ($rows as $row) { do { continue; } while (ready()); return $row; } }'
+  - '<?php function f($rows) { foreach ($rows as $row) { $cb = function () { continue; }; return $row; } }'
