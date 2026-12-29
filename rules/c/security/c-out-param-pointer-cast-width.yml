@@ -4,18 +4,56 @@ id: c-out-param-pointer-cast-width
 language: c
 severity: warning
 message: >-
-  Address of a variable is cast to a pointer of a different type when passed
-  as an argument; verify the callee writes the variable's declared width.
+  A call argument casts an addressed object to an integer pointer type.
+  Verify that a callee write uses the object's actual type and width.
 note: >-
-  Matches the literal syntax of a cast applied to the address of an identifier
-  inside a call argument. It does not know the variable's declared type or the
-  callee's expected width, so it cannot confirm a width mismatch.
+  Matches casts of an identifier or struct member address to common integer
+  pointer types when the cast is used as a call argument. Initializers,
+  array elements, byte-pointer casts and non-call casts are skipped. It does
+  not resolve the object's declared type or prove that the callee writes
+  through the pointer, so a redundant same-type cast can still be reported.
+utils:
+  addressed-lvalue:
+    any:
+      - kind: pointer_expression
+        regex: '^&'
+        has:
+          field: argument
+          any:
+            - kind: identifier
+            - kind: field_expression
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          kind: pointer_expression
+          regex: '^&'
+          has:
+            field: argument
+            any:
+              - kind: identifier
+              - kind: field_expression
 rule:
-  pattern: '(unsigned int *)&$VAR'
+  kind: cast_expression
+  all:
+    - has:
+        field: type
+        kind: type_descriptor
+        regex: >-
+          ^(?:(?:const|volatile|restrict)\s+)*(?:unsigned(?:\s+int)?|signed(?:\s+int)?|int|u?int(?:8|16|32|64)_t|DWORD|WORD|socklen_t)(?:\s+(?:const|volatile|restrict))*\s*\*(?:\s+(?:const|volatile|restrict))*$
+    - has:
+        field: value
+        matches: addressed-lvalue
+    - inside:
+        kind: argument_list
+        stopBy:
+          not:
+            kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
