@@ -4,23 +4,41 @@ id: c-gnuc-minor-checked-without-major
 language: c
 severity: warning
 message: >-
-  __GNUC_MINOR__ is compared after a non-strict __GNUC__ check, which rejects
-  later major releases with a smaller minor.
+  The __GNUC_MINOR__ test also applies to later major versions, so a newer
+  compiler with a smaller minor number is rejected. Write __GNUC__ > N ||
+  (__GNUC__ == N && __GNUC_MINOR__ >= M).
 note: >-
-  Matches literal syntax only; it excludes conjunctions wrapped in parentheses
-  (e.g. as an alternative to a strict major test) without verifying the
-  surrounding logic.
+  Matches a lower bound on __GNUC__ directly followed by && and a lower
+  bound on __GNUC_MINOR__. It is skipped when an enclosing || also tests a
+  lower bound on __GNUC__.
 rule:
+  kind: binary_expression
   all:
-    - kind: binary_expression
-    - pattern: '__GNUC__ >= $N && __GNUC_MINOR__ >= $M'
+    - has: {field: operator, regex: '^&&$'}
+    - has:
+        field: right
+        regex: '^[(\s]*__GNUC_MINOR__\s*>=?\s*[0-9]+[)\s]*$'
+        not:
+          regex: '>=\s*0[)\s]*$'
+    - has:
+        field: left
+        any:
+          - regex: &major '^[(\s]*__GNUC__\s*>=?\s*[0-9]+[)\s]*$'
+          - kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^&&$'}
+              - has: {field: right, regex: *major}
     - not:
         inside:
-          kind: parenthesized_expression
+          stopBy: end
+          kind: binary_expression
+          all:
+            - has: {field: operator, regex: '^\|\|$'}
+            - has: {regex: *major}
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
