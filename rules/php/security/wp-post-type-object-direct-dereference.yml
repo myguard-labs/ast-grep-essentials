@@ -4,18 +4,81 @@ id: wp-post-type-object-direct-dereference
 language: php
 severity: warning
 message: >-
-  Property fetch directly on the result of get_post_type_object() without a
-  null check.
+  Direct property access on get_post_type_object() can fail when the lookup
+  returns null; assign and check the result first.
 note: >-
-  Syntactic match only. Flags a property access chained directly onto a
-  get_post_type_object() call; it does not check guards, types, or variable
-  flow elsewhere in the file.
+  Syntactic single-file check for direct property access on a bare or
+  explicitly global get_post_type_object() call with exactly one argument.
+  PHP function-name case variants and parentheses around the call are
+  covered. Null coalescing, direct isset() or empty(), nullsafe access, and
+  a same-argument short-circuit check are excluded. It does not resolve
+  function identity, post-type registration or lifecycle, or checks after
+  the result is stored in a variable.
+utils:
+  post-type-object-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(?i:\\?get_post_type_object)$'
+      - has:
+          field: arguments
+          all:
+            - has:
+                kind: argument
+                nthChild: {position: 1, ofRule: {kind: argument}}
+                has:
+                  pattern: $ARG
+            - not:
+                has:
+                  kind: argument
+                  nthChild: {position: 2, ofRule: {kind: argument}}
+  post-type-object-receiver:
+    any:
+      - matches: post-type-object-call
+      - kind: parenthesized_expression
+        has:
+          matches: post-type-object-call
+          stopBy:
+            not:
+              kind: parenthesized_expression
 rule:
-  pattern: 'get_post_type_object($ARG)->$PROP'
+  kind: member_access_expression
+  all:
+    - has:
+        field: object
+        matches: post-type-object-receiver
+    - not:
+        inside:
+          any:
+            - kind: binary_expression
+              regex: '\?\?'
+            - kind: function_call_expression
+              has:
+                field: function
+                regex: '^(?i:isset|empty)$'
+          stopBy:
+            not:
+              any:
+                - kind: member_access_expression
+                - kind: argument
+                - kind: arguments
+                - kind: parenthesized_expression
+    - not:
+        inside:
+          field: right
+          kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^&&$'
+            - has:
+                field: left
+                matches: post-type-object-call
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
