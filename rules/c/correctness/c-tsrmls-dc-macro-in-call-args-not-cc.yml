@@ -2,24 +2,50 @@
 
 id: c-tsrmls-dc-macro-in-call-args-not-cc
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  TSRMLS_DC is used as a trailing call argument; the call form TSRMLS_CC is
-  expected here.
+  Deprecated rule ID; use c-tsrmls-dc-at-call-site. The canonical rule
+  covers declaration-form macros in direct, nested, and recovered calls.
 note: >-
-  Purely syntactic check for a literal TSRMLS_DC identifier as the last
-  argument of a call expression. It does not verify the callee signature,
-  macro expansion, or ZTS configuration.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-tsrmls-dc-at-call-site and do not emit this rule.
 rule:
-  pattern: '$F($$$ARGS, TSRMLS_DC)'
+  any:
+    - all:
+        - kind: identifier
+        - regex: '^TSRMLS_DC$'
+        - any:
+            - inside:
+                kind: argument_list
+                inside:
+                  kind: call_expression
+            - inside:
+                any:
+                  - kind: ERROR
+                  - kind: concatenated_string
+                inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+    - all:
+        - kind: macro_type_specifier
+        - has:
+            field: type
+            kind: type_descriptor
+            has:
+              any:
+                - kind: identifier
+                  regex: '^TSRMLS_DC$'
+                - kind: type_identifier
+                  regex: '^TSRMLS_DC$'
+              stopBy: end
+        - inside:
+            kind: compound_statement
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-tsrmls-dc-at-call-site
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'one(a TSRMLS_DC);'
-    - 'one(mk(a, a TSRMLS_DC));'
