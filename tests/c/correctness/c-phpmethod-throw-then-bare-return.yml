@@ -14,6 +14,11 @@ valid:
       if (n < 0) return;
       do_work();
     }
+  - 'PHP_METHOD(Foo, bar) { if (!x) return; zend_throw_error(NULL, "m"); }'
+  - 'PHP_METHOD(Foo, bar) { zend_throw_error(NULL, "m"); cleanup(); return; }'
+  - 'PHP_METHOD(Foo, bar) { if (x) { zend_throw_error(NULL, "m"); } else { return; } }'
+  - 'void f(void) { zend_throw_error(NULL, "m"); return; }'
+  - 'PHP_METHOD(Foo, bar) { wrapper(zend_throw_error(NULL, "m")); return; }'
 invalid:
   - >-
     PHP_METHOD(ArrayObject, exchangeArray) { if (x) { zend_throw_error(NULL,
@@ -32,3 +37,6 @@ invalid:
         return;
       }
     }
+  - 'PHP_METHOD(Foo, bar) { zend_throw_error(NULL, "m"); /* reason */ return; }'
+  - 'PHP_METHOD(Foo, bar) { if (x) RETURN_THROWS(); zend_throw_error(NULL, "m"); return; }'
+  - 'PHP_METHOD(Foo, bar) { if (x) { zend_throw_error(NULL, "m"); return; } }'

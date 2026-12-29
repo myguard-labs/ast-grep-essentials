@@ -4,29 +4,50 @@ id: c-phpmethod-throw-then-bare-return
 language: c
 severity: warning
 message: >-
-  zend_throw_error is followed by a bare return; use RETURN_THROWS() in
-  PHP_METHOD bodies.
+  zend_throw_error is immediately followed by a bare return in a PHP_METHOD
+  body; use RETURN_THROWS().
 note: >-
-  Syntactic only. Matches a zend_throw_error call statement directly followed
-  by a bare return statement; does not verify that the enclosing function is a
-  PHP_METHOD body or resolve control flow.
+  Matches the bare return statement immediately following a direct
+  zend_throw_error call statement in a parser-recognized PHP_METHOD body,
+  allowing comments between them. Statement order, nesting and method
+  ownership are structural, so unrelated returns, separate branches,
+  intervening cleanup, wrapper calls and ordinary C functions are excluded.
+  It does not resolve macro redefinitions or control flow inside the throw
+  call.
 rule:
+  kind: return_statement
+  regex: '^return\s*;$'
   all:
-    - kind: compound_statement
-      has:
-        stopBy: end
-        pattern: 'zend_throw_error($$$ARGS);'
-    - has:
-        stopBy: end
-        pattern: 'return;'
-    - not:
+    - follows:
+        kind: expression_statement
         has:
-          stopBy: end
-          pattern: 'RETURN_THROWS();'
+          kind: call_expression
+          all:
+            - has:
+                field: function
+                kind: identifier
+                regex: '^zend_throw_error$'
+            - not:
+                inside:
+                  kind: call_expression
+        stopBy:
+          not:
+            kind: comment
+    - inside:
+        kind: compound_statement
+        follows:
+          kind: expression_statement
+          has:
+            kind: call_expression
+            has:
+              field: function
+              kind: identifier
+              regex: '^PHP_METHOD$'
+        stopBy: end
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
