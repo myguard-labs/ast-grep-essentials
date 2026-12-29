@@ -4,24 +4,73 @@ id: nginx-ifdef-tlsext-without-ssl-guard
 language: c
 severity: warning
 message: >-
-  SSL_CTRL_SET_TLSEXT_HOSTNAME is tested without also testing the NGX_HTTP_SSL
-  build flag.
+  SSL_CTRL_SET_TLSEXT_HOSTNAME is tested without an enclosing or nested
+  NGX_HTTP_SSL or NGX_STREAM_SSL build guard.
 note: >-
-  Single-file syntactic check on preprocessor lines only; it does not resolve
-  macro definitions, includes, or whether the guarded code is reachable in a
-  given build.
+  Single-file syntactic check on positive #ifdef, #if defined, and #elif
+  defined tests. It accepts an enclosing or nested HTTP or stream SSL build
+  guard and ignores #ifndef capability checks. It does not resolve macro
+  definitions, includes, compound branch reachability, or whether all
+  statements in a partly nested block share the build guard.
+utils:
+  tls-extension-test:
+    any:
+      - all:
+          - kind: preproc_ifdef
+          - regex: '^#ifdef[ \t]+SSL_CTRL_SET_TLSEXT_HOSTNAME(?:[ \t\r\n]|$)'
+          - has:
+              field: name
+              regex: '^SSL_CTRL_SET_TLSEXT_HOSTNAME$'
+      - all:
+          - any:
+              - kind: preproc_if
+              - kind: preproc_elif
+          - has:
+              field: condition
+              kind: preproc_defined
+              has:
+                kind: identifier
+                regex: '^SSL_CTRL_SET_TLSEXT_HOSTNAME$'
+                stopBy: end
+  ssl-build-guard:
+    any:
+      - kind: preproc_ifdef
+        has:
+          field: name
+          regex: '^NGX_(HTTP|STREAM)_SSL$'
+      - any:
+          - kind: preproc_if
+          - kind: preproc_elif
+        has:
+          field: condition
+          has:
+            kind: identifier
+            regex: '^NGX_(HTTP|STREAM)_SSL$'
+            stopBy: end
 rule:
-  kind: preproc_ifdef
-  has:
-    field: name
-    regex: '^SSL_CTRL_SET_TLSEXT_HOSTNAME$'
+  matches: tls-extension-test
+  any:
+    - all:
+        - not:
+            kind: preproc_elif
+        - not:
+            inside:
+              matches: ssl-build-guard
+              stopBy: end
+        - not:
+            has:
+              matches: ssl-build-guard
+              stopBy: end
+    - all:
+        - kind: preproc_elif
+        - not:
+            has:
+              matches: ssl-build-guard
+              stopBy: end
 metadata:
-  known_false_positives: '`#if (NGX_HTTP_SSL)` enclosing `#ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME` is reported although the outer block tests NGX_HTTP_SSL'
-  todo_cases:
-    - "#if defined SSL_CTRL_SET_TLSEXT_HOSTNAME\nint a;\n#endif"
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

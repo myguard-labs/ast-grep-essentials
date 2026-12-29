@@ -18,7 +18,34 @@ valid:
     #ifdef NGX_HTTP_SSL
     int ngx_http_ssl_servername(void);
     #endif
-
+  - |-
+    #if (NGX_HTTP_SSL)
+    #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
+    int x;
+    #endif
+    #endif
+  - |-
+    #ifdef NGX_HTTP_SSL
+    #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
+    int x;
+    #endif
+    #endif
+  - |-
+    #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
+    #if (NGX_HTTP_SSL)
+    int x;
+    #endif
+    #endif
+  - |-
+    #if (NGX_STREAM_SSL)
+    #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
+    int x;
+    #endif
+    #endif
+  - |-
+    #ifndef SSL_CTRL_SET_TLSEXT_HOSTNAME
+    #error "OpenSSL with SNI support is required"
+    #endif
 invalid:
   - |-
     #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
@@ -37,4 +64,18 @@ invalid:
   - |-
     #ifdef SSL_CTRL_SET_TLSEXT_HOSTNAME
     static int ngx_ssl_servername_cb(void *s, int *ad, void *arg) { return 0; }
+    #endif
+  - |-
+    #if defined(SSL_CTRL_SET_TLSEXT_HOSTNAME)
+    int x;
+    #endif
+  - |-
+    #if defined SSL_CTRL_SET_TLSEXT_HOSTNAME
+    int x;
+    #endif
+  - |-
+    #if OTHER
+    int a;
+    #elif defined(SSL_CTRL_SET_TLSEXT_HOSTNAME)
+    int x;
     #endif
