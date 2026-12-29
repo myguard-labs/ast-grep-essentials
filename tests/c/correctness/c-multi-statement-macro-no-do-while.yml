@@ -1,23 +1,42 @@
 id: c-multi-statement-macro-no-do-while
 valid:
-  - '#define INIT_PAIR(q) do { (q)->prev = (q); (q)->next = (q); } while (0)'
+  - '#define FC(x) { \ zend_function *p; \ call(x); \ }'
   - |-
-    #define MAX(a, b) ((a) > (b) ? (a) : (b))
+    #define SWAP_INT(a, b) do { int t = a; a = b; b = t; } while (0)
   - |-
-    #define SWAP(a, b) ((a) ^= (b), (b) ^= (a), (a) ^= (b))
+    #define ADD(a, b) ((a) + (b))
   - |-
-    #define RESET(p) do { (p)->a = 0; \
-        (p)->b = 0; } while (0)
+    #define BUMP(a, b) ((a)++, (b)++)
+  - '#define list_for_each(p, h) for (p = (h)->next; p != (h); p = p->next)'
+  - '#define CLEAR(a, n) for (int i = 0; i < (n); ++i) (a)[i] = 0'
+  - '#define MAX(a, b) ({ int _a = (a); int _b = (b); _a > _b ? _a : _b; })'
+  - '#define LIST_HEAD(n, t) struct n { struct t *first; struct t **last; }'
+  - '#define SET(x) if (x) enable(); else disable()'
+  - '#define INC(a) (a)++;'
   - |-
-    #define CLEAR(p)   do { (p)->a = 0; (p)->b = 0; } while (0)
+    #define FC(x) { \
+        zend_function *p; \
+        call(x); \
+    }
+  - '#define MSG(x) puts("a; b")'
+  - '#define NAME(x) case x: return #x; break'
+  - '/* #define A(x) case x: f(x); default: els(x) */'
 invalid:
-  - '#define INIT_PAIR(q) (q)->prev = (q); (q)->next = (q)'
+  - '#define FC(x) \ zend_function *p; \ call(x)'
   - |-
-    #define SWAP(a, b) t = a; a = b; b = t
+    #define BUMP(a, b) a++; b++
   - |-
-    #define RESET(p) (p)->a = 0; \
-        (p)->b = 0
+    #define CLEAR(p) (p)->a = 0; (p)->b = 0
   - |-
-    #define DO_BOTH(a) do_one(a); do_two(a)
+    #define LOG_AND_FAIL(x) \
+        log(x); \
+        fail(x)
+  - '#define UPDATE(x) do { (x)++; } while (0); notify(x)'
+  - '#define A(x) f(x); exit(1)'
+  - '#define A(x) f(x); el(1)'
+  - '#define A(x) f(x); elsif(1)'
+  - '#define GUARD(x) if (x) bar(); baz();'
   - |-
-    #define GUARD(x) if (x) bar(); baz();
+    #define A(x) g(";"); f((x), h(")"))\
+     ; k(x)
+  - '#define DO(a) default_one(a); two(a)'
