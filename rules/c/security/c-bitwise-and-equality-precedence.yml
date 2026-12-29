@@ -4,25 +4,56 @@ id: c-bitwise-and-equality-precedence
 language: c
 severity: warning
 message: >-
-  Bitwise & or | has an unparenthesized ==/!= comparison as its right operand,
-  so the comparison is evaluated first.
-note: 'Matches syntax only; it does not tell whether the precedence was intended.'
+  An operand of bitwise &, | or ^ is an unparenthesized comparison. The
+  comparison binds first, so the bitwise operator works on its 0 or 1
+  result. Add parentheses.
+note: >-
+  Matches a comparison as the right operand, or a comparison that starts
+  with a number literal as the left operand. Expressions that combine two
+  comparisons are skipped. It does not tell whether the grouping was
+  intended.
 rule:
+  kind: binary_expression
   all:
-    - kind: binary_expression
     - has:
         field: operator
-        regex: '^(&|\|)$'
-    - has:
-        field: right
-        kind: binary_expression
-        has:
-          field: operator
-          regex: '^(==|!=)$'
+        regex: '^[&|^]$'
+    - any:
+        - all:
+            - has:
+                field: right
+                kind: binary_expression
+                has: &compare
+                    field: operator
+                    regex: '^([=!<>]=|<|>)$'
+            - not:
+                has:
+                  field: left
+                  any: &boolean
+                    - &comparison
+                      kind: binary_expression
+                      has: *compare
+                    - kind: parenthesized_expression
+                      has: *comparison
+        - all:
+            - has:
+                field: left
+                kind: binary_expression
+                all:
+                  - has:
+                      field: left
+                      kind: number_literal
+                  - has:
+                      field: operator
+                      regex: '^([=!<>]=|<|>)$'
+            - not:
+                has:
+                  field: right
+                  any: *boolean
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -30,4 +61,3 @@ metadata:
   cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'return a | b == c; (rule also matches | although its claim is about &)'
