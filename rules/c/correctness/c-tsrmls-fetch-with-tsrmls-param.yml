@@ -4,32 +4,54 @@ id: c-tsrmls-fetch-with-tsrmls-param
 language: c
 severity: warning
 message: >-
-  This function takes a TSRMLS parameter and also calls TSRMLS_FETCH() in its
-  body, which shadows the passed-in thread-safe context.
-note: |-
-  Purely syntactic check for a function definition with a TSRMLS_D or TSRMLS_DC
-  token outside any braced block and a TSRMLS_FETCH() call. It does not resolve
-  types, macro expansion, or which context is actually in scope.
+  TSRMLS_FETCH() redeclares or shadows the thread-safe context already
+  received through TSRMLS_D or TSRMLS_DC. Remove the fetch and use the
+  passed context.
+note: >-
+  Matches a named C function whose own parameter list contains TSRMLS_D or
+  TSRMLS_DC and whose own body calls TSRMLS_FETCH(). Callback parameters,
+  returned-function signatures, and nested function bodies are excluded. It
+  does not expand macros, resolve types, or determine ZTS configuration.
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
     - has:
-        pattern: 'TSRMLS_FETCH()'
-        stopBy: end
+        all:
+          - kind: function_declarator
+          - has:
+              field: declarator
+              kind: identifier
+          - has:
+              field: parameters
+              kind: parameter_list
+              has:
+                any:
+                  - kind: identifier
+                    regex: '^TSRMLS_DC?$'
+                  - kind: type_identifier
+                    regex: '^TSRMLS_DC?$'
+                stopBy:
+                  not:
+                    any:
+                      - kind: parameter_declaration
+                      - kind: pointer_declarator
+        stopBy:
+          not:
+            any:
+              - kind: function_declarator
+              - kind: pointer_declarator
+              - kind: parenthesized_declarator
     - has:
-        stopBy: end
-        regex: '^TSRMLS_DC?$'
-        any:
-          - kind: identifier
-          - kind: type_identifier
-        not:
-          inside:
-            kind: compound_statement
-            stopBy: end
+        field: body
+        kind: compound_statement
+        has:
+          pattern: 'TSRMLS_FETCH()'
+          stopBy:
+            kind: function_definition
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
