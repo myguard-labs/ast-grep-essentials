@@ -4,18 +4,48 @@ id: php-error-log-var-export-debug
 language: php
 severity: warning
 message: >-
-  Avoid logging variable dumps via error_log(); this may write
-  request-controlled data to the server log.
+  A complete variable dump is passed to error_log(); it may expose request
+  data, credentials, or other sensitive fields in logs.
 note: >-
-  Syntactic match only: flags error_log() whose sole argument is a literal
-  var_export(...) or print_r(...) call. It does not check whether the dumped
-  value is sensitive, reachable, or whether the call is in debug-only code.
+  Syntactic match only. Reports error_log() when its first argument contains
+  a literal var_export(..., true) or print_r(..., true) call, including
+  global-qualified and case-insensitive spellings, string concatenation, and
+  the optional error_log destination arguments. The explicit true flag is
+  required because false or an omitted flag prints the dump directly instead
+  of returning it to error_log(). It does not resolve aliases, sensitivity,
+  reachability, sanitization, or whether the call is limited to debugging.
 rule:
-  pattern: 'error_log(var_export($$$ARGS))'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?error_log$'
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          kind: argument
+          has:
+            stopBy: end
+            kind: function_call_expression
+            all:
+              - has:
+                  field: function
+                  regex: '(?i)^\\?(var_export|print_r)$'
+              - has:
+                  field: arguments
+                  all:
+                    - has:
+                        nthChild: 2
+                        kind: argument
+                        regex: '(?i)^\(*\s*true\s*\)*$'
+                    - not:
+                        has:
+                          nthChild: 3
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -24,8 +54,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/532.html'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A09:2025'
-  todo_cases:
-    - "<?php error_log( print_r( $x, true ) );"
-    - "<?php \\error_log( var_export( $x, true ) );"
-    - "<?php error_log( var_export( $x, true ), 3, '/tmp/x.log' );"
-    - "<?php error_log( 'x' . var_export( $x, true ) );"
