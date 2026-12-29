@@ -4,21 +4,63 @@ id: php-explode-destructure-unbounded
 language: php
 severity: warning
 message: >-
-  list() destructures exactly two targets from an explode() call with no limit
-  argument; a value containing extra separators loses its tail.
+  Two-target destructuring consumes an explode() call without a limit;
+  additional separators are discarded instead of remaining in the second
+  value.
 note: >-
-  Syntactic check only. Matches list() with two targets assigned from
-  explode() with exactly two arguments. It cannot verify that the separator
-  can occur in the data, that explode is the global PHP function, or value
-  types, and it does no dataflow or reachability analysis.
+  Syntactic check for list() or short-array destructuring with exactly two
+  named targets and an explode() call with exactly two explicit arguments.
+  It covers leading global backslashes, function-name case variants, and one
+  redundant parenthesis layer. The conventional explode(' ', microtime())
+  pair is excluded because microtime() returns exactly two fields. Argument
+  unpacking is excluded because it may supply a limit. The rule cannot prove
+  that the separator occurs in the data, that discarded fields matter, or
+  that a non-global namespace import changes function identity.
+utils:
+  unbounded-explode-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?explode$'
+      - has:
+          field: arguments
+          all:
+            - has:
+                nthChild: 2
+                not:
+                  has:
+                    kind: variadic_unpacking
+            - not:
+                has:
+                  nthChild: 3
+      - not:
+          regex: '(?i)^\\?explode\s*\(\s*[''"] [''"]\s*,\s*\\?microtime\s*\(\s*\)\s*\)$'
 rule:
-  pattern: 'list($A, $B) = explode($SEP, $STR)'
+  kind: assignment_expression
+  all:
+    - has:
+        field: left
+        kind: list_literal
+        all:
+          - has:
+              nthChild: 1
+          - has:
+              nthChild: 2
+          - not:
+              has:
+                nthChild: 3
+    - has:
+        field: right
+        any:
+          - matches: unbounded-explode-call
+          - kind: parenthesized_expression
+            has:
+              matches: unbounded-explode-call
 metadata:
-  todo_cases:
-    - "<?php [$a, $b] = explode(\":\", $s);"
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-10'
   source: 'MyGuard'
   modified_by: MyGuard
