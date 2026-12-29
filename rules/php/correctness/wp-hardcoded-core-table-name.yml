@@ -2,28 +2,39 @@
 
 id: wp-hardcoded-core-table-name
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  SQL string hard-codes a core WordPress table name; use the $wpdb table
-  property instead.
-note: |-
-  Syntactic check only. Matches string content where the word FROM (any letter
-  case) is followed by whitespace, an optional backtick, and one of these
-  lowercase names with the wp_ prefix: users, usermeta, posts, postmeta,
-  comments, commentmeta, terms, termmeta, term_taxonomy, term_relationships,
-  options, links. JOIN, UPDATE, and INTO are not checked. A name separated from
-  FROM by an escape sequence or interpolation is not reported. It does not
-  resolve the table prefix, multisite context, or whether the string is executed
-  as SQL, so prose with the same wording is also reported.
+  Deprecated rule ID; use wp-hardcoded-table-prefix-sql. The maintained
+  target covers all literal wp_ table prefixes, SQL context, qualification,
+  and string forms.
+note: >-
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use wp-hardcoded-table-prefix-sql and do not emit this rule.
+utils:
+  php-string:
+    any:
+      - kind: string
+      - kind: encapsed_string
+      - kind: heredoc
+      - kind: nowdoc
+  direct-hardcoded-table:
+    all:
+      - matches: php-string
+      - regex: >-
+          (?is)\b(?:SELECT|DELETE|UPDATE|REPLACE)\b(?:[^'"]|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")*?(?:^|[^A-Za-z0-9_'"]|\\[nrt])(?:FROM|JOIN)(?:\s|\\[nrt])+`?wp_[A-Za-z0-9_-]*`?(?:\s|\\[nrt]|['",;)]|\{|\$|$)
+  qualified-hardcoded-table:
+    all:
+      - matches: php-string
+      - regex: >-
+          (?is)\b(?:SELECT|DELETE|UPDATE|REPLACE)\b(?:[^'"]|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")*?(?:^|[^A-Za-z0-9_'"]|\\[nrt])(?:FROM|JOIN)(?:\s|\\[nrt])+`?[A-Za-z0-9_-]+`?\s*\.\s*`?wp_[A-Za-z0-9_-]*`?(?:\s|\\[nrt]|['",;)]|\{|\$|$)
 rule:
-  kind: string_content
-  regex: >-
-    \b(?i:from)\s+`?wp_(users|usermeta|posts|postmeta|comments|commentmeta|terms|termmeta|term_taxonomy|term_relationships|options|links)\b
+  any:
+    - matches: direct-hardcoded-table
+    - matches: qualified-hardcoded-table
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: wp-hardcoded-table-prefix-sql
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
