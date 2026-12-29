@@ -4,20 +4,24 @@ id: c-http-version-string-space
 language: c
 severity: warning
 message: >-
-  This string literal uses a space between HTTP and the version number; HTTP
-  version text should use the slash form such as HTTP/1.1.
-note: |-
-  Purely syntactic match on a complete string literal whose text begins with
-  HTTP, a space, and a single digit that is not followed by another digit or an
-  ASCII letter, so text such as HTTP 404 or HTTP 2xx is not reported. It does
-  not check whether the string is used as a protocol string at runtime.
+  This string literal appears to spell an HTTP version with a space instead
+  of a slash, such as HTTP 1.1 instead of HTTP/1.1.
+note: >-
+  Matches an HTTP token at the start of a C string or after a token
+  boundary, including common whitespace escapes. The candidate must be a
+  standalone one-digit version, a dotted version, or precede an escaped line
+  break; status codes, status classes, quantities such as 'HTTP 5-second',
+  and identifier-like X-HTTP text are skipped. Prefixes L, u8, u and U and
+  backslash-newline continuations are supported. This is purely syntactic.
 rule:
   kind: string_literal
-  regex: '^(u8|[LuU])?\"HTTP [0-9]([^0-9A-Za-z].*)?\"$'
+  regex: >-
+    (?s)^(?:u8|[LuU])?"(?:HTTP|.*(?:[^A-Za-z0-9_\\"-]|\\(?:[abfnrtv]|0?12|x(?:09|0[aA]|0[dD]|20)|u201[34]|U0000201[34]))HTTP)
+    [0-9](?:"|(?:\.[0-9xX]|\\[rn]).*")$
 metadata:
-  rule_modified_at: '2026-11-25'
-  ast_grep_tested_version: 0.51.3
-  validated_at: '2026-11-25'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
