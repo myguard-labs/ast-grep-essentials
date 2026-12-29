@@ -4,24 +4,46 @@ id: php-cron-unschedule-loop-per-event
 language: php
 severity: warning
 message: >-
-  wp_unschedule_event() is called inside a foreach loop, removing cron events
-  one at a time. Review whether the cron array can be edited in a single pass.
+  This foreach body calls wp_unschedule_event(), which may remove cron
+  events one at a time; prefer wp_unschedule_hook() or
+  wp_clear_scheduled_hook() when the whole hook or argument set should be
+  cleared.
 note: >-
-  Syntactic match only. It flags a wp_unschedule_event() call nested inside a
-  foreach loop and does not verify the loop iterates cron data, resolve types,
-  or prove performance impact.
+  Syntactic match on a direct wp_unschedule_event call in a foreach body.
+  Calls in the iterable expression, nested loops, functions, methods,
+  closures, and arrow functions are excluded, as is first-class callable
+  syntax. It does not prove how many iterations run or whether per-event
+  removal is required. Public bulk APIs preserve cron-backend filters;
+  direct cron-array edits may not.
 rule:
-  kind: function_call_expression
+  kind: foreach_statement
   has:
-    field: function
-    regex: '^\\?wp_unschedule_event$'
-  inside:
-    kind: foreach_statement
-    stopBy: end
+    field: body
+    has:
+      matches: unschedule-call
+      stopBy:
+        any:
+          - kind: foreach_statement
+          - matches: function-boundary
+utils:
+  unschedule-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?wp_unschedule_event$'
+      - not:
+          regex: '(?s)\(\s*\.\.\.\s*\)$'
+  function-boundary:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+      - kind: anonymous_function
+      - kind: arrow_function
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
