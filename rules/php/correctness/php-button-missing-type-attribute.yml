@@ -4,25 +4,27 @@ id: php-button-missing-type-attribute
 language: php
 severity: warning
 message: >-
-  This literal HTML button start tag in PHP output has no type attribute;
-  review whether it should declare type explicitly.
+  This literal PHP string contains a button start tag without an explicit
+  type attribute; review whether it should declare button, submit, or reset.
 note: >-
-  Syntactic match on a literal button start tag inside a PHP string only. It
-  does not check whether the button is inside a form, whether it is
-  intentionally a submit button, or any runtime or template-generated markup.
+  Syntactic scan of single- and double-quoted PHP string nodes. It reports a
+  string containing a literal button start tag unless that string also
+  contains a type attribute on a button start tag. It does not parse
+  embedded HTML, combine concatenated fragments, determine form context, or
+  distinguish multiple button tags in one string.
 rule:
+  any:
+    - kind: string
+    - kind: encapsed_string
   all:
-    - pattern: '''<button id="wp-link-close"><span>Close</span></button>'''
+    - regex: '(?is)<button(?:\s[^>]*)?>'
     - not:
-        pattern: '''<button type="button" id="wp-link-close"><span>Close</span></button>'''
+        regex: '(?is)<button\b[^>]*\s+type\s*='
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php echo '<button id=\"wp-link-close\" class=\"x\"><span>Close</span></button>';"
-    - "<?php echo \"<button id=\\\"wp-link-close\\\"><span>Close</span></button>\";"
