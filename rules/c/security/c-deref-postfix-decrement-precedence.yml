@@ -2,24 +2,43 @@
 
 id: c-deref-postfix-decrement-precedence
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Dereferenced postfix decrement moves the pointer; the pointee is not
-  changed. Add parentheses if the pointee was intended.
+  Deprecated rule ID; use c-deref-postdecrement-discarded. The value read
+  through a postfix decrement is discarded.
 note: >-
-  Matches the literal syntax of a dereference applied to a postfix decrement
-  without parentheses. It does not resolve types, aliasing, or whether the
-  pointer movement is intended.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-deref-postdecrement-discarded and do not emit this
+  rule.
 rule:
-  pattern: '*$P--'
+  kind: pointer_expression
+  regex: '^\*'
+  all:
+    - has:
+        kind: update_expression
+        regex: '--$'
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - kind: pointer_expression
+    - inside:
+        kind: expression_statement
+        stopBy:
+          not:
+            kind: parenthesized_expression
+        not:
+          nthChild:
+            position: 1
+            reverse: true
+          inside:
+            kind: compound_statement
+            inside:
+              kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-deref-postdecrement-discarded
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
