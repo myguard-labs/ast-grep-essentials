@@ -14,6 +14,10 @@ valid:
     # yq '.users[] | select(.roles[] != "admin") | .name' users.yml
   - |
     snippet=$'yq \'.users[] | select(.roles[] != "admin") | .name\' users.yml'
+  - |-
+    jq 'def preselect(check): all(check; .); .items[] | preselect(.tags[] != "beta")' data.json
+  - |-
+    grep -rnF 'select(.tags[] != "beta")' scripts/
 invalid:
   - >-
     OPERATOR_EXPLICIT=$(yq eval '.rules[] | select(.verbs[] != "*") |
@@ -26,3 +30,15 @@ malformed:
   - 'jq ''.items[] | select(.tags[] != "beta")'
 boundary:
   - 'jq ''.items[] | select(.tags | index("beta") | not)'' data.json'
+  - |-
+    jq '.items[] | select(.tags[]? != "beta")' data.json
+  - |-
+    jq '.items[] | select("beta" != .tags[])' data.json
+  - |-
+    jq '.items[] | select (.tags [] != "beta")' data.json
+  - |-
+    jq '.items[] | select(.spec.containers[].name != "istio-proxy")' data.json
+  - |-
+    jq '.items[] | select(.tags[] != "beta" and .enabled == true)' data.json
+  - |-
+    /usr/bin/jq '.items[] | select(.tags[] != "beta")' data.json

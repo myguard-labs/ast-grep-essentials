@@ -4,23 +4,27 @@ id: sh-yq-select-array-iter-not-equal
 language: bash
 severity: warning
 message: >-
-  select(.field[] != "literal") keeps an item when any element differs, not
-  when none equals the literal.
+  This select inequality keeps an item when any iterated array element
+  differs, not when none equals the literal.
 note: >-
-  Syntactic check of single-quoted arguments to direct yq or jq commands; the
-  filter is matched as text and not parsed as jq.
+  Syntactic text check of single-quoted filters passed to direct or
+  path-qualified yq/jq commands. It covers optional iteration, reversed
+  operands, subfields after iteration, whitespace and additional select
+  conditions. The filter is not parsed as jq; double-quoted shell filters
+  and wrapper commands remain outside this check.
 rule:
   kind: raw_string
-  regex: 'select\(\s*(\.[A-Za-z_][A-Za-z0-9_]*)+\[\]\s*!=\s*"[^"]*"\s*\)'
+  regex: >-
+    (?:^|[^A-Za-z0-9_])select[ \t]*\([ \t]*(?:(?:\.[A-Za-z_][A-Za-z0-9_]*[ \t]*)+\[\][?]?(?:[ \t]*\.[A-Za-z_][A-Za-z0-9_]*)*[ \t]*!=[ \t]*"[^"]*"|"[^"]*"[ \t]*!=[ \t]*(?:\.[A-Za-z_][A-Za-z0-9_]*[ \t]*)+\[\][?]?(?:[ \t]*\.[A-Za-z_][A-Za-z0-9_]*)*)
   inside:
     kind: command
     has:
       field: name
-      regex: '^(yq|jq)$'
+      regex: '^(?:.*/)?(yq|jq)$'
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-30'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-30'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard
