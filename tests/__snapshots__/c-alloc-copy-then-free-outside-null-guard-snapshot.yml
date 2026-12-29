@@ -1,5 +1,41 @@
 id: c-alloc-copy-then-free-outside-null-guard
 snapshots:
+  "void *f(void *s, int n) { void *r = malloc(n); if (r) { memcpy(r, s, n); if (keep) return r; } free(s); return r; }":
+    labels:
+    - source: free(s);
+      style: primary
+      start: 95
+      end: 103
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 56
+      end: 71
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 56
+      end: 71
+    - source: if (r) { memcpy(r, s, n); if (keep) return r; }
+      style: secondary
+      start: 47
+      end: 94
+  "void *f(void *s, int n) { void *r = malloc(n); if (r) { memcpy(r, s, n); } /* release */ free(s); return r; }":
+    labels:
+    - source: free(s);
+      style: primary
+      start: 89
+      end: 97
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 56
+      end: 71
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 56
+      end: 71
+    - source: if (r) { memcpy(r, s, n); }
+      style: secondary
+      start: 47
+      end: 74
   "void *r = malloc(n); if (r) memcpy(r, s, n); free(s);":
     labels:
     - source: free(s);
@@ -10,16 +46,42 @@ snapshots:
       style: secondary
       start: 28
       end: 43
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 28
+      end: 43
     - source: if (r) memcpy(r, s, n);
       style: secondary
       start: 21
       end: 44
+  "void f(void *s, int n) { if (!r) { n = 0; } else { memcpy(r, s, n); } free(s); }":
+    labels:
+    - source: free(s);
+      style: primary
+      start: 70
+      end: 78
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 51
+      end: 66
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 51
+      end: 66
+    - source: if (!r) { n = 0; } else { memcpy(r, s, n); }
+      style: secondary
+      start: 25
+      end: 69
   "void f(void *s, int n) { if (r) { memcpy(r, s, n); } else { n = 0; } free(s); }":
     labels:
     - source: free(s);
       style: primary
       start: 69
       end: 77
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 34
+      end: 49
     - source: memcpy(r, s, n)
       style: secondary
       start: 34
@@ -38,6 +100,10 @@ snapshots:
       style: secondary
       start: 61
       end: 84
+    - source: memcpy(r + 1, s, n - 1)
+      style: secondary
+      start: 61
+      end: 84
     - source: if (r != NULL) memcpy(r + 1, s, n - 1);
       style: secondary
       start: 46
@@ -52,6 +118,10 @@ snapshots:
       style: secondary
       start: 55
       end: 70
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 55
+      end: 70
     - source: if (r) { memcpy(r, s, n); }
       style: secondary
       start: 46
@@ -62,6 +132,10 @@ snapshots:
       style: primary
       start: 79
       end: 87
+    - source: memcpy(r, s, n)
+      style: secondary
+      start: 60
+      end: 75
     - source: memcpy(r, s, n)
       style: secondary
       start: 60

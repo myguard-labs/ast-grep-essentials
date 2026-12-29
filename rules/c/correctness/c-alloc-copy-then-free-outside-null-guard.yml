@@ -8,25 +8,53 @@ message: >-
   copy, outside the guard.
 note: >-
   Syntactic only; does not verify that the destination is a fresh allocation
-  or that the guard is a null check. Skips an if statement that returns or
-  jumps in any branch, because a later free is then the cleanup for the
-  other path.
+  or that the guard is a null check. The copy must be in a branch of the if
+  statement. Skips an if statement whose copying branch or else branch
+  itself ends the path with a return or jump, because the later free then
+  belongs to the other path.
+utils:
+  copy:
+    pattern: 'memcpy($D, $S, $$$A)'
+  exit:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+  leaves:
+    any:
+      - matches: exit
+      - kind: compound_statement
+        has:
+          matches: exit
 rule:
   pattern: 'free($S);'
   follows:
+    stopBy:
+      not:
+        kind: comment
     kind: if_statement
     all:
-      - has:
-          stopBy: end
-          pattern: 'memcpy($D, $S, $$$A)'
+      - any:
+          - has:
+              field: consequence
+              has:
+                stopBy: end
+                matches: copy
+          - has:
+              field: alternative
+              has:
+                stopBy: end
+                matches: copy
       - not:
           has:
-            stopBy: end
-            any:
-              - kind: return_statement
-              - kind: goto_statement
-              - kind: break_statement
-              - kind: continue_statement
+            field: consequence
+            matches: leaves
+      - not:
+          has:
+            field: alternative
+            has:
+              matches: leaves
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
