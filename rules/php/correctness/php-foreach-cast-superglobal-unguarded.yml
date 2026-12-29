@@ -3,36 +3,60 @@
 id: php-foreach-cast-superglobal-unguarded
 language: php
 severity: warning
-message: |-
-  foreach iterates an (array) cast of a request superglobal subscript with no
-  ?? fallback applied to the subscript itself.
-note: |-
-  The cast binds tighter than ??, so a fallback written after the cast does not
-  guard the subscript read. Apply it inside parentheses that follow (array).
-  Syntactic only; it does not check for an earlier isset or other guard
-  outside the shown foreach.
+message: >-
+  foreach evaluates an (array) cast of a request-superglobal subscript
+  before any outer fallback can guard the missing key.
+note: >-
+  The cast binds tighter than ?? and ?:, so a fallback outside the cast does
+  not guard the subscript read. Apply the fallback inside parentheses after
+  the cast. Syntactic only: redundant parentheses and request superglobals
+  GET, POST, REQUEST, COOKIE, and FILES are covered, but earlier guards and
+  runtime key existence are not resolved.
 rule:
   kind: foreach_statement
   any:
     - has:
-        matches: superglobal-array-cast
+        matches: unguarded-cast-term
     - has:
         kind: binary_expression
+        any:
+          - has:
+              field: left
+              matches: unguarded-cast-term
+          - has:
+              field: right
+              matches: unguarded-cast-term
+    - has:
+        kind: conditional_expression
         has:
-          field: left
-          matches: superglobal-array-cast
+          field: condition
+          matches: unguarded-cast-term
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
 utils:
+  unguarded-cast-term:
+    any:
+      - matches: superglobal-array-cast
+      - kind: parenthesized_expression
+        has:
+          matches: superglobal-array-cast
+          stopBy:
+            not:
+              kind: parenthesized_expression
   superglobal-array-cast:
     kind: cast_expression
     regex: '(?i)^\(\s*array\s*\)'
     has:
-      kind: subscript_expression
-      regex: '^\$_(POST|GET|REQUEST|COOKIE)\['
+      matches: request-superglobal-subscript
+      stopBy:
+        not:
+          kind: parenthesized_expression
+  request-superglobal-subscript:
+    kind: subscript_expression
+    regex: '^\$_(POST|GET|REQUEST|COOKIE|FILES)\s*\['
