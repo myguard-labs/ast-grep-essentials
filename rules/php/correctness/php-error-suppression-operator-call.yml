@@ -4,29 +4,47 @@ id: php-error-suppression-operator-call
 language: php
 severity: 'off'
 message: >-
-  Deprecated rule ID; use php-error-suppress-operator-call. This function call
-  is prefixed with the @ error-suppression operator, which hides its warnings
-  and errors. Consider an explicit check instead.
+  Deprecated rule ID; use php-error-suppression-operator. The target
+  replaces the former call-only matcher with the complete suppression check.
 note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
-  Normal scans use php-error-suppress-operator-call and do not emit this rule.
+  Normal scans use php-error-suppression-operator and do not emit this rule.
 rule:
-  pattern: '@$F($$$ARGS)'
-constraints:
-  F:
-    not:
-      regex: '^(header|rename|parse_url|closedir|dl|mb_internal_encoding|constant)$'
+  pattern: '@$CALL'
+  all:
+    - not:
+        pattern: '@$F(...)'
+    - not:
+        all:
+          - kind: error_suppression_expression
+          - has:
+              kind: function_call_expression
+              all:
+                - has:
+                    field: function
+                    regex: '(?i)^\\?trigger_error$'
+                - has:
+                    field: arguments
+                    has:
+                      nthChild: 2
+                      regex: '^E_USER_DEPRECATED$'
+    - not:
+        inside:
+          kind: echo_statement
+          stopBy: end
+    - not:
+        inside:
+          kind: expression_statement
+          all:
+            - regex: '^[^;]+$'
+            - follows:
+                stopBy: neighbor
+                kind: php_tag
+                regex: '^<\?=$'
 metadata:
-  deprecated_alias_of: php-error-suppress-operator-call
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: php-error-suppression-operator
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-391'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/391.html'
-  taxonomy_source_ids: 'CWE-391'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
