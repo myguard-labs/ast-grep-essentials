@@ -4,34 +4,53 @@ id: php-global-set-after-callback
 language: php
 severity: warning
 message: >-
-  A branch invokes call_user_func and returns, and a later statement assigns a
-  GLOBALS key, so the callback runs before the global is set.
+  This branch invokes a callback and returns before a later GLOBALS
+  assignment, so the callback observes the value before that update.
 note: >-
-  Syntactic ordering check only; it does not verify the callback reads the
-  global or that the later assignment is reachable on the same path.
+  Syntactic ordering check on call_user_func() or call_user_func_array() in
+  the consequence of an if whose body also has a direct return. Case
+  variants and explicit global qualification are covered. Callback calls in
+  nested functions are excluded. It does not prove that the callback reads
+  the global, whether an earlier value exists, or whether the later
+  assignment is reachable on the same runtime path.
 rule:
   kind: if_statement
   all:
     - has:
-        pattern: 'call_user_func($$$ARGS)'
-        stopBy: end
-    - has:
-        kind: return_statement
-        stopBy: end
+        field: body
+        all:
+          - has:
+              matches: callback-call
+              stopBy:
+                matches: function-boundary
+          - has:
+              kind: return_statement
+              stopBy: neighbor
     - precedes:
         stopBy: end
         kind: expression_statement
         has:
-          kind: assignment_expression
-          regex: '^\$GLOBALS\['
+          any:
+            - kind: assignment_expression
+            - kind: augmented_assignment_expression
+          regex: '^\$GLOBALS\s*\['
+utils:
+  callback-call:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '(?i)^\\?call_user_func(?:_array)?$'
+  function-boundary:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+      - kind: anonymous_function
+      - kind: arrow_function
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php if ( $x ) { call_user_func_array( $a, [] ); return; } $GLOBALS['x'] = 1;"
-    - "<?php if ( $x ) { call_user_func( $a ); return; } $GLOBALS['x'] .= 1;"

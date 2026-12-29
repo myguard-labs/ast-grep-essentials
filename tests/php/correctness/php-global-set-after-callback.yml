@@ -7,6 +7,10 @@ valid:
   - "<?php function f($a) { if ($a) { $GLOBALS['x'] = 1; call_user_func($a); return; } }"
   - "<?php function f($a) { if ($a) { call_user_func($a); return; } echo 'done'; }"
   - "<?php function f($a) { if ($a) { return; } $GLOBALS['x'] = 1; }"
+  - |-
+    <?php function f($cb) { if ($cb) { call_user_func($cb); } else { return; } $GLOBALS['x'] = 1; }
+  - |-
+    <?php function f($cb) { if ($cb) { return function () use ($cb) { call_user_func($cb); }; } $GLOBALS['x'] = 1; }
 invalid:
   - >-
     <?php function start_el( $comment, $args ) { if ( !empty($args['callback'])
@@ -15,3 +19,7 @@ invalid:
   - "<?php function f($a) { if ($a) { call_user_func($a); return; } $b = 2; $GLOBALS['x'] = $b; }"
   - "<?php function f($a) { if ($a) { call_user_func($a); return; } $GLOBALS[\"x\"] = 1; }"
   - "<?php function f($a) { if ($a) { call_user_func($a); return; } else { echo 1; } $GLOBALS['x'] = 1; }"
+  - |-
+    <?php function f($cb) { if ($cb) { \call_user_func($cb); return; } $GLOBALS ['x'] = 1; }
+  - |-
+    <?php function f($cb) { if ($cb) { CALL_USER_FUNC_ARRAY($cb, []); return; } $GLOBALS['x'] .= 1; }
