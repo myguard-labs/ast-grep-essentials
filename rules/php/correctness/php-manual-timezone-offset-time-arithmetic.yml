@@ -4,23 +4,41 @@ id: php-manual-timezone-offset-time-arithmetic
 language: php
 severity: warning
 message: >-
-  This date() call builds its timestamp by adding time() to a hand-computed
-  hour offset; timezone offsets computed this way ignore DST and the site
-  timezone setting.
+  This date() timestamp adds or subtracts a 3600-second product around
+  time(); if it is a manual timezone offset, use wp_date() or a
+  timezone-aware DateTime API instead.
 note: >-
-  Syntactic match on a date() call whose first argument is time() plus a
-  product with 3600. It does not resolve the offset source or confirm the
-  value is a timezone setting; it cannot tell whether a timezone helper is
-  used elsewhere.
+  Syntactic review check on the second argument of a direct date() call. It
+  covers either addition order, subtraction, either multiplication order,
+  optional product parentheses, case variants and explicit global
+  qualification. Duration arithmetic also matches; the rule does not resolve
+  the offset source, intent, PHP default timezone or site timezone.
 rule:
-  pattern: 'date($FMT, time() + ($OFFSET * 3600))'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?date$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild: 2
+          has:
+            matches: adjusted-timestamp
+            stopBy: neighbor
+utils:
+  adjusted-timestamp:
+    any:
+      - kind: binary_expression
+        regex: '(?is)^\\?time\s*\(\s*\)\s*[+-]\s*\(?\s*(?:.+\*\s*3600|3600\s*\*.+)\s*\)?$'
+      - kind: binary_expression
+        regex: '(?is)^\(?\s*(?:.+\*\s*3600|3600\s*\*.+)\s*\)?\s*\+\s*\\?time\s*\(\s*\)$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php date('Y', ($offset * 3600) + time());"
