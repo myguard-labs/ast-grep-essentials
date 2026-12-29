@@ -4,29 +4,112 @@ id: c-hex-decode-missing-lowercase
 language: c
 severity: warning
 message: >-
-  Hex digit decode ternary handles only uppercase 'A' range; lowercase digits
-  are decoded wrongly.
+  Hex digit conversion handles the letter branch as uppercase only, so
+  lowercase a-f produce the wrong value unless the input was case-folded
+  first.
 note: >-
-  Syntactic only; does not verify that lowercase is handled elsewhere, such as
-  by prior case folding.
+  Matches common two-way digit/letter ternaries whose letter arithmetic uses
+  0x37, decimal 55, or 'A' plus 10, including digit-first and parenthesized
+  forms. A surrounding lowercase branch and a direct low-nibble mask are
+  accepted. This is syntactic only and does not prove whether the input was
+  case-folded or restricted earlier.
+utils:
+  uppercase-value:
+    any:
+      - pattern: '$C - 0x37'
+      - pattern: '$C - 0X37'
+      - pattern: '$C - 55'
+      - pattern: "$C - 'A' + 10"
+  lowercase-value:
+    any:
+      - pattern: '$C - 0x57'
+      - pattern: '$C - 0X57'
+      - pattern: '$C - 87'
+      - pattern: "$C - 'a' + 10"
+  uppercase-condition:
+    any:
+      - pattern: "$C >= 'A'"
+      - pattern: "'A' <= $C"
+      - pattern: "$C > '9'"
+      - pattern: "'9' < $C"
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          any:
+            - pattern: "$C >= 'A'"
+            - pattern: "'A' <= $C"
+            - pattern: "$C > '9'"
+            - pattern: "'9' < $C"
+  digit-first-condition:
+    any:
+      - pattern: "$C <= '9'"
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          pattern: "$C <= '9'"
 rule:
+  kind: conditional_expression
+  any:
+    - all:
+        - has:
+            field: condition
+            matches: uppercase-condition
+        - has:
+            field: consequence
+            matches: uppercase-value
+    - all:
+        - has:
+            field: condition
+            matches: digit-first-condition
+        - has:
+            field: alternative
+            matches: uppercase-value
   all:
-    - pattern: '$C >= ''A'' ? $C - 0x37 : $E'
+    - not:
+        inside:
+          kind: binary_expression
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: operator
+                regex: '^&$'
+            - any:
+                - has:
+                    field: left
+                    regex: '^(0[xX]0*[fF]|15)$'
+                - has:
+                    field: right
+                    regex: '^(0[xX]0*[fF]|15)$'
     - not:
         inside:
           kind: conditional_expression
-          stopBy: end
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          all:
+            - has:
+                field: condition
+                any:
+                  - pattern: "$C >= 'a'"
+                  - pattern: "'a' <= $C"
+            - has:
+                field: consequence
+                matches: lowercase-value
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'unsigned char f(unsigned char c) { return (c >= ''A'') ? c - 0x37 : c - 0x30; }'
-  cwe: 'CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_source_ids: 'CWE-704'
+  cwe: 'CWE-178'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/178.html'
+  taxonomy_source_ids: 'CWE-178'
   taxonomy_cited_keys: 'cwe'
