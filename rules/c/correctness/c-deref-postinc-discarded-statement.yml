@@ -2,20 +2,42 @@
 
 id: c-deref-postinc-discarded-statement
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Dereferenced post-increment whose value is discarded; confirm the skip is
-  intended.
+  Deprecated rule ID; use c-discarded-deref-postincrement. The value read
+  through a postfix increment is discarded.
 note: >-
-  Matches the literal expression statement `*p++;` syntactically. It does not
-  prove the pointer is non-null, that the byte is unused on purpose, or
-  anything about types or aliasing.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-discarded-deref-postincrement and do not emit this
+  rule.
 rule:
-  pattern: '*$P++;'
+  kind: pointer_expression
+  regex: '^\*'
+  all:
+    - has:
+        kind: update_expression
+        regex: '\+\+$'
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - kind: pointer_expression
+    - inside:
+        kind: expression_statement
+        stopBy:
+          not:
+            kind: parenthesized_expression
+        not:
+          nthChild:
+            position: 1
+            reverse: true
+          inside:
+            kind: compound_statement
+            inside:
+              kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: c-discarded-deref-postincrement
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
