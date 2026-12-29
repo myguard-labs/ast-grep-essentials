@@ -4,36 +4,62 @@ id: sh-tap-not-ok-with-skip-directive
 language: bash
 severity: warning
 message: >-
-  A quoted echo argument starts with "not ok" and contains "# SKIP". If this
-  emits a TAP test result, some consumers may count the failure as skipped.
-  Remove the skip directive if the failure should be reported.
-note: |-
-  Checks single- and double-quoted arguments anywhere in an echo command,
-  before shell expansion or TAP parsing. Earlier arguments may precede "not
-  ok" in the output. The uppercase "# SKIP" prefix also matches longer text
-  such as "# SKIPPED". Lowercase and mixed-case spellings are not reported,
-  but TAP 14 treats directives as case-insensitive, so changing "# SKIP" to
-  "# skip" does not remove the directive.
+  An echo argument or printf format starts with "not ok" and contains a TAP
+  # SKIP directive, which can make a failure count as skipped.
+note: >-
+  Checks single- and double-quoted echo arguments and the first printf
+  format, including adjacent expansions. TAP directives are matched
+  case-insensitively with a word boundary. Escaped hashes and a later output
+  line after a literal \n escape are excluded; a shell backslash-newline
+  continuation remains one output line. The check runs before general shell
+  expansion and cannot model arbitrary echo implementations.
+utils:
+  tap-skip-quoted:
+    any:
+      - kind: string
+        regex: '^"not ok\b(?:[^\\\n]|\\\n|\\[^n\n])*(?:[^\\]|\\\n)#[ \t]*(?i:skip)\b'
+      - kind: raw_string
+        regex: '^''not ok\b(?:[^\\\n]|\\\n|\\[^n\n])*(?:[^\\]|\\\n)#[ \t]*(?i:skip)\b'
+  tap-skip-argument:
+    any:
+      - matches: tap-skip-quoted
+      - kind: concatenation
+        has:
+          matches: tap-skip-quoted
+  printf-tap-format:
+    all:
+      - matches: tap-skip-argument
+      - any:
+          - follows:
+              stopBy: neighbor
+              kind: command_name
+          - follows:
+              stopBy: neighbor
+              kind: word
+              regex: '^--$'
+              follows:
+                stopBy: neighbor
+                kind: command_name
 rule:
   kind: command
-  all:
-    - has:
-        field: name
-        regex: '^echo$'
-    - has:
-        any:
-          - kind: string
-            regex: '^"not ok\b.*# SKIP'
-          - kind: raw_string
-            regex: '^''not ok\b.*# SKIP'
+  any:
+    - all:
+        - has:
+            field: name
+            regex: '^echo$'
+        - has:
+            matches: tap-skip-argument
+    - all:
+        - has:
+            field: name
+            regex: '^printf$'
+        - has:
+            matches: printf-tap-format
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-30'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-30'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'printf "not ok %d - %s # SKIP %s\n" 1 build flaky'
-    - 'echo "not ok 1 - build # skip flaky"'
