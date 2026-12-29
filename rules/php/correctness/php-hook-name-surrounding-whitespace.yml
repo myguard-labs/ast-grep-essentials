@@ -4,35 +4,40 @@ id: php-hook-name-surrounding-whitespace
 language: php
 severity: warning
 message: >-
-  Hook name string literal has leading or trailing whitespace, so callbacks
-  registered under it will never fire.
+  This invoked hook name has leading or trailing whitespace; callbacks
+  registered under the intended trimmed name will not run.
 note: >-
-  Purely syntactic check on a single-file string literal passed directly as
-  the first argument to apply_filters or do_action. It does not resolve
-  whether the hook is actually registered or whether the call is the WordPress
-  function.
+  Syntactic check on the positional first argument of direct apply_filters()
+  and do_action() calls. Static single- and double-quoted names, case
+  variants and explicit global qualification are covered. Payload arguments,
+  dynamic names, methods and other namespace-qualified functions are
+  excluded. Callbacks deliberately registered with the exact
+  whitespace-containing name still run.
 rule:
   kind: function_call_expression
   all:
     - has:
         field: function
-        regex: '^(apply_filters|do_action)$'
+        regex: '(?i)^\\?(?:apply_filters|do_action)$'
     - has:
         field: arguments
         has:
           kind: argument
+          nthChild: 1
+          matches: whitespace-hook-argument
+utils:
+  whitespace-hook-argument:
+    all:
+      - regex: "(?s)^(?:'(?:\\s.*|.*\\s)'|\"(?:\\s.*|.*\\s)\")$"
+      - not:
           has:
-            kind: string
-            regex: '^[''"][^''"]*\s[''"]$'
+            kind: variable_name
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'do_action( ''my_hook'', '' '' ) and apply_filters( $x, ''the_title '' ) are reported on whitespace in a non-first argument'
-  todo_cases:
-    - "<?php do_action( ' init', $a );"
-    - "<?php apply_filters( \"the_title \", $t );"
