@@ -10,23 +10,34 @@ language: java
 severity: warning
 message: >-
   A cookie is added without a preceding setSecure(true) call on the same
-  identifier.
+  cookie expression. Set Secure before adding it.
 note: >-
-  This checks only preceding sibling statement syntax and identifier equality;
-  it does not establish cookie identity, runtime state, or control flow.
+  Expression-statement heuristic. Cookie expressions are compared across
+  preceding sibling statements; inline construction and factory calls are
+  reported because the result is not configured in that syntax. A factory
+  may already return a secure cookie. The rule does not resolve APIs,
+  aliases, runtime state, or control flow; setup outside an enclosing
+  control-flow block and expression-bodied lambdas are not detected.
+utils:
+  secure-true:
+    any:
+      - pattern: '$COOKIE.setSecure(true);'
+      - pattern: '$COOKIE.setSecure((true));'
+      - pattern: '$COOKIE.setSecure(((true)));'
 rule:
-  pattern: 'response.addCookie($COOKIE);'
+  pattern: '$RESPONSE.addCookie($COOKIE);'
   not:
     follows:
       stopBy: end
-      pattern: '$COOKIE.setSecure(true);'
+      matches: secure-true
 constraints:
-  COOKIE:
-    kind: identifier
+  RESPONSE:
+    not:
+      kind: method_invocation
 metadata:
-  rule_modified_at: '2026-10-06'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-06'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-09-11'
   source: 'CodeRabbit'
   modified_by: MyGuard

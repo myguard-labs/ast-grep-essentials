@@ -18,15 +18,19 @@ valid:
             response.addCookie(cookie);
         }
     }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setSecure((true)); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setSecure(true); cookie.setPath("/"); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void restore(WebDriver driver, Cookie cookie) {
+              driver.manage().addCookie(cookie);
+            } }
 invalid:
-  - |
-    public class CookieController {
-
-    @RequestMapping(value = "/cookie1", method = "GET")
-    public void setCookie(@RequestParam String value, HttpServletResponse response) {
-        Cookie cookie = new Cookie("cookie", value);
-        response.addCookie(cookie);
-    }
   - |-
     class CookieController {
         void send(HttpServletResponse response, String value) {
@@ -35,3 +39,23 @@ invalid:
             response.addCookie(cookie);
         }
     }
+  - |-
+    class H { void send(Response resp, Cookie cookie) {
+              resp.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response) {
+              response.addCookie(new Cookie("session", "value"));
+            } }
+  - |-
+    class H { void send(Response response, Cookie first, Cookie second) {
+              first.setSecure(true); response.addCookie(second);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setSecure(false); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              response.addCookie(cookie); cookie.setSecure(true);
+            } }
