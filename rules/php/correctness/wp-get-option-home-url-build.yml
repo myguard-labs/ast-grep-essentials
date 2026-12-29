@@ -2,22 +2,60 @@
 
 id: wp-get-option-home-url-build
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  Building a URL by concatenating get_option('home') bypasses home_url(); use
-  home_url() instead.
+  Deprecated rule ID; use php-get-option-home-url-concat. The target covers
+  the same direct home-option URL construction with broader PHP syntax.
 note: >-
-  Syntactic match only on a literal get_option('home') call used as the left
-  operand of string concatenation. It does not resolve runtime values,
-  filters, or whether the concatenated result is actually a URL.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-get-option-home-url-concat and do not emit this rule.
+utils:
+  home-option-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?get_option$'
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            all:
+              - any:
+                  - all:
+                      - nthChild:
+                          position: 1
+                          ofRule: {kind: argument}
+                      - not: {has: {field: name, kind: name}}
+                  - has: {field: name, kind: name, regex: '^option$'}
+              - any:
+                  - has:
+                      any:
+                        - kind: string
+                        - kind: encapsed_string
+                      regex: '^[''"]home[''"]$'
+                  - has:
+                      kind: parenthesized_expression
+                      has:
+                        regex: '^[''"]home[''"]$'
 rule:
-  pattern: 'get_option(''home'') . $_'
+  kind: binary_expression
+  all:
+    - regex: '\.'
+    - not:
+        has:
+          field: right
+          regex: '^PHP_EOL$'
+    - has:
+        field: left
+        any:
+          - matches: home-option-call
+          - kind: parenthesized_expression
+            has:
+              matches: home-option-call
 metadata:
-  todo_cases:
-    - "<?php $u = get_option( \"home\" ) . '/x';"
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: php-get-option-home-url-concat
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
