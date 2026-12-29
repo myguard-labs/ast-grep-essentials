@@ -2,28 +2,48 @@
 
 id: c-literal-range-empty-conjunction
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  This && joins two comparisons of the same identifier against integer
-  literals, which may leave no integer satisfying both so the branch is dead.
+  Deprecated rule ID; use c-contradictory-char-range-test. An && condition
+  requires a value below the lower and above the upper bound.
 note: >-
-  Syntactic check only. It matches a single && whose left operand is
-  identifier < integer literal and whose right operand is identifier > integer
-  literal. It does not evaluate bounds, macros, types, or runtime values.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-contradictory-char-range-test and do not emit this
+  rule.
 rule:
-  pattern: '$X < $A && $X > $B'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^&&$'
+    - regex: >-
+        (<=?\s*'[0-4]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[5-9]'[uUlL]*|<=?\s*'[a-m]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[n-z]'[uUlL]*|<=?\s*'[A-M]'[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*'[N-Z]'[uUlL]*|<=?\s*[0-4][uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[5-9][uUlL]*|<=?\s*\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d+[uUlL]*|<=?\s*[1-4]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[5-9]\d[uUlL]*|<=?\s*[1-9]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d{2,}[uUlL]*|<=?\s*[1-9]\d\d[uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*[1-9]\d{3,}[uUlL]*|<=?\s*0[xX][0-3][\da-fA-F][uUlL]*[\s)]*&&[^&|]*[^-&|]>=?\s*0[xX][4-9a-fA-F][\da-fA-F][uUlL]*|>=?\s*'[5-9]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[0-4]'[uUlL]*|>=?\s*'[n-z]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[a-m]'[uUlL]*|>=?\s*'[N-Z]'[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*'[A-M]'[uUlL]*|>=?\s*[5-9][uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[0-4][uUlL]*|>=?\s*[1-9]\d+[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*\d[uUlL]*|>=?\s*[5-9]\d[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-4]\d[uUlL]*|>=?\s*[1-9]\d{2,}[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-9]\d[uUlL]*|>=?\s*[1-9]\d{3,}[uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*[1-9]\d\d[uUlL]*|>=?\s*0[xX][4-9a-fA-F][\da-fA-F][uUlL]*[\s)]*&&[^&|]*[^-&|]<=?\s*0[xX][0-3][\da-fA-F][uUlL]*)[\s)]*$
+    - has:
+        field: right
+        any: &comparison
+          - &plain
+            kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^[<>]=?$'}
+              - has: {field: left, pattern: $X}
+          - kind: parenthesized_expression
+            has: *plain
+    - has:
+        field: left
+        any:
+          - any: *comparison
+          - kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^&&$'
+              - has:
+                  field: right
+                  any: *comparison
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-contradictory-char-range-test
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`int f(int x) { return x < 10 && x > 2; }` is reported although the range 3..9 is satisfiable'
-  todo_cases:
-    - 'int f(int v) { return (v < 0) && (v > 100); }'
-  cwe: 'CWE-570'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/570.html'
-  taxonomy_source_ids: 'CWE-570'
-  taxonomy_cited_keys: 'cwe'
