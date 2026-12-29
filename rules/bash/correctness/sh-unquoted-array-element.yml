@@ -2,20 +2,50 @@ id: sh-unquoted-array-element
 language: bash
 severity: warning
 message: >-
-  Array element contains an unquoted variable expansion, so word splitting and
-  globbing can break it into several elements.
+  An array element contains an unquoted expansion that can undergo word
+  splitting or pathname expansion and become several elements.
 note: >-
-  Double-quote scalar expansions to preserve each value as one array element,
-  including empty values. Use "${arr[@]}" to preserve individual elements of
-  another array. The rule cannot determine whether splitting is intended.
+  Double-quote scalar expansions to preserve one element, including empty
+  values. The check excludes explicit [subscript]=value elements,
+  associative declare/local/typeset -A pairs, numeric special parameters,
+  length expansions and optional-element ${var:+"..."} forms whose
+  replacement is wholly quoted. It cannot determine whether splitting is
+  intentional.
+utils:
+  safe-numeric-special:
+    kind: simple_expansion
+    has:
+      kind: special_variable_name
+      regex: '^[?#$!-]$'
+  safe-array-expansion:
+    any:
+      - matches: safe-numeric-special
+      - kind: expansion
+        regex: '^\$\{#(?:[A-Za-z_][A-Za-z0-9_]*(?:\[[^]\n]+\])?|[@*#?])\}$'
+      - kind: expansion
+        regex: '^\$\{[A-Za-z_][A-Za-z0-9_]*(?:\[[^]\n]+\])?(?::?\+)"[^"]*"\}$'
+  unsafe-array-expansion:
+    any:
+      - kind: simple_expansion
+        not:
+          matches: safe-array-expansion
+      - kind: expansion
+        not:
+          matches: safe-array-expansion
 rule:
   inside:
     kind: array
-  any:
-    - kind: simple_expansion
-    - kind: expansion
-    - kind: concatenation
-      has:
-        any:
-          - kind: simple_expansion
-          - kind: expansion
+  all:
+    - not:
+        inside:
+          kind: declaration_command
+          regex: '^(declare|local|typeset)\b[^\n]*[ \t]-[A-Za-z]*A'
+          stopBy: end
+    - any:
+        - matches: unsafe-array-expansion
+        - kind: concatenation
+          all:
+            - not:
+                regex: '^\[[^]\n]+\]='
+            - has:
+                matches: unsafe-array-expansion
