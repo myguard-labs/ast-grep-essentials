@@ -4,24 +4,68 @@ id: php-get-option-home-url-concat
 language: php
 severity: warning
 message: >-
-  Hand-joining the home option with a path string builds a URL that bypasses
-  site_url()/home_url() filters.
+  Directly concatenating the 'home' option bypasses home_url() URL filtering
+  and path handling. Use home_url() when this expression builds a public
+  URL.
 note: >-
-  Matches the literal syntax of a binary concatenation whose left operand is a
-  single-quoted get_option('home') call. It does not resolve runtime values,
-  aliases, or whether the option is the home option at runtime, and does not
-  check that the result is used as a URL.
+  Syntactic heuristic for get_option('home') used as the direct left operand
+  of string concatenation. It accepts single or double quotes, an optional
+  default argument, PHP function-name case variants, a leading global
+  backslash, comments, named option arguments, and redundant parentheses. It
+  deliberately does not report get_option on the right side or calls wrapped
+  in a slash-normalization helper. The right operand is not proven to be a
+  path, so logging or display-only concatenation is a routine dismissal. It
+  does not resolve namespaced function identity or determine whether the
+  result is used as a URL.
+utils:
+  home-option-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?get_option$'
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            all:
+              - any:
+                  - all:
+                      - nthChild:
+                          position: 1
+                          ofRule: {kind: argument}
+                      - not: {has: {field: name, kind: name}}
+                  - has: {field: name, kind: name, regex: '^option$'}
+              - any:
+                  - has:
+                      any:
+                        - kind: string
+                        - kind: encapsed_string
+                      regex: '^[''"]home[''"]$'
+                  - has:
+                      kind: parenthesized_expression
+                      has:
+                        regex: '^[''"]home[''"]$'
 rule:
-  pattern: 'get_option(''home'') . $RIGHT'
+  kind: binary_expression
+  all:
+    - regex: '\.'
+    - not:
+        has:
+          field: right
+          regex: '^PHP_EOL$'
+    - has:
+        field: left
+        any:
+          - matches: home-option-call
+          - kind: parenthesized_expression
+            has:
+              matches: home-option-call
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $u = $base . get_option( 'home' );"
-    - "<?php $u = untrailingslashit( get_option( 'home' ) ) . '/x';"
-    - "<?php $u = get_option( \"home\" ) . '/x';"
