@@ -4,27 +4,64 @@ id: php-list-explode-unguarded-second-element
 language: php
 severity: warning
 message: >-
-  This list() destructuring of explode() names more than one target; if the
-  delimiter is missing, the later targets are undefined.
+  This explode() result is destructured into later targets without ensuring
+  those elements exist. A missing delimiter produces an undefined-key
+  diagnostic and assigns null to the missing targets.
 note: >-
-  Syntactic match only. It cannot confirm that the input lacks the delimiter
-  or that a guard exists elsewhere; it matches the literal list() call with an
-  explode() right-hand side and two or more targets.
+  Syntactic match on list() and short-array destructuring with at least two
+  named targets, or a skipped first slot followed by a target, when the
+  right side is a literal explode() call. It covers leading global
+  backslashes, function-name case variants, extra targets, limits, and one
+  redundant parenthesis layer. A literal '=' append with limit 2 and the
+  conventional microtime() pair are excluded. Argument unpacking is excluded
+  because the supplied string and limit are not known syntactically. The
+  rule cannot prove that a delimiter is missing or that another guard
+  established the element count.
+utils:
+  explode-call-with-known-string:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?explode$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 2
+            not:
+              has:
+                kind: variadic_unpacking
+      - not:
+          any:
+            - pattern: "explode('=', $STR . '=', 2)"
+            - pattern: 'explode("=", $STR . "=", 2)'
+      - not:
+          regex: '(?i)^\\?explode\s*\(\s*[''"] [''"]\s*,\s*\\?microtime\s*\(\s*\)\s*\)$'
 rule:
-  pattern: 'list($A, $B) = explode($$$ARGS)'
+  kind: assignment_expression
+  all:
+    - has:
+        field: left
+        kind: list_literal
+        any:
+          - has:
+              nthChild: 2
+          - regex: '(?s)^(?:list\s*\(|\[)\s*,.*\$'
+    - has:
+        field: right
+        any:
+          - matches: explode-call-with-known-string
+          - kind: parenthesized_expression
+            has:
+              matches: explode-call-with-known-string
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'list($k, $v) = explode(''='', $line . ''=''); is reported although the appended delimiter guarantees two elements'
-  todo_cases:
-    - "<?php [$k, $v] = explode('=', $line);"
-    - "<?php list($a, $b, $c) = explode(':', $s);"
-    - "<?php list(, $v) = explode('=', $line);"
   cwe: 'CWE-754'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/754.html'
   taxonomy_source_ids: 'CWE-754'
