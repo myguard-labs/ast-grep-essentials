@@ -2,25 +2,44 @@
 
 id: c-logical-not-bitmask-precedence
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Logical not applied to a bare identifier as the left operand of bitwise &;
-  parenthesize the mask test.
+  Deprecated rule ID; use c-logical-not-before-mask-test. The canonical rule
+  covers the same precedence error with Boolean-expression boundaries.
 note: >-
-  Syntactic check only. Matches a unary logical-not on a bare identifier
-  directly as the unparenthesized left operand of a binary &. It does not
-  resolve types or confirm the value is a bitmask.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-logical-not-before-mask-test and do not emit this rule.
+utils:
+  boolean-result-direct:
+    any:
+      - kind: unary_expression
+        regex: '^!'
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^(&&|\|\||==|!=|<=|>=|<|>)$'
+  boolean-result:
+    any:
+      - matches: boolean-result-direct
+      - kind: parenthesized_expression
+        has:
+          matches: boolean-result-direct
+          stopBy:
+            not:
+              kind: parenthesized_expression
 rule:
-  pattern: '!$X & $MASK'
+  all:
+    - pattern: '!$MASK & $FLAG'
+    - not:
+        pattern: '!!$_ & $_'
+    - not:
+        has:
+          field: right
+          matches: boolean-result
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-logical-not-before-mask-test
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'pattern ''!$X & $MASK'' also matches a non-identifier operand such as !m.x & 4 although the note says bare identifier'
