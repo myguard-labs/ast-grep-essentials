@@ -4,40 +4,35 @@ id: sh-local-command-substitution-masks-status
 language: bash
 severity: warning
 message: >-
-  A local declaration with a command substitution in its assignment hides
-  the substitution's exit status. Declare the local first, assign it in a
-  separate statement, then mark it readonly if needed.
+  A local, declare or typeset assignment containing a command substitution
+  hides the substitution status. Declare first and assign separately, then
+  mark the variable readonly if needed.
 note: >-
-  Single-file syntactic check only. It matches a local assignment whose value
-  is a command substitution or a double-quoted string containing one. It
-  cannot determine whether the exit status is checked afterwards, whether
-  set -e is active, or whether the output is used.
+  Single-file syntactic check on local, declare or typeset assignments whose
+  value contains a command substitution, including quoted, concatenated and
+  parameter-default forms. It cannot determine whether the status is checked
+  later, whether errexit is active or whether the output is used.
 rule:
   all:
     - kind: declaration_command
-    - regex: '^local\b'
+    - regex: '^(local|declare|typeset)\b'
     - has:
         kind: variable_assignment
         has:
           field: value
           any:
             - kind: command_substitution
-            - kind: string
-              has:
+            - has:
                 kind: command_substitution
+                stopBy: end
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-10'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      f() {
-        declare out=$(date +%s)
-      }
   cwe: 'CWE-252'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/252.html'
   taxonomy_cited_keys: 'cwe'
