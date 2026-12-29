@@ -4,18 +4,20 @@ id: c-sprintf-into-fixed-array
 language: c
 severity: warning
 message: >-
-  Unbounded sprintf writes into a fixed-size buffer; use snprintf with the
-  buffer size.
+  Unbounded sprintf writes without a destination capacity. Use a bounded
+  formatter and pass the bytes remaining at the exact destination.
 note: >-
-  Purely syntactic match on a direct sprintf call with a plain identifier
-  destination. It does not verify that the identifier is a fixed-size char
-  array, nor check the formatted output length or aliasing.
+  Matches a direct call named sprintf with any destination expression and at
+  least a format argument. It does not resolve the callee, destination type,
+  allocation, object size, offset, aliasing, or formatted output length. A
+  user-defined size-aware function also named sprintf is reported.
 rule:
   pattern: 'sprintf($BUF, $$$ARGS)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  known_false_positives: 'A user-defined size-aware function named sprintf is indistinguishable from the standard formatter'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
