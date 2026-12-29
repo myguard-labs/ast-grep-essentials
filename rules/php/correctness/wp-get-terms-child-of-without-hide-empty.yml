@@ -4,27 +4,51 @@ id: wp-get-terms-child-of-without-hide-empty
 language: php
 severity: warning
 message: >-
-  This get_terms() call passes child_of without hide_empty, so empty
-  descendant terms are hidden by default.
+  This get_terms() argument array passes child_of without a top-level
+  hide_empty setting, so empty descendant terms are hidden by default.
 note: >-
-  Syntactic check only. It matches a literal get_terms call whose array
-  literal contains child_of and lacks a hide_empty key; it does not resolve
-  the taxonomy, runtime argument values, or whether empty terms matter to the
-  caller.
+  Syntactic check on direct get_terms() calls containing a literal argument
+  array with a top-level child_of key and no top-level hide_empty key. Both
+  one-array and legacy taxonomy-plus-array forms, quote styles, case
+  variants and global qualification are covered. Nested keys do not affect
+  the result; arrays with unpacking are excluded. Taxonomy, runtime values
+  and whether empty terms matter are not resolved.
 rule:
+  kind: function_call_expression
   all:
-    - pattern: 'get_terms($TAX, $ARGS)'
     - has:
-        pattern: '''child_of'' => $V'
-        stopBy: end
-    - not:
+        field: function
+        regex: '(?i)^\\?get_terms$'
+    - has:
+        field: arguments
         has:
-          pattern: '''hide_empty'' => $H'
-          stopBy: end
+          kind: argument
+          has:
+            matches: child-args-without-hide-empty
+            stopBy: neighbor
+utils:
+  child-args-without-hide-empty:
+    kind: array_creation_expression
+    all:
+      - has:
+          kind: array_element_initializer
+          has:
+            nthChild: 1
+            regex: '^(?:''child_of''|"child_of")$'
+      - not:
+          has:
+            kind: array_element_initializer
+            has:
+              nthChild: 1
+              regex: '^(?:''hide_empty''|"hide_empty")$'
+      - not:
+          has:
+            kind: variadic_unpacking
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
