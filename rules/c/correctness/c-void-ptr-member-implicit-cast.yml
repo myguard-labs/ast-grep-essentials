@@ -2,24 +2,57 @@
 
 id: c-void-ptr-member-implicit-cast
 language: c
-severity: warning
-message: Pointer initialized directly from member _private without an explicit cast.
+severity: info
+message: >-
+  Pointer is initialized from opaque _private storage; verify that the
+  destination type agrees with the storage contract.
 note: >-
-  Syntactic match only. The init_declarator includes the pointer declarator
-  and initializer but excludes the declaration's type specifier. The rule does
-  not verify either type and can also report void pointer declarations.
+  Syntactic review signal only. C permits an implicit conversion from void *
+  to any object-pointer type, so an explicit cast is not required and may
+  hide a later type mismatch. The rule covers direct dot or arrow access,
+  optional parentheses, and qualified destination pointers, excludes a
+  void-pointer destination, but does not resolve the member type or the
+  destination typedef.
 rule:
-  pattern:
-    context: 'struct t *$NAME = $OBJ->_private;'
-    selector: init_declarator
+  kind: init_declarator
+  all:
+    - has:
+        field: declarator
+        kind: pointer_declarator
+    - has:
+        field: value
+        any:
+          - kind: field_expression
+            has:
+              field: field
+              regex: '^_private$'
+          - kind: parenthesized_expression
+            all:
+              - has:
+                  kind: field_expression
+                  has:
+                    field: field
+                    regex: '^_private$'
+                  stopBy:
+                    not:
+                      kind: parenthesized_expression
+              - not:
+                  has:
+                    kind: cast_expression
+                    stopBy: end
+    - not:
+        inside:
+          kind: declaration
+          has:
+            kind: primitive_type
+            regex: '^void$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
     `void *p = o->_private;` (void pointer declarator, no cast needed) is
     reported because the declarator type is not compared
