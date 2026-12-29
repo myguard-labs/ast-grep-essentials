@@ -2,20 +2,49 @@
 
 id: c-tsrmls-dc-in-call-args
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Call argument list ends with TSRMLS_DC, which is the declaration form; call
-  sites should pass TSRMLS_CC.
+  Deprecated rule ID; use c-tsrmls-dc-at-call-site. The canonical rule
+  covers declaration-form macros in direct and recovered call arguments.
 note: >-
-  Purely syntactic match on a call whose last argument is the identifier
-  TSRMLS_DC. It does not resolve the callee, confirm ZTS context, or check
-  macro expansion.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-tsrmls-dc-at-call-site and do not emit this rule.
 rule:
-  pattern: '$F($$$ARGS, TSRMLS_DC)'
+  any:
+    - all:
+        - kind: identifier
+        - regex: '^TSRMLS_DC$'
+        - any:
+            - inside:
+                kind: argument_list
+                inside:
+                  kind: call_expression
+            - inside:
+                any:
+                  - kind: ERROR
+                  - kind: concatenated_string
+                inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+    - all:
+        - kind: macro_type_specifier
+        - has:
+            field: type
+            kind: type_descriptor
+            has:
+              any:
+                - kind: identifier
+                  regex: '^TSRMLS_DC$'
+                - kind: type_identifier
+                  regex: '^TSRMLS_DC$'
+              stopBy: end
+        - inside:
+            kind: compound_statement
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-tsrmls-dc-at-call-site
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

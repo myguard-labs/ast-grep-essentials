@@ -1,5 +1,19 @@
 id: c-tsrmls-dc-in-call-args
 valid:
+  - void f(int a) { g(a TSRMLS_CC); }
+  - |-
+    #include "php.h"
+    static void fail(TSRMLS_D) { zend_throw_exception(NULL, "bad", 0 TSRMLS_CC); }
+  - |-
+    #include "php.h"
+    static void warn(int level TSRMLS_DC);
+    static void warn(int level TSRMLS_DC) { php_error_docref(NULL TSRMLS_CC, E_WARNING, "level %d", level); }
+  - |-
+    #include "php.h"
+    static void reg(int module_number TSRMLS_DC) {
+      zend_register_long_constant("MY_CONST", sizeof("MY_CONST"), 1, CONST_CS, module_number TSRMLS_CC);
+    }
+  - 'static void f(void) { g(TSRMLS_C); }'
   - 'void f(void) { php_filter_url(value, flags, charset TSRMLS_CC); }'
   - |-
     #include "php.h"
@@ -14,7 +28,51 @@ valid:
     static void note(const char *msg TSRMLS_DC) {
       php_error_docref(NULL TSRMLS_CC, E_NOTICE, "%s", msg);
     }
+  - 'void php_implode(int a, void *b, void *c); void f(int a, void *b, void *c) { php_implode(a, b, c TSRMLS_CC); }'
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void g(void *a, void *b TSRMLS_DC);
+    void f(void *a, void *b) { two(a, b TSRMLS_CC); }
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void f(struct o *p, void *a) { p->cb(a, a TSRMLS_CC); }
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void f(void *a, void *b) { if (ck(a, b TSRMLS_CC)) { one(a TSRMLS_CC); } }
+  - 'static int f(zval *a, zend_fcall_info *fci, zend_fcall_info_cache *fcc TSRMLS_DC) { return zend_fcall_info_init(a, fci, fcc TSRMLS_CC); }'
+  - 'static void f(int a TSRMLS_DC) { g(a TSRMLS_CC); }'
+  - 'void f(int TSRMLS_DC) { g(TSRMLS_DC + 1); }'
+  - 'void f(void) { log_text("TSRMLS_DC"); }'
+  - 'void f(void) { /* g(TSRMLS_DC); */ g(TSRMLS_C); }'
 invalid:
+  - 'static void f(int a TSRMLS_DC) { g(a, TSRMLS_DC); }'
+  - |-
+    #include "php.h"
+    static void fail(TSRMLS_D) { zend_throw_exception(NULL, "bad", 0, TSRMLS_DC); }
+  - |-
+    #include "php.h"
+    static void reg(int module_number TSRMLS_DC) {
+      zend_register_long_constant("MY_CONST", sizeof("MY_CONST"), 1, CONST_CS, module_number, TSRMLS_DC);
+    }
+  - |-
+    #include "php.h"
+    static void setn(zend_class_entry *ce, zval *obj TSRMLS_DC) {
+      zend_update_property_long(ce, obj, "n", 1, 5, TSRMLS_DC);
+    }
+  - 'static void f(int a) { g(TSRMLS_DC, a); }'
+  - 'static void f(void) { g(TSRMLS_DC); }'
   - 'void f(void) { php_filter_url(value, flags, charset TSRMLS_DC); }'
   - |-
     #include "php.h"
@@ -34,3 +92,33 @@ invalid:
         zend_register_long_constant("OTHER", sizeof("OTHER"), 2, CONST_CS, module_number, TSRMLS_DC);
       }
     }
+  - 'void php_implode(int a, void *b, void *c); void f(int a, void *b, void *c) { php_implode(a, b, c TSRMLS_DC); }'
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void f(void *a, void *b) { two(a, b TSRMLS_DC); }
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void f(struct o *p, void *a) { p->cb(a, a TSRMLS_DC); }
+  - |-
+    void fn(void *a, void *b, void *c);
+    void two(void *a, void *b);
+    void one(void *a);
+    int ck(void *a, void *b);
+    struct o { void (*cb)(void *, void *); };
+    void f(void *a, void *b) { if (ck(a, b TSRMLS_DC)) { one(a TSRMLS_CC); } }
+  - 'static int f(zval *a, zend_fcall_info *fci, zend_fcall_info_cache *fcc TSRMLS_DC) { return zend_fcall_info_init(a, fci, fcc TSRMLS_DC); }'
+  - 'void f(int a) { g(a TSRMLS_DC); }'
+  - 'void f(int a) { g(TSRMLS_DC, a); }'
+  - 'void warn(int level TSRMLS_DC) { php_error_docref(NULL, TSRMLS_DC, E_WARNING, "level %d", level); }'
+  - 'void f(void) { outer(inner(TSRMLS_DC)); }'
+  - 'void f(void) { report(a, "error" TSRMLS_DC); }'
+  - 'void f(void) { release(a, get_value() TSRMLS_DC); }'
+  - 'void f(void) { consume(make_value(a, b TSRMLS_DC)); }'
