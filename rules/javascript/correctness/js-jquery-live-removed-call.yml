@@ -4,21 +4,26 @@ id: js-jquery-live-removed-call
 language: javascript
 severity: warning
 message: >-
-  Call to jQuery .live(), which was removed in jQuery 1.9 and throws at
-  runtime. Use delegated .on() instead.
+  jQuery .live() was removed in 1.9 and fails there without jQuery Migrate.
+  Replace it with delegated .on() on document or a stable ancestor,
+  preserving the original selector; a direct method rename changes behavior.
 note: >-
-  Purely syntactic match on a call, including an optional-chaining member
-  call, whose member name is live on any receiver expression. It does not
-  verify that the receiver is jQuery or resolve types or aliases, so an
-  unrelated method named live is also reported.
+  Syntactic check for called live members using dot or static bracket
+  access, including optional-chained receiver and method-call forms. It does
+  not resolve the receiver, jQuery version, or Migrate presence, so
+  unrelated methods named live are also reported. Parenthesized member
+  references are outside this matcher.
 rule:
   any:
     - pattern: '$RECV.live($$$ARGS)'
     - pattern: '$RECV?.live($$$ARGS)'
+    - pattern: '$RECV.live?.($$$ARGS)'
+    - pattern: '$RECV[''live'']($$$ARGS)'
+    - pattern: '$RECV["live"]($$$ARGS)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
