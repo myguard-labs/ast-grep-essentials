@@ -9,9 +9,11 @@ message: >-
 note: >-
   Syntactic only; does not verify that the destination is a fresh allocation
   or that the guard is a null check. The copy must be in a branch of the if
-  statement. Skips an if statement whose copying branch or else branch
-  itself ends the path with a return or jump, because the later free then
-  belongs to the other path.
+  statement. Skips a source that an earlier statement of the same block set
+  from a call, because it is probably a local buffer that every path has to
+  free. Also skips an if statement whose copying branch or else branch
+  itself ends the path with a jump, abort() or exit(), because the later
+  free then belongs to the other path.
 utils:
   copy:
     pattern: 'memcpy($D, $S, $$$A)'
@@ -21,6 +23,12 @@ utils:
       - kind: goto_statement
       - kind: break_statement
       - kind: continue_statement
+      - kind: expression_statement
+        has:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(abort|exit|_exit|_Exit|quick_exit|__builtin_unreachable)$'
   leaves:
     any:
       - matches: exit
@@ -29,6 +37,32 @@ utils:
           matches: exit
 rule:
   pattern: 'free($S);'
+  not:
+    follows:
+      stopBy: end
+      any:
+        - pattern: '$S = $_($$$);'
+        - pattern: '$S = ($_)$_($$$);'
+        - kind: declaration
+          has:
+            kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  any:
+                    - pattern: '$S'
+                    - kind: pointer_declarator
+                      has:
+                        field: declarator
+                        pattern: '$S'
+              - has:
+                  field: value
+                  any:
+                    - kind: call_expression
+                    - kind: cast_expression
+                      has:
+                        field: value
+                        kind: call_expression
   follows:
     stopBy:
       not:
