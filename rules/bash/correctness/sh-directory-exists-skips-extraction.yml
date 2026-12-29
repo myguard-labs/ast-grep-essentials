@@ -4,24 +4,32 @@ id: sh-directory-exists-skips-extraction
 language: bash
 severity: warning
 message: >-
-  Extraction is skipped whenever the directory exists; a partial directory
-  from an interrupted run will not be re-extracted.
+  Extraction is skipped when this directory already exists; a partial
+  directory from an interrupted run may therefore suppress re-extraction.
 note: >-
-  Matches a single-bracket directory test followed by tar with an apparent
-  extraction mode in its first argument. It does not resolve variables, parse
-  subsequent options, or verify directory completeness.
+  Syntactic check for single- or double-bracket directory guards followed by
+  tar extraction through ||, or a negated guard followed by &&. Short
+  extract modes, --extract and --get are covered, including a mode with no
+  later argument. Create modes, -I compressor values and -O stdout
+  extraction are excluded. The guarded directory is not tied to tar output
+  or archive contents, and runtime completeness is not resolved.
 rule:
-  pattern: '[ -d $DIR ] || tar $MODE $$$ARGS'
+  any:
+    - pattern: '[ -d $DIR ] || tar $MODE'
+    - pattern: '[[ -d $DIR ]] || tar $MODE'
+    - pattern: '[ ! -d $DIR ] && tar $MODE'
+    - pattern: '[[ ! -d $DIR ]] && tar $MODE'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '[[ -d "$d" ]] || tar xf a.tar'
 constraints:
   MODE:
-    regex: '^(--(extract|get)|-?[A-Za-z0-9]*x[A-Za-z0-9]*)$'
+    all:
+      - regex: '^["'']?(?:--(?:extract|get)|-?[A-Za-z0-9]*x[A-Za-z0-9]*)["'']?$'
+      - not:
+          regex: '^["'']?(?:-I|-[A-Za-z0-9]*[cO][A-Za-z0-9]*)'
