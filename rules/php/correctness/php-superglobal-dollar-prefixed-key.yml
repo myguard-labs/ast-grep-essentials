@@ -4,18 +4,50 @@ id: php-superglobal-dollar-prefixed-key
 language: php
 severity: warning
 message: >-
-  Superglobal key starts with a dollar sign inside single quotes; this is
-  likely a typo for a variable.
+  This superglobal key is a single-quoted variable-like name with a literal
+  dollar sign; remove the quotes to use the variable as the key.
 note: >-
-  Matches the literal subscript text only; it does not check whether the form
-  actually sends such a key or resolve any variables.
+  Syntactic check on a single-quoted key of GET, POST, REQUEST, COOKIE,
+  FILES, SERVER, ENV, SESSION or GLOBALS. It covers nested subscripts,
+  comments and redundant parentheses while reporting only the subscript
+  whose own key has the typo. Concatenated keys, double-quoted interpolated
+  keys, form contents and runtime values are not resolved.
 rule:
   kind: subscript_expression
-  regex: '^[$]_(POST|GET|REQUEST)\s*\[\s*''[$]'
+  all:
+    - has:
+        nthChild: 1
+        matches: superglobal-base
+    - has:
+        stopBy: end
+        matches: dollar-prefixed-key
+    - not:
+        has:
+          nthChild: 1
+          has:
+            stopBy: end
+            matches: dollar-prefixed-key
+utils:
+  superglobal-base:
+    any:
+      - kind: variable_name
+        regex: '^(?:\$_(?:GET|POST|REQUEST|COOKIE|FILES|SERVER|ENV|SESSION)|\$GLOBALS)$'
+      - kind: subscript_expression
+        has:
+          nthChild: 1
+          matches: superglobal-base
+  dollar-prefixed-key:
+    any:
+      - kind: string
+        regex: '^''\$[A-Za-z_][A-Za-z0-9_]*''$'
+      - kind: parenthesized_expression
+        has:
+          matches: dollar-prefixed-key
+          stopBy: neighbor
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-18'
   source: 'MyGuard'
   modified_by: MyGuard
