@@ -4,28 +4,44 @@ id: c-discarded-deref-postincrement
 language: c
 severity: warning
 message: >-
-  Discarded dereference of a post-incremented pointer; a bare increment was
-  likely intended.
-note: |-
-  Single-file syntactic match on an expression statement whose top-level
-  expression is a dereference of a postfix increment, written as *p++ or
-  *(p++). The increment operand can be an identifier, a subscript expression,
-  or another expression. Does not resolve types, aliasing, or whether the
-  pointer is at a buffer end, so a deliberate discarded read, such as through
-  a volatile pointer, is also reported.
+  This statement moves the pointer and discards the value it reads, because
+  postfix ++ binds tighter than *. Write (*p)++ to increment the pointed-to
+  value, or p++ to move only the pointer.
+note: >-
+  Matches an expression statement that only dereferences a postfix
+  increment, with optional extra parentheses. The last statement of a GNU
+  statement expression is skipped because its value is used. It does not
+  resolve types, so a deliberate discarded read, such as one through a
+  volatile pointer, is reported too.
 rule:
-  kind: expression_statement
-  has:
-    kind: pointer_expression
-    any:
-      - pattern: '*$X++'
-      - pattern:
-          context: 'void f(void) { *($X++); }'
-          selector: pointer_expression
+  kind: pointer_expression
+  regex: '^\*'
+  all:
+    - has:
+        kind: update_expression
+        regex: '\+\+$'
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - kind: pointer_expression
+    - inside:
+        kind: expression_statement
+        stopBy:
+          not:
+            kind: parenthesized_expression
+        not:
+          nthChild:
+            position: 1
+            reverse: true
+          inside:
+            kind: compound_statement
+            inside:
+              kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
