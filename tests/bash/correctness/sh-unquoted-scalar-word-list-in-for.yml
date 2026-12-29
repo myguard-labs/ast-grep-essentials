@@ -18,8 +18,11 @@ valid:
     for f in "$name"; do
       printf '%s\n' "$f"
     done
-  - 'for name in ${names}; do :; done'
   - 'for name in fixed; do printf ''%s\n'' $name; done'
+  - |-
+    sleep 10 &
+    for pid in $$ $!; do ps -p "$pid"; done
+  - 'for count in $# $?; do printf "%s\n" "$count"; done'
 invalid:
   - |-
     files="a b"
@@ -38,3 +41,11 @@ invalid:
       printf '%s\n' "$f"
     done
   - 'for name in first $names; do :; done'
+  - 'for name in ${names}; do :; done'
+  - |-
+    dir="/var/lib/my dir"
+    for f in $dir/*.txt; do :; done
+  - 'for file in $1; do printf "%s\n" "$file"; done'
+  - |-
+    options="start stop"
+    select choice in $options; do break; done

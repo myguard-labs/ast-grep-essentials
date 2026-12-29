@@ -4,21 +4,46 @@ id: sh-unquoted-scalar-word-list-in-for
 language: bash
 severity: warning
 message: >-
-  The for-in list contains an unquoted parameter expansion. Bash applies
+  The for or select word list contains an unquoted expansion. Bash applies
   word splitting and pathname expansion to that value.
 note: >-
-  Syntactic only. It matches an unquoted $var directly in the for-in word
-  list. It cannot tell whether the variable holds a single value or is meant
-  to be split on purpose, and it does not cover the ${var} form.
+  Syntactic check for direct and concatenated unquoted scalar, positional or
+  array expansions in a for/select word list. Quoted segments stay excluded.
+  Numeric special parameters and length expansions are excluded because they
+  cannot split or glob. It cannot determine whether splitting is
+  intentional.
+utils:
+  safe-loop-expansion:
+    any:
+      - kind: simple_expansion
+        has:
+          kind: special_variable_name
+          regex: '^[?#$!-]$'
+      - kind: expansion
+        regex: '^\$\{#(?:[A-Za-z_][A-Za-z0-9_]*(?:\[[^]\n]+\])?|[@*#?])\}$'
+  unsafe-loop-expansion:
+    any:
+      - kind: simple_expansion
+        not:
+          matches: safe-loop-expansion
+      - kind: expansion
+        not:
+          matches: safe-loop-expansion
+  unsafe-loop-word:
+    any:
+      - matches: unsafe-loop-expansion
+      - kind: concatenation
+        has:
+          matches: unsafe-loop-expansion
 rule:
   kind: for_statement
   has:
     stopBy: neighbor
-    kind: simple_expansion
+    matches: unsafe-loop-word
 metadata:
-  rule_modified_at: '2026-10-09'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-09'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-09'
   source: 'MyGuard'
   modified_by: MyGuard
