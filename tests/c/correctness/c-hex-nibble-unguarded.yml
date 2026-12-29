@@ -33,6 +33,12 @@ valid:
         *out = (unsigned char) v;
         return 0;
     }
+  - 'static size_t payload_len(size_t n) { return n > 0x37 ? n - 0x37 : 0; }'
+  - |-
+    static int f(int c) { return (c >= '0' && c <= '9') ? c - '0' : (c >= 'A' && c <= 'F') ? c - 0x37 : -1; }
+  - |-
+    static int f(int c) { return (c >= '0' && c <= '9') ? c - '0' : (c >= 'a' && c <= 'f') ? c - 0x57 : -1; }
+  - 'static int f(int c) { /* isxdigit guards another implementation */ return c; }'
 invalid:
   - 'static int hexval(char c) { return c >= ''A'' ? c - 0x37 : c - 0x30; }'
   - |-
@@ -54,3 +60,25 @@ invalid:
         }
         return v;
     }
+  - |-
+    static int f(unsigned char c) { return c >= 'A' ? c - 'A' + 10 : c - '0'; }
+  - |-
+    static int f(unsigned char c) { return c >= 'A' ? c - 55 : c - 48; }
+  - |-
+    static int f(unsigned char c) { return c >= 'A' ? c - 0X37 : c - 0x30; }
+  - |-
+    static int f(unsigned char c) { return c >= 'a' ? c - 0x57 : c - '0'; }
+  - |-
+    static int f(unsigned char c) { return 'a' <= c ? c - 'a' + 10 : c - 48; }
+  - |-
+    static int f(unsigned char c) { return c >= 'a' ? c - 0X57 : c - 0x30; }
+  - |-
+    static int f(unsigned char c) { return c >= 'a' ? c - 87 : c - '0'; }
+  - |-
+    static int f(unsigned char c) { return c <= '9' ? c - '0' : c - 0x37; }
+  - |-
+    static int f(unsigned char c) { return (c <= '9') ? c - 48 : c - 0x57; }
+  - |-
+    static int valid(unsigned char c) { return isxdigit(c); } static int f(unsigned char c) { return c >= 'A' ? c - 0x37 : c - '0'; }
+  - |-
+    static int f(const char *s, int i) { return (s[i]) >= 'A' ? (s[i]) - 0x37 : (s[i]) - '0'; }

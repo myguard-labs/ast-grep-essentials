@@ -3,19 +3,95 @@
 id: c-hex-nibble-unguarded
 language: c
 severity: warning
-message: Ternary hex-nibble conversion in a function that never calls isxdigit.
+message: >-
+  Hex digit conversion uses a two-way digit/letter ternary without an
+  isxdigit check in the same function. Reject non-hex input before
+  converting it.
 note: >-
-  Syntactic only. It checks for a literal isxdigit call in the same function
-  and does not prove the input is validated elsewhere.
+  Matches common uppercase, lowercase, and digit-first ternaries whose other
+  branch subtracts the ASCII digit offset. A direct isxdigit call anywhere
+  in the function suppresses the warning. It does not expand validation
+  macros or prove whether callers already restricted the input.
+utils:
+  hex-conversion:
+    any:
+      - all:
+          - has: {field: condition, matches: uppercase-condition}
+          - has: {field: consequence, matches: uppercase-value}
+          - has: {field: alternative, matches: digit-value}
+      - all:
+          - has: {field: condition, matches: lowercase-condition}
+          - has: {field: consequence, matches: lowercase-value}
+          - has: {field: alternative, matches: digit-value}
+      - all:
+          - has: {field: condition, matches: digit-condition}
+          - has: {field: consequence, matches: digit-value}
+          - has:
+              field: alternative
+              any:
+                - matches: uppercase-value
+                - matches: lowercase-value
+  uppercase-condition:
+    any:
+      - pattern: "$C >= 'A'"
+      - pattern: "'A' <= $C"
+      - pattern: "$C > '9'"
+      - pattern: "'9' < $C"
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not: {kind: parenthesized_expression}
+          any:
+            - pattern: "$C >= 'A'"
+            - pattern: "'A' <= $C"
+            - pattern: "$C > '9'"
+            - pattern: "'9' < $C"
+  lowercase-condition:
+    any:
+      - pattern: "$C >= 'a'"
+      - pattern: "'a' <= $C"
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not: {kind: parenthesized_expression}
+          any:
+            - pattern: "$C >= 'a'"
+            - pattern: "'a' <= $C"
+  digit-condition:
+    any:
+      - pattern: "$C <= '9'"
+      - pattern: "'9' >= $C"
+      - kind: parenthesized_expression
+        has:
+          stopBy:
+            not: {kind: parenthesized_expression}
+          any:
+            - pattern: "$C <= '9'"
+            - pattern: "'9' >= $C"
+  uppercase-value:
+    any:
+      - pattern: '$C - 0x37'
+      - pattern: '$C - 0X37'
+      - pattern: '$C - 55'
+      - pattern: "$C - 'A' + 10"
+  lowercase-value:
+    any:
+      - pattern: '$C - 0x57'
+      - pattern: '$C - 0X57'
+      - pattern: '$C - 87'
+      - pattern: "$C - 'a' + 10"
+  digit-value:
+    any:
+      - pattern: '$C - 0x30'
+      - pattern: '$C - 48'
+      - pattern: "$C - '0'"
 rule:
   kind: function_definition
   all:
     - has:
         stopBy: end
         kind: conditional_expression
-        has:
-          stopBy: end
-          pattern: '$X - 0x37'
+        matches: hex-conversion
     - not:
         has:
           stopBy: end
@@ -24,9 +100,9 @@ rule:
             field: function
             regex: '^isxdigit$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
