@@ -3,36 +3,289 @@
 id: c-libpq-connect-failure-no-finish
 language: c
 severity: warning
-message: Connection failure branch returns without calling PQfinish on the handle.
+message: >-
+  A libpq failure path can return without a visible PQfinish; verify
+  ownership and cleanup.
 note: >-
-  Syntactic only; does not verify the PQfinish argument is the same handle,
-  nor aliasing or cleanup elsewhere.
+  Matches direct libpq failure tests using CONNECTION_BAD or CONNECTION_OK,
+  including selected flat conjunctions and disjunctions, and reports a
+  potential return path without preceding cleanup for the same expression.
+  Direct and NULL-guarded PQfinish calls and returns of the handle are
+  accepted. It does not verify that the handle came from a
+  connection-creating API, or follow aliases, saved status values, cleanup
+  helpers, mixed nested branch polarity, success-form else branches,
+  ownership transfer through enclosing objects, assignments inside PQstatus,
+  jumps, wrapped conditions, multiple handles in one condition or non-NULL
+  handle reassignment. Only the first bound status expression is checked.
+  Non-NULL reassignment is reported conservatively regardless of cleanup
+  order.
+utils:
+  failure-if:
+    any:
+      - pattern: 'if (PQstatus($H) == CONNECTION_BAD) $_'
+      - pattern: 'if (CONNECTION_BAD == PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) != CONNECTION_OK) $_'
+      - pattern: 'if (CONNECTION_OK != PQstatus($H)) $_'
+      - pattern: 'if ((PQstatus($H) == CONNECTION_BAD)) $_'
+      - pattern: 'if ((CONNECTION_BAD == PQstatus($H))) $_'
+      - pattern: 'if ((PQstatus($H) != CONNECTION_OK)) $_'
+      - pattern: 'if ((CONNECTION_OK != PQstatus($H))) $_'
+      - pattern: 'if (PQstatus($H) == CONNECTION_BAD && $_) $_'
+      - pattern: 'if ($_ && PQstatus($H) == CONNECTION_BAD) $_'
+      - pattern: 'if (CONNECTION_BAD == PQstatus($H) && $_) $_'
+      - pattern: 'if ($_ && CONNECTION_BAD == PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) != CONNECTION_OK && $_) $_'
+      - pattern: 'if ($_ && PQstatus($H) != CONNECTION_OK) $_'
+      - pattern: 'if (CONNECTION_OK != PQstatus($H) && $_) $_'
+      - pattern: 'if ($_ && CONNECTION_OK != PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) == CONNECTION_BAD || $_) $_'
+      - pattern: 'if ($_ || PQstatus($H) == CONNECTION_BAD) $_'
+      - pattern: 'if (CONNECTION_BAD == PQstatus($H) || $_) $_'
+      - pattern: 'if ($_ || CONNECTION_BAD == PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) != CONNECTION_OK || $_) $_'
+      - pattern: 'if ($_ || PQstatus($H) != CONNECTION_OK) $_'
+      - pattern: 'if (CONNECTION_OK != PQstatus($H) || $_) $_'
+      - pattern: 'if ($_ || CONNECTION_OK != PQstatus($H)) $_'
+      - pattern: 'if ((PQstatus($H) == CONNECTION_BAD) || $_) $_'
+      - pattern: 'if ($_ || (PQstatus($H) == CONNECTION_BAD)) $_'
+      - pattern: 'if ((CONNECTION_BAD == PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || (CONNECTION_BAD == PQstatus($H))) $_'
+      - pattern: 'if ((PQstatus($H) != CONNECTION_OK) || $_) $_'
+      - pattern: 'if ($_ || (PQstatus($H) != CONNECTION_OK)) $_'
+      - pattern: 'if ((CONNECTION_OK != PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || (CONNECTION_OK != PQstatus($H))) $_'
+      - pattern: 'if (PQstatus($H) == CONNECTION_BAD || $_ || $_) $_'
+      - pattern: 'if ($_ || PQstatus($H) == CONNECTION_BAD || $_) $_'
+      - pattern: 'if ($_ || $_ || PQstatus($H) == CONNECTION_BAD) $_'
+      - pattern: 'if (CONNECTION_BAD == PQstatus($H) || $_ || $_) $_'
+      - pattern: 'if ($_ || CONNECTION_BAD == PQstatus($H) || $_) $_'
+      - pattern: 'if ($_ || $_ || CONNECTION_BAD == PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) != CONNECTION_OK || $_ || $_) $_'
+      - pattern: 'if ($_ || PQstatus($H) != CONNECTION_OK || $_) $_'
+      - pattern: 'if ($_ || $_ || PQstatus($H) != CONNECTION_OK) $_'
+      - pattern: 'if (CONNECTION_OK != PQstatus($H) || $_ || $_) $_'
+      - pattern: 'if ($_ || CONNECTION_OK != PQstatus($H) || $_) $_'
+      - pattern: 'if ($_ || $_ || CONNECTION_OK != PQstatus($H)) $_'
+      - pattern: 'if ((PQstatus($H) == CONNECTION_BAD) || $_ || $_) $_'
+      - pattern: 'if ($_ || (PQstatus($H) == CONNECTION_BAD) || $_) $_'
+      - pattern: 'if ($_ || $_ || (PQstatus($H) == CONNECTION_BAD)) $_'
+      - pattern: 'if ((CONNECTION_BAD == PQstatus($H)) || $_ || $_) $_'
+      - pattern: 'if ($_ || (CONNECTION_BAD == PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || $_ || (CONNECTION_BAD == PQstatus($H))) $_'
+      - pattern: 'if ((PQstatus($H) != CONNECTION_OK) || $_ || $_) $_'
+      - pattern: 'if ($_ || (PQstatus($H) != CONNECTION_OK) || $_) $_'
+      - pattern: 'if ($_ || $_ || (PQstatus($H) != CONNECTION_OK)) $_'
+      - pattern: 'if ((CONNECTION_OK != PQstatus($H)) || $_ || $_) $_'
+      - pattern: 'if ($_ || (CONNECTION_OK != PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || $_ || (CONNECTION_OK != PQstatus($H))) $_'
+      - pattern: 'if (!(PQstatus($H) == CONNECTION_OK)) $_'
+      - pattern: 'if (!(CONNECTION_OK == PQstatus($H))) $_'
+      - pattern: 'if (!(PQstatus($H) != CONNECTION_BAD)) $_'
+      - pattern: 'if (!(CONNECTION_BAD != PQstatus($H))) $_'
+      - pattern: 'if ((PQstatus($H) == CONNECTION_BAD) && $_ && $_) $_'
+      - pattern: 'if ($_ && (PQstatus($H) == CONNECTION_BAD) && $_) $_'
+      - pattern: 'if ((CONNECTION_BAD == PQstatus($H)) && $_ && $_) $_'
+      - pattern: 'if ($_ && (CONNECTION_BAD == PQstatus($H)) && $_) $_'
+      - pattern: 'if ((PQstatus($H) != CONNECTION_OK) && $_ && $_) $_'
+      - pattern: 'if ($_ && (PQstatus($H) != CONNECTION_OK) && $_) $_'
+      - pattern: 'if ((CONNECTION_OK != PQstatus($H)) && $_ && $_) $_'
+      - pattern: 'if ($_ && (CONNECTION_OK != PQstatus($H)) && $_) $_'
+      - pattern: 'if ((PQstatus($H) == CONNECTION_BAD) && $_) $_'
+      - pattern: 'if ($_ && (PQstatus($H) == CONNECTION_BAD)) $_'
+      - pattern: 'if ((CONNECTION_BAD == PQstatus($H)) && $_) $_'
+      - pattern: 'if ($_ && (CONNECTION_BAD == PQstatus($H))) $_'
+      - pattern: 'if ((PQstatus($H) != CONNECTION_OK) && $_) $_'
+      - pattern: 'if ($_ && (PQstatus($H) != CONNECTION_OK)) $_'
+      - pattern: 'if ((CONNECTION_OK != PQstatus($H)) && $_) $_'
+      - pattern: 'if ($_ && (CONNECTION_OK != PQstatus($H))) $_'
+      - pattern: 'if (PQstatus($H) == CONNECTION_BAD && $_ && $_) $_'
+      - pattern: 'if ($_ && PQstatus($H) == CONNECTION_BAD && $_) $_'
+      - pattern: 'if ($_ && $_ && PQstatus($H) == CONNECTION_BAD) $_'
+      - pattern: 'if (CONNECTION_BAD == PQstatus($H) && $_ && $_) $_'
+      - pattern: 'if ($_ && CONNECTION_BAD == PQstatus($H) && $_) $_'
+      - pattern: 'if ($_ && $_ && CONNECTION_BAD == PQstatus($H)) $_'
+      - pattern: 'if (PQstatus($H) != CONNECTION_OK && $_ && $_) $_'
+      - pattern: 'if ($_ && PQstatus($H) != CONNECTION_OK && $_) $_'
+      - pattern: 'if ($_ && $_ && PQstatus($H) != CONNECTION_OK) $_'
+      - pattern: 'if (CONNECTION_OK != PQstatus($H) && $_ && $_) $_'
+      - pattern: 'if ($_ && CONNECTION_OK != PQstatus($H) && $_) $_'
+      - pattern: 'if ($_ && $_ && CONNECTION_OK != PQstatus($H)) $_'
+      - pattern: 'if (!(PQstatus($H) == CONNECTION_OK) && $_) $_'
+      - pattern: 'if ($_ && !(PQstatus($H) == CONNECTION_OK)) $_'
+      - pattern: 'if (!(CONNECTION_OK == PQstatus($H)) && $_) $_'
+      - pattern: 'if ($_ && !(CONNECTION_OK == PQstatus($H))) $_'
+      - pattern: 'if (!(PQstatus($H) != CONNECTION_BAD) && $_) $_'
+      - pattern: 'if ($_ && !(PQstatus($H) != CONNECTION_BAD)) $_'
+      - pattern: 'if (!(CONNECTION_BAD != PQstatus($H)) && $_) $_'
+      - pattern: 'if ($_ && !(CONNECTION_BAD != PQstatus($H))) $_'
+      - pattern: 'if (!(PQstatus($H) == CONNECTION_OK) || $_) $_'
+      - pattern: 'if ($_ || !(PQstatus($H) == CONNECTION_OK)) $_'
+      - pattern: 'if (!(CONNECTION_OK == PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || !(CONNECTION_OK == PQstatus($H))) $_'
+      - pattern: 'if (!(PQstatus($H) != CONNECTION_BAD) || $_) $_'
+      - pattern: 'if ($_ || !(PQstatus($H) != CONNECTION_BAD)) $_'
+      - pattern: 'if (!(CONNECTION_BAD != PQstatus($H)) || $_) $_'
+      - pattern: 'if ($_ || !(CONNECTION_BAD != PQstatus($H))) $_'
+  direct-finish:
+    any:
+      - pattern: 'PQfinish($H);'
+      - pattern: '(void) PQfinish($H);'
+      - pattern: 'PQfinish(($H));'
+      - pattern: '(void) PQfinish(($H));'
+  guarded-finish:
+    kind: if_statement
+    all:
+      - any:
+          - pattern: 'if ($H) $_'
+          - pattern: 'if ($H != NULL) $_'
+          - pattern: 'if (NULL != $H) $_'
+          - pattern: 'if ($H != 0) $_'
+          - pattern: 'if (0 != $H) $_'
+      - has:
+          field: consequence
+          any:
+            - matches: direct-finish
+            - kind: compound_statement
+              has:
+                matches: direct-finish
+  branched-finish:
+    kind: if_statement
+    all:
+      - has:
+          field: consequence
+          any:
+            - matches: direct-finish
+            - kind: compound_statement
+              has:
+                matches: direct-finish
+      - has:
+          field: alternative
+          any:
+            - has:
+                matches: direct-finish
+            - has:
+                kind: compound_statement
+                has:
+                  matches: direct-finish
+  cleanup-statement:
+    any:
+      - matches: direct-finish
+      - matches: guarded-finish
+      - matches: branched-finish
+      - matches: nullable-branched-finish
+      - matches: compound-finish
+      - pattern: '$H ? PQfinish($H) : $_;'
+  null-guard:
+    any:
+      - pattern: 'if (!$H) $_'
+      - pattern: 'if ($H == NULL) $_'
+      - pattern: 'if (NULL == $H) $_'
+      - pattern: 'if ($H == 0) $_'
+      - pattern: 'if (0 == $H) $_'
+  nullable-branched-finish:
+    kind: if_statement
+    all:
+      - matches: null-guard
+      - has:
+          field: alternative
+          any:
+            - has:
+                matches: direct-finish
+            - has:
+                kind: compound_statement
+                has:
+                  matches: direct-finish
+  compound-finish:
+    kind: compound_statement
+    has:
+      matches: direct-finish
+  safe-clear:
+    all:
+      - any:
+          - pattern: '$H = NULL;'
+          - pattern: '$H = 0;'
+      - follows:
+          stopBy: end
+          matches: cleanup-statement
+  handle-reassigned:
+    all:
+      - pattern: '$H = $_;'
+      - not:
+          matches: safe-clear
+  reassigning-statement:
+    any:
+      - matches: handle-reassigned
+      - has:
+          stopBy: end
+          matches: handle-reassigned
+  leaking-return:
+    kind: return_statement
+    all:
+      - not:
+          any:
+            - pattern: 'return $H;'
+            - pattern: 'return ($H);'
+            - pattern: 'return (PGconn *)$H;'
+            - pattern: 'return (void *)$H;'
+            - pattern: 'return (PQfinish($H), $_);'
+            - pattern: 'return (PQfinish(($H)), $_);'
+            - pattern: 'return PQfinish($H), $_;'
+            - pattern: 'return $H ? $H : NULL;'
+            - pattern: 'return (const PGconn *)$H;'
+            - pattern: 'return (PGconn const *)$H;'
+      - not:
+          inside:
+            stopBy: end
+            all:
+              - matches: null-guard
+              - inside:
+                  stopBy: end
+                  field: consequence
+                  matches: failure-if
+      - not:
+          all:
+            - follows:
+                stopBy: end
+                matches: cleanup-statement
+            - not:
+                follows:
+                  stopBy: end
+                  matches: reassigning-statement
+      - not:
+          inside:
+            stopBy: end
+            all:
+              - follows:
+                  stopBy: end
+                  matches: cleanup-statement
+              - not:
+                  follows:
+                    stopBy: end
+                    matches: reassigning-statement
+              - not:
+                  has:
+                    stopBy: end
+                    matches: reassigning-statement
+              - inside:
+                  stopBy: end
+                  field: consequence
+                  kind: if_statement
+                  matches: failure-if
 rule:
   kind: if_statement
   all:
-    - has:
-        field: condition
-        has:
-          stopBy: end
-          pattern: 'PQstatus($H) == CONNECTION_BAD'
+    - matches: failure-if
     - has:
         field: consequence
-        has:
-          stopBy: end
-          kind: return_statement
-    - not:
-        has:
-          field: consequence
-          has:
-            stopBy: end
-            kind: call_expression
-            has:
-              field: function
-              regex: '^PQfinish$'
+        any:
+          - matches: leaking-return
+          - has:
+              stopBy: end
+              matches: leaking-return
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -40,5 +293,3 @@ metadata:
   cwe: 'CWE-772'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/772.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int f(const char *s) { PGconn *c = PQconnectdb(s); if (PQstatus(c) == CONNECTION_BAD) return 0; return 1; }"
