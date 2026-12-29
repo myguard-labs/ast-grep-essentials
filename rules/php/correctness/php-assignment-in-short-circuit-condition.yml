@@ -2,38 +2,38 @@
 
 id: php-assignment-in-short-circuit-condition
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  Assignment as the right operand of || or && inside an if condition may never
-  execute.
+  Deprecated rule ID; use php-assignment-in-logical-condition. The
+  maintained rule reports direct left and right operands while excluding
+  comparisons and bodies.
 note: >-
-  Syntactic match only. Flags an assignment expression that is the right
-  operand of a logical operator inside an if condition; it does not prove the
-  variable is read later or resolve runtime short-circuit behavior.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-assignment-in-logical-condition and do not emit this
+  rule.
 rule:
+  kind: assignment_expression
   all:
-    - kind: assignment_expression
+    - has:
+        field: left
+        kind: variable_name
+    - regex: '^\$[A-Za-z_][A-Za-z0-9_]*\s*=([^=]|$)'
     - inside:
-        kind: if_statement
-        stopBy: end
-    - inside:
+        stopBy:
+          not:
+            kind: parenthesized_expression
         kind: binary_expression
-        stopBy: end
         has:
-          field: right
-          kind: assignment_expression
-    - pattern: '$VAR = $B'
+          field: operator
+          regex: '^(&&|\|\||and|or)$'
+    - inside:
+        stopBy: end
+        field: condition
+        regex: '^(if|elseif)\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: php-assignment-in-logical-condition
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php if ( $a && ($m = g()) ) { return $m; }"
-  cwe: 'CWE-768'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/768.html'
-  taxonomy_source_ids: 'CWE-768'
-  taxonomy_cited_keys: 'cwe'
