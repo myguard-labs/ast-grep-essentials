@@ -1,13 +1,27 @@
 id: c-sprintf-into-sized-alloc
 valid:
-  - >-
-    char *buf = emalloc(strlen(a) + strlen(b) + 5); snprintf(buf, n, "%s_%s", a,
-    b);
-  - "char *buf = emalloc(n); snprintf(buf, n, \"%s\", a);"
-  - "char *buf = emalloc(n); if (x) snprintf(buf, n, \"%s_%s\", a, b);"
+  - |-
+    char b[4];
+    snprintf(b, sizeof b, "%d", n);
+  - "char b[16]; snprintf(b, sizeof(b), \"%s\", s);"
+  - "char b[4]; if (x) snprintf(b, sizeof b, \"%d\", n);"
+  - 'char *buf = emalloc(strlen(a) + strlen(b) + 5); snprintf(buf, n, "%s_%s", a, b);'
+  - 'char *buf = emalloc(n); snprintf(buf, n, "%s", a);'
+  - 'char *buf = emalloc(n); if (x) snprintf(buf, n, "%s_%s", a, b);'
+  - 'char b[16]; sprintf_s(b, sizeof b, "%s", s);'
+  - 'char b[16]; safe_sprintf(b, sizeof b, "%s", s);'
 invalid:
+  - |-
+    char b[4];
+    sprintf(b, "%d", n);
+  - "char b[4]; sprintf(b, \"%s\", s);"
+  - "char b[4]; sprintf(b + off, \"%d\", n);"
   - 'char *buf = emalloc(strlen(a) + strlen(b) + 5); sprintf(buf, "%s_%s", a, b);'
-  - "char *buf = emalloc(n); if (x) sprintf(buf, \"%s\", a);"
-  - "char *buf = emalloc(n); sprintf(buf + strlen(buf), \"%s\", a);"
-  - "cmd = malloc(n); sprintf(cmd, \"%s\", a);"
-  - "buf = malloc(n); sprintf(buf, \"%s/%s\", dir, name);"
+  - 'char *buf = emalloc(n); if (x) sprintf(buf, "%s", a);'
+  - 'char *buf = emalloc(n); sprintf(buf + strlen(buf), "%s", a);'
+  - 'cmd = malloc(n); sprintf(cmd, "%s", a);'
+  - 'buf = malloc(n); sprintf(buf, "%s/%s", dir, name);'
+  - 'void f(char *buf, const char *s) { sprintf(buf, "%s", s); }'
+  - 'struct record { char name[32]; }; void f(struct record *r) { sprintf(r->name, "%s", "ok"); }'
+  - 'void f(char *slots[4], int i, const char *s) { sprintf(slots[i], "%s", s); }'
+  - 'void f(char **p, const char *s) { sprintf(*p, "%s", s); }'
