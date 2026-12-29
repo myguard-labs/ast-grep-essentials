@@ -3,38 +3,109 @@
 id: c-tsrmls-macro-without-context-param
 language: c
 severity: warning
-message: |-
-  This function passes TSRMLS_CC to a call but has no TSRMLS_D, TSRMLS_DC or
-  TSRMLS_CC parameter and no TSRMLS_FETCH or TSRMLS_FETCH_FROM_CTX in its body.
-note: |-
-  Single-file syntactic check only. It looks for a literal TSRMLS_CC argument
-  in a function whose signature lacks TSRMLS_D, TSRMLS_DC and TSRMLS_CC and
-  whose body lacks TSRMLS_FETCH and TSRMLS_FETCH_FROM_CTX; it does not resolve
-  macro definitions, callers, or thread context at runtime.
+message: >-
+  Function passes TSRMLS_C or TSRMLS_CC without receiving or fetching a
+  thread-safe context. Add the appropriate declaration parameter or fetch
+  the context before the call.
+note: >-
+  Matches direct call uses of TSRMLS_C or TSRMLS_CC in the defined
+  function's own body. It accepts TSRMLS_D, TSRMLS_DC, TSRMLS_CC, common
+  fixed Zend parameter macros, or an explicit tsrm_ls parameter; an exact
+  TSRMLS_FETCH or TSRMLS_FETCH_FROM_CTX call and a local tsrm_ls also
+  provide context. Callback signatures, local prototypes, initializers, and
+  nested function bodies do not cross scopes. It does not expand other
+  macros or analyze callers.
+utils:
+  call-context-use:
+    any:
+      - all:
+          - kind: identifier
+          - regex: '^TSRMLS_C(C)?$'
+          - any:
+              - inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+              - inside:
+                  any:
+                    - kind: ERROR
+                    - kind: concatenated_string
+                  inside:
+                    kind: argument_list
+                    inside:
+                      kind: call_expression
+      - all:
+          - kind: macro_type_specifier
+          - has:
+              field: type
+              kind: type_descriptor
+              has:
+                any:
+                  - kind: identifier
+                    regex: '^TSRMLS_CC$'
+                  - kind: type_identifier
+                    regex: '^TSRMLS_CC$'
+                stopBy: end
+  own-context-parameter:
+    all:
+      - kind: function_declarator
+      - has:
+          field: declarator
+          kind: identifier
+      - has:
+          field: parameters
+          kind: parameter_list
+          has:
+            any:
+              - kind: identifier
+                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
+              - kind: type_identifier
+                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
+            stopBy:
+              not:
+                any:
+                  - kind: parameter_declaration
+                  - kind: pointer_declarator
+  fetch-call:
+    kind: call_expression
+    has:
+      field: function
+      kind: identifier
+      regex: '^TSRMLS_FETCH(_FROM_CTX)?$'
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
     - has:
-        pattern: TSRMLS_CC
-        stopBy: end
-    - not:
+        field: body
+        kind: compound_statement
         has:
-          regex: '^TSRMLS_(D|DC|CC)$'
+          matches: call-context-use
           stopBy:
-            kind: compound_statement
+            kind: function_definition
     - not:
         has:
-          regex: '^TSRMLS_FETCH(_FROM_CTX)?$'
-          stopBy: end
+          matches: own-context-parameter
+          stopBy:
+            not:
+              any:
+                - kind: function_declarator
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+    - not:
+        has:
+          field: body
+          kind: compound_statement
+          has:
+            any:
+              - matches: fetch-call
+              - kind: identifier
+                regex: '^tsrm_ls$'
+            stopBy:
+              kind: function_definition
 metadata:
-  known_false_positives: >-
-    `int g(int x TSRMLS_CC) { return h(x TSRMLS_CC); }` matches although the
-    signature has a context parameter (spelled CC rather than DC)
-  todo_cases:
-    - 'int g(int x) { h(x TSRMLS_CC); k(x TSRMLS_CC); return 0; }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
