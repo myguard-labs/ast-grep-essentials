@@ -7,6 +7,20 @@ valid:
   - "static void f(TSRMLS_D)\n{\n}"
   - "static void f(int n, zval *z TSRMLS_DC)\n{\n\tg(n TSRMLS_CC);\n}"
   - "static void f(int n, zval *z TSRMLS_DC)\n{\n\tg(n);\n}"
+  - 'static void optimize_func_calls(zend_op_array *op_array, zend_persistent_script *script TSRMLS_DC) { }'
+  - |-
+    static void f(int a TSRMLS_DC)
+    {
+        g(a TSRMLS_CC);
+    }
+  - |-
+    static void f(int a, int b)
+    {
+        h(a, b);
+    }
+  - 'void fill(int n TSRMLS_DC, int a[limit(n TSRMLS_CC)]) {}'
+  - 'static void each_value(zval *z, void (*cb)(zval *v TSRMLS_DC) TSRMLS_DC) {}'
+  - 'static void f(int n TSRMLS_DC) { g(n TSRMLS_CC); }'
 invalid:
   - |-
     static void f(int n TSRMLS_CC)
@@ -15,3 +29,24 @@ invalid:
   - "static void f(int n, char *s TSRMLS_CC)\n{\n}"
   - "static int f(int n TSRMLS_CC)\n{\n\treturn n;\n}"
   - "static void *f(int n, char *s TSRMLS_CC)\n{\n\treturn s;\n}"
+  - 'static void optimize_func_calls(zend_op_array *op_array, zend_persistent_script *script TSRMLS_CC) { }'
+  - |-
+    static int f(int a, char *b, long c TSRMLS_CC)
+    {
+        return a;
+    }
+  - |-
+    static void *f(zval *z TSRMLS_CC)
+    {
+        return z;
+    }
+  - |-
+    PHPAPI char *php_f(const char *s, size_t n TSRMLS_CC)
+    {
+        return NULL;
+    }
+  - 'static void cleanup(TSRMLS_CC) {}'
+  - 'static void helper(int n TSRMLS_CC);'
+  - 'void outer(void) { extern void helper(int n TSRMLS_CC); }'
+  - 'void php_error_docref0(const char *docref TSRMLS_CC, int type, const char *format, ...) {}'
+  - 'static void each_value(zval *z, void (*cb)(zval *v TSRMLS_CC) TSRMLS_DC) {}'

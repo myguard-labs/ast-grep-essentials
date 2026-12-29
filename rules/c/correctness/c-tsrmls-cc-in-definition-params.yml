@@ -4,31 +4,34 @@ id: c-tsrmls-cc-in-definition-params
 language: c
 severity: warning
 message: >-
-  TSRMLS_CC appears in a function definition's parameter list where the
-  declaration form TSRMLS_DC is required.
+  TSRMLS_CC uses the call form in a function parameter list. Use the
+  declaration form TSRMLS_D or TSRMLS_DC as appropriate.
 note: >-
-  Purely syntactic check on a single file. It flags a TSRMLS_CC parameter in a
-  function definition regardless of ZTS configuration or macro expansion; it
-  does not resolve macros, types, or whether the build is ZTS.
+  Matches TSRMLS_CC as a direct parameter token in any function declarator,
+  including definitions, prototypes, and callback signatures. Nested array
+  bounds and nested callback parameter lists are assessed only in their own
+  parameter list, preventing duplicate outer findings. It does not expand
+  macros or determine whether the build uses ZTS.
 rule:
+  kind: parameter_list
   all:
-    - kind: parameter_declaration
     - has:
-        pattern: TSRMLS_CC
-        kind: identifier
-        stopBy: end
+        any:
+          - kind: identifier
+            regex: '^TSRMLS_CC$'
+          - kind: type_identifier
+            regex: '^TSRMLS_CC$'
+        stopBy:
+          not:
+            any:
+              - kind: parameter_declaration
+              - kind: pointer_declarator
     - inside:
-        kind: parameter_list
-        stopBy: end
-        inside:
-          kind: function_definition
-          stopBy: end
+        kind: function_declarator
 metadata:
-  todo_cases:
-    - 'static void f(int n TSRMLS_CC);'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
