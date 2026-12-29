@@ -12,6 +12,14 @@ valid:
   - |-
     memcpy(dst, src, sizeof(*dst));
     dst->len = n;
+  - 'void f(void) { dst->len = n; dst = next; memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->hdr.len = n; send(dst); memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; send_len(dst->len); memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->refs++; send(dst); memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; dst++; memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; *out = dst = next; memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; send(dst); memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; /* memcpy(dst, src, sizeof(*dst)); */ }'
 invalid:
   - |-
     dst->bits |= 4;
@@ -28,3 +36,6 @@ invalid:
      p->hdr = h;
      memcpy(p, buf, sizeof(*p));
     }
+  - 'void f(void) { dst->hdr.len = n; memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->refs++; memcpy(dst, src, sizeof(*dst)); }'
+  - 'void f(void) { dst->len = n; memmove(dst, src, sizeof(*dst)); }'

@@ -4,26 +4,65 @@ id: c-field-write-clobbered-by-later-memcpy
 language: c
 severity: warning
 message: >-
-  A field write to this destination is followed by a memcpy into the same
-  destination, which overwrites it.
+  A field write to this destination is followed by a memcpy or memmove into
+  the same destination, which may overwrite it.
 note: >-
-  Matches same-named destination text among sibling statements only; it does
-  not check aliasing, control flow, or that the memcpy covers the field.
+  Matches same-named destination text among sibling statements only. Skips a
+  destination that is reassigned, passed to a call or read in a call
+  argument between the write and the copy. It does not check aliasing,
+  control flow, or that the copy covers the field.
 rule:
   all:
-    - pattern: 'memcpy($D, $$$A);'
+    - any:
+        - pattern: 'memcpy($D, $$$A);'
+        - pattern: 'memmove($D, $$$A);'
     - follows:
         stopBy: end
         kind: expression_statement
         has:
-          kind: assignment_expression
-          has:
-            field: left
-            pattern: '$D->$F'
+          any:
+            - kind: assignment_expression
+              has:
+                field: left
+                pattern: '$D->$F'
+            - kind: assignment_expression
+              has:
+                field: left
+                pattern: '$D->$F.$SUB'
+            - pattern: '$D->$F++'
+    - not:
+        follows:
+          stopBy: end
+          any:
+            - has:
+                stopBy: end
+                pattern: '$D = $NEXT'
+            - has:
+                pattern: '$D++'
+            - has:
+                stopBy: end
+                kind: argument_list
+                has:
+                  stopBy: end
+                  pattern: '$D'
+          follows:
+            stopBy: end
+            kind: expression_statement
+            has:
+              any:
+                - kind: assignment_expression
+                  has:
+                    field: left
+                    pattern: '$D->$F'
+                - kind: assignment_expression
+                  has:
+                    field: left
+                    pattern: '$D->$F.$SUB'
+                - pattern: '$D->$F++'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
