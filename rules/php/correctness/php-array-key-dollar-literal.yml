@@ -2,27 +2,47 @@
 
 id: php-array-key-dollar-literal
 language: php
-severity: warning
-message: |-
-  Single-quoted array key starts with a dollar sign, so it accesses a literal
-  key beginning with '$', not the value of a variable. Remove the quotes if a
-  variable was intended.
+severity: 'off'
+message: >-
+  Deprecated rule ID; use php-single-quoted-variable-array-key. The
+  maintained rule limits the heuristic to identifier-shaped keys and covers
+  prefixes and parentheses.
 note: >-
-  Purely syntactic check on a single-quoted string literal key beginning with
-  $ inside a subscript. Does not verify the array's contents, runtime keys, or
-  whether the key is intentionally literal.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-single-quoted-variable-array-key and do not emit this
+  rule.
 rule:
-  kind: subscript_expression
-  has:
-    kind: string
-    regex: '^[bB]?''\$'
-    not:
-      nthChild: 1
+  any:
+    - kind: string
+      regex: '^[bB]?''\$[A-Za-z_][A-Za-z0-9_]*''$'
+      nthChild:
+        position: 2
+        ofRule:
+          not:
+            kind: comment
+      inside:
+        kind: subscript_expression
+        stopBy: neighbor
+    - kind: string
+      regex: '^[bB]?''\$[A-Za-z_][A-Za-z0-9_]*''$'
+      inside:
+        stopBy:
+          not:
+            kind: parenthesized_expression
+        kind: parenthesized_expression
+        all:
+          - nthChild:
+              position: 2
+              ofRule:
+                not:
+                  kind: comment
+          - inside:
+              kind: subscript_expression
+              stopBy: neighbor
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: php-single-quoted-variable-array-key
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
