@@ -8,8 +8,9 @@ message: >-
   so the parent's child pointer may become stale.
 note: >-
   Matches a local declared from a child slot and later passed by address in
-  the same block. Skips a later assignment of the local back to that slot.
-  Does not check whether the callee replaces the node.
+  the same block. Skips a local or child slot that is assigned in between,
+  and a later assignment of the local back to that slot. Does not check
+  whether the callee replaces the node.
 rule:
   all:
     - pattern: 'zend_eval_const_expr(&$A);'
@@ -20,6 +21,12 @@ rule:
         precedes:
           pattern: '$P->child[$I] = $A;'
           stopBy: end
+    - not:
+        follows:
+          stopBy: end
+          any:
+            - pattern: '$A = $_;'
+            - pattern: '$P->child[$I] = $_;'
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
