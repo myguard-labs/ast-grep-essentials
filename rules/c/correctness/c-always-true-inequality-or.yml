@@ -4,28 +4,66 @@ id: c-always-true-inequality-or
 language: c
 severity: warning
 message: >-
-  The same operand is compared with != against two literals joined by ||.
-  Check whether both comparisons can be false, or whether you meant to use &&.
+  The same operand is compared with != against two different number literals
+  joined by ||, so the condition is always true. Use && if neither value is
+  allowed.
 note: >-
-  Checks repeated variable or member expressions and numeric literals with
-  different spellings. It does not evaluate literal values or resolve macros,
-  volatile objects, or aliases.
+  Checks neighbouring operands of one || chain, with the literal on the
+  right and at most one pair of parentheses around each comparison. The
+  repeated operand must be a variable or a member. Literals that differ only
+  in spelling, such as 16 and 0x10, count as different. It does not resolve
+  macros or volatile objects.
 rule:
+  kind: binary_expression
   all:
-    - pattern: '$X != $A || $X != $B'
+    - has: {field: operator, regex: '^\|\|$'}
+    - has:
+        field: right
+        any: &last
+          - &last-plain
+            kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^!=$'}
+              - has: {field: left, pattern: $X}
+              - has: {field: right, kind: number_literal, pattern: $B}
+          - kind: parenthesized_expression
+            has: *last-plain
+    - has:
+        field: left
+        any:
+          - any: &first
+              - &first-plain
+                kind: binary_expression
+                all:
+                  - has: {field: operator, regex: '^!=$'}
+                  - has: {field: left, pattern: $X}
+                  - has: {field: right, kind: number_literal, pattern: $A}
+              - kind: parenthesized_expression
+                has: *first-plain
+          - kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^\|\|$'}
+              - has:
+                  field: right
+                  any: *first
+              - not:
+                  has: {field: left, pattern: '$X != $_'}
     - not:
-        pattern: '$X != $A || $X != $A'
+        has:
+          field: left
+          any:
+            - any: *last
+            - kind: binary_expression
+              has:
+                field: right
+                any: *last
 constraints:
   X:
     regex: '^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*$'
-  A:
-    kind: number_literal
-  B:
-    kind: number_literal
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
