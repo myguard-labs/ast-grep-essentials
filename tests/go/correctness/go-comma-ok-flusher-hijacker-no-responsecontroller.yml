@@ -1,57 +1,77 @@
 id: go-comma-ok-flusher-hijacker-no-responsecontroller
 valid:
-  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\t_ = http.NewResponseController(w).Flush()\n}"
-  - "package p\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n)\n\nfunc flush(w http.ResponseWriter) error {\n\terr := http.NewResponseController(w).Flush()\n\tif err != nil && !errors.Is(err, http.ErrNotSupported) {\n\t\treturn err\n\t}\n\treturn nil\n}\n"
-  - "package p\n\nimport (\n\t\"io\"\n\t\"net/http\"\n)\n\nfunc write(w http.ResponseWriter, s string) error {\n\tif sw, ok := w.(io.StringWriter); ok {\n\t\t_, err := sw.WriteString(s)\n\t\treturn err\n\t}\n\t_, err := io.WriteString(w, s)\n\treturn err\n}\n"
-  - "package p\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc name(w http.ResponseWriter) string {\n\tif st, ok := w.(fmt.Stringer); ok {\n\t\treturn st.String()\n\t}\n\treturn \"unknown\"\n}\n"
-  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl := w.(http.Flusher)\n\tfl.Flush()\n}"
-  - "package p\n\nimport \"net/http\"\n\nfunc push(w http.ResponseWriter) {\n\tif p, ok := w.(http.Pusher); ok {\n\t\t_ = p.Push(\"a\", nil)\n\t}\n}"
-  - |
+  - "package p\nimport (\n\t\"io\"\n\t\"net/http\"\n)\nfunc f(w http.ResponseWriter) {\n\tif c, ok := w.(io.Closer); ok {\n\t\t_ = c\n\t}\n\t_ = http.NewResponseController(w).Flush()\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) http.ResponseWriter {\n\tif u, ok := w.(interface{ Unwrap() http.ResponseWriter }); ok {\n\t\treturn u.Unwrap()\n\t}\n\treturn w\n}"
+  - "package p\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n)\n\nfunc f(w http.ResponseWriter) error {\n\terr := http.NewResponseController(w).Flush()\n\tif err != nil && !errors.Is(err, http.ErrNotSupported) {\n\t\treturn err\n\t}\n\treturn nil\n}"
+  - "package p\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\nfunc f(w http.ResponseWriter) {\n\tif s, ok := w.(fmt.Stringer); ok {\n\t\tif _, err := w.Write([]byte(s.String())); err != nil {\n\t\t\treturn\n\t\t}\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) error {\n\t_, _, err := http.NewResponseController(w).Hijack()\n\treturn err\n}"
+  - |-
     package p
-
     import "net/http"
-
     func flush(w http.ResponseWriter) {
-      switch v := w.(type) {
-      case http.Flusher:
-        v.Flush()
+      if fl, ok := w.Unwrap().(http.Flusher); ok { fl.Flush() }
+    }
+  - |-
+    package p
+    import "net/http"
+    func flush(w http.ResponseWriter) bool {
+      for {
+        if fl, ok := w.(http.Flusher); ok { fl.Flush(); return true }
+        u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+        if !ok { return false }
+        w = u.Unwrap()
       }
     }
-  - |
+  - |-
     package p
-
     import "net/http"
-
     func flush(w http.ResponseWriter) {
-      var fl = w.(http.Flusher)
-      fl.Flush()
+      switch v := w.(type) { case http.Flusher: v.Flush() }
+    }
+  - |-
+    package p
+    import "io"
+    type Flusher interface { Flush() error }
+    func flush(w io.Writer) error {
+      if fl, ok := w.(Flusher); ok { return fl.Flush() }
+      return nil
     }
 invalid:
-  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
-  - "package p\n\nimport nethttp \"net/http\"\n\nfunc flush(w nethttp.ResponseWriter) {\n\tfl, ok := w.(nethttp.Flusher)\n\tif !ok {\n\t\treturn\n\t}\n\tfl.Flush()\n}\n"
-  - "package p\n\nimport \"net/http\"\n\ntype handler struct{ w http.ResponseWriter }\n\nfunc (h *handler) flush() {\n\tfl, ok := h.w.(http.Flusher)\n\tif ok {\n\t\tfl.Flush()\n\t}\n}\n"
-  - "package p\n\nimport \"net/http\"\n\nfunc stream(w http.ResponseWriter, chunks []string) {\n\tfor _, c := range chunks {\n\t\tif _, err := w.Write([]byte(c)); err != nil {\n\t\t\treturn\n\t\t}\n\t\tif fl, ok := w.(http.Flusher); ok {\n\t\t\tfl.Flush()\n\t\t}\n\t}\n}\n"
-  - "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\thj, ok := w.(http.Hijacker)\n\t_, _ = hj, ok\n}"
-  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl, found := w.(http.Flusher)\n\tif found {\n\t\tfl.Flush()\n\t}\n}"
-  - "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tvar fl http.Flusher\n\tvar ok bool\n\tfl, ok = w.(http.Flusher)\n\t_, _ = fl, ok\n}"
-  - "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\tvar hj http.Hijacker\n\tvar ok bool\n\thj, ok = w.(http.Hijacker)\n\t_, _ = hj, ok\n}"
-  - |
+  - "package p\nimport \"net/http\"\nfunc f(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Flusher)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tfl, ok := w.(http.Flusher)\n\tif !ok {\n\t\thttp.Error(w, \"streaming unsupported\", http.StatusInternalServerError)\n\t\treturn\n\t}\n\tfl.Flush()\n}"
+  - "package p\n\nimport \"net/http\"\n\ntype wrap struct{ http.ResponseWriter }\n\nfunc (s wrap) Flush() {\n\tif fl, ok := s.ResponseWriter.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Hijacker)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Pusher)\n\treturn ok\n}"
+  - "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tw.(http.Flusher).Flush()\n}"
+  - |-
     package p
-
-    import "net/http"
-
-    func flush(w http.ResponseWriter) {
-      var fl, ok = w.(http.Flusher)
-      _, _ = fl, ok
+    import nethttp "net/http"
+    func flush(w nethttp.ResponseWriter) {
+      if fl, ok := w.(nethttp.Flusher); ok { fl.Flush() }
     }
-  - |
+  - |-
     package p
-
+    import nethttp "net/http"
+    func take(w nethttp.ResponseWriter) {
+      hj, ok := w.(nethttp.Hijacker); _, _ = hj, ok
+    }
+  - |-
+    package p
+    import nethttp "net/http"
+    func push(w nethttp.ResponseWriter) {
+      p := w.(nethttp.Pusher); _ = p
+    }
+  - |-
+    package p
     import "net/http"
-
-    func take(w http.ResponseWriter) {
-      var (
-        hj, ok = w.(http.Hijacker)
-      )
-      _, _ = hj, ok
+    func flush(w http.ResponseWriter) {
+      var fl http.Flusher; var ok bool
+      fl, ok = w.(http.Flusher); _, _ = fl, ok
+    }
+  - |-
+    package p
+    import "net/http"
+    func flush(w http.ResponseWriter) {
+      var fl, ok any = w.(http.Flusher); _, _ = fl, ok
     }

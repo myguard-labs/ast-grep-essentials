@@ -2,34 +2,42 @@
 
 id: go-comma-ok-flusher-hijacker-no-responsecontroller
 language: go
-severity: warning
-message: |-
-  Comma-ok assertion to a Flusher or Hijacker type does not follow Unwrap() on
-  wrapped writers; consider http.NewResponseController.
-note: |-
-  Syntactic match on a two-value type assertion to a package-qualified Flusher
-  or Hijacker type, using :=, = or a var declaration without an explicit type
-  (including grouped var blocks), with any variable names. It does not match
-  var declarations with an explicit type or type switches, does not verify the
-  package or the receiver type, and does not check whether the enclosing
-  function also calls http.NewResponseController (available since Go 1.20).
+severity: 'off'
+message: >-
+  Deprecated rule ID; use go-responsewriter-optional-iface-assertion. The
+  canonical rule covers single-value and comma-ok Flusher, Hijacker, and
+  Pusher assertions.
+note: >-
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use go-responsewriter-optional-iface-assertion and do not
+  emit this rule.
+utils:
+  optional-response-interface:
+    any:
+      - pattern: '$W.($PKG.Flusher)'
+      - pattern: '$W.($PKG.Hijacker)'
+      - pattern: '$W.($PKG.Pusher)'
+  direct-unwrap-assertion:
+    any:
+      - pattern: '$BASE.Unwrap().($PKG.Flusher)'
+      - pattern: '$BASE.Unwrap().($PKG.Hijacker)'
+      - pattern: '$BASE.Unwrap().($PKG.Pusher)'
 rule:
-  any:
-    - pattern: '$V, $OK := $W.($T.Flusher)'
-    - pattern: '$V, $OK := $W.($T.Hijacker)'
-    - pattern: '$V, $OK = $W.($T.Flusher)'
-    - pattern: '$V, $OK = $W.($T.Hijacker)'
-    - pattern:
-        context: 'var $V, $OK = $W.($T.Flusher)'
-        selector: var_spec
-    - pattern:
-        context: 'var $V, $OK = $W.($T.Hijacker)'
-        selector: var_spec
+  all:
+    - matches: optional-response-interface
+    - not:
+        matches: direct-unwrap-assertion
+    - not:
+        inside:
+          kind: for_statement
+          has:
+            pattern: '$W = $_.Unwrap()'
+            stopBy: end
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: go-responsewriter-optional-iface-assertion
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-16'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0

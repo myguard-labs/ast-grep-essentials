@@ -1,62 +1,74 @@
 id: go-comma-ok-flusher-hijacker-no-responsecontroller
 snapshots:
-  "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tfl, found := w.(http.Flusher)\n\tif found {\n\t\tfl.Flush()\n\t}\n}":
+  "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Flusher)\n\treturn ok\n}":
     labels:
-    - source: fl, found := w.(http.Flusher)
-      style: primary
-      start: 67
-      end: 96
-  "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}":
-    labels:
-    - source: fl, ok := w.(http.Flusher)
-      style: primary
-      start: 70
-      end: 96
-  "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n\tvar fl http.Flusher\n\tvar ok bool\n\tfl, ok = w.(http.Flusher)\n\t_, _ = fl, ok\n}":
-    labels:
-    - source: fl, ok = w.(http.Flusher)
-      style: primary
-      start: 101
-      end: 126
-  "package p\n\nimport \"net/http\"\n\nfunc flush(w http.ResponseWriter) {\n  var fl, ok = w.(http.Flusher)\n  _, _ = fl, ok\n}\n":
-    labels:
-    - source: fl, ok = w.(http.Flusher)
-      style: primary
-      start: 72
-      end: 97
-  "package p\n\nimport \"net/http\"\n\nfunc stream(w http.ResponseWriter, chunks []string) {\n\tfor _, c := range chunks {\n\t\tif _, err := w.Write([]byte(c)); err != nil {\n\t\t\treturn\n\t\t}\n\t\tif fl, ok := w.(http.Flusher); ok {\n\t\t\tfl.Flush()\n\t\t}\n\t}\n}\n":
-    labels:
-    - source: fl, ok := w.(http.Flusher)
-      style: primary
-      start: 179
-      end: 205
-  "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\thj, ok := w.(http.Hijacker)\n\t_, _ = hj, ok\n}":
-    labels:
-    - source: hj, ok := w.(http.Hijacker)
-      style: primary
-      start: 66
-      end: 93
-  "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n\tvar hj http.Hijacker\n\tvar ok bool\n\thj, ok = w.(http.Hijacker)\n\t_, _ = hj, ok\n}":
-    labels:
-    - source: hj, ok = w.(http.Hijacker)
-      style: primary
-      start: 101
-      end: 127
-  "package p\n\nimport \"net/http\"\n\nfunc take(w http.ResponseWriter) {\n  var (\n    hj, ok = w.(http.Hijacker)\n  )\n  _, _ = hj, ok\n}\n":
-    labels:
-    - source: hj, ok = w.(http.Hijacker)
+    - source: w.(http.Flusher)
       style: primary
       start: 77
-      end: 103
-  "package p\n\nimport \"net/http\"\n\ntype handler struct{ w http.ResponseWriter }\n\nfunc (h *handler) flush() {\n\tfl, ok := h.w.(http.Flusher)\n\tif ok {\n\t\tfl.Flush()\n\t}\n}\n":
+      end: 93
+  "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Hijacker)\n\treturn ok\n}":
     labels:
-    - source: fl, ok := h.w.(http.Flusher)
+    - source: w.(http.Hijacker)
       style: primary
-      start: 105
-      end: 133
-  "package p\n\nimport nethttp \"net/http\"\n\nfunc flush(w nethttp.ResponseWriter) {\n\tfl, ok := w.(nethttp.Flusher)\n\tif !ok {\n\t\treturn\n\t}\n\tfl.Flush()\n}\n":
+      start: 77
+      end: 94
+  "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) bool {\n\t_, ok := w.(http.Pusher)\n\treturn ok\n}":
     labels:
-    - source: fl, ok := w.(nethttp.Flusher)
+    - source: w.(http.Pusher)
       style: primary
-      start: 78
-      end: 107
+      start: 77
+      end: 92
+  "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tfl, ok := w.(http.Flusher)\n\tif !ok {\n\t\thttp.Error(w, \"streaming unsupported\", http.StatusInternalServerError)\n\t\treturn\n\t}\n\tfl.Flush()\n}":
+    labels:
+    - source: w.(http.Flusher)
+      style: primary
+      start: 73
+      end: 89
+  "package p\n\nimport \"net/http\"\n\nfunc f(w http.ResponseWriter) {\n\tw.(http.Flusher).Flush()\n}":
+    labels:
+    - source: w.(http.Flusher)
+      style: primary
+      start: 63
+      end: 79
+  "package p\n\nimport \"net/http\"\n\ntype wrap struct{ http.ResponseWriter }\n\nfunc (s wrap) Flush() {\n\tif fl, ok := s.ResponseWriter.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}":
+    labels:
+    - source: s.ResponseWriter.(http.Flusher)
+      style: primary
+      start: 109
+      end: 140
+  "package p\nimport \"net/http\"\nfunc f(w http.ResponseWriter) {\n\tif fl, ok := w.(http.Flusher); ok {\n\t\tfl.Flush()\n\t}\n}":
+    labels:
+    - source: w.(http.Flusher)
+      style: primary
+      start: 74
+      end: 90
+  "package p\nimport \"net/http\"\nfunc flush(w http.ResponseWriter) {\n  var fl http.Flusher; var ok bool\n  fl, ok = w.(http.Flusher); _, _ = fl, ok\n}":
+    labels:
+    - source: w.(http.Flusher)
+      style: primary
+      start: 110
+      end: 126
+  "package p\nimport \"net/http\"\nfunc flush(w http.ResponseWriter) {\n  var fl, ok any = w.(http.Flusher); _, _ = fl, ok\n}":
+    labels:
+    - source: w.(http.Flusher)
+      style: primary
+      start: 83
+      end: 99
+  "package p\nimport nethttp \"net/http\"\nfunc flush(w nethttp.ResponseWriter) {\n  if fl, ok := w.(nethttp.Flusher); ok { fl.Flush() }\n}":
+    labels:
+    - source: w.(nethttp.Flusher)
+      style: primary
+      start: 90
+      end: 109
+  "package p\nimport nethttp \"net/http\"\nfunc push(w nethttp.ResponseWriter) {\n  p := w.(nethttp.Pusher); _ = p\n}":
+    labels:
+    - source: w.(nethttp.Pusher)
+      style: primary
+      start: 81
+      end: 99
+  "package p\nimport nethttp \"net/http\"\nfunc take(w nethttp.ResponseWriter) {\n  hj, ok := w.(nethttp.Hijacker); _, _ = hj, ok\n}":
+    labels:
+    - source: w.(nethttp.Hijacker)
+      style: primary
+      start: 86
+      end: 106
