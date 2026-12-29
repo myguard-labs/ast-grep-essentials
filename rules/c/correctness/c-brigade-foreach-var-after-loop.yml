@@ -9,7 +9,16 @@ message: >-
 note: >-
   Syntactic only; matches the loop variable in a later statement of the same
   block or its nested blocks. Skips a use after the variable is assigned
-  again and cannot tell break paths or shadowing.
+  again or passed by address, and a use inside an if statement that compares
+  it with APR_BRIGADE_SENTINEL. It cannot tell break paths or shadowing.
+utils:
+  sets-var:
+    any:
+      - pattern: '$E = $_'
+      - pattern: '$E += $_'
+      - pattern:
+          context: 'f(&$E);'
+          selector: pointer_expression
 rule:
   all:
     - kind: identifier
@@ -36,11 +45,26 @@ rule:
             - kind: for_statement
               has:
                 field: initializer
-                pattern: '$E = $INIT'
+                matches: sets-var
+            - kind: if_statement
+              has:
+                field: condition
+                regex: 'APR_BRIGADE_SENTINEL'
+            - kind: while_statement
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: sets-var
+            - kind: if_statement
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: sets-var
     - not:
         inside:
-          field: left
-          kind: assignment_expression
+          matches: sets-var
     - not:
         inside:
           stopBy: end
@@ -48,12 +72,21 @@ rule:
             stopBy: end
             kind: expression_statement
             has:
-              pattern: '$E = $NEXT'
-            follows:
               stopBy: end
-              kind: expression_statement
-              has:
-                pattern: 'APR_BRIGADE_FOREACH($E, $_)'
+              matches: sets-var
+            any:
+              - follows:
+                  stopBy: end
+                  kind: expression_statement
+                  has:
+                    pattern: 'APR_BRIGADE_FOREACH($E, $_)'
+              - inside:
+                  stopBy: end
+                  follows:
+                    stopBy: end
+                    kind: expression_statement
+                    has:
+                      pattern: 'APR_BRIGADE_FOREACH($E, $_)'
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
