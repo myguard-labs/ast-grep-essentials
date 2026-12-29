@@ -4,23 +4,46 @@ id: c-instantiate-fixed-class-in-method
 language: c
 severity: warning
 message: >-
-  An SPL instantiation helper is called with a fixed spl_ce_* class entry,
-  so subclasses of $this are not instantiated.
+  An SPL instantiation helper receives a fixed spl_ce_* class entry; verify
+  that selecting the fixed class instead of a runtime class is intended.
 note: >-
   Matches spl_instantiate_arg_ex1, _ex2 and _ex3 with a literal spl_ce_*
-  first argument. It does not verify the enclosing method, resolve macros,
-  or tell whether a fixed class is intended.
+  first argument, including comments and redundant parentheses. It does not
+  verify the enclosing method, resolve aliases or macros, or prove that a
+  subclass of the current object should be instantiated.
 rule:
   kind: call_expression
   all:
     - has:
         field: function
-        regex: '^spl_instantiate_arg_ex[123]$'
+        any:
+          - kind: identifier
+            regex: '^spl_instantiate_arg_ex[123]$'
+          - kind: parenthesized_expression
+            has:
+              kind: identifier
+              regex: '^spl_instantiate_arg_ex[123]$'
+              stopBy:
+                not:
+                  kind: parenthesized_expression
     - has:
         field: arguments
         has:
-          nthChild: 1
-          regex: '^[\s(]*spl_ce_\w+[\s)]*$'
+          nthChild:
+            position: 1
+            ofRule:
+              not:
+                kind: comment
+          any:
+            - kind: identifier
+              regex: '^spl_ce_\w+$'
+            - kind: parenthesized_expression
+              has:
+                kind: identifier
+                regex: '^spl_ce_\w+$'
+                stopBy:
+                  not:
+                    kind: parenthesized_expression
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
