@@ -13,6 +13,8 @@ valid:
   - '[ "$x" -a ]'
   - '[[ "$x" == " -a " ]]'
   - '[ "$x" -a "$y"'
+  - '[ "$x" -nt "$y" ]'
+  - '[ -f "$f" ]'
 invalid:
   - 'if [ -z "$A" -o -z "$B" ]; then :; fi'
   - 'if [ -f "$f" -a -r "$f" ]; then cat "$f"; fi'
@@ -21,3 +23,13 @@ invalid:
   - '[ "$x" -a "$y" ]'
   - '[ "$x" -o "$y" ]'
   - '[ "$( [ a -a b ] )" = yes ]'
+  - 'test -f "$f" -a -r "$f" && cat "$f"'
+  - |-
+    if [ ! -a "$f" ]; then
+      touch "$f"
+    fi
+  - |-
+    if [ "$force" = 1 -o "$age" -gt 30 -a -f "$f" ]; then
+      echo rotate
+    fi
+  - '[ -r <(if [ -f "$f" -a -r "$f" ]; then cat "$f"; fi) ]'

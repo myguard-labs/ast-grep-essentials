@@ -4,35 +4,79 @@ id: sh-test-obsolescent-and-or
 language: bash
 severity: warning
 message: >-
-  Avoid the obsolescent -a/-o operators inside a single [ ] test; join
-  separate tests with && or || instead.
+  Avoid obsolescent -a/-o test operators. Use separate tests with && or ||,
+  preserving grouping when both operators occur.
 note: >-
-  Matches a binary -a or -o operator within a single-bracket test command.
-  Standalone unary tests, quoted operands and the test builtin are excluded.
+  Matches binary -a/-o in [ ] and test, plus the ambiguous three-argument [
+  ! -a X ] and [ ! -o X ] forms. In mixed expressions, -a binds more tightly
+  than -o, while shell && and || have equal precedence; preserve the
+  original grouping with braces or nested conditionals. Descendant operators
+  inside command and process substitutions are left to their own test
+  command. Quoted operators in [ ] enter parser recovery and remain a known
+  detection limit.
+utils:
+  test-builtin-operand:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+      - kind: concatenation
+      - kind: simple_expansion
+      - kind: expansion
+      - kind: command_substitution
+  test-builtin-obsolete:
+    kind: command
+    all:
+      - has:
+          field: name
+          regex: '^test$'
+      - has:
+          all:
+            - any:
+                - kind: word
+                  regex: '^-[ao]$'
+                - kind: string
+                  regex: '^"-[ao]"$'
+                - kind: raw_string
+                  regex: '^''-[ao]''$'
+            - follows:
+                stopBy: neighbor
+                matches: test-builtin-operand
+            - precedes:
+                stopBy: neighbor
+                matches: test-builtin-operand
+  bracket-obsolete:
+    kind: test_command
+    regex: '^\[\s'
+    all:
+      - has:
+          regex: '^\]$'
+      - any:
+          - has:
+              kind: binary_expression
+              has:
+                field: operator
+                kind: test_operator
+                regex: '^-[ao]$'
+              stopBy:
+                any:
+                  - kind: command_substitution
+                  - kind: process_substitution
+          - regex: '^\[[ \t]+![ \t]+-[ao](?:[ \t]|$)'
 rule:
-  kind: test_command
-  regex: '^\[\s'
-  all:
-    - has:
-        regex: '^\]$'
-    - has:
-        kind: binary_expression
-        has:
-          field: operator
-          kind: test_operator
-          regex: '^-[ao]$'
-        stopBy:
-          kind: command_substitution
+  any:
+    - matches: bracket-obsolete
+    - matches: test-builtin-obsolete
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  todo_cases:
+    - '[ "$x" "-a" "$y" ] (parser recovery)'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-18'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'test -f "$f" -a -r "$f" && cat "$f"'
   cwe: 'CWE-477'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/477.html'
   taxonomy_source_ids: 'CWE-477'
