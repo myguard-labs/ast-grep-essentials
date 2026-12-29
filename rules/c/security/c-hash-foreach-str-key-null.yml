@@ -4,58 +4,123 @@ id: c-hash-foreach-str-key-null
 language: c
 severity: warning
 message: >-
-  ZSTR_VAL or ZSTR_LEN applied to the hash key without a NULL test in an
-  enclosing scope.
+  ZSTR_VAL or ZSTR_LEN is applied to a hash key without a NULL check. The
+  key is NULL for entries with an integer index.
 note: >-
-  Syntactic only; it assumes the variable is named key, does not verify it is
-  the iterator key, and does not check that a key == NULL guard is ordered
-  earlier. Also accepted: a deref inside the consequence of if (key != NULL),
-  and a deref following an if (!key) whose consequence returns, continues or
-  breaks.
+  Matches the key variable inside a ZEND_HASH_FOREACH loop that provides a
+  string key. Truth and NULL tests in enclosing conditions, earlier exits,
+  assertions and reassignment are accepted. A table known to hold only
+  string keys is reported too.
+utils:
+  key-set:
+    any:
+      - pattern: $K
+      - pattern: '$K != NULL'
+      - pattern: 'NULL != $K'
+  key-null:
+    any:
+      - pattern: '!$K'
+      - pattern: '$K == NULL'
+      - pattern: 'NULL == $K'
+  requires-key:
+    any:
+      - matches: key-set
+      - has:
+          matches: key-set
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                  has: {field: operator, regex: '^&&$'}
+                - kind: argument_list
+                - kind: call_expression
+                  has: {field: function, regex: '^(UN)?EXPECTED$'}
+  allows-null-key:
+    any:
+      - matches: key-null
+      - has:
+          matches: key-null
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                  has: {field: operator, regex: '^\|\|$'}
+                - kind: argument_list
+                - kind: call_expression
+                  has: {field: function, regex: '^(UN)?EXPECTED$'}
+  leaves:
+    any:
+      - regex: '^(return|continue|break|goto)\b'
+      - kind: compound_statement
+        has:
+          regex: '^(return|continue|break|goto)\b'
 rule:
+  kind: call_expression
   all:
-    - kind: call_expression
-    - regex: '^ZSTR_(VAL|LEN)\(\s*key\s*\)$'
-    - not:
-        inside:
-          stopBy: end
+    - has: {field: function, regex: '^ZSTR_(VAL|LEN)$'}
+    - has:
+        field: arguments
+        has:
+          kind: identifier
+          pattern: $K
+    - inside:
+        stopBy: end
+        kind: compound_statement
+        follows:
+          kind: expression_statement
           has:
-            stopBy: end
-            pattern: 'key == NULL'
+            kind: call_expression
+            all:
+              - has:
+                  field: function
+                  regex: '^ZEND_HASH_(MAP_)?(REVERSE_)?FOREACH_(STR_)?KEY(_VAL|_PTR)?(_IND)?$'
+              - has:
+                  field: arguments
+                  has:
+                    pattern: $K
     - not:
         inside:
           stopBy: end
-          kind: if_statement
+          field: right
+          kind: binary_expression
+          any:
+            - all:
+                - has: {field: operator, regex: '^&&$'}
+                - has: {field: left, matches: requires-key}
+            - all:
+                - has: {field: operator, regex: '^\|\|$'}
+                - has: {field: left, matches: allows-null-key}
+    - not:
+        inside:
+          stopBy: end
           field: consequence
-          has:
-            field: condition
-            regex: '^\(\s*key\s*(!=\s*NULL\s*)?\)$'
+          has: {field: condition, matches: requires-key}
+    - not:
+        inside:
+          stopBy: end
+          field: alternative
+          has: {field: condition, matches: allows-null-key}
     - not:
         inside:
           stopBy: end
           follows:
             stopBy: end
-            kind: if_statement
-            all:
-              - has:
-                  field: condition
-                  regex: '^\(\s*!\s*key\s*\)$'
-              - has:
-                  field: consequence
-                  any:
-                    - kind: return_statement
-                    - kind: continue_statement
-                    - kind: break_statement
-                    - kind: compound_statement
-                      has:
-                        any:
-                          - kind: return_statement
-                          - kind: continue_statement
-                          - kind: break_statement
+            any:
+              - regex: '^(ZEND_)?(ASSERT|assert)\b'
+                has:
+                  stopBy: end
+                  pattern: $K
+              - pattern: '$K = $_;'
+              - kind: if_statement
+                all:
+                  - has: {field: condition, matches: allows-null-key}
+                  - has: {field: consequence, matches: leaves}
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
