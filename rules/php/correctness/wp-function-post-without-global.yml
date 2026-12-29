@@ -4,58 +4,71 @@ id: wp-function-post-without-global
 language: php
 severity: warning
 message: >-
-  This function reads $post without declaring global $post or receiving it as
-  a parameter.
+  This named function or method reads $post without a parameter, global
+  declaration or local binding.
 note: >-
-  Syntactic single-file check only. It flags any function whose body contains
-  a $post variable without a global $post statement or a $post parameter in
-  the function header; it does not verify runtime scope, assignments, or
-  whether the function is called in a WordPress context.
+  Syntactic single-file check on $post uses whose nearest callable is a
+  named function or method. A $post parameter, multi-variable global
+  declaration, direct assignment or foreach key/value binding anywhere in
+  that callable suppresses the finding. Nested named functions are checked
+  in their own scope; closures and arrow functions are excluded. It does not
+  resolve conditional bindings, runtime scope or WordPress context.
 rule:
-  all:
-    - pattern: '$post'
-    - inside:
-        kind: function_definition
-        stopBy: end
-    - not:
-        inside:
-          kind: function_definition
-          stopBy: end
+  kind: variable_name
+  regex: '^\$post$'
+  inside:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+    stopBy:
+      matches: function-boundary
+    all:
+      - not:
           has:
-            pattern: 'global $post'
-            stopBy:
-              any:
-                - kind: function_definition
-                - kind: anonymous_function
-                - kind: method_declaration
-    - not:
-        inside:
-          kind: function_definition
-          stopBy: end
-          has:
-            kind: formal_parameters
+            field: parameters
             has:
-              pattern: '$post'
+              kind: variable_name
+              regex: '^\$post$'
               stopBy: end
-    - not:
-        inside:
-          kind: function_definition
-          stopBy: end
+      - not:
+          has:
+            kind: global_declaration
+            stopBy:
+              matches: function-boundary
+            has:
+              kind: variable_name
+              regex: '^\$post$'
+      - not:
           has:
             kind: assignment_expression
             stopBy:
-              any:
-                - kind: function_definition
-                - kind: anonymous_function
-                - kind: arrow_function
-                - kind: method_declaration
+              matches: function-boundary
             has:
               field: left
               pattern: '$post'
+      - not:
+          has:
+            kind: foreach_statement
+            stopBy:
+              matches: function-boundary
+            has:
+              nthChild: 2
+              any:
+                - pattern: '$post'
+                - has:
+                    pattern: '$post'
+                    stopBy: end
+utils:
+  function-boundary:
+    any:
+      - kind: anonymous_function
+      - kind: arrow_function
+      - kind: function_definition
+      - kind: method_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
