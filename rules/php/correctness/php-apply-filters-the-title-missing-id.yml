@@ -2,34 +2,63 @@
 
 id: php-apply-filters-the-title-missing-id
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  apply_filters('the_title') is called with only the title argument; the post
-  ID third argument is missing.
-note: |-
-  Purely syntactic match on apply_filters or \apply_filters with a literal
-  single- or double-quoted the_title hook name and exactly two arguments. A
-  spread second argument is skipped because it may supply the post ID. The
-  rule does not resolve the hook's callbacks or confirm they require a third
-  argument.
+  Deprecated rule ID; use wp-the-title-filter-missing-post-id. The
+  maintained rule handles comments, function-name case variants and exact
+  argument-node counts.
+note: >-
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use wp-the-title-filter-missing-post-id and do not emit this
+  rule.
 rule:
-  any:
-    - pattern: 'apply_filters(''the_title'', $ARG)'
-    - pattern: 'apply_filters("the_title", $ARG)'
-    - pattern: '\apply_filters(''the_title'', $ARG)'
-    - pattern: '\apply_filters("the_title", $ARG)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:apply_filters)$'
+    - has:
+        field: arguments
+        kind: arguments
+        all:
+          - has:
+              kind: argument
+              nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+              regex: '^(hook_name\s*:\s*)?\(*\s*(''the_title''|"the_title")\s*\)*$'
+          - has:
+              kind: argument
+              nthChild:
+                position: 2
+                ofRule:
+                  not:
+                    kind: comment
+          - not:
+              has:
+                kind: argument
+                nthChild:
+                  position: 3
+                  ofRule:
+                    not:
+                      kind: comment
+          - not:
+              has:
+                kind: argument
+                nthChild:
+                  position: 2
+                  ofRule:
+                    not:
+                      kind: comment
+                has:
+                  kind: variadic_unpacking
+constraints: {}
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: wp-the-title-filter-missing-post-id
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-constraints:
-  ARG:
-    not:
-      any:
-        - kind: variadic_unpacking
-        - has:
-            kind: variadic_unpacking
