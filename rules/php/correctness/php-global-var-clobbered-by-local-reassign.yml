@@ -4,38 +4,49 @@ id: php-global-var-clobbered-by-local-reassign
 language: php
 severity: warning
 message: >-
-  This function declares a global variable and then assigns to that same
+  This scope declares a global variable and later assigns to the same bare
   variable, overwriting shared global state.
 note: >-
-  Single-file syntactic match on a global declaration followed by a plain
-  assignment to the same variable inside the same function body. It does not
-  resolve aliases, runtime values, or whether the assignment is reached on
-  every path.
+  Syntactic single-scope check on named functions, methods and closures. It
+  requires a plain assignment to follow a global declaration of the same
+  variable and does not cross a nested function boundary. Multiple global
+  declarations are covered. Destructuring, unset rebinding, aliases, runtime
+  values and path reachability are not resolved.
 rule:
-  kind: function_definition
   all:
+    - any:
+        - kind: function_definition
+        - kind: method_declaration
+        - kind: anonymous_function
     - has:
         kind: global_declaration
         stopBy: end
-        has:
-          kind: variable_name
-          pattern: '$NAME'
-    - has:
-        kind: assignment_expression
-        stopBy: end
-        has:
-          kind: variable_name
-          pattern: '$NAME'
-          field: left
+        all:
+          - has:
+              kind: variable_name
+              pattern: '$NAME'
+          - precedes:
+              stopBy: end
+              has:
+                kind: assignment_expression
+                stopBy:
+                  matches: function-boundary
+                has:
+                  field: left
+                  kind: variable_name
+                  pattern: '$NAME'
+utils:
+  function-boundary:
+    any:
+      - kind: function_definition
+      - kind: method_declaration
+      - kind: anonymous_function
+      - kind: arrow_function
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'function f() { global $a; $g = function() { $a = 1; }; } is reported although the closure assigns its own local $a'
-  todo_cases:
-    - "<?php function f() { global $a, $b; $b = 1; }"
-    - "<?php class C { function m() { global $a; $a = 1; } }"

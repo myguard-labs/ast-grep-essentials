@@ -6,6 +6,10 @@ valid:
   - "function f() { global $a; $b = $a; return $b; }"
   - "function f() { global $abc; $ab = 1; return $ab; }"
   - "function f() { global $a; return $a; }"
+  - '<?php function f() { $count = 0; global $count; return $count; }'
+  - '<?php function f() { global $count; $reset = function () { $count = 0; }; }'
+  - '<?php function outer() { function inner() { global $count; } $count = 0; }'
+  - '<?php function f() { if ($x) { global $count; } else { $count = 0; } }'
 invalid:
   - >-
     function f() { global $class; $class = 'alternate' == $class ? '' :
@@ -13,3 +17,6 @@ invalid:
   - "function f() { global $a; if ($x) { $a = 1; } return $a; }"
   - "function f() { global $a; $a = $a + 1; return $a; }"
   - "function f() { global $a; $b = 1; $a = $b; return $a; }"
+  - '<?php function f() { global $wpdb; global $post; $post = get_post(1); }'
+  - '<?php class Counter { function reset() { global $count; $count = 0; } }'
+  - '<?php $reset = function () { global $count; $count = 0; };'
