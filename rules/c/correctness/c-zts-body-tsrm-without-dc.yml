@@ -47,27 +47,56 @@ utils:
       - kind: function_declarator
       - has:
           field: declarator
-          kind: identifier
+          any:
+            - kind: identifier
+            - kind: parenthesized_declarator
+              has:
+                kind: identifier
+                stopBy: end
       - has:
           field: parameters
           kind: parameter_list
-          has:
-            any:
-              - kind: identifier
-                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
-              - kind: type_identifier
-                regex: '^(TSRMLS_(D|DC|CC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|tsrm_ls)$'
-            stopBy:
-              not:
+          any:
+            - has:
                 any:
-                  - kind: parameter_declaration
-                  - kind: pointer_declarator
+                  - kind: identifier
+                    regex: '^(TSRMLS_(D|DC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|ZEND_MODULE_INFO_FUNC_ARGS|ZEND_OPCODE_HANDLER_ARGS|tsrm_ls)$'
+                  - kind: type_identifier
+                    regex: '^(TSRMLS_(D|DC)|INTERNAL_FUNCTION_PARAMETERS|INIT_FUNC_ARGS|SHUTDOWN_FUNC_ARGS|ZEND_MODULE_INFO_FUNC_ARGS|ZEND_OPCODE_HANDLER_ARGS|tsrm_ls)$'
+                stopBy:
+                  not:
+                    any:
+                      - kind: parameter_declaration
+                      - kind: pointer_declarator
+            - has:
+                kind: function_declarator
+                all:
+                  - has:
+                      field: parameters
+                      kind: parameter_list
+                  - has:
+                      kind: identifier
+                      regex: '^TSRMLS_(D|DC)$'
+                      stopBy: neighbor
+                stopBy: end
   fetch-call:
     kind: call_expression
     has:
       field: function
       kind: identifier
       regex: '^TSRMLS_FETCH(_FROM_CTX)?$'
+  local-context-declaration:
+    kind: declaration
+    has:
+      kind: identifier
+      regex: '^tsrm_ls$'
+      stopBy:
+        not:
+          any:
+            - kind: init_declarator
+            - kind: pointer_declarator
+            - kind: parenthesized_declarator
+            - kind: array_declarator
 rule:
   kind: function_definition
   all:
@@ -93,11 +122,12 @@ rule:
           kind: compound_statement
           has:
             any:
-              - matches: fetch-call
-              - kind: identifier
-                regex: '^tsrm_ls$'
-            stopBy:
-              kind: function_definition
+              - kind: expression_statement
+                has:
+                  matches: fetch-call
+                  stopBy: end
+              - matches: local-context-declaration
+            stopBy: neighbor
 metadata:
   deprecated_alias_of: c-tsrmls-macro-without-context-param
   rule_modified_at: '2026-12-29'

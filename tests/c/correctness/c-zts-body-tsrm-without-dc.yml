@@ -4,7 +4,6 @@ valid:
   - 'int g(int x) { TSRMLS_FETCH(); return h(x TSRMLS_CC); }'
   - 'int g(int x) { return h(x); }'
   - 'int g(int x) { TSRMLS_FETCH(); if (x) { return h(x TSRMLS_CC); } return 0; }'
-  - 'int g(int x TSRMLS_CC) { return h(x TSRMLS_CC); }'
   - 'int g(TSRMLS_D) { return h(x TSRMLS_CC); }'
   - >-
     int g(int x, void *ctx) { TSRMLS_FETCH_FROM_CTX(ctx); return h(x TSRMLS_CC);
@@ -20,6 +19,12 @@ valid:
   - 'int g(int x) { void ***tsrm_ls = ts_resource(0); return h(x TSRMLS_CC); }'
   - 'int g(int x) { TSRMLS_FETCH_FROM_CTX(ctx); return h(x TSRMLS_CC); }'
   - 'static int (*factory(int x TSRMLS_DC))(void) { return cb(x TSRMLS_CC); }'
+  - 'int (g)(TSRMLS_D) { return h(x TSRMLS_CC); }'
+  - 'static int apply_cb(int x, int (*cb)(int) TSRMLS_DC) { return h(x TSRMLS_CC); }'
+  - 'static void foo_info(ZEND_MODULE_INFO_FUNC_ARGS) { print_module(zend_module TSRMLS_CC); }'
+  - 'static int opcode(ZEND_OPCODE_HANDLER_ARGS) { return h(opline TSRMLS_CC); }'
+  - 'int g(int x TSRMLS_DC) { TSRMLS_FETCH(); return h(x TSRMLS_CC); }'
+  - 'int outer(int x) { int inner(TSRMLS_D) { return g(TSRMLS_C); } return x; }'
 invalid:
   - 'int g(int x) { return h(x TSRMLS_CC); }'
   - 'int g(int x) { if (x) { return h(x TSRMLS_CC); } return 0; }'
@@ -34,3 +39,7 @@ invalid:
   - 'int f(void) { extern int g(int x TSRMLS_DC); return g(1 TSRMLS_CC); }'
   - 'int f(void) { return g(TSRMLS_C); }'
   - 'int g(int x) { int inner(int y) { return h(y TSRMLS_CC); } return inner(x); }'
+  - 'int g(int x TSRMLS_CC) { return h(x TSRMLS_CC); }'
+  - 'int g(int x) { if (x) { TSRMLS_FETCH(); return h(x TSRMLS_CC); } return h(0 TSRMLS_CC); }'
+  - 'int g(int x) { log_value(x, tsrm_ls); return h(x TSRMLS_CC); }'
+  - 'int g(int x) { int TSRMLS_FETCH = 0; return h(x TSRMLS_CC); }'
