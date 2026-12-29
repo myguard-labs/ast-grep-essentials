@@ -7,15 +7,30 @@ message: >-
   A NULL lookup result leads straight to a fatal E_ERROR with no EG(exception)
   check, which may mask a pending exception.
 note: >-
-  Syntactic only. Matches a call result, assigned or declared, whose
-  immediately following null test calls zend_error_noreturn(E_ERROR, ...)
-  without naming EG(exception). It cannot tell whether an exception is
-  actually pending at runtime.
+  Syntactic only. Matches a call result, assigned or declared as a pointer,
+  whose immediately following null test calls zend_error_noreturn(E_ERROR,
+  ...) without naming EG(exception). Calls whose name ends in alloc, strdup,
+  strndup or mmap are skipped, because they set no exception. It cannot tell
+  whether an assigned result is a pointer, whether another call can raise
+  one or whether an exception is actually pending at runtime.
 utils:
   exception-check:
     pattern:
       context: 'EG(exception);'
       selector: call_expression
+  lookup-call:
+    kind: call_expression
+    not:
+      has:
+        field: function
+        regex: '(alloc|strdup|strndup|mmap)$'
+  lookup:
+    any:
+      - matches: lookup-call
+      - kind: cast_expression
+        has:
+          field: value
+          matches: lookup-call
 rule:
   kind: if_statement
   all:
@@ -25,6 +40,15 @@ rule:
           - pattern: '(!$V)'
           - pattern: '($V == NULL)'
           - pattern: '(NULL == $V)'
+          - pattern:
+              context: 'if (UNEXPECTED(!$V)) x();'
+              selector: parenthesized_expression
+          - pattern:
+              context: 'if (UNEXPECTED($V == NULL)) x();'
+              selector: parenthesized_expression
+          - pattern:
+              context: 'if (UNEXPECTED(NULL == $V)) x();'
+              selector: parenthesized_expression
     - has:
         field: consequence
         has:
@@ -37,23 +61,36 @@ rule:
             stopBy: end
             matches: exception-check
     - follows:
+        stopBy:
+          not:
+            kind: comment
         any:
-          - pattern: '$V = $F($$$CALLARGS);'
+          - kind: expression_statement
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^=$'
+                - has:
+                    field: left
+                    pattern: '$V'
+                - has:
+                    field: right
+                    matches: lookup
           - kind: declaration
             has:
               kind: init_declarator
               all:
                 - has:
                     field: declarator
-                    any:
-                      - pattern: '$V'
-                      - kind: pointer_declarator
-                        has:
-                          stopBy: end
-                          pattern: '$V'
+                    kind: pointer_declarator
+                    has:
+                      stopBy: end
+                      pattern: '$V'
                 - has:
                     field: value
-                    kind: call_expression
+                    matches: lookup
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4

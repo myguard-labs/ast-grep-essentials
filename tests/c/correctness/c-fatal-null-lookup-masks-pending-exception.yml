@@ -27,6 +27,12 @@ valid:
   - 'void f(void) { ce = lookup(n); if (!ce) { log("zend_error_noreturn(E_ERROR, x)"); } }'
   - 'void f(void) { ce = lookup(n); if (!ce) { if (EG( exception )) return; zend_error_noreturn(E_ERROR, "gone"); } }'
   - 'void f(void) { ce = lookup(n); if (!ce) { zend_error_noreturn(E_CORE_ERROR, "gone"); } }'
+  - 'void f(void) { zend_long ce = lookup(n); if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(size_t n) { char *b; b = malloc(n); if (!b) { zend_error_noreturn(E_ERROR, "Out of memory"); } }'
+  - 'void f(size_t n) { char *b = (char *)calloc(1, n); if (!b) { zend_error_noreturn(E_ERROR, "Out of memory"); } }'
+  - 'void f(void) { ce = lookup(n); if (UNEXPECTED(!ce)) { if (EG(exception)) return; zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { int n = 9; n -= count(); if (!n) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { ce = lookup(n); ce = other; if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
 invalid:
   - |-
     ce = zend_fetch_class(n, l, 0);
@@ -52,8 +58,13 @@ invalid:
   - 'void f(void) { ce = lookup(n); if (ce == NULL) { zend_error_noreturn(E_ERROR, "gone"); } }'
   - 'void f(void) { zend_class_entry *ce = lookup(n); if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
   - 'void f(void) { ce = lookup(n); if (NULL == ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
-  - 'void f(void) { zend_long ce = lookup(n); if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
   - 'void f(void) { ce = lookup(n); if (!ce) zend_error_noreturn(E_ERROR, "gone"); }'
   - 'void f(void) { ce = lookup(n); if (!ce) { /* TODO: check EG(exception) */ zend_error_noreturn(E_ERROR, "gone"); } }'
   - 'void f(void) { ce = lookup(n); if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } else if (!EG(exception)) { use(ce); } }'
   - 'void f(void) { zend_class_entry **slot = lookup(n); if (!slot) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { ce = lookup(n); if (UNEXPECTED(!ce)) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { ce = lookup(n); if (UNEXPECTED(ce == NULL)) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { ce = lookup(n); if (UNEXPECTED(NULL == ce)) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { fn = (zend_function *)lookup(n); if (!fn) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { zend_function *fn = (zend_function *)lookup(n); if (!fn) { zend_error_noreturn(E_ERROR, "gone"); } }'
+  - 'void f(void) { ce = lookup(n); /* must exist */ if (!ce) { zend_error_noreturn(E_ERROR, "gone"); } }'
