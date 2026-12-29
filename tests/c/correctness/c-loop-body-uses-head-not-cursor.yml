@@ -17,6 +17,9 @@ valid:
   - 'void f(struct n *head) { for (struct n *cur = head; cur; cur = cur->next) { g(cur); } }'
   - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->context) { g(head); } }'
   - '/* for (cur = head; cur; cur = cur->next) { g(head); } */ int x;'
+  - |-
+    struct hook { struct hook *next; void (*notify)(struct hook *); }; void f(struct hook *head) { struct hook *cur; for (cur = head; cur; cur = cur->next) { cur->notify(head); } }
+  - 'struct n { struct n *next; }; void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) { print_node(cur, list_len(head)); } }'
 invalid:
   - >-
     struct n { struct n *next; }; void g(struct n *); void f(struct n *head) {
@@ -35,3 +38,9 @@ invalid:
   - 'void f(struct n *head) { struct n *cur; for (cur = head; cur; cur = cur->next) g(head); }'
   - 'void f(struct addrinfo *res) { struct addrinfo *ai; for (ai = res; ai; ai = ai->ai_next) { print_addr(res); } }'
   - 'void f(struct n *head) { struct n *cur; int i; for (cur = head, i = 0; cur; cur = cur->next, i++) { g(i, head); } }'
+  - 'typedef struct n *node_ptr; void f(node_ptr head) { for (node_ptr cur = head; cur; cur = cur->next) g(head); }'
+  - 'void f(struct n *head) { for (struct n *cur = (head); cur; cur = cur->next) g(head); }'
+  - 'void f(struct l *list) { for (struct n *cur = list->first; cur; cur = cur->next) g(list->first); }'
+  - 'void f(struct l *list) { for (struct n *cur = (list->first); cur; cur = cur->next) g(list->first); }'
+  - 'void f(struct n *head) { struct n *cur; int i, j; for (cur = head; cur; i++, j++, cur = cur->next) g(head); }'
+  - 'void f(struct n *head) { struct n *cur; for (cur = (head); cur; cur = (cur->next)) g(head); }'

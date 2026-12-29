@@ -5,56 +5,123 @@ language: c
 severity: warning
 message: Loop body passes the seed variable to a call instead of the loop cursor.
 note: >-
-  Syntactic only; matches a list walk over a field named next or ending in
-  _next whose body calls a function with the list head and without the
-  cursor. It does not check types, aliasing, or whether passing the head is
-  intended.
+  Syntactic only; matches a C for-loop walk over a field named next or
+  ending in _next whose body calls a function with the seed expression and
+  without using the cursor in that call or its enclosing call. It does not
+  check types, aliasing, while-loop walks, or whether a cleanup or aggregate
+  operation intentionally needs the head.
+utils:
+  cursor-update:
+    kind: assignment_expression
+    all:
+      - has:
+          field: left
+          pattern: $C
+      - has:
+          field: right
+          any:
+            - kind: field_expression
+              pattern: '$C->$N'
+            - kind: parenthesized_expression
+              has:
+                kind: field_expression
+                pattern: '$C->$N'
+  cursor-init:
+    kind: assignment_expression
+    all:
+      - has:
+          field: left
+          pattern: $C
+      - has:
+          field: right
+          any:
+            - any:
+                - kind: identifier
+                - kind: field_expression
+              pattern: $H
+            - kind: parenthesized_expression
+              has:
+                any:
+                  - kind: identifier
+                  - kind: field_expression
+                pattern: $H
 rule:
   kind: for_statement
   all:
     - has:
         field: update
         any:
-          - pattern: '$C = $C->$N'
+          - matches: cursor-update
           - kind: comma_expression
             has:
-              pattern: '$C = $C->$N'
+              stopBy: end
+              matches: cursor-update
     - has:
         field: initializer
         any:
-          - pattern: '$C = $H'
+          - matches: cursor-init
           - kind: comma_expression
             has:
-              pattern: '$C = $H'
+              stopBy: end
+              matches: cursor-init
           - kind: declaration
             has:
               kind: init_declarator
               all:
                 - has:
                     field: declarator
-                    kind: pointer_declarator
-                    has:
-                      field: declarator
-                      pattern: '$C'
+                    any:
+                      - kind: identifier
+                        pattern: $C
+                      - kind: pointer_declarator
+                        has:
+                          field: declarator
+                          pattern: $C
                 - has:
                     field: value
-                    pattern: '$H'
+                    any:
+                      - any:
+                          - kind: identifier
+                          - kind: field_expression
+                        pattern: $H
+                      - kind: parenthesized_expression
+                        has:
+                          any:
+                            - kind: identifier
+                            - kind: field_expression
+                          pattern: $H
     - has:
         field: body
         has:
           kind: call_expression
           stopBy: end
-          has:
-            field: arguments
-            all:
-              - has:
-                  any:
-                    - pattern: '$H'
-                    - pattern: '($H)'
-              - not:
+          all:
+            - has:
+                field: arguments
+                all:
+                  - has:
+                      any:
+                        - pattern: '$H'
+                        - pattern: '($H)'
+                  - not:
+                      has:
+                        stopBy: end
+                        pattern: '$C'
+            - not:
+                has:
+                  field: function
                   has:
                     stopBy: end
-                    pattern: '$C'
+                    pattern: $C
+            - not:
+                inside:
+                  kind: call_expression
+                  has:
+                    field: arguments
+                    has:
+                      stopBy: end
+                      pattern: $C
+                  stopBy: end
 constraints:
   H:
     any:
@@ -70,7 +137,7 @@ metadata:
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`g(cur, head);` is matched although passing the head alongside the cursor can be intended'
+  known_false_positives: 'A loop may intentionally call a cleanup or aggregate operation on the head during each iteration'
   cwe: 'CWE-688'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/688.html'
   taxonomy_source_ids: 'CWE-688'
