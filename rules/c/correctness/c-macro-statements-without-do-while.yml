@@ -4,24 +4,40 @@ id: c-macro-statements-without-do-while
 language: c
 severity: warning
 message: >-
-  Function-like macro has a multi-statement body without a do { } while (0)
-  wrapper.
+  Function-like macro expands to an unsafe statement form: several unwrapped
+  statements, a bare brace block, or an unmatched leading if. Use a safe
+  single expression or an appropriate do { } while (0) wrapper.
 note: >-
-  Lexical check on the macro body text only. It does not check how the macro
-  is used, and a for-loop header's semicolons can count as extra statements.
+  Lexically recognizes semicolons outside nested parentheses, braces and
+  literals, bare brace blocks, and a leading if without an else. It skips
+  for-loop headers, GNU statement expressions, comma expressions and
+  complete if/else statements. Macros intended to emit declarations can
+  resemble unsafe statement macros and may need suppression; wrapping such
+  declarations in a do loop is not appropriate. Nesting is followed only to
+  the bounded depth encoded by the matcher.
 rule:
   kind: preproc_function_def
-  has:
-    field: value
-    kind: preproc_arg
-    all:
-      - regex: '^\s*if\b|;.*;'
-      - not:
-          regex: '^\s*do\b'
+  any:
+    - has:
+        kind: preproc_arg
+        all:
+          - regex: ^(?:[^\x22\x27(){};]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\))*\))*\))*\)|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\{(?:[^\x22\x27{}]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\})*\})*\}|;[\s\\]*else\b)*;[\s\\;]*(?:[^\s\\;/e]|e(?:[^l]|l[^s]|ls[^e]))
+          - not:
+              regex: ^[\s\\]*(case|default)\b
+    - has:
+        kind: preproc_arg
+        regex: ^[\s\\]*\{(?:[^\x22\x27();]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27|\((?:[^\x22\x27()]|\x22(?:[^\x22\\]|\\.)*\x22|\x27(?:[^\x27\\]|\\.)*\x27)*\))*\))*\))*\))*;(?s:.*)\}[\s\\;]*(?://.*|/\*.*)?$
+    - has:
+        field: value
+        kind: preproc_arg
+        all:
+          - regex: ^[\s\\]*if\b
+          - not:
+              regex: \belse\b
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
