@@ -2,26 +2,62 @@
 
 id: wp-home-option-concatenated-slash
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  The home option is concatenated without normalizing its trailing slash; a
-  stored trailing slash plus a leading slash in the appended value gives a
-  double slash. Prefer home_url() with the path as its argument, or wrap the
-  option in untrailingslashit() or trailingslashit().
+  Deprecated rule ID; use php-get-option-home-url-concat. WordPress normally
+  removes the home trailing slash; the target preserves the valid home_url
+  bypass warning.
 note: >-
-  Syntactic check only. Matches get_option() with the single argument 'home'
-  or "home" as the left operand of a concatenation with any expression,
-  including variables, inside or outside functions. It does not resolve either
-  value, and does not follow an option value first stored in a variable.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-get-option-home-url-concat and do not emit this rule.
+utils:
+  home-option-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)^\\?get_option$'
+      - has:
+          field: arguments
+          has:
+            kind: argument
+            all:
+              - any:
+                  - all:
+                      - nthChild:
+                          position: 1
+                          ofRule: {kind: argument}
+                      - not: {has: {field: name, kind: name}}
+                  - has: {field: name, kind: name, regex: '^option$'}
+              - any:
+                  - has:
+                      any:
+                        - kind: string
+                        - kind: encapsed_string
+                      regex: '^[''"]home[''"]$'
+                  - has:
+                      kind: parenthesized_expression
+                      has:
+                        regex: '^[''"]home[''"]$'
 rule:
-  any:
-    - pattern: 'get_option( ''home'' ) . $LIT'
-    - pattern: 'get_option( "home" ) . $LIT'
+  kind: binary_expression
+  all:
+    - regex: '\.'
+    - not:
+        has:
+          field: right
+          regex: '^PHP_EOL$'
+    - has:
+        field: left
+        any:
+          - matches: home-option-call
+          - kind: parenthesized_expression
+            has:
+              matches: home-option-call
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: php-get-option-home-url-concat
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
