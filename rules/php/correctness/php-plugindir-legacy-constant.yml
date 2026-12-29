@@ -3,16 +3,40 @@
 id: php-plugindir-legacy-constant
 language: php
 severity: warning
-message: Use WP_PLUGIN_DIR instead of the legacy PLUGINDIR constant.
+message: >-
+  PLUGINDIR is the legacy relative plugin path; use WP_PLUGIN_DIR and remove
+  any ABSPATH prefix from the expression.
 note: >-
-  Matches the literal constant name PLUGINDIR syntactically; does not verify
-  that the constant is defined or resolve namespaces or aliases.
+  Matches reads of the bare global PLUGINDIR constant, including explicit
+  global qualification. Variables, declarations, function and method names,
+  object properties, class constants and namespace-qualified constants are
+  excluded. The check does not verify that the constant is defined or
+  resolve aliases.
 rule:
-  pattern: PLUGINDIR
+  any:
+    - kind: name
+      regex: '^PLUGINDIR$'
+      not:
+        inside:
+          stopBy: neighbor
+          any:
+            - kind: class_constant_access_expression
+            - kind: class_declaration
+            - kind: const_element
+            - kind: function_call_expression
+            - kind: function_definition
+            - kind: member_access_expression
+            - kind: member_call_expression
+            - kind: method_declaration
+            - kind: qualified_name
+            - kind: scoped_call_expression
+            - kind: variable_name
+    - kind: qualified_name
+      regex: '^\\PLUGINDIR$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
