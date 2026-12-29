@@ -12,6 +12,14 @@ valid:
     int f(zval *array) { long i, n; zval **el; long cnt = 0; if (zend_hash_num_elements(Z_ARRVAL_P(array)) == 0) { return 0; } zend_hash_index_find(Z_ARRVAL_P(array), 0, (void **) &el); cnt = 1; return cnt; }
   - |-
     int f(zval *array) { long i, n; zval **el; long cnt = 0; for (i = 0; i < zend_hash_num_elements(Z_ARRVAL_P(array)); i++) { cnt += 1; } return cnt; }
+  - 'void f(HashTable *ht, HashTable *map) { for (i = 0; i < zend_hash_num_elements(ht); i++) { v = zend_hash_index_find(map, i); } }'
+  - 'void f(HashTable *ht) { for (i = 0; i < zend_hash_num_elements(ht); i++) { v = zend_hash_index_find(ht, 0); } }'
+  - 'void f(HashTable *ht, zend_ulong *ids) { for (i = 0; i < zend_hash_num_elements(ht); i++) { v = zend_hash_index_find(ht, ids[i]); } }'
+  - 'void f(HashTable *q) { for (i = 0; zend_hash_num_elements(q) > 0; i++) { v = zend_hash_index_find(q, i); } }'
+  - 'void f(HashTable *ht) { for (i = zend_hash_num_elements(ht); i < limit; i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *a) { for (i = 0; i < (zend_hash_num_elements(a) > 1 ? 2 : 1); i++) { v = zend_hash_index_find(a, i); } }'
+  - 'void f(HashTable *h) { for (i = 10; i && zend_hash_num_elements(h); i--) { v = zend_hash_index_find(h, i); } }'
+  - 'void f(HashTable *ht) { for (i = 0; i < zend_hash_num_elements(ht); i++) { log("zend_hash_index_find(ht, i)"); } }'
 invalid:
   - >-
     long i; zval **element; int f(zval *array) { long cnt = 0; for (i = 0; i <
@@ -24,3 +32,13 @@ invalid:
     int f(zval *array) { long i, n; zval **el; long cnt = 0; for (i = 0, n = zend_hash_num_elements(Z_ARRVAL_P(array)); i < n; i++) { zend_hash_index_find(Z_ARRVAL_P(array), i, (void **) &el); cnt++; } return cnt; }
   - |-
     int f(zval *array) { long i, n; zval **el; long cnt = 0; for (i = zend_hash_num_elements(Z_ARRVAL_P(array)) - 1; i >= 0; i--) { zend_hash_index_find(Z_ARRVAL_P(array), i, (void **) &el); cnt++; } return cnt; }
+  - 'void f(zval *arr) { zend_ulong i; for (i = 0; i < zend_hash_num_elements(Z_ARRVAL_P(arr)); i++) { zend_hash_index_find(Z_ARRVAL_P(arr), i); } }'
+  - |-
+    void f(HashTable *ht, HashTable *o) { for (uint32_t i = 0; i < zend_hash_num_elements(ht); ++i) { a = zend_hash_index_find(o, i); b = zend_hash_index_find(ht, i); } }
+  - 'void f(HashTable *ht) { uint32_t i, n; n = zend_hash_num_elements(ht); for (i = 0; i < n; i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *ht) { for (uint32_t i = 0, n = zend_hash_num_elements(ht); i < n; i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *ht) { for (n = zend_hash_num_elements(ht); i < n; i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *ht) { for (int i = zend_hash_num_elements(ht) - 1; i >= 0; --i) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *ht) { for (i = 0; zend_hash_num_elements(ht) > i; i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void f(HashTable *ht) { for (i = 0; i < 10 && i < zend_hash_num_elements(ht); i++) { v = zend_hash_index_find(ht, i); } }'
+  - 'void g(HashTable *ht) { for (i = 0; i < zend_hash_num_elements(ht); i++) use(zend_hash_index_find_ptr(ht, i)); }'

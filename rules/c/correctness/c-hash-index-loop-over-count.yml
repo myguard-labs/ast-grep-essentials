@@ -4,30 +4,101 @@ id: c-hash-index-loop-over-count
 language: c
 severity: warning
 message: >-
-  Hash entry read by integer key inside a for loop bounded by
-  zend_hash_num_elements; iterate by position instead.
+  This for loop uses zend_hash_num_elements as its index range but reads
+  entries by integer key. Keys can have gaps, so iterate over the entries
+  instead.
 note: >-
-  Syntactic match only. It checks a for loop whose condition calls
-  zend_hash_num_elements on a hash and whose body calls zend_hash_index_find
-  on the same hash expression. It does not verify key sequencing, aliasing,
-  types, or runtime values.
+  Matches a loop counter that is bounded by the element count, or that
+  starts from it and counts down, and is then the key of
+  zend_hash_index_find or zend_hash_index_find_ptr on the same hash
+  expression. The count may be cached in the loop header or in an earlier
+  statement of the same block. Use ZEND_HASH_FOREACH, or the internal
+  pointer functions on PHP 5. Key layout, aliases and types are not checked.
+utils:
+  bounded:
+    any:
+      - pattern: '$I < zend_hash_num_elements($H)'
+      - pattern: '$I <= zend_hash_num_elements($H) - 1'
+      - pattern: 'zend_hash_num_elements($H) > $I'
+  count-into-n:
+    any:
+      - pattern: '$N = zend_hash_num_elements($H)'
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: '$N'
+          - has:
+              field: value
+              pattern:
+                context: 'zend_hash_num_elements($H);'
+                selector: call_expression
 rule:
   kind: for_statement
   all:
+    - any:
+        - has:
+            field: condition
+            any:
+              - matches: bounded
+              - has:
+                  stopBy: end
+                  matches: bounded
+        - all:
+            - has:
+                field: condition
+                pattern: '$I < $N'
+            - any:
+                - has:
+                    field: initializer
+                    any:
+                      - matches: count-into-n
+                      - has:
+                          stopBy: end
+                          matches: count-into-n
+                - follows:
+                    stopBy: end
+                    has:
+                      matches: count-into-n
+        - all:
+            - has:
+                field: initializer
+                any:
+                  - pattern: '$I = zend_hash_num_elements($H) - 1'
+                  - has:
+                      kind: init_declarator
+                      all:
+                        - has:
+                            field: declarator
+                            pattern: '$I'
+                        - has:
+                            field: value
+                            pattern: 'zend_hash_num_elements($H) - 1'
+            - has:
+                field: update
+                any:
+                  - pattern: '$I--'
+                  - pattern: '--$I'
     - has:
-        pattern: 'zend_hash_index_find(Z_ARRVAL_P(array), $IDX, $$$REST)'
-        stopBy: end
-    - has:
-        pattern: 'zend_hash_num_elements(Z_ARRVAL_P(array))'
-        stopBy: end
+        field: body
+        has:
+          stopBy: end
+          kind: call_expression
+          any:
+            - pattern:
+                context: 'zend_hash_index_find($H, $I);'
+                selector: call_expression
+            - pattern:
+                context: 'zend_hash_index_find($H, $I, $$$REST);'
+                selector: call_expression
+            - pattern:
+                context: 'zend_hash_index_find_ptr($H, $I);'
+                selector: call_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(zval *arr) { zend_ulong i; for (i = 0; i < zend_hash_num_elements(Z_ARRVAL_P(arr)); i++) { zend_hash_index_find(Z_ARRVAL_P(arr), i); } }'
-    - 'void g(HashTable *ht) { zend_ulong i; for (i = 0; i < zend_hash_num_elements(ht); i++) { zend_hash_index_find(ht, i); } }'
