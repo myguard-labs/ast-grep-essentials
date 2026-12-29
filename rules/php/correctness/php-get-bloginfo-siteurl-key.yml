@@ -3,22 +3,46 @@
 id: php-get-bloginfo-siteurl-key
 language: php
 severity: warning
-message: 'get_bloginfo() is called with the legacy ''siteurl'' key; use ''url'' instead.'
+message: >-
+  get_bloginfo() uses the legacy 'siteurl' key; use 'url' instead.
 note: >-
-  Single-file syntactic match on a literal 'siteurl' first argument to a
-  direct get_bloginfo() call. It does not resolve the function's namespace or
-  confirm runtime behavior.
+  Syntactic match on a literal 'siteurl' positional first argument or named
+  show argument to a direct get_bloginfo call. Both quote styles, optional
+  filter arguments, case variants and explicit global qualification are
+  covered. Methods and other namespace-qualified functions are excluded.
 rule:
-  pattern: 'get_bloginfo(''siteurl'')'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?get_bloginfo$'
+    - has:
+        field: arguments
+        any:
+          - has:
+              kind: argument
+              nthChild: 1
+              matches: siteurl-argument
+          - has:
+              kind: argument
+              all:
+                - has:
+                    field: name
+                    regex: '^show$'
+                - matches: siteurl-argument
+utils:
+  siteurl-argument:
+    has:
+      any:
+        - kind: string
+        - kind: encapsed_string
+      regex: '^[\"'']siteurl[\"'']$'
+      stopBy: neighbor
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php get_bloginfo(\"siteurl\");"
-    - "<?php \\get_bloginfo('siteurl');"
-    - "<?php get_bloginfo('siteurl', 'display');"
