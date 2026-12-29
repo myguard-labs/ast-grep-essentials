@@ -14,15 +14,25 @@ rule:
   all:
     - has:
         field: declarator
-        kind: identifier
+        any:
+          - kind: identifier
+          - kind: type_identifier
+          - kind: parenthesized_declarator
+            has:
+              kind: identifier
     - has:
         field: parameters
         kind: parameter_list
-        pattern: '()'
+        regex: '^\(\s*\)$'
     - not:
         inside:
-          field: declarator
           kind: function_definition
+          stopBy:
+            not:
+              any:
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+                - kind: function_declarator
 metadata:
   deprecated_alias_of: c-empty-param-list-unprototyped
   rule_modified_at: '2026-11-15'

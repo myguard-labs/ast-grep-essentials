@@ -4,36 +4,43 @@ id: c-empty-param-list-unprototyped
 language: c
 severity: warning
 message: >-
-  Function declared with an empty parameter list; use (void) to state that it
-  takes no arguments.
+  Before C23, a declaration with an empty parameter list says nothing about
+  the arguments, so calls are not checked. Write (void) if the function
+  takes none; otherwise list the parameters.
 note: >-
-  Matches a named function declarator in a declaration or prototype whose
-  parameter list is literally empty. A definition whose declarator is the
-  direct child of the function_definition is left to
-  c-empty-parameter-list-definition so it yields one finding; a definition
-  that returns a pointer is still matched here. Function-pointer declarators are
-  left to c-empty-parens-function-pointer-declarator, and a K&R identifier
-  list or a bare (...) is not an empty list. It does not check whether the
-  function is actually called with arguments, nor resolve declarations in
-  other files.
+  Matches a named function declaration or function typedef whose parameter
+  list is empty. Function definitions are left to
+  c-empty-parameter-list-definition, and function-pointer declarators to
+  c-empty-parens-function-pointer-declarator. It does not check how the
+  function is defined or called, or which C standard is used.
 rule:
   kind: function_declarator
   all:
     - has:
         field: declarator
-        kind: identifier
+        any:
+          - kind: identifier
+          - kind: type_identifier
+          - kind: parenthesized_declarator
+            has:
+              kind: identifier
     - has:
         field: parameters
         kind: parameter_list
-        pattern: '()'
+        regex: '^\(\s*\)$'
     - not:
         inside:
-          field: declarator
           kind: function_definition
+          stopBy:
+            not:
+              any:
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+                - kind: function_declarator
 metadata:
-  rule_modified_at: '2026-11-15'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-11-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard

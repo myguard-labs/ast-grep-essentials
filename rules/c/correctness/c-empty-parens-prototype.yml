@@ -2,38 +2,42 @@
 
 id: c-empty-parens-prototype
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Function declared with an empty parameter list () instead of (void);
-  arguments are unspecified and prototype checks are disabled.
+  Deprecated rule ID; use c-empty-param-list-unprototyped. A function is
+  declared with an empty parameter list.
 note: >-
-  Syntactic match only on a C function declaration whose parameter list is
-  literally empty, written as name(), with any return type, pointer return or
-  storage class, at file or block scope. Function definitions, function-pointer
-  declarators and call sites are not reported, and declarations are not
-  resolved across files.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-empty-param-list-unprototyped and do not emit this
+  rule.
 rule:
-  kind: declaration
-  has:
-    kind: function_declarator
-    stopBy:
-      not:
-        kind: pointer_declarator
-    all:
-      - has:
-          field: declarator
-          kind: identifier
-      - has:
-          field: parameters
-          kind: parameter_list
-          regex: '^\(\s*\)$'
+  kind: function_declarator
+  all:
+    - has:
+        field: declarator
+        any:
+          - kind: identifier
+          - kind: type_identifier
+          - kind: parenthesized_declarator
+            has:
+              kind: identifier
+    - has:
+        field: parameters
+        kind: parameter_list
+        regex: '^\(\s*\)$'
+    - not:
+        inside:
+          kind: function_definition
+          stopBy:
+            not:
+              any:
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+                - kind: function_declarator
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-empty-param-list-unprototyped
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'int f() { return 0; }'
