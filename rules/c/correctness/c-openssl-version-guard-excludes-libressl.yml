@@ -2,27 +2,59 @@
 
 id: c-openssl-version-guard-excludes-libressl
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  OpenSSL version guard does not mention LibreSSL, which also defines
-  OPENSSL_VERSION_NUMBER.
+  Deprecated rule ID; use c-openssl-version-check-without-libressl. The
+  active rule covers exact OpenSSL version comparisons across #if and #elif
+  blocks.
 note: >-
-  Syntactic check on the if condition text only; it does not follow macros,
-  includes, or elif chains.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-openssl-version-check-without-libressl and do not emit
+  this rule.
+utils:
+  openssl-version-comparison:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^(?:<|<=|>|>=|==|!=)$'
+      - any:
+          - has:
+              field: left
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+          - has:
+              field: right
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+  openssl-gate:
+    any:
+      - has:
+          field: condition
+          any:
+            - matches: openssl-version-comparison
+            - has:
+                matches: openssl-version-comparison
+                stopBy: end
+      - has:
+          field: alternative
+          matches: openssl-gate
+  libressl-reference:
+    kind: identifier
+    regex: '^(?:LIBRESSL_VERSION_NUMBER|HAVE_LIBRESSL)$'
 rule:
-  kind: preproc_if
   all:
-    - has:
-        field: condition
-        regex: OPENSSL_VERSION_NUMBER
+    - any:
+        - kind: preproc_if
+        - kind: preproc_ifdef
+    - matches: openssl-gate
     - not:
         has:
-          field: condition
-          regex: LIBRESSL_VERSION_NUMBER
+          matches: libressl-reference
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-openssl-version-check-without-libressl
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
