@@ -2,19 +2,30 @@
 
 id: c-merge-conflict-marker-left
 language: c
-severity: warning
-message: Git merge-conflict marker left in C source.
+severity: error
+message: >-
+  Unresolved Git merge-conflict marker remains in C source.
 note: >-
-  Matches ERROR nodes whose text begins with a conflict marker; it does not
-  verify the file is a merge result or that the marker sits at a line start.
+  Matches an ERROR node beginning with an exact seven-character Git conflict
+  delimiter followed by whitespace or the node end, including diff3 base
+  markers. Markers inside an inactive #if 0 block are skipped. Parser
+  recovery can absorb marker characters as C operators and miss a conflict;
+  conversely unusual valid macro-stringification input can produce the same
+  ERROR node and be reported.
 rule:
   all:
     - kind: ERROR
-    - regex: '^(<<<<<<<|>>>>>>>|=======|[|]{7})'
+    - regex: '^(<<<<<<<|>>>>>>>|=======|\|{7})([ \t\r]|$)'
+    - not:
+        inside:
+          kind: preproc_if
+          has:
+            field: condition
+            regex: '^0$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
