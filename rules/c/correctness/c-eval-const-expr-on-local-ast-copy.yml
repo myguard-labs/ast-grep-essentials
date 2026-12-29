@@ -9,21 +9,50 @@ message: >-
 note: >-
   Matches a local declared from a child slot and later passed by address in
   the same block. Skips a local or child slot that is assigned in between,
-  and a later assignment of the local back to that slot. Does not check
-  whether the callee replaces the node.
+  and a later assignment of the local back to that slot, also inside an if
+  statement. Does not check whether the callee replaces the node.
 rule:
   all:
     - pattern: 'zend_eval_const_expr(&$A);'
     - follows:
-        pattern: 'zend_ast *$A = $P->child[$I];'
         stopBy: end
+        kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^zend_ast$'
+          - has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: '$A'
+                - has:
+                    field: value
+                    pattern:
+                      context: 'x = $P->child[$I];'
+                      selector: subscript_expression
     - not:
         precedes:
-          pattern: '$P->child[$I] = $A;'
           stopBy: end
+          any:
+            - pattern: '$P->child[$I] = $A;'
+            - kind: if_statement
+              has:
+                stopBy: end
+                pattern:
+                  context: '$P->child[$I] = $A;'
+                  selector: assignment_expression
     - not:
         follows:
-          stopBy: end
+          stopBy:
+            kind: declaration
+            has:
+              stopBy: end
+              pattern: '$A'
           any:
             - pattern: '$A = $_;'
             - pattern: '$P->child[$I] = $_;'
