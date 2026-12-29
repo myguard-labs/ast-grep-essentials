@@ -3,27 +3,83 @@
 id: c-init-macro-enum-mismatch
 language: c
 severity: warning
-message: Macro name ends in TAKE3 but its body passes a different TAKE enum constant.
+message: >-
+  The macro name ends in one TAKE argument count but its body passes a
+  different TAKE constant.
 note: >-
-  Purely textual check on the macro name suffix TAKE3 and TAKE<digits> tokens
-  in the body; other suffixes are not covered.
+  Purely textual check of a macro name ending in TAKE1, TAKE2, TAKE3,
+  TAKE12, TAKE13, TAKE23 or TAKE123 against the TAKE<digits> tokens in its
+  body. Bodies that forward to another macro without a TAKE token are not
+  covered.
 rule:
-  kind: preproc_function_def
+  any:
+    - kind: preproc_function_def
+    - kind: preproc_def
   all:
-    - has:
-        field: name
-        regex: 'TAKE3$'
     - has:
         field: value
         regex: '\bTAKE[0-9]+\b'
-    - not:
-        has:
-          field: value
-          regex: '\bTAKE3\b'
+    - any:
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE1$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE1\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE2$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE2\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE3$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE3\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE12$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE12\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE13$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE13\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE23$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE23\b'
+        - all:
+            - has:
+                field: name
+                regex: 'TAKE123$'
+            - not:
+                has:
+                  field: value
+                  regex: '\bTAKE123\b'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
