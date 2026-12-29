@@ -4,39 +4,55 @@ id: wp-gettext-nonliteral-sprintf
 language: php
 severity: warning
 message: >-
-  The first argument of this translation call is a sprintf() call, so the
-  message cannot be extracted for translation. Wrap the literal in the
-  translation call and apply sprintf() outside it.
+  This translation call receives sprintf() output as its text, so the
+  message cannot be extracted; translate the static format before
+  interpolation.
 note: >-
-  Single-file syntactic match on a direct __() call whose first argument is a
-  direct sprintf() call, written as a literal function name with an
-  unqualified call. It does not resolve whether __ is the WordPress gettext
-  function or check imports or aliases.
+  Syntactic check on direct __, _e, _x, _ex, esc_html__, esc_html_e,
+  esc_attr__ and esc_attr_e calls whose positional first or named text
+  argument is a direct, optionally parenthesized sprintf() call. Function
+  case variants and explicit global qualification are covered. Methods,
+  other namespace-qualified functions, aliases and runtime identity are not
+  resolved.
 rule:
   kind: function_call_expression
-  all:
-    - has:
-        field: function
-        regex: '^__$'
-    - has:
-        field: arguments
-        has:
-          kind: argument
-          nthChild:
-            position: 1
-            ofRule:
-              kind: argument
-          not:
-            regex: '^domain\s*:'
-          has:
-            kind: function_call_expression
-            has:
-              field: function
-              regex: '^sprintf$'
+  has:
+    field: function
+    regex: '(?i)^\\?sprintf$'
+  inside:
+    kind: argument
+    stopBy:
+      kind: function_call_expression
+    all:
+      - any:
+          - all:
+              - nthChild:
+                  position: 1
+                  ofRule:
+                    kind: argument
+              - not:
+                  has:
+                    field: name
+                    regex: '.+'
+          - has:
+              field: name
+              regex: '^text$'
+      - inside:
+          kind: arguments
+          stopBy: neighbor
+          inside:
+            matches: translation-call
+            stopBy: neighbor
+utils:
+  translation-call:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '(?i)^\\?(?:__|_e|_x|_ex|esc_html__|esc_html_e|esc_attr__|esc_attr_e)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
