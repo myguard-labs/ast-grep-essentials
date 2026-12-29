@@ -4,25 +4,40 @@ id: c-length-bounded-buffer-scanned-as-nul-string
 language: c
 severity: warning
 message: >-
-  Loop scans a pointer until NUL with no length bound in a function that takes
-  a size parameter.
+  A function with a size_t value parameter scans until a NUL byte without
+  testing a bound in this while condition. Confirm the input is terminated
+  or include the applicable bound.
 note: >-
-  Syntactic only; matches while (*p) in a function with a size_t parameter and
-  cannot tell whether the data is really NUL-terminated.
+  Matches bare dereferences, explicit comparisons with zero, p[0], postfix
+  advancement and redundant parentheses. Only a direct size_t value
+  parameter on the enclosing function counts; size_t pointers, callback
+  parameters and similarly named integer parameters do not. This syntactic
+  heuristic does not tie the size parameter to the scanned pointer or
+  analyze exits in the body.
 rule:
-  all:
-    - pattern: 'while (*$P) $BODY'
-    - inside:
-        stopBy: end
-        kind: function_definition
+  kind: while_statement
+  any:
+    - pattern: 'while (*$P) $$$BODY'
+    - pattern: 'while (*$P != 0) $$$BODY'
+    - pattern: 'while (*$P != ''\0'') $$$BODY'
+    - pattern: 'while ($P[0]) $$$BODY'
+    - pattern: 'while ((*$P)) $$$BODY'
+  inside:
+    stopBy: end
+    kind: function_definition
+    has:
+      field: declarator
+      kind: function_declarator
+      has:
+        field: parameters
+        kind: parameter_list
         has:
-          stopBy: end
           kind: parameter_declaration
-          regex: size_t
+          regex: '^\s*(?:const\s+)?size_t\s+[A-Za-z_][A-Za-z0-9_]*\s*$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -30,6 +45,3 @@ metadata:
   cwe: 'CWE-126'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/126.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "static int f(const char *buf, size_t len) { const char *p = buf; while (*p != 0) p++; return len > 0; }"
-    - "static int f(const char *buf, size_t len) { const char *p = buf; while (p[0]) p++; return len > 0; }"

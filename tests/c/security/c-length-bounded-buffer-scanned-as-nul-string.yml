@@ -6,6 +6,11 @@ valid:
   - "static int f(const char *s) { while (*s) s++; return 0; }"
   - "static int f(const char *buf, size_t len) { const char *p = buf, *end = buf + len; while (p < end && *p) p++; return p == end; }"
   - "static int f(const char *buf, size_t len) { const char *p = buf; while (len > 0 && *p) { p++; len--; } return len > 0; }"
+  - 'static void print_string(const char *s, int resize_text) { while (*s) putchar(*s++); }'
+  - 'static const char *str_end(const char *s, size_t *out_len) { const char *p = s; while (*p) p++; *out_len = p - s; return p; }'
+  - 'static void each_char(const char *s, void (*cb)(const char *, size_t)) { while (*s) { cb(s, 1); s++; } }'
+  - 'static void visit(const char *s, void (*emit)(size_t)) { while (*s) emit((unsigned char)*s++); }'
+  - 'static void f(const char *s) { /* size_t */ while (*s) s++; }'
 invalid:
   - >-
     static int f(const char *buf, size_t len) { const char *p = buf; while (*p)
@@ -13,3 +18,8 @@ invalid:
   - "static int f(const char *buf, size_t len) { const char *p = buf; while (*p) { p++; } return len > 0; }"
   - "static int f(const uint8_t *buf, const size_t len) { const uint8_t *p = buf; while (*p++) { } return len > 0; }"
   - "static int f(const char *buf, size_t len, int mode) { const char *p = buf; while (*p) { if (mode) p++; else p += 2; } return 0; }"
+  - |-
+    static int f(const char *buf, size_t len) { const char *p = buf; while (*p != '\0') p++; return len > 0; }
+  - 'static int f(const char *buf, size_t len) { const char *p = buf; while (*p != 0) p++; return len > 0; }'
+  - 'static int f(const char *buf, size_t len) { const char *p = buf; while (p[0]) p++; return len > 0; }'
+  - 'static int f(const char *buf, size_t len) { const char *p = buf; while ((*p)) p++; return len > 0; }'
