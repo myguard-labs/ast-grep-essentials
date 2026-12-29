@@ -2,29 +2,73 @@
 
 id: c-inline-definition-without-static
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Inline function definition without static; under C99 semantics it may emit
-  no external symbol.
+  Deprecated rule ID; use c-inline-nonstatic-function-definition. The
+  maintained rule handles GNU inline spellings and excludes extern,
+  inherited static linkage, nested functions and gnu_inline definitions.
 note: >-
-  Matches only the specifier syntax of this definition; it does not check for
-  an extern declaration elsewhere or resolve macros. Unlike
-  c-inline-nonstatic-function-definition it also reports extern inline
-  definitions, which have inline-only semantics under GNU89.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-inline-nonstatic-function-definition and do not emit
+  this rule.
+utils:
+  named-function-declarator:
+    any:
+      - kind: function_declarator
+        has:
+          field: declarator
+          kind: identifier
+          pattern: $F
+      - any:
+          - kind: pointer_declarator
+          - kind: parenthesized_declarator
+        has:
+          stopBy:
+            not:
+              any:
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+                - kind: function_declarator
+          kind: function_declarator
+          has:
+            field: declarator
+            kind: identifier
+            pattern: $F
 rule:
   kind: function_definition
   all:
     - has:
+        field: declarator
+        matches: named-function-declarator
+    - has:
         kind: storage_class_specifier
-        regex: '^inline$'
+        regex: '^(inline|__inline|__inline__)$'
     - not:
         has:
           kind: storage_class_specifier
-          regex: '^static$'
+          regex: '^(static|extern)$'
+    - not:
+        has:
+          kind: attribute_specifier
+          regex: '\bgnu_inline\b'
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+    - not:
+        follows:
+          stopBy: end
+          kind: declaration
+          all:
+            - has:
+                kind: storage_class_specifier
+                regex: '^static$'
+            - has:
+                field: declarator
+                matches: named-function-declarator
 metadata:
-  rule_modified_at: '2026-11-15'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-11-15'
+  deprecated_alias_of: c-inline-nonstatic-function-definition
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
