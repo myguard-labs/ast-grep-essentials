@@ -2,25 +2,80 @@
 
 id: wp-get-post-type-object-chained-property
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  Property read directly on get_post_type_object() result without a null
-  check.
+  Deprecated rule ID; use wp-post-type-object-direct-dereference. The
+  maintained target covers qualification, case, parentheses, and safe
+  isset-like contexts.
 note: >-
-  Syntactic match only. Flags a literal get_post_type_object(...)->property
-  access in one file; it does not verify that the type is unregistered, nor
-  track null checks stored in variables.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use wp-post-type-object-direct-dereference and do not emit
+  this rule.
+utils:
+  post-type-object-call:
+    kind: function_call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(?i:\\?get_post_type_object)$'
+      - has:
+          field: arguments
+          all:
+            - has:
+                kind: argument
+                nthChild: {position: 1, ofRule: {kind: argument}}
+                has:
+                  pattern: $ARG
+            - not:
+                has:
+                  kind: argument
+                  nthChild: {position: 2, ofRule: {kind: argument}}
+  post-type-object-receiver:
+    any:
+      - matches: post-type-object-call
+      - kind: parenthesized_expression
+        has:
+          matches: post-type-object-call
+          stopBy:
+            not:
+              kind: parenthesized_expression
 rule:
-  pattern: 'get_post_type_object($ARG)->$PROP'
+  kind: member_access_expression
+  all:
+    - has:
+        field: object
+        matches: post-type-object-receiver
+    - not:
+        inside:
+          any:
+            - kind: binary_expression
+              regex: '\?\?'
+            - kind: function_call_expression
+              has:
+                field: function
+                regex: '^(?i:isset|empty)$'
+          stopBy:
+            not:
+              any:
+                - kind: member_access_expression
+                - kind: argument
+                - kind: arguments
+                - kind: parenthesized_expression
+    - not:
+        inside:
+          field: right
+          kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^&&$'
+            - has:
+                field: left
+                matches: post-type-object-call
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: wp-post-type-object-direct-dereference
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'

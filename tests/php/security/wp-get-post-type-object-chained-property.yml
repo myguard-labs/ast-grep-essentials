@@ -1,11 +1,38 @@
 id: wp-get-post-type-object-chained-property
 valid:
-  - '$obj = get_post_type_object( $type );'
-  - "<?php $obj = get_post_type_object( $type ); if ( $obj ) { $p = $obj->public; }"
-  - "<?php $p = get_post_type_object( $type )?->public;"
-  - "<?php $obj = get_post_type_object( $type ); $p = null !== $obj ? $obj->public : false;"
+  - >-
+    <?php $post_type_object = get_post_type_object( $post_type ); $all_items =
+    $post_type_object->labels->all_items;
+  - "<?php $pto = get_post_type_object( $t ); if ( ! $pto ) { return; } $n = $pto->labels->name;"
+  - "<?php $n = get_post_type_object( $t )?->labels->name;"
+  - "<?php foreach ( $types as $t ) { $o = get_post_type_object( $t ); if ( $o instanceof WP_Post_Type ) { echo $o->label; } }"
+  - '<?php $obj = get_post_type_object( $type ); $p = null !== $obj ? $obj->public : false;'
+  - '<?php $p = get_post_type_object( $type )->public ?? false;'
+  - '<?php $p = get_post_type_object( $type )->labels->name ?? $type;'
+  - |-
+    <?php if ( isset( get_post_type_object( $type )->labels ) ) { echo 'yes'; }
+  - |-
+    <?php if ( isset( ( get_post_type_object( $type )->labels ) ) ) { echo 'yes'; }
+  - |-
+    <?php if ( ! empty( get_post_type_object( $type )->public ) ) { echo 'yes'; }
+  - |-
+    <?php if ( get_post_type_object( $type ) && get_post_type_object( $type )->public ) { echo 'yes'; }
+  - '<?php $p = get_post_type_object()->public;'
+  - '<?php $p = get_post_type_object( $a, $b )->public;'
+  - '<?php $callback = get_post_type_object(...)->public;'
 invalid:
-  - '$public = get_post_type_object( $type )->public;'
-  - "<?php echo get_post_type_object( 'post' )->labels->name;"
-  - "<?php $cap = get_post_type_object( $post->post_type )->cap->edit_posts;"
-  - "<?php if ( get_post_type_object( $type )->public ) { $x = 1; }"
+  - '<?php $all_items = get_post_type_object( $post_type )->labels->all_items;'
+  - "<?php $label = get_post_type_object( get_post_type() )->label;"
+  - "<?php echo esc_html( get_post_type_object( $t )->labels->name );"
+  - "<?php $x = get_post_type_object( $t )->cap->edit_posts;"
+  - '<?php $p = \get_post_type_object( $type )->public;'
+  - '<?php $p = GET_POST_TYPE_OBJECT( $type )->public;'
+  - '<?php $p = (( get_post_type_object( $type ) ))->public;'
+  - |-
+    <?php get_post_type_object( 'book' )->template = array();
+  - '<?php echo render( get_post_type_object( $type )->label );'
+  - |-
+    <?php if ( empty( render( get_post_type_object( $type )->public ) ) ) { echo 'no'; }
+  - |-
+    <?php if ( get_post_type_object( $a ) && get_post_type_object( $b )->public ) { echo 'yes'; }
+  - '<?php $p = get_post_type_object( type: $type )->public;'
