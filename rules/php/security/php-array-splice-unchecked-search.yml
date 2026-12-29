@@ -4,20 +4,59 @@ id: php-array-splice-unchecked-search
 language: php
 severity: warning
 message: >-
-  array_splice() receives a direct array_search() result as its offset without
-  a false check; a missing needle splices at position 0.
+  array_splice() uses a direct array_search() result as its offset. If the
+  needle is absent, false is coerced to offset 0 in coercive mode or
+  rejected with TypeError under strict_types.
 note: >-
-  Syntactic match on a literal array_splice call whose second argument is
-  directly an array_search call. It does not resolve types or verify that no
-  false check guards the call elsewhere in the code.
+  Syntactic check for array_search used directly as the positional or named
+  offset argument of array_splice, including the two-argument form, leading
+  global backslashes, PHP function-name case variants, comments and
+  redundant parentheses. It does not resolve wrappers, aliases, or whether
+  the search always succeeds.
+utils:
+  array-search-call:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '^\\?(?i:array_search)$'
+  direct-search-result:
+    any:
+      - matches: array-search-call
+      - kind: parenthesized_expression
+        has:
+          matches: array-search-call
+  unchecked-offset-argument:
+    any:
+      - kind: argument
+        nthChild:
+          position: 2
+          ofRule:
+            not:
+              kind: comment
+        has:
+          matches: direct-search-result
+      - kind: argument
+        all:
+          - has:
+              field: name
+              regex: '^offset$'
+          - has:
+              matches: direct-search-result
 rule:
-  pattern: 'array_splice($ARR, array_search($$$ARGS), $$$REST)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?(?i:array_splice)$'
+    - has:
+        field: arguments
+        kind: arguments
+        has:
+          matches: unchecked-offset-argument
 metadata:
-  todo_cases:
-    - "<?php array_splice( $list, array_search( $n, $list ) );"
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
