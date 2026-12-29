@@ -1,48 +1,56 @@
 id: c-preproc-if-not-identifier
 valid:
-  - |
-    #ifndef __ASSEMBLER__
-    int v;
-    #endif
-  - |-
-    #if !defined(__ASSEMBLER__)
-    int v;
-    #endif
-  - |-
-    #if defined(A) && !defined(B)
-    int v;
-    #endif
-  - |-
-    #if FOO
-    int v;
-    #else
-    int w;
-    #endif
-  - |-
-    #if !FOO && BAR
-    int v;
-    #endif
-invalid:
-  - |
-    #if !__ASSEMBLER__
-    int v;
-    #endif
-  - |-
-    #if !HAVE_FORK
-    int v;
-    #endif
-  - |-
-    #if ! FOO
-    int v;
-    #endif
-  - |-
-    #if !FOO
-    int v;
-    #else
-    int w;
-    #endif
   - |-
     #define FOO 0
     #if !FOO
     int v;
     #endif
+  - |-
+    #define FOO 1
+    #if !FOO
+    int v;
+    #endif
+  - |-
+    #if !FOO
+    int v;
+    #endif
+  - |-
+    #define OTHER
+    #if !FOO
+    int v;
+    #endif
+  - |-
+    #if !(FOO)
+    int v;
+    #endif
+  - |-
+    #if FOO
+    int a;
+    #elif !BAR
+    int b;
+    #endif
+  - 'const char *s = "define FOO before use";'
+  - '/* define */ int v;'
+invalid:
+  - |-
+    #define FOO
+    #if !FOO
+    int v;
+    #endif
+  - |-
+    # define BAR
+    # if !BAR
+    int v;
+    # endif
+  - |-
+    #define FEATURE
+    #if ! FEATURE
+    int disabled;
+    #endif
+  - |-
+    void f(void) {
+    #define LOCAL
+    #if !LOCAL
+      g();
+    #endif
+    }

@@ -4,25 +4,40 @@ id: c-preproc-if-not-identifier
 language: c
 severity: warning
 message: >-
-  Use #ifndef only when testing whether a macro is undefined. With a macro
-  defined as 0, #if !NAME is true while #ifndef NAME is false.
+  This #if negates a macro that was just defined with an empty replacement;
+  after expansion the condition is incomplete. Give the macro a numeric
+  value or test definedness explicitly.
 note: >-
-  Matches only the syntactic form of a negated bare identifier as the if
-  condition. It does not check whether the macro is defined or numeric.
+  Matches only an #if !NAME immediately following #define NAME with no
+  replacement tokens. Numeric 0/1 feature macros, undefined identifiers,
+  compound expressions, parenthesized forms and #elif branches are skipped.
+  It does not follow includes or model macro redefinitions.
 rule:
   kind: preproc_if
-  has:
-    field: condition
-    kind: unary_expression
-    all:
-      - regex: '^!'
-      - has:
-          field: argument
-          kind: identifier
+  all:
+    - has:
+        field: condition
+        kind: unary_expression
+        all:
+          - regex: '^!'
+          - has:
+              field: argument
+              kind: identifier
+              pattern: $M
+    - follows:
+        kind: preproc_def
+        all:
+          - has:
+              field: name
+              pattern: $M
+          - not:
+              has:
+                field: value
+                pattern: $_
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
