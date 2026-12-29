@@ -4,17 +4,47 @@ id: php-phpinfo-call
 language: php
 severity: warning
 message: >-
-  Direct call to phpinfo() publishes server configuration; remove it or
-  restrict it.
+  A direct phpinfo() call can emit runtime, module, environment, and server
+  details. Remove it from request paths or enforce explicit administrative
+  access and safe output handling.
 note: >-
-  Matches the literal unqualified call syntax phpinfo(...) only. It does not
-  resolve namespaces, aliases, or whether the page is reachable by visitors.
+  Syntactic match on direct calls to the global phpinfo function, including
+  leading backslashes and PHP function-name case variants. First-class
+  callable creation and calls limited to INFO_LICENSE or INFO_CREDITS are
+  excluded. Methods, static calls, and namespace-qualified functions are
+  excluded. It does not determine reachability, authorization, selected
+  bitmask sections, or whether output is captured rather than returned to a
+  visitor; those require review.
 rule:
-  pattern: 'phpinfo($$$ARGS)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        any:
+          - kind: name
+            regex: '(?i)^phpinfo$'
+          - kind: qualified_name
+            regex: '(?i)^\\phpinfo$'
+    - not:
+        has:
+          field: arguments
+          has: {kind: variadic_placeholder}
+    - not:
+        has:
+          field: arguments
+          all:
+            - has:
+                kind: argument
+                nthChild: {position: 1, ofRule: {kind: argument}}
+                regex: '^(INFO_LICENSE|INFO_CREDITS)$'
+            - not:
+                has:
+                  kind: argument
+                  nthChild: {position: 2, ofRule: {kind: argument}}
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,6 +53,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/497.html|https://cwe.mitre.org/data/definitions/200.html'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A01:2025'
-  todo_cases:
-    - "<?php PHPINFO();"
-    - "<?php \\phpinfo();"
