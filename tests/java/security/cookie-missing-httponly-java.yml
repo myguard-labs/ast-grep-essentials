@@ -17,19 +17,29 @@ valid:
             response.addCookie(cookie);
         }
     }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setHttpOnly((true)); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setHttpOnly(true); cookie.setPath("/"); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void remove(Response response) {
+              Cookie cookie = new Cookie("session", "");
+              cookie.setMaxAge(0); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void remove(Response response) {
+              var cookie = new Cookie("session", "");
+              cookie.setMaxAge(0); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void restore(WebDriver driver, Cookie cookie) {
+              driver.manage().addCookie(cookie);
+            } }
 invalid:
-  - |
-    @RequestMapping(value = "/cookie1", method = "GET")
-    public void setCookie(@RequestParam String value, HttpServletResponse response) {
-        Cookie cookie = new Cookie("cookie", value);
-        response.addCookie(cookie);
-    }
-    @RequestMapping(value = "/cookie2", method = "GET")
-    public void setSecureCookie(@RequestParam String value, HttpServletResponse response) {
-        Cookie cookie = new Cookie("cookie", value);
-        cookie.setSecure(true);
-        response.addCookie(cookie);
-    }
   - |
     import javax.servlet.http.Cookie;
     import javax.servlet.http.HttpServletResponse;
@@ -41,3 +51,35 @@ invalid:
             response.addCookie(cookie);
         }
     }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setSecure(true); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setHttpOnly((false)); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie, boolean flag) {
+              cookie.setHttpOnly(flag); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie first, Cookie second) {
+              first.setHttpOnly(true); response.addCookie(second);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              response.addCookie(cookie); cookie.setHttpOnly(true);
+            } }
+  - |-
+    class H { void send(Response response) {
+              Cookie cookie = new Cookie("session", ""); response.addCookie(cookie);
+            } }
+  - |-
+    class H { void send(Response response, Cookie cookie) {
+              cookie.setValue(""); response.addCookie(cookie);
+            } }

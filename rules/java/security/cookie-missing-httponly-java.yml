@@ -9,31 +9,55 @@ id: cookie-missing-httponly-java
 language: java
 severity: warning
 message: >-
-  Cookie addition lacks a preceding HttpOnly configuration other than literal
-  false. Configure HttpOnly with true.
+  A cookie is added without a preceding setHttpOnly(true) call on the same
+  cookie expression. Set HttpOnly to true before adding the cookie.
 note: >-
-  Single-file syntactic check only: preceding calls on the same syntactic
-  receiver are considered. Empty-value assignments remain exempt. This rule
-  does not determine runtime cookie state, aliases, control flow, or the
-  effective order of multiple configurations.
+  Expression-statement heuristic. It compares the same syntactic cookie
+  expression across preceding sibling statements and exempts explicit
+  empty-value, max-age-zero deletion sequences. It does not resolve APIs,
+  aliases, runtime state, or control flow; setup outside an enclosing
+  control-flow block and expression-bodied lambdas are not detected.
+utils:
+  http-only-true:
+    any:
+      - pattern: '$COOKIE.setHttpOnly(true);'
+      - pattern: '$COOKIE.setHttpOnly((true));'
+      - pattern: '$COOKIE.setHttpOnly(((true)));'
+  empty-cookie-construction:
+    any:
+      - pattern: 'Cookie $COOKIE = new Cookie($_, "");'
+      - pattern: 'var $COOKIE = new Cookie($_, "");'
 rule:
   pattern: '$RESPONSE.addCookie($COOKIE);'
   all:
     - not:
         follows:
           stopBy: end
-          pattern: '$COOKIE.setValue("");'
+          matches: http-only-true
     - not:
-        follows:
-          stopBy: end
-          all:
-            - pattern: '$COOKIE.setHttpOnly($$$);'
-            - not:
-                pattern: '$COOKIE.setHttpOnly(false);'
+        all:
+          - follows:
+              stopBy: end
+              pattern: '$COOKIE.setValue("");'
+          - follows:
+              stopBy: end
+              pattern: '$COOKIE.setMaxAge(0);'
+    - not:
+        all:
+          - follows:
+              stopBy: end
+              matches: empty-cookie-construction
+          - follows:
+              stopBy: end
+              pattern: '$COOKIE.setMaxAge(0);'
+constraints:
+  RESPONSE:
+    not:
+      kind: method_invocation
 metadata:
-  rule_modified_at: '2026-10-06'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-06'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-09-11'
   source: 'CodeRabbit'
   modified_by: MyGuard
