@@ -2,26 +2,42 @@
 
 id: php-bitwise-or-between-boolean-calls
 language: php
-severity: warning
+severity: 'off'
 message: >-
-  Bitwise | between two preg_match() calls in a condition; logical || was
-  likely intended.
+  Deprecated rule ID; use php-bitwise-or-preg-match. The maintained rule
+  binds both direct operands and covers qualified, case and parenthesized
+  calls.
 note: >-
-  Single-file syntactic match on a binary | expression whose both operands are
-  preg_match() calls. Does not verify return types or runtime values.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use php-bitwise-or-preg-match and do not emit this rule.
+utils:
+  direct-preg-match:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '^\\?(?i:preg_match)$'
+  preg-match-operand:
+    any:
+      - matches: direct-preg-match
+      - kind: parenthesized_expression
+        has:
+          matches: direct-preg-match
 rule:
-  pattern: 'preg_match($$$A) | preg_match($$$B)'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^\|$'
+    - has:
+        field: left
+        matches: preg-match-operand
+    - has:
+        field: right
+        matches: preg-match-operand
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: php-bitwise-or-preg-match
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php $r = \\preg_match('/a/', $s) | \\preg_match('/b/', $s);"
-  cwe: 'CWE-480'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/480.html'
-  taxonomy_source_ids: 'CWE-480'
-  taxonomy_cited_keys: 'cwe'
