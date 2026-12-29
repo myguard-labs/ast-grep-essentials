@@ -2,32 +2,61 @@ id: sh-variable-name-literal-in-test
 language: bash
 severity: warning
 message: >-
-  A -n or -z test is given a quoted all-caps name as a literal string, so the
-  test is constant instead of checking the variable.
+  A -n or -z test is given an all-caps name as literal text, so the test is
+  constant instead of reading the variable.
 note: >-
-  Matches -n and -z with a double-quoted all-caps operand in [ ] or [[ ]],
-  including negated, grouped and && or || forms. It cannot tell a mistyped
-  variable reference from an intentional literal, and does not check the test
-  builtin or other operators such as = or -v.
+  Matches quoted or unquoted all-caps operands of -n and -z in [ ], [[ ]]
+  and the test builtin, including negated, grouped and logical forms. Other
+  unary operators and lowercase literals are excluded. It cannot distinguish
+  a missing variable expansion from intentional literal text.
+utils:
+  literal-variable-name:
+    any:
+      - kind: string
+        regex: '^"[A-Z_][A-Z0-9_]*"$'
+      - kind: raw_string
+        regex: '^''[A-Z_][A-Z0-9_]*''$'
+      - kind: word
+        regex: '^[A-Z_][A-Z0-9_]*$'
+  literal-name-unary:
+    kind: unary_expression
+    all:
+      - has:
+          field: operator
+          kind: test_operator
+          regex: '^-[nz]$'
+      - has:
+          matches: literal-variable-name
+  literal-name-test-builtin:
+    kind: command
+    all:
+      - has:
+          field: name
+          regex: '^(?:.*/)?test$'
+      - has:
+          all:
+            - matches: literal-variable-name
+            - follows:
+                stopBy: neighbor
+                kind: word
+                regex: '^-[nz]$'
 rule:
-  kind: unary_expression
-  all:
-    - has:
-        field: operator
-        kind: test_operator
-        regex: '^-[nz]$'
-    - has:
-        kind: string
-        regex: '^\"[A-Z_][A-Z0-9_]*\"$'
-    - inside:
-        kind: test_command
-        stopBy:
-          not:
-            any:
-              - kind: unary_expression
-              - kind: binary_expression
-              - kind: parenthesized_expression
+  any:
+    - all:
+        - matches: literal-name-unary
+        - inside:
+            kind: test_command
+            stopBy:
+              not:
+                any:
+                  - kind: unary_expression
+                  - kind: binary_expression
+                  - kind: parenthesized_expression
+    - matches: literal-name-test-builtin
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   cwe: 'CWE-571|CWE-570'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/571.html|https://cwe.mitre.org/data/definitions/570.html'
   taxonomy_source_ids: 'CWE-571|CWE-570'
