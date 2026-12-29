@@ -9,8 +9,10 @@ message: >-
 note: >-
   Purely textual check of a macro name ending in TAKE1, TAKE2, TAKE3,
   TAKE12, TAKE13, TAKE23 or TAKE123 against the TAKE<digits> tokens in its
-  body. Bodies that forward to another macro without a TAKE token are not
-  covered.
+  body, outside line comments and strings. The parser ends the body at a
+  block comment, so later tokens are not seen. A body that also names the
+  matching constant is accepted. Bodies that forward to another macro
+  without a TAKE token are not covered.
 rule:
   any:
     - kind: preproc_function_def
@@ -18,7 +20,7 @@ rule:
   all:
     - has:
         field: value
-        regex: '\bTAKE[0-9]+\b'
+        regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE[0-9]+\b'
     - any:
         - all:
             - has:
@@ -27,7 +29,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE1\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE1\b'
         - all:
             - has:
                 field: name
@@ -35,7 +37,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE2\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE2\b'
         - all:
             - has:
                 field: name
@@ -43,7 +45,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE3\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE3\b'
         - all:
             - has:
                 field: name
@@ -51,7 +53,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE12\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE12\b'
         - all:
             - has:
                 field: name
@@ -59,7 +61,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE13\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE13\b'
         - all:
             - has:
                 field: name
@@ -67,7 +69,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE23\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE23\b'
         - all:
             - has:
                 field: name
@@ -75,7 +77,7 @@ rule:
             - not:
                 has:
                   field: value
-                  regex: '\bTAKE123\b'
+                  regex: '^([^/"]|"([^"\\]|\\.)*"|''"''|/[^/"])*\bTAKE123\b'
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
