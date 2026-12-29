@@ -4,28 +4,50 @@ id: wp-admin-bar-add-menu-without-id
 language: php
 severity: warning
 message: >-
-  This add_menu() array literal has no 'id' key; add a stable id so the item
-  can be targeted later.
+  This add_menu() array literal has no top-level id key; add a stable id so
+  the item can be targeted later.
 note: >-
-  Syntactic check only. Matches a literal $wp_admin_bar->add_menu() call whose
-  array argument lacks an 'id' key by text; it does not resolve the receiver
-  type or verify the array contents beyond the shown pattern.
+  Syntactic check on a literal $wp_admin_bar->add_menu() call whose first
+  argument is an array() or [] literal without a top-level single- or
+  double-quoted id key. Nested id keys do not suppress the finding. Arrays
+  with unpacking are excluded because the spread may supply the id. Receiver
+  type, aliases and runtime array contents are not resolved.
 rule:
+  kind: member_call_expression
   all:
-    - pattern: '$wp_admin_bar->add_menu(array($$$ARGS))'
-    - not:
+    - has:
+        field: object
+        pattern: '$wp_admin_bar'
+    - has:
+        field: name
+        regex: '(?i)^add_menu$'
+    - has:
+        field: arguments
         has:
-          pattern: '''id'' => $$$V'
-          stopBy: end
+          kind: argument
+          nthChild: 1
+          has:
+            matches: menu-array-without-id
+            stopBy: neighbor
+utils:
+  menu-array-without-id:
+    kind: array_creation_expression
+    all:
+      - not:
+          has:
+            kind: array_element_initializer
+            has:
+              nthChild: 1
+              regex: '^(?:''id''|"id")$'
+      - not:
+          has:
+            kind: variadic_unpacking
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'add_menu( array( "id" => "dq", "title" => "T" ) ) with a double-quoted "id" key is reported although the id is present'
-  todo_cases:
-    - "<?php $wp_admin_bar->add_menu( array( 'title' => 'A', 'meta' => array( 'id' => 'y' ) ) );"
-    - "<?php $wp_admin_bar->add_menu( [ 'title' => 'A' ] );"
