@@ -3,48 +3,137 @@
 id: c-openssl-ec-call-unguarded
 language: c
 severity: warning
-message: EC-related call outside an OPENSSL_NO_EC guard may break no-ec builds.
+message: >-
+  EC-related call can compile while OPENSSL_NO_EC is defined; guard the call
+  with the exact disable macro and correct branch polarity.
 note: >-
-  Name-based heuristic on the callee identifier; does not resolve the
-  function, and guards are matched by literal OPENSSL_NO_EC text in an
-  enclosing ifdef/ifndef or `#if !defined(OPENSSL_NO_EC)` (alone or as an
-  `&&` operand). Callee names match `EC_` at the start or after an underscore.
+  Name-based callee heuristic for identifiers beginning with EC_ or
+  containing _EC_. It accepts the enabled branch of exact OPENSSL_NO_EC
+  guards written as #ifndef, !defined(), mandatory && operands, #elif, or
+  the alternative of a positive #ifdef/defined test. Guard alternatives
+  retain their polarity, nested unrelated preprocessor branches do not break
+  an outer guard, longer macro names are rejected, and || does not prove EC
+  support. Function identity, macro-expanded callees and build configuration
+  are not resolved.
+utils:
+  no-ec-name:
+    kind: identifier
+    regex: '^OPENSSL_NO_EC$'
+  no-ec-disabled-condition:
+    any:
+      - kind: unary_expression
+        regex: '^!\s*defined\b[\s(]*OPENSSL_NO_EC[\s)]*$'
+      - kind: binary_expression
+        regex: '(^|&&)\s*\(?\s*!\s*defined\b[\s(]*OPENSSL_NO_EC[\s)]*\)?\s*(&&|$)'
+  no-ec-positive-condition:
+    kind: preproc_defined
+    has:
+      matches: no-ec-name
+  no-ec-negative-ifdef-alternative:
+    any:
+      - kind: preproc_else
+        inside:
+          kind: preproc_ifdef
+          all:
+            - regex: '^#\s*ifndef\b'
+            - has:
+                field: name
+                matches: no-ec-name
+      - kind: preproc_elif
+        inside:
+          kind: preproc_ifdef
+          all:
+            - regex: '^#\s*ifndef\b'
+            - has:
+                field: name
+                matches: no-ec-name
+  no-ec-negative-condition-alternative:
+    any:
+      - kind: preproc_else
+        inside:
+          any:
+            - kind: preproc_if
+            - kind: preproc_elif
+          has:
+            field: condition
+            matches: no-ec-disabled-condition
+      - kind: preproc_elif
+        inside:
+          any:
+            - kind: preproc_if
+            - kind: preproc_elif
+          has:
+            field: condition
+            matches: no-ec-disabled-condition
+  no-ec-positive-ifdef-alternative:
+    any:
+      - kind: preproc_else
+        inside:
+          kind: preproc_ifdef
+          all:
+            - regex: '^#\s*ifdef\b'
+            - has:
+                field: name
+                matches: no-ec-name
+      - kind: preproc_elif
+        inside:
+          kind: preproc_ifdef
+          all:
+            - regex: '^#\s*ifdef\b'
+            - has:
+                field: name
+                matches: no-ec-name
+  no-ec-positive-condition-alternative:
+    any:
+      - kind: preproc_else
+        inside:
+          kind: preproc_if
+          has:
+            field: condition
+            matches: no-ec-positive-condition
+      - kind: preproc_elif
+        inside:
+          kind: preproc_if
+          has:
+            field: condition
+            matches: no-ec-positive-condition
 rule:
+  kind: call_expression
   all:
-    - kind: call_expression
     - has:
         field: function
         kind: identifier
         regex: '(^|_)EC_'
     - not:
-        inside:
-          stopBy: end
-          kind: preproc_ifdef
-          has:
-            field: name
-            regex: OPENSSL_NO_EC
-    - not:
-        inside:
-          stopBy: end
-          kind: preproc_if
-          has:
-            field: condition
-            any:
-              - kind: unary_expression
-                regex: '^!\s*defined\b[\s(]*OPENSSL_NO_EC[\s)]*$'
-              - kind: binary_expression
-                regex: '^[^|]*&&[^|]*$'
-                has:
-                  stopBy: end
-                  kind: unary_expression
-                  regex: '^!\s*defined\b[\s(]*OPENSSL_NO_EC[\s)]*$'
+        any:
+          - inside:
+              kind: preproc_ifdef
+              all:
+                - regex: '^#\s*ifndef\b'
+                - has:
+                    field: name
+                    matches: no-ec-name
+              stopBy:
+                matches: no-ec-negative-ifdef-alternative
+          - inside:
+              any:
+                - kind: preproc_if
+                - kind: preproc_elif
+              has:
+                field: condition
+                matches: no-ec-disabled-condition
+              stopBy:
+                matches: no-ec-negative-condition-alternative
+          - inside:
+              matches: no-ec-positive-ifdef-alternative
+              stopBy: end
+          - inside:
+              matches: no-ec-positive-condition-alternative
+              stopBy: end
 metadata:
-  todo_cases:
-    - "#ifdef OPENSSL_NO_EC\nvoid f(void) { EC_KEY_new(); }\n#endif"
-    - "#if !defined(OPENSSL_NO_EC)\nint a;\n#else\nvoid g(void) { EC_KEY_new(); }\n#endif"
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
