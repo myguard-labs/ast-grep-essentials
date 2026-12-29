@@ -4,27 +4,33 @@ id: wp-translation-concatenation
 language: php
 severity: warning
 message: >-
-  Translation call is concatenated with '.'; pass the full sentence as a
-  format string to printf or sprintf so translators can reorder words.
-note: |-
-  Syntactic single-file check only. Reports '.' concatenation where either
-  operand is a direct call to __, _x, _n, _nx, esc_html__, esc_attr__,
-  esc_html_x or esc_attr_x, including concatenation with markup. It does not
-  check '.=' assignments or resolve imports, aliases, or runtime values.
+  Translation output is directly concatenated. Keep sentence fragments in
+  one translatable format string; when only wrapping a complete translation
+  in markup, emit the wrapper separately.
+note: >-
+  Syntactic single-file check for a direct operand of binary '.'. It covers
+  __, _x, _n, _nx, esc_html__, esc_attr__, esc_html_x and esc_attr_x,
+  including explicitly global calls, PHP function-name case variants, and
+  redundant parentheses. Calls nested inside another function and '.='
+  assignments are excluded. It does not resolve imports, aliases, runtime
+  identity, or whether the translated text is a sentence fragment.
 rule:
+  kind: binary_expression
   all:
-    - pattern: '$LEFT . $RIGHT'
+    - has:
+        field: operator
+        regex: '^\.$'
     - any:
         - has:
             field: left
-            matches: translation-call
+            matches: translation-operand
         - has:
             field: right
-            matches: translation-call
+            matches: translation-operand
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
@@ -34,4 +40,13 @@ utils:
     kind: function_call_expression
     has:
       field: function
-      regex: '^(__|_x|_n|_nx|esc_html__|esc_attr__|esc_html_x|esc_attr_x)$'
+      regex: '^(?i:\\?(?:__|_x|_n|_nx|esc_html__|esc_attr__|esc_html_x|esc_attr_x))$'
+  translation-operand:
+    any:
+      - matches: translation-call
+      - kind: parenthesized_expression
+        has:
+          matches: translation-call
+          stopBy:
+            not:
+              kind: parenthesized_expression
