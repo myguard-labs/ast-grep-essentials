@@ -20,6 +20,16 @@ valid:
     #if (nginx_version >= 1011005 && nginx_version < 1019000)
     static int  window_api = 1;
     #endif
+  - 'int newer(void) { return nginx_version > 1020000; }'
+  - |-
+    #define MAX_SUPPORTED_VERSION 1020000
+    #if nginx_version > MAX_SUPPORTED_VERSION
+    int x;
+    #endif
+  - |-
+    #if nginx_version < 1020000
+    int x;
+    #endif
 invalid:
   - |-
     #if defined(nginx_version) && nginx_version > 8036
@@ -38,4 +48,22 @@ invalid:
   - |-
     #if (NGX_HTTP_SSL) && (nginx_version>1015000)
     static int  ssl_api = 1;
+    #endif
+  - |-
+    #if (nginx_version) > 1020000
+    int x;
+    #endif
+  - |-
+    #if 1020000 < nginx_version
+    int x;
+    #endif
+  - |-
+    #if OTHER && ((nginx_version) > 1020000)
+    int x;
+    #endif
+  - |-
+    #if OTHER
+    int x;
+    #elif 1020000 < (nginx_version)
+    int y;
     #endif
