@@ -7,11 +7,12 @@ message: >-
   TSRMLS_CC uses the call form in a function parameter list. Use the
   declaration form TSRMLS_D or TSRMLS_DC as appropriate.
 note: >-
-  Matches TSRMLS_CC as a direct parameter token in any function declarator,
-  including definitions, prototypes, and callback signatures. Nested array
-  bounds and nested callback parameter lists are assessed only in their own
-  parameter list, preventing duplicate outer findings. It does not expand
-  macros or determine whether the build uses ZTS.
+  Matches TSRMLS_CC as a direct parameter token in named and abstract
+  function declarators, including definitions, prototypes, callback
+  signatures, and array parameters. Nested array-bound calls and nested
+  callback parameter lists are assessed only in their own parameter list,
+  preventing duplicate outer findings. It does not expand macros or
+  determine whether the build uses ZTS.
 rule:
   kind: parameter_list
   all:
@@ -26,8 +27,12 @@ rule:
             any:
               - kind: parameter_declaration
               - kind: pointer_declarator
+              - kind: ERROR
     - inside:
-        kind: function_declarator
+        any:
+          - kind: function_declarator
+          - kind: abstract_function_declarator
+        stopBy: end
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
