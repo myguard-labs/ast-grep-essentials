@@ -7,20 +7,27 @@ message: >-
   efree() directly after zend_hash_destroy() on the same pointer; use
   FREE_HASHTABLE() instead.
 note: >-
-  Matches only the adjacent literal statements with the same argument text; it
-  does not verify the pointer is a HashTable or track aliases.
+  Matches statements separated only by comments, with the same argument text
+  and no increment or decrement in it. FREE_HASHTABLE() frees exactly one
+  HashTable, so keep efree() for a larger allocation. A pefree() of a
+  persistent table is left alone because FREE_HASHTABLE() is for request
+  memory. It does not verify the pointer type or track aliases.
 rule:
   pattern: 'efree($X);'
   follows:
     pattern: 'zend_hash_destroy($X);'
+    stopBy:
+      not:
+        kind: comment
+constraints:
+  X:
+    not:
+      regex: '\+\+|--'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(HashTable *h) { zend_hash_destroy(h); pefree(h, 1); }'
-    - 'void g(HashTable *h) { zend_hash_destroy(h); /* x */ efree(h); }'

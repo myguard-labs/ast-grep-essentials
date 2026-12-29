@@ -13,6 +13,12 @@ valid:
       zend_hash_destroy(&obj->ht);
       efree(obj);
     }
+  - 'void f(HashTable **p) { zend_hash_destroy(*p++); efree(*p++); }'
+  - 'void f(HashTable *h) { zend_hash_destroy(h); /* a */ log_it(); /* b */ efree(h); }'
+  - 'void f(HashTable *h) { zend_hash_destroy(h); pefree(h, 1); }'
+  - 'void f(HashTable *h) { zend_hash_destroy(h); log_it(); efree(h); }'
+  - 'void f(HashTable *h) { zend_hash_destroy(h); if (x) { log_it(); } efree(h); }'
+  - 'void f(HashTable *h) { zend_hash_destroy(h); /* efree(h); */ }'
 invalid:
   - |-
     zend_hash_destroy(h);
@@ -34,3 +40,4 @@ invalid:
       zend_hash_destroy(*h);
       efree(*h);
     }
+  - 'void g(HashTable *h) { zend_hash_destroy(h); /* x */ efree(h); }'
