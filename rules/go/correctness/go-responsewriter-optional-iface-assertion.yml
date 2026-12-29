@@ -9,22 +9,54 @@ message: >-
   Hijack, or walk Unwrap explicitly; Pusher requires an explicit traversal.
 note: >-
   Syntactic check for single-value and comma-ok assertions to a
-  package-qualified Flusher, Hijacker, or Pusher. The qualifier is not
-  resolved. Direct assertions on an Unwrap() result and loops that assign
-  the same receiver from Unwrap() are excluded. Type-switch cases are not
-  type assertion expressions. http.NewResponseController requires Go 1.20 or
-  later and does not provide Push.
+  package-qualified Flusher, Hijacker, or Pusher, including a parenthesized
+  asserted type. The qualifier is not resolved. Direct assertions on an
+  Unwrap() result and loops that assign the same receiver directly from
+  Unwrap() are excluded. Parenthesized loop receivers, temporary
+  assignments, recursive traversal, and same-spelling shadowed variables are
+  not recognized as traversal. Type-switch cases are not type assertion
+  expressions. http.NewResponseController requires Go 1.20 or later and does
+  not provide Push.
 utils:
   optional-response-interface:
     any:
       - pattern: '$W.($PKG.Flusher)'
       - pattern: '$W.($PKG.Hijacker)'
       - pattern: '$W.($PKG.Pusher)'
+      - all:
+          - kind: type_assertion_expression
+          - has:
+              field: type
+              kind: parenthesized_type
+              has:
+                kind: qualified_type
+                has:
+                  field: name
+                  kind: type_identifier
+                  regex: '^(Flusher|Hijacker|Pusher)$'
+                stopBy: end
   direct-unwrap-assertion:
-    any:
-      - pattern: '$BASE.Unwrap().($PKG.Flusher)'
-      - pattern: '$BASE.Unwrap().($PKG.Hijacker)'
-      - pattern: '$BASE.Unwrap().($PKG.Pusher)'
+    kind: type_assertion_expression
+    has:
+      field: operand
+      any:
+        - kind: call_expression
+          has:
+            field: function
+            kind: selector_expression
+            has:
+              field: field
+              regex: '^Unwrap$'
+        - kind: parenthesized_expression
+          has:
+            kind: call_expression
+            has:
+              field: function
+              kind: selector_expression
+              has:
+                field: field
+                regex: '^Unwrap$'
+            stopBy: end
 rule:
   all:
     - matches: optional-response-interface

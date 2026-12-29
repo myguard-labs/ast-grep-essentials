@@ -17,11 +17,40 @@ utils:
       - pattern: '$W.($PKG.Flusher)'
       - pattern: '$W.($PKG.Hijacker)'
       - pattern: '$W.($PKG.Pusher)'
+      - all:
+          - kind: type_assertion_expression
+          - has:
+              field: type
+              kind: parenthesized_type
+              has:
+                kind: qualified_type
+                has:
+                  field: name
+                  kind: type_identifier
+                  regex: '^(Flusher|Hijacker|Pusher)$'
+                stopBy: end
   direct-unwrap-assertion:
-    any:
-      - pattern: '$BASE.Unwrap().($PKG.Flusher)'
-      - pattern: '$BASE.Unwrap().($PKG.Hijacker)'
-      - pattern: '$BASE.Unwrap().($PKG.Pusher)'
+    kind: type_assertion_expression
+    has:
+      field: operand
+      any:
+        - kind: call_expression
+          has:
+            field: function
+            kind: selector_expression
+            has:
+              field: field
+              regex: '^Unwrap$'
+        - kind: parenthesized_expression
+          has:
+            kind: call_expression
+            has:
+              field: function
+              kind: selector_expression
+              has:
+                field: field
+                regex: '^Unwrap$'
+            stopBy: end
 rule:
   all:
     - matches: optional-response-interface
