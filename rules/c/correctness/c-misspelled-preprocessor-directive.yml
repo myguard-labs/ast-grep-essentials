@@ -7,19 +7,24 @@ message: >-
   Preprocessor directive name is not a standard directive; it may be
   misspelled.
 note: >-
-  Matches the directive spelling syntactically against a fixed list of
-  standard and common extension directive names; it cannot know
-  compiler-specific extensions or whether the block is active.
+  Matches a preproc_directive token whose spelling is absent from the
+  standard and common-extension allowlist. GNU and Clang numeric line
+  markers are accepted. Tree-sitter exposes only the directive token, so
+  trailing arguments are intentionally outside the matcher; line-spliced
+  names can still look misspelled, and comment-separated or %: digraph
+  directives are not represented by this node. Compiler-specific extensions
+  and active branches are not resolved.
 rule:
   kind: preproc_directive
   not:
-    regex: >-
-      ^#[
-      \t]*(define|undef|include|include_next|import|if|ifdef|ifndef|elif|elifdef|elifndef|else|endif|error|warning|pragma|line|ident|sccs|assert|unassert|embed)$
+    any:
+      - regex: >-
+          ^#[ \t]*(define|undef|include|include_next|import|if|ifdef|ifndef|elif|elifdef|elifndef|else|endif|error|warning|pragma|line|ident|sccs|assert|unassert|embed)$
+      - regex: '^#[ \t]*[0-9]+$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
