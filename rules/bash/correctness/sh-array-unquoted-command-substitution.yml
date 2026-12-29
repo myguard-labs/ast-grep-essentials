@@ -4,23 +4,45 @@ id: sh-array-unquoted-command-substitution
 language: bash
 severity: warning
 message: >-
-  Unquoted command substitution inside an array literal is subject to word
-  splitting and pathname expansion; quote it or use mapfile/readarray.
+  This unquoted command substitution in a positional array element can split
+  or expand pathnames; quote it for one value or use mapfile/readarray for
+  one element per line.
 note: >-
-  Purely syntactic match on a command substitution that is a direct child of
-  an array assignment's element list; it does not check whether the command
-  output can actually contain spaces or glob characters, nor resolve types or
-  aliases.
+  Syntactic check on command substitutions that are direct positional
+  elements of an array assignment. Explicit associative declarations and
+  subscripted key assignments are excluded because their values use
+  assignment expansion rules. Previously declared associative arrays, output
+  content, aliases and runtime types are not resolved.
 rule:
   kind: command_substitution
   inside:
-    kind: array
-    inside:
-      kind: variable_assignment
+    any:
+      - kind: array
+        inside:
+          kind: variable_assignment
+      - kind: concatenation
+        inside:
+          kind: array
+          inside:
+            kind: variable_assignment
+  all:
+    - not:
+        inside:
+          kind: concatenation
+          regex: '^\[[^]]+\]='
+    - not:
+        inside:
+          kind: variable_assignment
+          stopBy: end
+          inside:
+            kind: declaration_command
+            has:
+              kind: word
+              regex: '^-A$'
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
