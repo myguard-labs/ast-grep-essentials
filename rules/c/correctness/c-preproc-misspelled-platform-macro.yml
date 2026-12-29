@@ -5,21 +5,41 @@ language: c
 severity: warning
 message: >-
   Preprocessor condition tests __MacOSX__, which compilers do not predefine;
-  use __APPLE__ instead.
+  use __APPLE__ for Apple-family code or TARGET_OS_OSX under an __APPLE__
+  guard for macOS-only code.
 note: >-
-  Matches the literal macro name inside defined() only; it does not check
-  whether the macro is defined elsewhere in the project.
+  Matches the exact __MacOSX__ name in defined(), #ifdef and #ifndef. A
+  defined() operand OR-ed with __APPLE__ is skipped because the condition
+  already selects Apple platforms. Definitions, ordinary identifier uses and
+  longer macro names are excluded. It does not resolve whether a project
+  defines the legacy name itself.
 rule:
   kind: identifier
   regex: '^__MacOSX__$'
-  inside:
-    kind: preproc_defined
+  all:
+    - any:
+        - inside:
+            kind: preproc_defined
+        - inside:
+            field: name
+            kind: preproc_ifdef
+    - not:
+        inside:
+          kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^\|\|$'
+            - has:
+                kind: preproc_defined
+                has:
+                  kind: identifier
+                  regex: '^__APPLE__$'
+          stopBy: end
 metadata:
-  todo_cases:
-    - "#ifdef __MacOSX__\nint a;\n#endif"
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
