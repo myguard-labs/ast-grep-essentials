@@ -1,18 +1,36 @@
 id: c-tsrmls-fetch-with-tsrmls-dc-param
 valid:
+  - 'static int f(int x TSRMLS_DC) { return x; }'
+  - 'static int f(int a TSRMLS_DC) { g(a TSRMLS_CC); return a; }'
+  - 'static int f(int a) { TSRMLS_FETCH(); g(a TSRMLS_CC); return a; }'
+  - 'static int f(TSRMLS_D) { g(0 TSRMLS_CC); return 0; }'
+  - >-
+    static int f(void) { int (*cb)(int x TSRMLS_DC) = 0; TSRMLS_FETCH(); return
+    0; }
+  - 'static int f(TSRMLS_D) { return 0; }'
   - 'static int cmp(zval *z1, zval *z2) { TSRMLS_FETCH(); return 0; }'
   - 'static int f(TSRMLS_D) { return g(TSRMLS_C); }'
   - 'static int f(int a) { if (a) { TSRMLS_FETCH(); } return a; }'
   - |-
     static int f(int a TSRMLS_DC);
     static int h(int a) { TSRMLS_FETCH(); return a; }
-  - >-
-    static int f(int a) { extern int g(int b TSRMLS_DC); TSRMLS_FETCH(); return
-    a; }
+  - 'static int f(int a) { extern int g(int b TSRMLS_DC); TSRMLS_FETCH(); return a; }'
   - 'static int f(int a TSRMLS_DC) { return a; }'
+  - 'static int run(int (*cb)(int n TSRMLS_DC)) { TSRMLS_FETCH(); return cb(1 TSRMLS_CC); }'
+  - 'static int (*get_handler(void))(int n TSRMLS_DC) { TSRMLS_FETCH(); return lookup_handler(TSRMLS_C); }'
+  - 'static int outer(int a TSRMLS_DC) { int inner(void) { TSRMLS_FETCH(); return get_id(TSRMLS_C); } return inner(); }'
 invalid:
+  - 'static int f(int x TSRMLS_DC) { TSRMLS_FETCH(); return x; }'
+  - 'static int f(int a TSRMLS_DC) { while (a--) { TSRMLS_FETCH(); } return 0; }'
+  - >-
+    static int f(int a, int b TSRMLS_DC) { int r = a; TSRMLS_FETCH(); g(r
+    TSRMLS_CC); return r; }
+  - 'static int f(int a TSRMLS_DC) { if (a) { TSRMLS_FETCH(); } return a; }'
+  - 'static int f(TSRMLS_D) { TSRMLS_FETCH(); return 0; }'
+  - 'static char *f(TSRMLS_D) { TSRMLS_FETCH(); return 0; }'
   - 'static int cmp(zval *z1, zval *z2 TSRMLS_DC) { TSRMLS_FETCH(); return 0; }'
   - 'static int f(int a, char *s TSRMLS_DC) { TSRMLS_FETCH(); return a; }'
-  - 'static int f(int a TSRMLS_DC) { if (a) { TSRMLS_FETCH(); } return a; }'
   - 'PHPAPI int f(int a TSRMLS_DC) { TSRMLS_FETCH(); return 0; }'
   - 'static char *f(int a TSRMLS_DC) { TSRMLS_FETCH(); return 0; }'
+  - 'static int f(TSRMLS_D) { { TSRMLS_FETCH(); } return 0; }'
+  - 'static int (*factory(int x TSRMLS_DC))(void) { TSRMLS_FETCH(); return 0; }'

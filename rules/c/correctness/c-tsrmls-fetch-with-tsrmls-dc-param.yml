@@ -2,34 +2,55 @@
 
 id: c-tsrmls-fetch-with-tsrmls-dc-param
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  This function takes TSRMLS_DC and also calls TSRMLS_FETCH() in its body,
-  which is redundant.
+  Deprecated rule ID; use c-tsrmls-fetch-with-tsrmls-param. The canonical
+  rule covers TSRMLS_D and TSRMLS_DC while binding fetches to the same
+  function scope.
 note: >-
-  Single-file syntactic check only. Matches a function whose parameter list
-  contains TSRMLS_DC and whose body contains a TSRMLS_FETCH() call; it does
-  not verify macro expansion, types, or runtime thread-local behavior.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-tsrmls-fetch-with-tsrmls-param and do not emit this
+  rule.
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
     - has:
-        pattern: 'TSRMLS_FETCH()'
-        stopBy: end
+        all:
+          - kind: function_declarator
+          - has:
+              field: declarator
+              kind: identifier
+          - has:
+              field: parameters
+              kind: parameter_list
+              has:
+                any:
+                  - kind: identifier
+                    regex: '^TSRMLS_DC?$'
+                  - kind: type_identifier
+                    regex: '^TSRMLS_DC?$'
+                stopBy:
+                  not:
+                    any:
+                      - kind: parameter_declaration
+                      - kind: pointer_declarator
+        stopBy:
+          not:
+            any:
+              - kind: function_declarator
+              - kind: pointer_declarator
+              - kind: parenthesized_declarator
     - has:
-        pattern: TSRMLS_DC
-        stopBy: end
-        not:
-          inside:
-            kind: compound_statement
-            stopBy: end
+        field: body
+        kind: compound_statement
+        has:
+          pattern: 'TSRMLS_FETCH()'
+          stopBy:
+            kind: function_definition
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-tsrmls-fetch-with-tsrmls-param
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-15'
-  source: MyGuard
+  source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static int f(TSRMLS_D) { TSRMLS_FETCH(); return 0; }'
