@@ -2,30 +2,56 @@
 
 id: c-bitwise-eq-precedence
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Bitwise & has a right operand that is an unparenthesized equality
-  comparison; C parses this as a bitwise AND with a boolean result.
+  Deprecated rule ID; use c-bitwise-and-equality-precedence. A bitwise
+  operand is an unparenthesized comparison.
 note: >-
-  Syntactic check only. Matches a binary & whose right operand is a == or !=
-  binary expression written without parentheses; does not resolve types or
-  verify the operands are flag values.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-bitwise-and-equality-precedence and do not emit this
+  rule.
 rule:
-  pattern: '$L & $R'
-  has:
-    field: right
-    kind: binary_expression
-    pattern: '$A == $B'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^[&|^]$'
+    - any:
+        - all:
+            - has:
+                field: right
+                kind: binary_expression
+                has: &compare
+                    field: operator
+                    regex: '^([=!<>]=|<|>)$'
+            - not:
+                has:
+                  field: left
+                  any: &boolean
+                    - &comparison
+                      kind: binary_expression
+                      has: *compare
+                    - kind: parenthesized_expression
+                      has: *comparison
+        - all:
+            - has:
+                field: left
+                kind: binary_expression
+                all:
+                  - has:
+                      field: left
+                      kind: number_literal
+                  - has:
+                      field: operator
+                      regex: '^([=!<>]=|<|>)$'
+            - not:
+                has:
+                  field: right
+                  any: *boolean
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  deprecated_alias_of: c-bitwise-and-equality-precedence
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int f(int a, int b) { return a & b != 0; }"
