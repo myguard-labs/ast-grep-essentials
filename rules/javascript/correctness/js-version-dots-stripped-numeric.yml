@@ -4,18 +4,26 @@ id: js-version-dots-stripped-numeric
 language: javascript
 severity: warning
 message: >-
-  Stripping dots from a version string and coercing with minus zero misorders
-  multi-digit version components.
+  Removing every dot and coercing the result with minus zero can misorder
+  multi-digit version components. Compare parsed components instead; if this
+  is intentional locale-number normalization, review the finding.
 note: >-
-  Single-file syntactic match on a literal .replace(/\./g, '') call followed
-  by - 0 coercion. It does not resolve the receiver's type or confirm the
-  value is used for version comparison.
+  Syntactic check for a literal global dot replacement with an empty string,
+  optionally parenthesized or optional-chained, followed by minus-zero
+  numeric coercion. It does not resolve the receiver's type, confirm that it
+  is a version, or require a later comparison.
 rule:
-  pattern: '$RECV.replace(/\./g, '''') - 0'
+  any:
+    - pattern: '$RECV.replace(/\./g, '''') - 0'
+    - pattern: '$RECV.replace(/\./g, "") - 0'
+    - pattern: '($RECV.replace(/\./g, '''')) - 0'
+    - pattern: '($RECV.replace(/\./g, "")) - 0'
+    - pattern: '$RECV?.replace(/\./g, '''') - 0'
+    - pattern: '$RECV?.replace(/\./g, "") - 0'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
