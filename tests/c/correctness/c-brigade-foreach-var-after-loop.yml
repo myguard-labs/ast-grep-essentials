@@ -6,6 +6,11 @@ valid:
   - "void f(void) { APR_BRIGADE_FOREACH(e, b) { if (APR_BUCKET_IS_EOS(e)) { consume(); } } }"
   - "void f(void) { APR_BRIGADE_FOREACH(e, b) { if (ok) { saved = e; break; } } if (saved) { consume(saved); } }"
   - "void f(void) { APR_BRIGADE_FOREACH(e, b) { if (APR_BUCKET_IS_EOS(e)) { seen = 1; } } if (seen) { consume(); } }"
+  - 'void f(void) { APR_BRIGADE_FOREACH(e, b) { if (ok) { break; } } e = APR_BRIGADE_FIRST(b); consume(e); }'
+  - 'void f(void) { APR_BRIGADE_FOREACH(e, b) { x(e); } APR_BRIGADE_FOREACH(e, c) { y(e); } }'
+  - 'void f(void) { APR_BRIGADE_FOREACH(e, b) { x(e); } for (e = APR_BRIGADE_FIRST(c); e != s; e = next(e)) { y(e); } }'
+  - 'void f(void) { APR_BRIGADE_FOREACH(e, b) { x(e); } apr_brigade_destroy(b); }'
+  - 'void f(void) { APR_BRIGADE_FOREACH(e, b) { x(e); } log("APR_BRIGADE_FOREACH(e, b) {} use(e);"); }'
 invalid:
   - |-
     APR_BRIGADE_FOREACH(e, b) { if (ok) { break; } }
@@ -13,3 +18,4 @@ invalid:
   - "void f(void) { APR_BRIGADE_FOREACH(e, b) { if (ok) { break; } } consume(e); }"
   - "void f(void) { APR_BRIGADE_FOREACH(e, b) { if (ok) { break; } } return e; }"
   - "void f(void) { APR_BRIGADE_FOREACH(bkt, bb) { if (ok) { break; } } apr_bucket_delete(bkt); }"
+  - 'void f(void) { e = 0; APR_BRIGADE_FOREACH(e, b) { if (ok) { break; } } if (ok) { consume(e); } }'
