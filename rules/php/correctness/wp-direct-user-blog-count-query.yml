@@ -4,24 +4,38 @@ id: wp-direct-user-blog-count-query
 language: php
 severity: warning
 message: >-
-  Direct COUNT query on the users or blogs table; consider the cached
-  get_user_count() or get_blog_count() helpers.
+  This unfiltered users or blogs table count bypasses the cached WordPress
+  count helper; use get_user_count() or get_blog_count() when equivalent.
 note: >-
-  Syntactic match only. It flags a $wpdb->get_var call whose literal SQL
-  string contains COUNT and the literal {$wpdb->users} or {$wpdb->blogs} table
-  reference. It does not verify runtime values, query caching, or whether the
-  helper is appropriate.
+  Syntactic match on a direct $wpdb->get_var() call whose double-quoted SQL
+  is an unfiltered SELECT COUNT from {$wpdb->users} or {$wpdb->blogs}. SQL
+  keyword case, whitespace, newlines and optional table backticks are
+  covered. Filtered, nested and non-count queries are excluded. It does not
+  resolve aliases, runtime SQL or multisite helper arguments.
 rule:
-  pattern: '$wpdb->get_var("$$$SQL")'
-  has:
-    regex: 'COUNT\(.*FROM \{\$wpdb->(users|blogs)\}'
+  kind: member_call_expression
+  all:
+    - has:
+        field: object
+        pattern: '$wpdb'
+    - has:
+        field: name
+        regex: '(?i)^get_var$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            kind: encapsed_string
+            regex: '(?is)^"\s*SELECT\s+COUNT\s*\([^)]*\)\s+FROM\s+`?\{\$wpdb->(?:users|blogs)\}`?\s*;?\s*"$'
 metadata:
-  known_false_positives: '`$wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} WHERE user_id IN (SELECT ID FROM {$wpdb->users})" )` is reported although it counts comments, not users (the regex accepts any later FROM {$wpdb->users})'
-  todo_cases:
-    - "<?php $n = $wpdb->get_results( \"SELECT COUNT(*) FROM {$wpdb->users}\" );"
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
