@@ -2,33 +2,115 @@
 
 id: c-null-guard-inverted-deref
 language: c
-severity: warning
-message: Pointer is dereferenced inside a branch where it was just tested to be NULL.
+severity: 'off'
+message: >-
+  Deprecated rule ID; use c-null-guard-deref-in-null-branch. The active rule
+  covers the same null-branch dereference and its explicit NULL and 0
+  comparison variants.
 note: >-
-  Syntactic only; matches the same identifier in the condition and a
-  dereference in the body, without checking reassignment or early exits. Only
-  the *p form is matched in the consequence only; the else branch is the
-  non-NULL path and is not searched.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-null-guard-deref-in-null-branch and do not emit this
+  rule.
+utils:
+  null-value:
+    any:
+      - kind: 'null'
+      - kind: number_literal
+        regex: '^0$'
+  pointer-id:
+    any:
+      - kind: identifier
+        pattern: $P
+      - kind: parenthesized_expression
+        has:
+          kind: identifier
+          pattern: $P
+          stopBy: end
+  null-condition:
+    kind: parenthesized_expression
+    has:
+      stopBy:
+        not:
+          kind: parenthesized_expression
+      any:
+        - kind: unary_expression
+          regex: '^!'
+          has:
+            field: argument
+            matches: pointer-id
+        - kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^==$'
+            - any:
+                - all:
+                    - has:
+                        field: left
+                        matches: pointer-id
+                    - has:
+                        field: right
+                        matches: null-value
+                - all:
+                    - has:
+                        field: left
+                        matches: null-value
+                    - has:
+                        field: right
+                        matches: pointer-id
+  dereference:
+    any:
+      - all:
+          - any:
+              - pattern: '*$P'
+              - pattern:
+                  context: '*($P);'
+                  selector: pointer_expression
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
+          - not:
+              inside:
+                kind: pointer_expression
+                regex: '^&'
+                stopBy: end
+      - all:
+          - pattern:
+              context: '$P->$FIELD;'
+              selector: field_expression
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
+      - all:
+          - pattern: '$P[$INDEX]'
+          - not:
+              inside:
+                kind: sizeof_expression
+                stopBy: end
 rule:
+  kind: if_statement
   all:
-    - pattern: 'if (!$P) $BODY'
+    - has:
+        field: condition
+        matches: null-condition
     - has:
         field: consequence
         has:
+          matches: dereference
           stopBy: end
-          pattern: '*$P'
+    - not:
+        has:
+          field: consequence
+          any:
+            - pattern: '$TYPE *$P = $_;'
+            - pattern: '$TYPE $P = $_;'
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-null-guard-deref-in-null-branch
+  rule_modified_at: '2026-12-29'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  owasp: 'A10:2025'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(int *p) { if (!(p)) { *p = 1; } }"
-    - "void f(struct s *p) { if (!p) { p->x = 1; } }"
