@@ -7,12 +7,13 @@ message: >-
   With `pipefail` disabled, a successful final stage can hide an earlier stage's
   failure from this `||` fallback.
 note: >-
-  The fallback checks the pipeline's exit status. Verify the effective
-  `pipefail` setting and whether the earlier stage's status matters. This syntax
-  check skips standalone leading `!`, including after literal `time` or `time -p`.
-  It recognizes literal `set -o pipefail` (including combined short flags)
-  immediately before a simple statement in a script, brace group, subshell,
-  or enclosing substitution.
+  Command-substitution check for a fallback that observes the pipeline exit
+  status. Verify the effective pipefail setting and whether an earlier stage
+  matters. Standalone leading ! is skipped, including after literal time or
+  time -p. Literal set -o pipefail immediately before the containing simple
+  statement is recognized, including combined short flags and trailing short
+  options. Other setup statements inside the substitution, pipelines nested
+  under another list operator and runtime shell state are not resolved.
 utils:
   pipeline-fallback:
     kind: list
@@ -40,7 +41,7 @@ utils:
       - follows:
           kind: command
           regex: >-
-            ^set[ \t]+(?:[-+][abefhkmnptuvxBCEHPT]+[ \t]+)*-[abefhkmnptuvxBCEHPT]*o[ \t]+(?:pipefail|'pipefail'|"pipefail")$
+            ^set[ \t]+(?:[-+][abefhkmnptuvxBCEHPT]+[ \t]+)*-[abefhkmnptuvxBCEHPT]*o[ \t]+(?:pipefail|'pipefail'|"pipefail")(?:[ \t]+[-+][abefhkmnptuvxBCEHPT]+)*$
           stopBy:
             not:
               any:
@@ -91,9 +92,9 @@ rule:
                 not:
                   kind: pipeline
 metadata:
-  rule_modified_at: '2026-12-26'
+  rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-10-15'
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
