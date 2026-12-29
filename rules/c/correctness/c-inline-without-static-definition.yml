@@ -14,12 +14,57 @@ rule:
   kind: function_definition
   all:
     - has:
+        field: declarator
+        matches: named-function-declarator
+    - has:
         kind: storage_class_specifier
         regex: '^(inline|__inline|__inline__)$'
     - not:
         has:
           kind: storage_class_specifier
           regex: '^(static|extern)$'
+    - not:
+        has:
+          kind: attribute_specifier
+          regex: '\bgnu_inline\b'
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+    - not:
+        follows:
+          stopBy: end
+          kind: declaration
+          all:
+            - has:
+                kind: storage_class_specifier
+                regex: '^static$'
+            - has:
+                field: declarator
+                matches: named-function-declarator
+utils:
+  named-function-declarator:
+    any:
+      - kind: function_declarator
+        has:
+          field: declarator
+          kind: identifier
+          pattern: $F
+      - any:
+          - kind: pointer_declarator
+          - kind: parenthesized_declarator
+        has:
+          stopBy:
+            not:
+              any:
+                - kind: pointer_declarator
+                - kind: parenthesized_declarator
+                - kind: function_declarator
+          kind: function_declarator
+          has:
+            field: declarator
+            kind: identifier
+            pattern: $F
 metadata:
   deprecated_alias_of: c-inline-nonstatic-function-definition
   rule_modified_at: '2026-12-29'
