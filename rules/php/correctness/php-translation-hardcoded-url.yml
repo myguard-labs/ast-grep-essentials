@@ -9,13 +9,14 @@ message: >-
 note: >-
   Syntactic match on the first positional or named text argument of
   WordPress __, _e, esc_html__, esc_html_e, esc_attr__, or esc_attr_e calls.
-  It requires a literal single- or double-quoted string with an HTTP(S)
-  scheme followed by a plausible host character, covers text domains,
-  leading global backslashes and PHP function-name case variants, and
-  ignores comments or nested expressions outside the literal. A string
-  consisting only of a URL is excluded because localized URLs may be
-  intentional. Concatenation, heredoc, nowdoc, other translation APIs, and
-  unqualified namespaced function identity are not resolved.
+  It accepts a parenthesized single- or double-quoted string with an HTTP(S)
+  URL at a scheme boundary and a plausible Unicode or bracketed IPv6 host,
+  covers text domains, reordered named arguments, global qualification and
+  function-name case variants, and ignores comments or nested expressions
+  outside the literal. A string consisting only of a URL is excluded because
+  localized URLs may be intentional. Concatenation, heredoc, nowdoc, other
+  translation APIs, and unqualified namespaced function identity are not
+  resolved.
 utils:
   translatable-url-literal:
     all:
@@ -24,11 +25,18 @@ utils:
           - kind: encapsed_string
       - has:
           kind: string_content
-          regex: '(?i)https?://[A-Za-z0-9\[]'
+          regex: '(?i)(?:^|[^A-Za-z0-9+.-])https?://(?:[\p{L}\p{N}]|\[[0-9A-Fa-f:])'
       - not:
           any:
-            - regex: '(?i)^b?''https?://[^\\\s<>]+''$'
-            - regex: '(?i)^b?"https?://[^\\\s<>]+"$'
+            - regex: '(?i)^b?''https?://(?:[^\\\s<>]|\\[''\\])+''$'
+            - regex: '(?i)^b?"https?://(?:[^\\\s<>]|\\["\\])+"$'
+  translatable-url-value:
+    any:
+      - matches: translatable-url-literal
+      - kind: parenthesized_expression
+        has:
+          matches: translatable-url-value
+          stopBy: neighbor
 rule:
   kind: function_call_expression
   all:
@@ -49,7 +57,7 @@ rule:
                     - nthChild: {position: 1, ofRule: {kind: argument}}
                     - not: {has: {field: name, kind: name}}
                 - has: {field: name, kind: name, regex: '^text$'}
-            - has: {matches: translatable-url-literal}
+            - has: {matches: translatable-url-value}
 metadata:
   rule_modified_at: '2026-12-29'
   ast_grep_tested_version: 0.51.4

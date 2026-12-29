@@ -18,11 +18,18 @@ utils:
           - kind: encapsed_string
       - has:
           kind: string_content
-          regex: '(?i)https?://[A-Za-z0-9\[]'
+          regex: '(?i)(?:^|[^A-Za-z0-9+.-])https?://(?:[\p{L}\p{N}]|\[[0-9A-Fa-f:])'
       - not:
           any:
-            - regex: '(?i)^b?''https?://[^\\\s<>]+''$'
-            - regex: '(?i)^b?"https?://[^\\\s<>]+"$'
+            - regex: '(?i)^b?''https?://(?:[^\\\s<>]|\\[''\\])+''$'
+            - regex: '(?i)^b?"https?://(?:[^\\\s<>]|\\["\\])+"$'
+  translatable-url-value:
+    any:
+      - matches: translatable-url-literal
+      - kind: parenthesized_expression
+        has:
+          matches: translatable-url-value
+          stopBy: neighbor
 rule:
   kind: function_call_expression
   all:
@@ -43,7 +50,7 @@ rule:
                     - nthChild: {position: 1, ofRule: {kind: argument}}
                     - not: {has: {field: name, kind: name}}
                 - has: {field: name, kind: name, regex: '^text$'}
-            - has: {matches: translatable-url-literal}
+            - has: {matches: translatable-url-value}
 metadata:
   deprecated_alias_of: php-translation-hardcoded-url
   rule_modified_at: '2026-12-29'
