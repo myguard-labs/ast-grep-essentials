@@ -1,31 +1,65 @@
 id: c-foreach-key-deref-without-null
 valid:
   - >-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(key ? ZSTR_VAL(key) :
-    NULL); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (key == NULL) continue;
+    use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { n = key ? ZSTR_LEN(key) : 0; } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { n = key == NULL ? 0 : ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(Z_STRVAL_P(val)); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { use(Z_STRVAL_P(val)); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use((key != NULL) ? ZSTR_VAL(key) : ""); } ZEND_HASH_FOREACH_END();
+    void f(void) { zend_string *s = zend_string_init(p, n, 0); use(ZSTR_VAL(s)); }
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { h = key ? ZSTR_H(key) : idx; } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (key == NULL) { continue; } n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (key != NULL) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key != NULL) { n = ZSTR_LEN(key); } } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) { continue; } n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();
+  - |-
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) continue; use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
+  - 'ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) return; use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) break; use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) { log(); return; } n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) { log(); break; } n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(key ? ZSTR_VAL(key) : NULL); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use((key != NULL) ? ZSTR_VAL(key) : ""); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key && ZSTR_LEN(key) > 0) { use(1); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (NULL == key || ZSTR_LEN(key) == 0) { continue; } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (!key) { a(); } else { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (NULL != key) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (UNEXPECTED(!key)) { continue; } use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { ZEND_ASSERT(key != NULL); use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - |-
+    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (!key) { key = zend_long_to_str(idx); } key = dup(key); use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (x && key) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key == NULL || x) goto out; use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { /* ZSTR_VAL(key) */ use(name); } ZEND_HASH_FOREACH_END();'
+  - 'void f(zend_string *key) { use(ZSTR_VAL(key)); }'
 invalid:
   - >-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(ZSTR_VAL(key)); }
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { use(ZSTR_VAL(key)); }
     ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { n = ZSTR_LEN(key); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { memcpy(buf, ZSTR_VAL(key), ZSTR_LEN(key)); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { use(ZSTR_VAL( key )); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { name = (char *)ZSTR_VAL(key); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { return ZSTR_VAL(key); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { use((ZSTR_VAL(key))); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { memcpy(b, ZSTR_VAL(key), ZSTR_LEN(key)); } ZEND_HASH_FOREACH_END();
   - |-
-    ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(idx ? 1 : 0, ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();
+  - |-
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (key != NULL) { log(); } use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
+  - |-
+    ZEND_HASH_FOREACH_STR_KEY_VAL(ht, key, val) { if (!key) { log(); } use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key == NULL) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key == NULL) { log(); } use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (key || x) { a(); } use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (x) { use(ZSTR_VAL (key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(key ? 1 : ZSTR_LEN(key)); } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { if (!key || x) { use(ZSTR_VAL(key)); } } ZEND_HASH_FOREACH_END();'
+  - 'ZEND_HASH_MAP_FOREACH_STR_KEY(ht, name) { use(ZSTR_VAL(name)); } ZEND_HASH_FOREACH_END();'
+  - |-
+    static int a(zend_string *key) { return key == NULL; }
+    static void b(HashTable *ht) { ZEND_HASH_FOREACH_KEY_VAL(ht, idx, key, val) { use(ZSTR_VAL(key)); } ZEND_HASH_FOREACH_END(); }
