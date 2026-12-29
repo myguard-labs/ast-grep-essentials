@@ -10,6 +10,8 @@ valid:
   - 'void f(void) { ZEND_HASH_MAP_FOREACH_PTR(ht, class_table) { use(class_table); } ZEND_HASH_FOREACH_END(); }'
   - '/* ZEND_HASH_MAP_FOREACH_PTR(CG(class_table), ce) { use(ce); } */ int x;'
   - 'void f(void) { ZEND_HASH_FOREACH_PTR(get_table("class_table"), v) { use(v); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(void) { ZEND_HASH_MAP_FOREACH_PTR(EG(class_table), ce) { if (Z_TYPE_P(_z) != IS_PTR) { continue; } use(ce); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(zend_string *n) { ZEND_HASH_FOREACH_PTR(&lookup(EG(class_table), n)->function_table, fn) { use(fn); } ZEND_HASH_FOREACH_END(); }'
 invalid:
   - >-
     ZEND_HASH_MAP_FOREACH_PTR(&script->class_table, ce) {
@@ -21,3 +23,5 @@ invalid:
   - 'void f(void) { ZEND_HASH_MAP_FOREACH_PTR(EG(class_table), ce) { use(ce); } ZEND_HASH_FOREACH_END(); } int g(zval *z) { return ZEND_IS_ALIAS(z); }'
   - 'void f(void) { ZEND_HASH_FOREACH_PTR(EG(class_table), ce) { /* TODO: check ZEND_IS_ALIAS */ use(ce); } ZEND_HASH_FOREACH_END(); }'
   - 'void f(void) { ZEND_HASH_FOREACH_PTR(EG(class_table), ce) /* classes */ { use(ce); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(void) { ZEND_HASH_MAP_FOREACH_PTR(EG(class_table), ce) { if (Z_TYPE_P(_z) == IS_UNDEF) { continue; } use(ce); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *class_table) { ZEND_HASH_FOREACH_PTR(class_table, ce) { use(ce); } ZEND_HASH_FOREACH_END(); }'
