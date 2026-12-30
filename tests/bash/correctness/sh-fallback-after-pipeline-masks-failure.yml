@@ -68,6 +68,35 @@ valid:
     else
       version=$(git describe | sed s/v// || echo unknown)
     fi
+  - 'version=$(cd "$repo" && set -o pipefail && git describe | sed s/v// || echo unknown)'
+  - 'version=$( (set -o pipefail && git describe | sed s/v//) || echo unknown)'
+  - 'version=$( (cd "$repo" && set -o pipefail && git describe | sed s/v//) || echo unknown)'
+  - 'version=$({ git describe | sed s/v// && echo done; } || echo unknown)'
+  - 'v=$(curl -fsS "$url" | jq -r .version && [ "${PIPESTATUS[0]}" -eq 0 ] || echo unknown)'
+  - 'version=$(set -o pipefail && git describe | sed s/v// || echo unknown)'
+  - 'version=$(set -o pipefail && git describe | sed s/v// || cat VERSION 2>/dev/null)'
+  - 'version=$( (set -o pipefail; git describe | sed s/v//) || echo unknown)'
+  - 'version=$({ git describe | sed s/v//; echo done; } || echo unknown)'
+  - |-
+    set -o pipefail
+    { set +o pipefail; set -o pipefail; }
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -eou pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail 2>/dev/null || :
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail && echo strict && echo mode
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    { set -o pipefail; } 2>/dev/null
+    version=$(git describe | sed s/v// || echo unknown)
+  - '[ -n "$BASH_VERSION" ] && set -o pipefail && version=$(git describe | sed s/v// || echo unknown)'
+  - '[ -n "$BASH_VERSION" ] && set -o pipefail && echo strict && version=$(git describe | sed s/v// || echo unknown)'
+  - 'v=$(test -d .git && ! git describe | grep -q dirty || echo clean)'
+  - 'v=$(test -d .git && ! git describe 2>/dev/null | grep -q dirty || echo clean)'
 invalid:
   - 'v=$(git describe --tags 2>/dev/null | sed ''s/^v//'' || echo "")'
   - |-
@@ -134,3 +163,46 @@ invalid:
   - |-
     enable_pipefail() { set -o pipefail; }
     n=$(ls | sort || true)
+  - 'version=$( (cd "$repo" && git describe | sed s/v//) || echo unknown)'
+  - 'version=$({ git describe | sed s/v// 2>/dev/null; } || echo unknown)'
+  - 'version=$({ cd "$repo" && git describe | sed s/v// 2>/dev/null; } || echo unknown)'
+  - 'version=$(git describe | sed s/v// || cat VERSION 2>/dev/null)'
+  - 'version=$({ git describe | sed s/v//; } || echo unknown)'
+  - 'version=$({ git describe | sed s/v//; } 2>/dev/null || echo unknown)'
+  - 'version=$( (cd "$repo"; git describe | sed s/v//) || echo unknown)'
+  - |-
+    set -o pipefail
+    { set +o pipefail; } 2>/dev/null
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    [ -n "$BASH_VERSION" ] && set -o pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    [ -n "$BASH_VERSION" ] && set -o pipefail && echo strict
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    [ -n "$ZSH_VERSION" ] || set -o pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - '[ -n "$ZSH_VERSION" ] || set -o pipefail && version=$(git describe | sed s/v// || echo unknown)'
+  - |-
+    { set -o pipefail; set +o pipefail; }
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail
+    set +o pipefail 2>/dev/null
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail
+    set +o pipefail || :
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail
+    set +oe pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - 'v=$(! test -f VERSION && git describe | sed s/v// || cat VERSION)'
+  - 'v=$(! test -f VERSION 2>/dev/null && git describe | sed s/v// || cat VERSION)'
+  - 'v=$(! test -f VERSION && git describe | sed s/v// 2>/dev/null || cat VERSION)'
+  - 'v=$(! test -f VERSION && git describe 2>/dev/null | sed s/v// || cat VERSION || echo unknown)'
+  - 'v=$(test -f VERSION || git describe | sed s/v// 2>/dev/null || echo unknown)'
+  - 'v=$(! test -d .git || git describe | sed s/v// || cat VERSION)'
+  - 'v=$(! git status --porcelain | grep -q . && git describe | sed s/v// || echo unknown)'
