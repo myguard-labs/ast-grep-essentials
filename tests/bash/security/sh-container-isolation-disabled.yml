@@ -8,6 +8,12 @@ valid:
 - docker run --cap-add NET_BIND_SERVICE app
 - echo "docker run --privileged app"
 - '# docker run --privileged app'
+- 'docker run alpine echo --privileged'
+- 'docker run --rm registry.example/admin user create --privileged alice'
+- 'docker run --privileged=false alpine'
+- 'docker run -v host alpine'
+- 'docker run app run --privileged'
+- 'docker run --mount type=bind,source=/srv/fake.sock,target=/var/run/docker.sock app'
 invalid:
 - docker run --privileged app
 - docker run --network=host app
@@ -19,3 +25,13 @@ invalid:
 - '"docker" run --privileged app'
 - docker run "--privileged" app
 - nerdctl run --cap-add=ALL app
+- 'docker run --privileged=true alpine'
+- 'docker run --volume=/var/run/docker.sock:/var/run/docker.sock app'
+- 'docker run --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock app'
+- 'docker run --cap-add=CAP_SYS_ADMIN app'
+- '/usr/bin/docker run --network host app'
+- 'sudo podman create --privileged app'
+- 'docker run --gpus all -m 512m -itv /srv:/srv --privileged app'
+- 'docker run -v "/run/docker.sock:/var/run/docker.sock" app'
+- 'docker run -v/run/podman/podman.sock:/run/podman/podman.sock app'
+- 'docker run --name web --mount=type=bind,src=/var/run/docker.sock,dst=/s app'
