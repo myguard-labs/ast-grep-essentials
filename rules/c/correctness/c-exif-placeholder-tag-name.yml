@@ -2,19 +2,25 @@
 
 id: c-exif-placeholder-tag-name
 language: c
-severity: warning
+severity: info
 message: >-
-  Tag entry name looks like a hex-literal placeholder; give it a real name or
-  remove it.
+  This table entry pairs a hex number with a string that is itself a hex
+  number. In a tag name table that is a placeholder; give the tag its real
+  name or remove the entry.
 note: >-
-  Matches a hex key followed by a hex-literal string name syntactically; it
-  does not verify that the string equals the key, so review hits.
+  Matches an initializer list whose first item is a hex number and whose
+  second is a string that holds only a hex number. It does not verify that
+  the two are equal or that the table holds tag names, so test data for hex
+  formatting matches too. Later fields are not read, so a table that keeps
+  the real name in a third field matches as well and can be ignored.
+  Designated initializers and prefixed strings such as L"0x04" are not
+  covered.
 rule:
   kind: initializer_list
   all:
     - has:
         kind: number_literal
-        regex: '^0[xX][0-9a-fA-F]+$'
+        regex: '^0[xX][0-9a-fA-F]+[uUlL]*$'
         nthChild:
           position: 1
           ofRule:
@@ -29,9 +35,9 @@ rule:
             not:
               kind: comment
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
