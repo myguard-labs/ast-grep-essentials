@@ -4,28 +4,82 @@ id: c-error-break-only-in-ifdef-arm
 language: c
 severity: warning
 message: >-
-  A break in the error branch appears only in one preprocessor conditional
-  arm; the other configuration may keep looping.
+  A break in this branch exists in only one arm of a preprocessor
+  conditional. In the other configuration the loop can keep running after
+  the same condition.
 note: >-
-  Matches syntax only; it does not evaluate macros, verify the call is a read
-  or write, or check the other arm for other exits.
+  Matches a break directly in one arm of an #ifdef, #ifndef or #if with a
+  plain #else, below an if statement, when the other arm has no direct
+  break, return, goto or continue and none follows the conditional or a
+  block around it inside the loop. A do block with the plain condition 0
+  runs once and is not a loop here; other spellings such as while (false)
+  are not recognized. It does not evaluate macros, see that the other arm
+  ends the loop by changing its condition, know whether a called function
+  returns, or check whether the branch handles an error. Chains with #elif
+  are not covered.
+utils:
+  any-loop:
+    any:
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+  repeats:
+    matches: any-loop
+    not:
+      has:
+        field: condition
+        regex: '^\(\s*0\s*\)$'
+  leaves:
+    any:
+      - kind: break_statement
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: continue_statement
+  conditional:
+    any:
+      - kind: preproc_ifdef
+      - kind: preproc_if
 rule:
   kind: break_statement
   all:
-    - inside:
-        kind: preproc_ifdef
-        has:
-          kind: preproc_else
+    - any:
+        - inside:
+            matches: conditional
+            has:
+              kind: preproc_else
+              not:
+                has:
+                  matches: leaves
+        - inside:
+            kind: preproc_else
+            inside:
+              matches: conditional
+              not:
+                has:
+                  matches: leaves
     - inside:
         kind: if_statement
-        stopBy: end
+        stopBy:
+          matches: any-loop
+    - inside:
+        stopBy:
+          any:
+            - kind: switch_statement
+            - matches: any-loop
+        matches: repeats
+    - not:
+        inside:
+          stopBy:
+            matches: any-loop
+          not:
+            matches: any-loop
+          precedes:
+            stopBy: end
+            matches: leaves
 metadata:
-  known_false_positives: 'a break in both arms (`#ifdef X ... break; #else ... break; #endif`) inside the error branch is reported though every configuration leaves the loop'
-  todo_cases:
-    - "void f(int n) { while (n) { if (n < 0) {\n#ifdef X\nlog_it();\n#else\nbreak;\n#endif\n} n--; } }"
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

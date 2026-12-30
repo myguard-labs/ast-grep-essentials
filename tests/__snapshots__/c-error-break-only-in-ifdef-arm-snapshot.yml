@@ -33,6 +33,22 @@ snapshots:
       style: secondary
       start: 83
       end: 198
+    - source: |-
+        while (n > 0) {
+                int r = read_it(p, n);
+                if (r < 0) {
+                    log_err();
+        #ifdef HAVE_STOP
+                    break;
+        #else
+                    retry();
+        #endif
+                }
+                p += r; n -= r;
+            }
+      style: secondary
+      start: 28
+      end: 228
   "int w(char *p, int n) {\n    while (n > 0) {\n        int r = write_it(p, n);\n        if (!r) {\n#ifndef WIN32_NO_CONSOLE\n            break;\n#else\n            handle_abort_win();\n#endif\n        }\n        p += r; n -= r;\n    }\n    return 0;\n}":
     labels:
     - source: break;
@@ -65,6 +81,21 @@ snapshots:
       style: secondary
       start: 84
       end: 192
+    - source: |-
+        while (n > 0) {
+                int r = write_it(p, n);
+                if (!r) {
+        #ifndef WIN32_NO_CONSOLE
+                    break;
+        #else
+                    handle_abort_win();
+        #endif
+                }
+                p += r; n -= r;
+            }
+      style: secondary
+      start: 28
+      end: 222
   "int w(char *p, int n) { while (n > 0) { int r = write_it(p, n); if (!r) {\n#ifdef WIN32_NO_CONSOLE\nbreak;\n#else\nhandle_abort();\n#endif\n} p += r; n -= r; } return 0; }":
     labels:
     - source: break;
@@ -97,3 +128,105 @@ snapshots:
       style: secondary
       start: 64
       end: 135
+    - source: |-
+        while (n > 0) { int r = write_it(p, n); if (!r) {
+        #ifdef WIN32_NO_CONSOLE
+        break;
+        #else
+        handle_abort();
+        #endif
+        } p += r; n -= r; }
+      style: secondary
+      start: 24
+      end: 153
+  "int w(int n) {\n    do {\n        if (n < 0) {\n#if A > 1\n            break;\n#else\n            log_b();\n#endif\n        }\n        n--;\n    } while (n);\n    return 0;\n}":
+    labels:
+    - source: break;
+      style: primary
+      start: 67
+      end: 73
+    - source: |-
+        #else
+                    log_b();
+      style: secondary
+      start: 74
+      end: 100
+    - source: |-
+        #if A > 1
+                    break;
+        #else
+                    log_b();
+        #endif
+      style: secondary
+      start: 45
+      end: 107
+    - source: |-
+        if (n < 0) {
+        #if A > 1
+                    break;
+        #else
+                    log_b();
+        #endif
+                }
+      style: secondary
+      start: 32
+      end: 117
+    - source: |-
+        do {
+                if (n < 0) {
+        #if A > 1
+                    break;
+        #else
+                    log_b();
+        #endif
+                }
+                n--;
+            } while (n);
+      style: secondary
+      start: 19
+      end: 147
+  "int w(int n) {\n    for (; n; n--) {\n        if (n < 0) {\n#ifdef A\n            log_a();\n#else\n            break;\n#endif\n        }\n    }\n    return 0;\n}":
+    labels:
+    - source: break;
+      style: primary
+      start: 105
+      end: 111
+    - source: |-
+        #ifdef A
+                    log_a();
+        #else
+                    break;
+        #endif
+      style: secondary
+      start: 57
+      end: 118
+    - source: |-
+        #else
+                    break;
+      style: secondary
+      start: 87
+      end: 111
+    - source: |-
+        if (n < 0) {
+        #ifdef A
+                    log_a();
+        #else
+                    break;
+        #endif
+                }
+      style: secondary
+      start: 44
+      end: 128
+    - source: |-
+        for (; n; n--) {
+                if (n < 0) {
+        #ifdef A
+                    log_a();
+        #else
+                    break;
+        #endif
+                }
+            }
+      style: secondary
+      start: 19
+      end: 134
