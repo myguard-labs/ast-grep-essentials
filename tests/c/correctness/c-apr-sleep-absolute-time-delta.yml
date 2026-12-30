@@ -11,11 +11,26 @@ valid:
     void f(apr_time_t deadline) { apr_interval_time_t remaining = deadline -
     apr_time_now(); }
   - 'void f(apr_time_t start) { apr_sleep(apr_time_now() - start); }'
-invalid:
   - |-
     void pause_until(apr_time_t deadline) { apr_sleep(deadline - apr_time_now()); }
+  - 'void f(apr_time_t start, apr_interval_time_t interval) { apr_sleep(start + interval - apr_time_now()); }'
+  - 'void f(struct s *c) { apr_sleep(c->next_run - apr_time_now()); }'
+  - 'void f(void) { apr_sleep(timeout - elapsed); }'
+  - 'void f(time_t expires_at) { apr_sleep(apr_time_from_sec(expires_at) - apr_time_now()); }'
+  - 'void f(apr_int64_t deadline) { apr_sleep(deadline * APR_USEC_PER_SEC - apr_time_now()); }'
+  - 'void f(apr_time_t deadline_usec) { apr_sleep(deadline_usec - apr_time_now()); }'
+  - 'void f(void) { apr_sleep(timeout + apr_time_now()); }'
+  - 'void f(void) { log_it(timeout - apr_time_now()); }'
+  - '/* apr_sleep(timeout - apr_time_now()); */ int x;'
+invalid:
   - 'apr_sleep(apr_time_from_sec(1) - apr_time_now());'
   - 'void f(void) { apr_sleep(APR_USEC_PER_SEC - apr_time_now()); }'
   - 'void f(void) { apr_sleep(timeout - apr_time_now()); }'
   - 'void f(void) { apr_sleep(apr_time_from_msec(500) - apr_time_now()); }'
   - 'void f(void) { apr_sleep((interval) - apr_time_now()); }'
+  - 'void f(void) { apr_sleep((apr_interval_time_t)(apr_time_from_sec(1) - apr_time_now())); }'
+  - 'void f(void) { apr_sleep((apr_interval_time_t) timeout - apr_time_now()); }'
+  - 'void f(struct s *c) { apr_sleep(c->retry_interval - apr_time_now()); }'
+  - 'void f(apr_interval_time_t pollInterval) { apr_sleep(pollInterval - apr_time_now()); }'
+  - 'void f(void) { apr_sleep(5 * APR_USEC_PER_SEC - apr_time_now()); }'
+  - 'void f(void) { apr_sleep(500000 - apr_time_now()); }'

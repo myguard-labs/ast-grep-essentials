@@ -4,20 +4,97 @@ id: c-apr-sleep-absolute-time-delta
 language: c
 severity: warning
 message: >-
-  Check that the value before subtracting apr_time_now() is an absolute
-  deadline. If it is a duration, subtracting the current epoch time can
-  produce a large negative delay. For a fixed delay, pass the duration
-  directly to apr_sleep().
+  A duration minus apr_time_now() is a large negative delay, because
+  apr_time_now() counts from the epoch. Pass the duration itself to
+  apr_sleep(), or subtract the current time from an absolute deadline.
 note: >-
-  Matches apr_sleep(value - apr_time_now()). APR expects a relative
-  interval. Subtracting the current time from an absolute deadline can
-  supply that interval. Review the origin and units of value.
+  Matches apr_sleep() when the value before - apr_time_now() is a duration
+  by its form or name: a literal, APR_USEC_PER_SEC, a name that ends in a
+  word such as timeout or interval, a product of these, or
+  apr_time_from_sec() or apr_time_from_msec() of one. An absolute deadline
+  is correct there and is not matched.
+utils:
+  duration:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^apr_time_from_m?sec$'
+          - has:
+              field: arguments
+              has:
+                matches: duration
+      - kind: number_literal
+      - kind: identifier
+        regex: '^APR_USEC_PER_SEC$'
+      - kind: identifier
+        regex: &name '(?i)((timeout|interval|delay|duration|period|backoff)|(^|_)(sleep|ttl))$'
+      - kind: field_expression
+        has:
+          field: field
+          regex: *name
+      - kind: parenthesized_expression
+        has:
+          matches: duration
+      - kind: cast_expression
+        has:
+          field: value
+          matches: duration
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              field: left
+              matches: duration
+          - has:
+              field: right
+              matches: duration
+  epoch-delta:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              matches: duration
+          - has:
+              field: operator
+              regex: '^-$'
+          - has:
+              field: right
+              pattern: apr_time_now()
+      - kind: parenthesized_expression
+        has:
+          matches: epoch-delta
+      - kind: cast_expression
+        has:
+          field: value
+          matches: epoch-delta
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^[(]\s*apr_interval_time_t\s*[)]$'
+          - has:
+              field: arguments
+              has:
+                matches: epoch-delta
 rule:
-  pattern: 'apr_sleep($A - apr_time_now())'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^apr_sleep$'
+    - has:
+        field: arguments
+        has:
+          matches: epoch-delta
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
