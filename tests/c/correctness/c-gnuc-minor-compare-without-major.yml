@@ -24,6 +24,32 @@ valid:
     int x;
     #endif
   - '/* __GNUC__ >= 4 && __GNUC_MINOR__ >= 4 */'
+  - |-
+    #if __GNUC__ > 4 || defined(__clang__) || (__GNUC__ >= 4 && __GNUC_MINOR__ >= 4)
+    #define HAVE_ATTR_COLD 1
+    #endif
+  - |-
+    #if defined(__GNUC__) && __GNUC__ < 5 && __GNUC__ >= 4 && __GNUC_MINOR__ >= 8
+    #define GCC4_WORKAROUND 1
+    #endif
+  - |-
+    #if __GNUC__ >= 4 && __GNUC_MINOR__ >= 8 && __GNUC__ < 5
+    #define GCC4_WORKAROUND 1
+    #endif
+  - |-
+    #if __GNUC__ >= 5
+    #define HAVE_OVERFLOW 1
+    #elif __GNUC__ >= 4 && __GNUC_MINOR__ >= 8
+    #define HAVE_BSWAP16 1
+    #endif
+  - |-
+    #if __GNUC__ >= 5
+    #define HAVE_OVERFLOW 1
+    #elif __GNUC__ > 4
+    #define A 1
+    #elif __GNUC__ >= 4 && __GNUC_MINOR__ >= 8
+    #define HAVE_BSWAP16 1
+    #endif
 invalid:
   - |-
     #if __GNUC__>=4 && __GNUC_MINOR__>=4
@@ -55,4 +81,18 @@ invalid:
   - |-
     #if defined(X) || (__GNUC__ >= 4 && __GNUC_MINOR__ >= 4)
     int x;
+    #endif
+  - |-
+    #if defined(__GNUC__) && __GNUC__ >= 4 && __GNUC_MINOR__ >= 4
+    int a;
+    #endif
+  - |-
+    #if defined(__clang__) || defined(X) || (__GNUC__ >= 4 && __GNUC_MINOR__ >= 4)
+    int a;
+    #endif
+  - |-
+    #if defined(__clang__)
+    int a;
+    #elif __GNUC__ >= 4 && __GNUC_MINOR__ >= 4
+    int b;
     #endif

@@ -30,10 +30,46 @@ rule:
     - not:
         inside:
           stopBy: end
-          kind: binary_expression
           all:
-            - has: {field: operator, regex: '^\|\|$'}
-            - has: {regex: *major}
+            - matches: or-chain
+            - has:
+                stopBy:
+                  not:
+                    matches: or-chain
+                regex: *major
+    - not:
+        any:
+          - matches: major-capped
+          - inside:
+              stopBy: end
+              matches: major-capped
+    - not:
+        inside:
+          stopBy:
+            kind: preproc_elif
+          kind: preproc_elif
+          inside:
+            any:
+              - kind: preproc_if
+              - kind: preproc_elif
+            has:
+              field: condition
+              regex: *major
+utils:
+  or-chain:
+    kind: binary_expression
+    has: {field: operator, regex: '^\|\|$'}
+  and-chain:
+    kind: binary_expression
+    has: {field: operator, regex: '^&&$'}
+  major-capped:
+    all:
+      - matches: and-chain
+      - has:
+          stopBy:
+            not:
+              matches: and-chain
+          regex: '^[(\s]*__GNUC__\s*(<=?|==)\s*[0-9]+[)\s]*$'
 metadata:
   deprecated_alias_of: c-gnuc-minor-checked-without-major
   rule_modified_at: '2026-12-29'

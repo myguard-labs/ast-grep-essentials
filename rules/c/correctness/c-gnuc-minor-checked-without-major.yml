@@ -9,8 +9,25 @@ message: >-
   (__GNUC__ == N && __GNUC_MINOR__ >= M).
 note: >-
   Matches a lower bound on __GNUC__ directly followed by && and a lower
-  bound on __GNUC_MINOR__. It is skipped when an enclosing || also tests a
-  lower bound on __GNUC__.
+  bound on __GNUC_MINOR__. It is skipped when an enclosing || chain also
+  tests a lower bound on __GNUC__, when the same && chain has an upper bound
+  or an exact value for __GNUC__, and in an #elif whose previous branch
+  tests a lower bound on __GNUC__.
+utils:
+  or-chain:
+    kind: binary_expression
+    has: {field: operator, regex: '^\|\|$'}
+  and-chain:
+    kind: binary_expression
+    has: {field: operator, regex: '^&&$'}
+  major-capped:
+    all:
+      - matches: and-chain
+      - has:
+          stopBy:
+            not:
+              matches: and-chain
+          regex: '^[(\s]*__GNUC__\s*(<=?|==)\s*[0-9]+[)\s]*$'
 rule:
   kind: binary_expression
   all:
@@ -31,17 +48,36 @@ rule:
     - not:
         inside:
           stopBy: end
-          kind: binary_expression
           all:
-            - has: {field: operator, regex: '^\|\|$'}
-            - has: {regex: *major}
+            - matches: or-chain
+            - has:
+                stopBy:
+                  not:
+                    matches: or-chain
+                regex: *major
+    - not:
+        any:
+          - matches: major-capped
+          - inside:
+              stopBy: end
+              matches: major-capped
+    - not:
+        inside:
+          stopBy:
+            kind: preproc_elif
+          kind: preproc_elif
+          inside:
+            any:
+              - kind: preproc_if
+              - kind: preproc_elif
+            has:
+              field: condition
+              regex: *major
 metadata:
-  rule_modified_at: '2026-12-29'
+  rule_modified_at: '2026-12-30'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-29'
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "#if defined(__GNUC__) && __GNUC__ >= 4 && __GNUC_MINOR__ >= 4\nint a;\n#endif"
