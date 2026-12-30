@@ -1,57 +1,195 @@
 id: c-goto-past-initialized-declaration
 snapshots:
-  "void f(int x) {\n    if (x) goto done;\n    {\n        int y = 1;\n        (void)y;\n    done:\n        ;\n    }\n}":
-    labels:
-    - source: |-
-        done:
-                ;
-      style: primary
-      start: 84
-      end: 99
-    - source: |-
-        {
-                int y = 1;
-                (void)y;
-            done:
-                ;
-            }
-      style: secondary
-      start: 42
-      end: 105
-    - source: y = 1
-      style: secondary
-      start: 56
-      end: 61
-    - source: int y = 1;
-      style: secondary
-      start: 52
-      end: 62
-  "void f(int x) {\n    if (x) goto out;\n    {\n        const char *s = \"a\";\n        (void)s;\n    out:\n        return;\n    }\n}":
+  "int f(int x) {\n    goto out;\n    int y = 1;\n    int z = 2;\n    use(z);\nout:\n    return y;\n}":
     labels:
     - source: |-
         out:
-                return;
+            return y;
       style: primary
-      start: 93
-      end: 113
+      start: 71
+      end: 89
     - source: |-
         {
-                const char *s = "a";
-                (void)s;
-            out:
-                return;
-            }
+            goto out;
+            int y = 1;
+            int z = 2;
+            use(z);
+        out:
+            return y;
+        }
       style: secondary
-      start: 41
-      end: 119
-    - source: "*s = \"a\""
+      start: 13
+      end: 91
+    - source: out
       style: secondary
-      start: 62
-      end: 70
-    - source: const char *s = "a";
+      start: 71
+      end: 74
+    - source: goto out;
+      style: secondary
+      start: 19
+      end: 28
+    - source: "y"
+      style: secondary
+      start: 37
+      end: 38
+    - source: "y"
+      style: secondary
+      start: 87
+      end: 88
+    - source: out
+      style: secondary
+      start: 71
+      end: 74
+    - source: |-
+        out:
+            return y;
+      style: secondary
+      start: 71
+      end: 89
+    - source: int y = 1;
+      style: secondary
+      start: 33
+      end: 43
+    - source: y = 1
+      style: secondary
+      start: 37
+      end: 42
+    - source: int y = 1;
+      style: secondary
+      start: 33
+      end: 43
+  "int f(int x) {\n    if (x) goto out;\n    char *p = strdup(\"a\");\n    use(p);\nout:\n    free(p);\n    return 0;\n}":
+    labels:
+    - source: |-
+        out:
+            free(p);
+      style: primary
+      start: 75
+      end: 92
+    - source: |-
+        {
+            if (x) goto out;
+            char *p = strdup("a");
+            use(p);
+        out:
+            free(p);
+            return 0;
+        }
+      style: secondary
+      start: 13
+      end: 108
+    - source: out
+      style: secondary
+      start: 75
+      end: 78
+    - source: goto out;
+      style: secondary
+      start: 26
+      end: 35
+    - source: if (x) goto out;
+      style: secondary
+      start: 19
+      end: 35
+    - source: p
+      style: secondary
+      start: 46
+      end: 47
+    - source: "*p"
+      style: secondary
+      start: 45
+      end: 47
+    - source: p
+      style: secondary
+      start: 89
+      end: 90
+    - source: out
+      style: secondary
+      start: 75
+      end: 78
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 75
+      end: 92
+    - source: char *p = strdup("a");
+      style: secondary
+      start: 40
+      end: 62
+    - source: "*p = strdup(\"a\")"
+      style: secondary
+      start: 45
+      end: 61
+    - source: char *p = strdup("a");
+      style: secondary
+      start: 40
+      end: 62
+  "int f(int x) {\n    if (x) goto out;\n    int a = 1, b = 2;\n    use(a, b);\nout:\n    log_it();\n    return b;\n}":
+    labels:
+    - source: |-
+        out:
+            log_it();
+      style: primary
+      start: 73
+      end: 91
+    - source: |-
+        {
+            if (x) goto out;
+            int a = 1, b = 2;
+            use(a, b);
+        out:
+            log_it();
+            return b;
+        }
+      style: secondary
+      start: 13
+      end: 107
+    - source: out
+      style: secondary
+      start: 73
+      end: 76
+    - source: goto out;
+      style: secondary
+      start: 26
+      end: 35
+    - source: if (x) goto out;
+      style: secondary
+      start: 19
+      end: 35
+    - source: b
       style: secondary
       start: 51
-      end: 71
+      end: 52
+    - source: b
+      style: secondary
+      start: 103
+      end: 104
+    - source: out
+      style: secondary
+      start: 73
+      end: 76
+    - source: |-
+        out:
+            log_it();
+      style: secondary
+      start: 73
+      end: 91
+    - source: return b;
+      style: secondary
+      start: 96
+      end: 105
+    - source: int a = 1, b = 2;
+      style: secondary
+      start: 40
+      end: 57
+    - source: b = 2
+      style: secondary
+      start: 51
+      end: 56
+    - source: int a = 1, b = 2;
+      style: secondary
+      start: 40
+      end: 57
   "void f(int x) {\n    if (x) goto out;\n    {\n        int y = 1, z = 2;\n    out:\n        (void)y;\n    }\n}":
     labels:
     - source: |-
@@ -69,6 +207,49 @@ snapshots:
       style: secondary
       start: 41
       end: 100
+    - source: out
+      style: secondary
+      start: 73
+      end: 76
+    - source: goto out;
+      style: secondary
+      start: 27
+      end: 36
+    - source: if (x) goto out;
+      style: secondary
+      start: 20
+      end: 36
+    - source: |-
+        {
+                int y = 1, z = 2;
+            out:
+                (void)y;
+            }
+      style: secondary
+      start: 41
+      end: 100
+    - source: "y"
+      style: secondary
+      start: 55
+      end: 56
+    - source: "y"
+      style: secondary
+      start: 92
+      end: 93
+    - source: out
+      style: secondary
+      start: 73
+      end: 76
+    - source: |-
+        out:
+                (void)y;
+      style: secondary
+      start: 73
+      end: 94
+    - source: int y = 1, z = 2;
+      style: secondary
+      start: 51
+      end: 68
     - source: y = 1
       style: secondary
       start: 55
@@ -94,6 +275,49 @@ snapshots:
       style: secondary
       start: 41
       end: 93
+    - source: out
+      style: secondary
+      start: 66
+      end: 69
+    - source: goto out;
+      style: secondary
+      start: 27
+      end: 36
+    - source: if (x) goto out;
+      style: secondary
+      start: 20
+      end: 36
+    - source: |-
+        {
+                int y = 1;
+            out:
+                (void)y;
+            }
+      style: secondary
+      start: 41
+      end: 93
+    - source: "y"
+      style: secondary
+      start: 55
+      end: 56
+    - source: "y"
+      style: secondary
+      start: 85
+      end: 86
+    - source: out
+      style: secondary
+      start: 66
+      end: 69
+    - source: |-
+        out:
+                (void)y;
+      style: secondary
+      start: 66
+      end: 87
+    - source: int y = 1;
+      style: secondary
+      start: 51
+      end: 61
     - source: y = 1
       style: secondary
       start: 55

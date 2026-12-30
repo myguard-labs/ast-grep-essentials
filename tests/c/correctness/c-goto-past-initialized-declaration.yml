@@ -39,6 +39,90 @@ valid:
     out:
         return;
     }
+  - |-
+    void f(int x) {
+        if (x) goto out;
+        {
+            const char *s = "a";
+            (void)s;
+        out:
+            return;
+        }
+    }
+  - |-
+    void f(int x) {
+        if (x) goto done;
+        {
+            int y = 1;
+            (void)y;
+        done:
+            ;
+        }
+    }
+  - |-
+    int f(int x) {
+        /* goto out; */
+        log_it("goto out;");
+        static int z = 1;
+        int y = 1;
+    out:
+        return y;
+    }
+  - |-
+    void f(int x) {
+        int y = 1;
+        (void)y;
+        if (x) goto out;
+        return;
+    out:
+        use(y);
+    }
+  - |-
+    int f(int x) {
+        if (x) goto out;
+        static int y = 1;
+    out:
+        return y;
+    }
+  - |-
+    int g(int x) {
+        if (x) goto out;
+        return 0;
+    out:
+        return 1;
+    }
+    int f(int x) {
+        int y = 1;
+    out:
+        return y;
+    }
+  - |-
+    int f(int x) {
+        if (x) goto other;
+        int y = 1;
+    out:
+        use(y);
+    other:
+        return 0;
+    }
+  - |-
+    int f(int x) {
+        if (x) goto out;
+        int y = 1;
+        use(y);
+    out:
+        y = 2;
+        return 0;
+    }
+  - |-
+    int f(int x) {
+        if (x) goto out;
+        int y;
+        y = 1;
+        use(y);
+    out:
+        return y;
+    }
 invalid:
   - |-
     void f(int x) {
@@ -59,22 +143,29 @@ invalid:
         }
     }
   - |-
-    void f(int x) {
+    int f(int x) {
         if (x) goto out;
-        {
-            const char *s = "a";
-            (void)s;
-        out:
-            return;
-        }
+        char *p = strdup("a");
+        use(p);
+    out:
+        free(p);
+        return 0;
     }
   - |-
-    void f(int x) {
-        if (x) goto done;
-        {
-            int y = 1;
-            (void)y;
-        done:
-            ;
-        }
+    int f(int x) {
+        if (x) goto out;
+        int a = 1, b = 2;
+        use(a, b);
+    out:
+        log_it();
+        return b;
+    }
+  - |-
+    int f(int x) {
+        goto out;
+        int y = 1;
+        int z = 2;
+        use(z);
+    out:
+        return y;
     }

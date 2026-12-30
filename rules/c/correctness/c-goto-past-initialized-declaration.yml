@@ -4,29 +4,110 @@ id: c-goto-past-initialized-declaration
 language: c
 severity: warning
 message: >-
-  Label follows an initialized declaration in the same block; a goto into the
-  block from outside would skip the initializer.
+  A goto to this label skips the initializer of a variable that is used
+  after the label, so the variable has no defined value there.
 note: >-
-  Syntactic only; it does not verify that a goto targeting this label exists
-  outside the block.
-rule:
-  kind: labeled_statement
-  inside:
-    kind: compound_statement
-  follows:
-    stopBy: end
-    kind: declaration
+  Matches a label that follows an initialized declaration in the same block,
+  when a goto to that label comes earlier in the function than the
+  declaration and the variable is used at or after the label. Static
+  variables are skipped. It does not check whether the variable gets a new
+  value first, or whether the use is reachable from the goto. A new variable
+  with the same name declared after the label is reported too. A goto that
+  jumps back into the block from below, stacked labels and labels under a
+  case are not covered.
+utils:
+  goto-here:
+    any:
+      - pattern: 'goto $L;'
+      - has:
+          stopBy: end
+          pattern: 'goto $L;'
+  goto-before:
+    any:
+      - follows:
+          stopBy: end
+          matches: goto-here
+      - inside:
+          stopBy:
+            kind: function_definition
+          not:
+            kind: function_definition
+          follows:
+            stopBy: end
+            matches: goto-here
+  this-label:
+    kind: labeled_statement
     has:
-      kind: init_declarator
+      field: label
+      pattern: '$L'
+  reads-var:
+    any:
+      - all: &read
+          - kind: identifier
+          - pattern: '$V'
+          - not:
+              inside:
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^=$'
+                  - has:
+                      field: left
+                      pattern: '$V'
+      - has:
+          stopBy: end
+          all: *read
+rule:
+  all:
+    - kind: labeled_statement
+    - inside:
+        kind: compound_statement
+    - has:
+        field: label
+        pattern: '$L'
+    - follows:
+        stopBy: end
+        all:
+          - kind: declaration
+          - not:
+              has:
+                kind: storage_class_specifier
+                regex: '^(static|extern)$'
+          - matches: goto-before
+          - has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    any:
+                      - all:
+                          - kind: identifier
+                          - pattern: '$V'
+                      - has:
+                          stopBy: end
+                          all:
+                            - kind: identifier
+                            - pattern: '$V'
+                - inside:
+                    kind: declaration
+                    precedes:
+                      stopBy: end
+                      all:
+                        - matches: reads-var
+                        - any:
+                            - matches: this-label
+                            - follows:
+                                stopBy: end
+                                matches: this-label
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`int y = 1; (void)y; if (x) goto out; return; out: return;` is reported although the goto comes after the initializer, so nothing is skipped'
   cwe: 'CWE-457'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/457.html'
   taxonomy_source_ids: 'CWE-457'
