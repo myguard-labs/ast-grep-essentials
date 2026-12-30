@@ -4,17 +4,128 @@ id: c-assert-on-search-result-position
 language: c
 severity: warning
 message: >-
-  assert compares a pointer against the start of a buffer; this check compiles
-  out in release builds.
+  This assertion checks a pointer against the start of a buffer but does not
+  run in release builds: NDEBUG removes assert(), and ZEND_ASSERT() becomes
+  a compiler assumption. Handle a missing or early match at run time.
 note: >-
-  Matches the syntax assert(ptr > call(...)) only; it does not verify that the
-  pointer came from a search function.
+  Matches assert() and ZEND_ASSERT() of the form ptr > call(...), unless the
+  name of the called function suggests a number, and any comparison with a
+  pointer that an earlier statement took from a search function such as
+  strrchr(), memchr() or zend_memrchr(). It is skipped when the next
+  statement is an if that repeats the comparison. In the first form the
+  origin of the pointer is not checked. A search result taken inside an if
+  or while condition is not followed, and neither is a later assignment to
+  the pointer. Other run-time checks and the types of the operands are not
+  examined.
+utils:
+  after-search:
+    follows:
+      stopBy: end
+      any:
+        - kind: expression_statement
+          has:
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  pattern: $P
+              - has:
+                  field: right
+                  matches: search-call
+        - kind: declaration
+          has:
+            kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  any:
+                    - pattern: $P
+                    - has:
+                        pattern: $P
+              - has:
+                  field: value
+                  matches: search-call
+  search-call:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^\w*(str|mem|wcs)\w*(chr|chrnul|str|brk|mem)n?$'
+        # Searching for the terminator always succeeds.
+        not:
+          has:
+            field: arguments
+            has:
+              kind: char_literal
+              regex: "^'\\\\0'$"
+      - kind: cast_expression
+        has:
+          field: value
+          matches: search-call
 rule:
-  pattern: 'assert($P > $CALL($$$ARGS))'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^(assert|ZEND_ASSERT)$'
+    - has:
+        field: arguments
+        has:
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^&&$'
+          any:
+            - all:
+                - pattern: '$P > $START'
+                - has:
+                    pattern: $START
+                    kind: call_expression
+                    has:
+                      field: function
+                      not:
+                        regex: '(?i)(len|length|size|count|num|cnt|capacity|index|offset|time|min|max)s?$'
+                - has:
+                    pattern: $P
+                    not:
+                      any:
+                        - kind: sizeof_expression
+                        - kind: number_literal
+            - all:
+                - any:
+                    - pattern: '$P > $START'
+                    - pattern: '$P >= $START'
+                    - pattern: '$START < $P'
+                    - pattern: '$START <= $P'
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    matches: after-search
+    # The same comparison directly after the assertion handles the case at run time.
+    - not:
+        inside:
+          kind: expression_statement
+          precedes:
+            kind: if_statement
+            has:
+              field: condition
+              has:
+                stopBy: end
+                any:
+                  - pattern: '$P > $START'
+                  - pattern: '$P <= $START'
+                  - pattern: '$P >= $START'
+                  - pattern: '$START <= $P'
+                  - pattern: '$START < $P'
+                  - pattern: '$START >= $P'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

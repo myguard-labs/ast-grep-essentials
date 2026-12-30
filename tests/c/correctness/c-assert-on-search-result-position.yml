@@ -5,9 +5,40 @@ valid:
     if (p && p > ZSTR_VAL(ret)) { idx = 0; }
   - 'void f(char *s, char *p) { if (!(p > ZSTR_VAL(s))) { return; } p[0] = 0; }'
   - 'void f(char *p, size_t n) { assert(p != NULL); assert(n > 0); }'
+  - '/* assert(p > ZSTR_VAL(ret)); */ int x;'
+  - 'void f(int n, char *p) { assert(id(n) < p); }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(p >= b); if (p >= b) { *p = 0; } }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(b <= p); if (b <= p) { *p = 0; } }'
+  - |-
+    int f(char *s) { char *e = strchr(s, '\0'); assert(e >= s); return e - s; }
+  - 'void f(char *d, size_t cap, const char *s) { assert(cap > strlen(s)); }'
+  - 'void f(struct vec *v, size_t cap) { assert(cap > vec_count(v)); }'
+  - 'void f(char *s) { assert(sizeof buf > start(s)); assert(4 > start(s)); }'
+  - |-
+    void strip(struct buf *b) {
+        char *p = strrchr(buf_start(b), '.');
+        assert(p > buf_start(b));
+        if (p == NULL || p <= buf_start(b)) { return; }
+        *p = 0;
+    }
+  - 'void f(char *buf, char *q) { char *p = strchr(buf, 1); assert(q > buf); }'
+  - 'void f(char *buf) { char *p = strdup(buf); assert(p > buf); }'
+  - 'void f(char *buf, char *q) { assert(q > buf); char *p = strchr(buf, 1); }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(p > b); if (p > b) { *p = 0; } }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(b < p); if (b < p) { *p = 0; } }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(p > b); if (!p || b >= p) { return; } *p = 0; }'
 invalid:
   - |-
     p = zend_memrchr(ZSTR_VAL(ret), '.', ZSTR_LEN(ret));
     assert(p > ZSTR_VAL(ret));
   - 'void f(char *s) { char *p = strrchr(s, ''.''); assert(p > buf_start(s, 0)); }'
   - 'void f(zend_string *ret) { char *p = zend_memrchr(ZSTR_VAL(ret), ''.'', ZSTR_LEN(ret)); assert(p > ZSTR_VAL(ret)); *p = 0; }'
+  - 'void f(char *b) { char *p = strchrnul(b, 1); assert(p > b); p[-1] = 0; }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(p > b); if (p < b) { return; } *p = 0; }'
+  - 'void f(char *b) { char *p = strchr(b, 1); assert(p > b); if (p == b) { return; } *p = 0; }'
+  - 'void f(char *buf) { char *p = strchr(buf, 1); assert(p > buf); *p = 0; }'
+  - 'void f(char *buf) { char *p; p = (char *) memchr(buf, 1, 9); assert(p >= buf); *p = 0; }'
+  - 'void f(char *buf, int n) { char *p = strchr(buf, 1); if (n) { assert(p && (buf < p)); *p = 0; } }'
+  - 'void f(char *buf) { char *p = strstr(buf, "x"); ZEND_ASSERT(buf <= p); *p = 0; }'
+  - 'void f(char *buf) { char *p = strchr(buf, 1); assert(p > buf); if (buf) { *p = 0; } }'
+  - 'char *f(char *buf) { char *p = strchr(buf, 1), *q = strrchr(buf, 2); assert(q > buf); return q; }'
