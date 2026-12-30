@@ -42,6 +42,11 @@ valid:
   - |-
     struct s { char *a; char *b; };
     void f(struct s *p) { if (p->b != NULL && p->a != NULL) { free(p->a); } }
+  - 'void f(struct s *p) { if (p->frame != NULL) { av_frame_free(&p->frame); free(p->name); } }'
+  - 'void f(struct s *p) { if (p->next != NULL) { free(p->cur); p->cur = strdup(p->next); } }'
+  - 'void f(struct s *p) { if (p->next != NULL) { free(p->cur); p->cur = p->next; } }'
+  - 'void f(struct s *p) { if (p->list != NULL) { list_destroy(p->list); free(p->name); } }'
+  - 'void f(struct s *p) { if (p->a != NULL) { log_it(p->a); if (p->b != NULL) { free(p->b); } } }'
 invalid:
   - |-
     struct s { char *a; char *b; };
@@ -74,3 +79,7 @@ invalid:
   - |-
     struct s { char *data; char *name; };
     void f(struct s *p) { if (p->data != NULL) { free(p->name); } }
+  - 'void f(struct s *p) { if (p->a != NULL) { free(p->b); p->b = NULL; p->c = p->a; } }'
+  - 'void f(struct s *p) { if (p->a != NULL) { log_it(p->a); free(p->b); } }'
+  - 'void f(struct s *p) { if (p->a != NULL) { list_destroy(p->c); free(p->b); } }'
+  - 'void f(struct s *p) { if (p->a != NULL) { if (p->c) { free(p->b); } } }'

@@ -6,12 +6,17 @@ severity: warning
 message: >-
   Null guard tests one struct member but free() releases a different member of
   the same pointer.
-note: |-
+note: >-
   Syntactic single-file check only. It flags an if statement whose whole
-  condition is p->x != NULL and whose true branch calls free() on a member of p
-  but never on p->x. Compound conditions and other guard spellings such as
-  if (p->x) or NULL != p->x are not matched. Ownership flags, aliasing, types
-  and reachability are not modeled, so legitimate cases may be reported.
+  condition is p->x != NULL and whose true branch calls free() on another
+  member of p. Skipped when the branch also passes p->x to a call with a
+  name such as free, release or destroy, when the branch sets the freed
+  member to a value made from p->x, or when an if statement around the
+  free() names the freed member. Freed values with a cast are not covered.
+  Compound conditions and other guard spellings such as if (p->x) or NULL !=
+  p->x are not matched. Ownership flags, aliasing, types and reachability
+  are not modeled, so legitimate cases may be reported, such as a release
+  function with another name or a new value that goes through a temporary.
 rule:
   all:
     - kind: if_statement
@@ -22,19 +27,54 @@ rule:
     - has:
         field: consequence
         has:
-          pattern: 'free($P->$B)'
           stopBy: end
+          all:
+            - pattern: 'free($P->$B)'
+            - not:
+                inside:
+                  stopBy: end
+                  kind: if_statement
+                  has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      pattern: '$P->$B'
     - not:
         has:
           field: consequence
           has:
-            pattern: 'free($P->$A)'
             stopBy: end
-constraints: {}
+            kind: call_expression
+            all:
+              - has:
+                  field: function
+                  regex: '(?i)(free|release|destroy|delete|close|unref|clear|cleanup)'
+              - has:
+                  field: arguments
+                  has:
+                    stopBy: end
+                    pattern: '$P->$A'
+    - not:
+        has:
+          field: consequence
+          has:
+            stopBy: end
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  pattern: '$P->$B'
+              - has:
+                  field: right
+                  any:
+                    - pattern: '$P->$A'
+                    - has:
+                        stopBy: end
+                        pattern: '$P->$A'
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-10'
   source: MyGuard
   modified_by: MyGuard
