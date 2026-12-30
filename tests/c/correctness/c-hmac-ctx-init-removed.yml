@@ -10,6 +10,14 @@ valid:
     void f(HMAC_CTX *ctx) {
         HMAC_CTX_free(ctx);
     }
+  - |-
+    void f(HMAC_CTX *ctx) {
+    #if OPENSSL_VERSION_NUMBER < 0x10100000L
+        HMAC_CTX_init(ctx);
+    #else
+        HMAC_CTX_reset(ctx);
+    #endif
+    }
 invalid:
   - 'HMAC_CTX_init(ctx);'
   - |-
@@ -26,3 +34,9 @@ invalid:
         if (st != NULL)
             HMAC_CTX_init(st->hctx);
     }
+  - |-
+    #if USE_HMAC
+    void f(HMAC_CTX *ctx) {
+        HMAC_CTX_init(ctx);
+    }
+    #endif

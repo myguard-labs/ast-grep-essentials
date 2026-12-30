@@ -4,21 +4,31 @@ id: c-hmac-ctx-init-removed
 language: c
 severity: warning
 message: >-
-  HMAC_CTX_init is a removed OpenSSL API; migrate this call to HMAC_CTX_reset
-  or the current HMAC_CTX lifecycle API.
+  OpenSSL 1.1.0 removed HMAC_CTX_init and made HMAC_CTX opaque. Allocate the
+  context with HMAC_CTX_new and release it with HMAC_CTX_free;
+  HMAC_CTX_reset clears one for reuse.
 note: >-
-  Matches the literal call expression HMAC_CTX_init(...) syntactically; does
-  not verify that the callee is the OpenSSL function or check the linked
-  library version.
+  Matches a call of HMAC_CTX_init. Skipped inside an #if whose own condition
+  tests the OpenSSL or LibreSSL version; a test in an #elif or #ifdef is not
+  recognized. BoringSSL still has this function, so code that builds only
+  with BoringSSL can keep it. The library in use is not checked.
 rule:
   kind: call_expression
-  has:
-    field: function
-    regex: '^HMAC_CTX_init$'
+  all:
+    - has:
+        field: function
+        regex: '^HMAC_CTX_init$'
+    - not:
+        inside:
+          stopBy: end
+          kind: preproc_if
+          has:
+            field: condition
+            regex: 'OPENSSL_VERSION|LIBRESSL_VERSION'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
