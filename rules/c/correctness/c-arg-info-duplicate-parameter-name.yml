@@ -3,27 +3,82 @@
 id: c-arg-info-duplicate-parameter-name
 language: c
 severity: warning
-message: Duplicate parameter name in ZEND_ARG_INFO / ZEND_ARG_TYPE_INFO entries of one block.
+message: >-
+  Two parameter entries in one arg-info block have the same name.
 note: >-
-  Reports a ZEND_ARG_INFO or ZEND_ARG_TYPE_INFO entry whose name (second
-  argument) equals the name of an earlier ZEND_ARG_INFO or ZEND_ARG_TYPE_INFO
-  entry in the same arg-info block. The search for an earlier entry stops at
-  the nearest ZEND_BEGIN_ARG* or ZEND_END_ARG_INFO line, so two blocks that
-  reuse a name are not reported. Other arg-info entry macros are not matched.
-rule:
-  any:
-    - pattern: ZEND_ARG_INFO($A, $N);
-    - pattern: ZEND_ARG_TYPE_INFO($A, $N, $T, $X);
-  follows:
-    stopBy:
-      regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+  Compares the second argument of the ZEND_ARG_*INFO and ZEND_ARG_*TYPE_MASK
+  entries in one block, including the _WITH_DEFAULT_VALUE forms. The search
+  for an earlier entry stops at the nearest ZEND_BEGIN_ARG* or
+  ZEND_END_ARG_INFO line. An entry inside #if or #else is compared with the
+  entries before the conditional, and an entry after #endif with those in
+  the #if branch. Entries in different branches or in two conditionals are
+  not compared.
+utils:
+  arg-entry:
+    kind: expression_statement
+    has:
+      kind: call_expression
+      all:
+        - has:
+            field: function
+            regex: '^ZEND_ARG_([A-Z]+_)*(INFO|MASK)(_WITH_DEFAULT_VALUE)?$'
+        - has:
+            field: arguments
+            has:
+              nthChild:
+                position: 2
+                ofRule:
+                  not:
+                    kind: comment
+              pattern: $N
+  earlier-entry:
+    follows:
+      stopBy:
+        regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+      matches: arg-entry
+  earlier-outside-conditional:
+    not:
+      follows:
+        stopBy: end
+        regex: '^ZEND_BEGIN_ARG'
     any:
-      - pattern: ZEND_ARG_INFO($C, $N);
-      - pattern: ZEND_ARG_TYPE_INFO($C, $N, $U, $Y);
+      - inside:
+          all:
+            - matches: conditional
+            - any:
+                - matches: earlier-entry
+                - matches: earlier-outside-conditional
+      - inside:
+          all:
+            - any:
+                - kind: preproc_else
+                - kind: preproc_elif
+            - matches: earlier-outside-conditional
+  conditional:
+    any:
+      - kind: preproc_if
+      - kind: preproc_ifdef
+  earlier-in-conditional:
+    not:
+      inside:
+        regex: '^#'
+    follows:
+      stopBy:
+        regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+      matches: conditional
+      has:
+        matches: arg-entry
+rule:
+  all:
+    - matches: arg-entry
+    - any:
+        - matches: earlier-entry
+        - matches: earlier-outside-conditional
+        - matches: earlier-in-conditional
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
