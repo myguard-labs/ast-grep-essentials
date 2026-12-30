@@ -25,6 +25,16 @@ valid:
   - >-
     static void f(int *a, int *b, int i, int n) { for (int k = (a[i] = b[0] =
     0); k < n; k++) {} }
+  - |-
+    static void f(char names[][64], char paths[][256], int n) { for (int i = 0; i < n; i++) names[i][0] = paths[i][0] = '\0'; }
+  - |-
+    static void f(struct rec *recs, char *a, int n) { for (int i = 0; i < n; i++) a[i] = recs[i].name[0] = '\0'; }
+  - 'static void f(int *lo, int *hi, int n) { for (int r = 0; r < n; r++) { lo[0] = hi[0] = 0; use(lo, hi); } }'
+  - 'static void f(int *lo, int *hi, int n) { for (int r = 0; r < n; r++) { lo[SLOT_A] = hi[0] = 0; use(lo, hi); } }'
+  - 'static void f(char *q) { while (*q) { q[-1] = q[0] = use(q); q++; } }'
+  - 'static void f(double *u, int n) { for (int t = 0; t < n; t++) { relax(u); u[N] = u[0] = 0.0; } }'
+  - 'static void f(char *seen, int n) { for (int i = 0; i < n; i++) seen[0x7f] = seen[0] = 1; }'
+  - 'static void f(int *a, int *b, int i, int n) { a[i] = b[0] = 0; while (i < n) i++; do i--; while (i); }'
 invalid:
   - |-
     static void init(unsigned char t[2][256], int i, int n) {
@@ -49,3 +59,7 @@ invalid:
   - >-
     static void f(int *a, int *b, int n) { for (int i = 0; (a[i] = b[0] = i) <
     n; i++) {} }
+  - 'static void f(int *a, int *b, int i, int n) { int j; while (i < n) { for (a[i] = b[0] = 0, j = 0; j < n; j++) work(j); i++; } }'
+  - 'static void f(unsigned char a[256], unsigned char b[256], int n) { int i = 0; while (i < n) { a[i] = b[0] = 0; i++; } }'
+  - 'static void f(int *a, int *b, int n) { int i = 0; do { a[i] = b[0] = 0; } while (++i < n); }'
+  - 'static void f(int *a, struct s *s, int n) { for (int i = 0; i < n; i++) a[i] = s->rows[ROW_MAIN][0] = 0; }'
