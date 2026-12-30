@@ -5,17 +5,24 @@ language: c
 severity: warning
 message: 'Line looks like an include directive that is missing the leading ''#''.'
 note: >-
-  Looks for bare quoted or angle-bracket includes in the file text and reports
-  once per file. It does not check whether a macro named include exists or
-  whether the line sits at top level.
+  Looks for a line with only a quoted or angle-bracket include, optionally
+  followed by a comment, and reports once per file. A file that has such a
+  line inside a comment is skipped. It does not check whether a macro named
+  include exists, whether the line belongs to a string or a disabled #if
+  block, or whether it sits at top level.
 rule:
   all:
     - kind: translation_unit
-    - regex: '(?m)^[ \t]*include[ \t]*(?:"[^"\r\n]*"|<[^<>\r\n]+>)[ \t]*\r?$'
+    - regex: '(?m)^[ \t]*include[ \t]*(?:"[^"\r\n]*"|<[^<>|&=()\r\n]+>)[ \t]*(?://.*|/\*(?:[^*\r\n]|\*+[^*/\r\n])*(?:\*+/)?[ \t]*)?\r?$'
+    - not:
+        has:
+          kind: comment
+          regex: '(?m)^[ \t]*include[ \t]*(?:"[^"\r\n]*"|<[^<>|&=()\r\n]+>)[ \t]*(?://.*|/\*(?:[^*\r\n]|\*+[^*/\r\n])*(?:\*+/)?[ \t]*)?\r?$'
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

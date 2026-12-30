@@ -7,6 +7,30 @@ valid:
   - "/* see header */\n#include \"a.h\" /* include \"b.h\" */\nint y;"
   - 'include <stdio.h'
   - 'include_count <stdio.h>'
+  - |-
+    int f(int include, int lo, int hi) {
+      return
+        include < lo || include >
+        hi;
+    }
+  - |-
+    int f(int include, int lo, int hi) {
+      return
+        include <lo> /* cast */ hi;
+    }
+  - |-
+    /*
+     * To use this library,
+       include "mylib.h"
+     * and link with -lmylib.
+     */
+    #include "mylib.h"
+  - |-
+    int f(void) {
+      /* add
+    include <stdio.h>
+      */
+      return 1; }
 invalid:
   - 'include <stdio.h>'
   - "\tinclude <sys/types.h> \r\nint x;\r\n"
@@ -15,3 +39,14 @@ invalid:
   - "\tinclude \"a.h\"\nint y;"
   - "include   \"a.h\"   \nint y;"
   - "int x;\n  include \"a/b.h\"\nvoid f(void) { }"
+  - |-
+    #include <stdio.h>
+    include <stdlib.h> /* malloc, free */
+    int x;
+  - |-
+    include "a.h" // api
+    int x;
+  - |-
+    /* See include "a.h" for details. */
+    include "a.h"
+    int x;
