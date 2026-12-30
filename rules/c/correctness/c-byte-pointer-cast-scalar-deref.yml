@@ -6,19 +6,44 @@ severity: warning
 message: >-
   Dereferenced cast of a byte pointer to a wider scalar type may be
   misaligned; consider memcpy.
-note: |-
-  Matches a unary dereference of a direct cast to a single pointer to a listed
+note: >-
+  Matches a unary dereference of a cast to a single pointer to a listed
   multibyte scalar type: float, double, long double, the short, int and long
-  forms, 16, 32 and 64 bit stdint types, size_t, ssize_t, intptr_t, uintptr_t
-  and ptrdiff_t. Qualifiers such as const are allowed. Other typedef names are
-  not matched. The source operand type and alignment are not checked, so casts
-  from void pointers or already aligned pointers are also reported.
+  forms, 16, 32 and 64 bit stdint types, size_t, ssize_t, intptr_t,
+  uintptr_t and ptrdiff_t. Qualifiers such as const are allowed, and the
+  cast can be in parentheses, also with an offset as in *((uint32_t *) p +
+  i). Other typedef names are not matched. Dereferences inside sizeof and
+  casts of a numeric address are skipped. The source operand type and
+  alignment are not checked, so casts from void pointers or already aligned
+  pointers are also reported. memcpy does not replace a volatile access.
 rule:
   kind: pointer_expression
   regex: '^[*]'
   has:
     field: argument
+    any:
+      - matches: scalar-pointer-cast
+      - kind: parenthesized_expression
+        has:
+          matches: scalar-pointer-cast
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+  # sizeof does not evaluate the dereference.
+  not:
+    inside:
+      kind: sizeof_expression
+      stopBy: end
+utils:
+  scalar-pointer-cast:
     kind: cast_expression
+    # A fixed address, as in register access, is not a byte pointer.
+    not:
+      has:
+        field: value
+        regex: '^[(\s]*(\([A-Za-z_]\w*(\s+\w+)*[\s*]*\)\s*)?[(\s]*(0[xX][0-9a-fA-F]{5}|[0-9]\w*[\s)]*$)'
     has:
       field: type
       kind: type_descriptor
@@ -34,9 +59,9 @@ rule:
               has:
                 kind: abstract_pointer_declarator
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
