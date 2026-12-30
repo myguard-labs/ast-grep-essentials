@@ -4,22 +4,36 @@ id: c-alignment-literal-round-up
 language: c
 severity: warning
 message: >-
-  Round-up-to-alignment uses a hard-coded integer literal instead of sizeof
-  the aligned type.
+  This size is rounded up to a multiple of a literal number. The literal can
+  be a smaller alignment than the type needs on another target. Replace the
+  repeated literal with the required alignment, such as _Alignof(T), and
+  keep the other terms.
 note: >-
-  Purely syntactic match on the shape ((E + sizeof(T) - 1) / 4) * 4 + 4 with
-  literal 4 as the divisor, multiplier, and addend; it does not resolve types
-  or confirm the literal is wrong for the target platform.
+  Matches ((E + sizeof T - 1) / N) * N, with or without + N, where N is a
+  power of two from 2 to 64. It does not resolve types. A literal is correct
+  where a file format or a protocol fixes the padding.
 rule:
-  pattern: '(($E + sizeof($T) - 1) / 4) * 4 + 4'
+  any:
+    - pattern: '(($E + $S - 1) / $L) * $L + $L'
+    - pattern: '($E + $S - 1) / $L * $L + $L'
+    - all:
+        - any:
+            - pattern: '(($E + $S - 1) / $L) * $L'
+            - pattern: '($E + $S - 1) / $L * $L'
+        - not:
+            inside:
+              pattern: '$_ + $L'
+constraints:
+  S:
+    kind: sizeof_expression
+  L:
+    kind: number_literal
+    regex: '^(2|4|8|16|32|64|0[xX]0*([248]|[124]0))[uUlL]*$'
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'size_t f(size_t n) { return ((n + sizeof(int) - 1) / 4) * 4 + 4; }'
-    - 'size_t g(size_t n) { return ((n + sizeof(struct hdr) - 1) / 4) * 4 + 4; }'
