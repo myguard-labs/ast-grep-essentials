@@ -7,6 +7,22 @@ valid:
 - export EDITOR=vi
 - echo "PATH=.:$PATH"
 - '# export PATH=.:$PATH'
+- 'PATH+=":/opt/app/bin"'
+- 'PATH="${PATH//::/:}"'
+- 'PATH="${PATH//:.:/:}:/opt/bin"'
+- |-
+  PATH=$(printf %s "$PATH" | sed 's/::/:/g')
+- |-
+  PATH=`printf %s "$PATH" | sed 's/::/:/g'`
+- 'PATH="/opt/bin${PATH:+:${PATH}}"'
+- 'PATH=/opt/v1./bin:/usr/bin'
+- 'env PATH=/usr/bin:/bin make install'
+- 'echo PATH=.:/usr/bin'
+- 'sudo grep -q "PATH=" /etc/environment'
+- |-
+  sudo sh -c 'PATH=/usr/bin:/bin cpanm Foo::Bar'
+- 'PATH= command -V "$1"'
+- 'PATH="" type "$1"'
 invalid:
 - PATH=.:$PATH
 - export PATH=.:$PATH
@@ -15,3 +31,24 @@ invalid:
 - PATH="$PATH::/opt/bin"
 - export PATH="$PATH:."
 - declare PATH=.:/usr/bin
+- 'export PATH=./:$PATH'
+- 'PATH="$PATH:./:/opt/bin"'
+- 'export PATH=""'
+- 'PATH='
+- 'PATH=.'
+- 'PATH= make install'
+- 'PATH= command make install'
+- 'export "PATH=$PATH:."'
+- 'export PATH=".":$PATH'
+- 'PATH="$PATH":"."'
+- 'PATH="/opt/bin:":$PATH'
+- 'sudo env -i LANG=C PATH=.:/usr/bin make install'
+- 'PATH=.:"$PATH"'
+- 'PATH+=:'
+- 'PATH+=":/opt/bin:."'
+- 'PATH="${HOME}/bin::$(brew --prefix)/bin"'
+- 'env PATH=.:$PATH make install'
+- 'sudo "PATH=$PATH:" make install'
+- |-
+  env 'PATH=/usr/bin:.' make install
+- 'env PATH=/usr/bin: make install'

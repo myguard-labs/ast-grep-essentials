@@ -4,27 +4,52 @@ id: sh-path-search-includes-cwd
 language: bash
 severity: error
 message: >-
-  Command search path includes the current directory. An empty element, a
-  leading or trailing colon, or an explicit dot makes the shell run a program
-  from whatever directory the script happens to be in, so an attacker who can
-  drop a file named like a common utility into a shared directory gets their
-  code executed with the script's privileges. List absolute directories only.
+  Command search path includes the current directory. An empty PATH, an
+  empty element, a leading or trailing colon, or an explicit dot makes the
+  shell run a program from whatever directory the script happens to be in,
+  so an attacker who can drop a file named like a common utility into a
+  shared directory gets their code executed with the script's privileges.
+  List absolute directories only.
 note: >-
-  Matches a PATH assignment whose value has a dot element, a leading or trailing
-  colon, or an empty element between two colons, including the forms that
-  prepend to the existing PATH. An export, declare or typeset wraps the same
-  assignment node, so those forms are covered by the one matcher. It does not follow a PATH
-  assembled in another variable and assigned later, and it does not judge
-  whether the directories that are listed are themselves writable.
+  Matches a PATH assignment that is empty or whose value has a . or ./
+  element, a leading or trailing colon, or an empty element between two
+  colons. Export, declare and typeset wrap the same assignment node, and
+  PATH= arguments of env and sudo are covered. The separator that starts a
+  PATH+= value and colons inside a parameter expansion or command
+  substitution are not elements and are excluded, as is an empty PATH that
+  only prefixes a command or type lookup. It does not follow a PATH
+  assembled in another variable, report other relative directories, or judge
+  whether the listed directories are themselves writable.
 utils:
-  unsafe-path-value:
-    regex: '^["'']?(\.(:|["'']?$)|:|.*:\s*["'']?$|.*::|.*:\.(:|["'']?$))'
+  unsafe-path-text:
+    any:
+      - regex: '^["'']?PATH=["'']*(?:$|:|\./?["'']*(?::|$))'
+      - regex: '^["'']?PATH\+?=(?:[^$`]|`[^`]*`|\$[^{(]|\$\{(?:[^{}]|\$\{[^{}]*\})*\}|\$\((?:[^()]|\([^()]*\))*\))*(?::["'']*:|:\s*["'']*$|:["'']*\./?["'']*(?::|$))'
 rule:
-  kind: variable_assignment
-  all:
-    - has: {field: name, regex: '^PATH$'}
-    - has: {field: value, matches: unsafe-path-value}
+  matches: unsafe-path-text
+  not:
+    regex: '^PATH=["'']*$'
+    inside:
+      kind: command
+      regex: '\s(?:type|command\s+-[vV])\s'
+  any:
+    - kind: variable_assignment
+    - all:
+        - any:
+            - kind: word
+            - kind: string
+            - kind: raw_string
+            - kind: concatenation
+        - any:
+            - inside: {kind: declaration_command}
+            - follows:
+                kind: command_name
+                regex: '^(?:[^"''\s]*/)?(?:env|sudo)$'
+                stopBy: {not: {regex: '^(?:-|["'']?[A-Za-z_][A-Za-z_0-9]*=|env$)'}}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
