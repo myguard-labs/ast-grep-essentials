@@ -4,20 +4,20 @@ id: c-gettimeofday-nonnull-timezone-arg
 language: c
 severity: warning
 message: >-
-  gettimeofday is passed an address-of expression for its obsolete timezone
-  argument. Pass NULL instead, as POSIX leaves the behavior unspecified for a
-  non-NULL timezone argument.
+  gettimeofday is passed an address for its obsolete timezone argument.
+  POSIX leaves the behavior unspecified unless that argument is NULL. Pass
+  NULL, and use localtime_r if the code needs the timezone.
 note: >-
-  Single-file syntactic match on a gettimeofday call whose second argument is
-  an address-of expression. It does not resolve the callee's declaration,
-  includes, or platform behavior, and does not match a timezone pointer passed
-  by name. An expression such as &*tz can still evaluate to NULL.
+  Matches a gettimeofday call whose second argument is an address-of
+  expression. It does not resolve the callee, includes or platform behavior,
+  and does not match a timezone pointer passed by name or an address behind
+  a cast. An expression such as &*tz can still evaluate to NULL.
 rule:
   pattern: 'gettimeofday($A, &$B)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
