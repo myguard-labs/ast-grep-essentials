@@ -13,6 +13,15 @@ valid:
     void f(void) { apr_status_t rv; if ((rv = g()) != APR_SUCCESS) {
     report(rv); } else { ap_log_rerror(APLOG_MARK, APLOG_DEBUG, NULL, r, "ok"); } }
   - 'void f(void) { if ((rv = g()) != APR_SUCCESS) { /* ap_log_rerror(F, L, NULL, r, fmt); */ report(rv); } }'
+  - 'void f(void) { if ((rv = g(a)) != APR_SUCCESS) { if ((rv = g(b)) == APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_INFO, NULL, r, "fallback"); } } }'
+  - 'void f(void) { if (apr_stat(&fi, path = root(p, n), APR_FINFO_MIN, p) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }'
+  - 'void f(void) { if (rv == APR_SUCCESS && ok) { use(); } else { ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, "e"); } }'
+  - 'void f(void) { if (path == NULL || (rv = g()) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, "e"); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e %pm", &rv); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e %s", apr_strerror(rv, b, n)); } }'
+  - 'void f(void) { if (rv != APR_EOF) { ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, "e"); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, "e"); } }'
+  - 'void f(void) { if (APR_EOF != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
 invalid:
   - >-
     apr_status_t status; if ((status = f(p, u)) != APR_SUCCESS) {
@@ -21,3 +30,15 @@ invalid:
   - 'void f(void) { apr_status_t rv; if ((rv = g(p)) != APR_SUCCESS) { if (verbose) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "open %s", path); } } }'
   - 'void f(void) { if ((status = apr_file_open(&fd, path, flags, 0, pool)) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_WARNING, NULL, r, "e"); } }'
   - 'void f(void) { apr_status_t rv; if ((rv = g(p)) != APR_SUCCESS) { cleanup(); ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "x"); } }'
+  - 'void f(void) { rv = g(); if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(void) { if (APR_SUCCESS != (rv = g())) { ap_log_cerror(APLOG_MARK, APLOG_ERR, 0, c, "e"); } }'
+  - 'void f(void) { if ((rv = g()) == APR_SUCCESS) { use(); } else { ap_log_perror(APLOG_MARK, APLOG_ERR, 0, p, "e"); } }'
+  - 'void f(void) { if (conf->on && (conf->rv = g()) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }'
+  - 'void f(void) { if (conf->rv != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }'
+  - 'void f(int *rv) { if (*rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(int *rv) { if (rv[1] != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(void) { if (rv == APR_SUCCESS || APR_STATUS_IS_EOF(rv)) { use(); } else { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(void) { if ((rv) != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }'
+  - |-
+    void f(void) { if (!((rv = g()) != APR_SUCCESS)) { use(); } else if (((rv = h()) != APR_SUCCESS)) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }
+  - 'void f(void) { if ((rv == APR_SUCCESS)) { use(); } else { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'

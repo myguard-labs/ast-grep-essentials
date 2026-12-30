@@ -4,38 +4,125 @@ id: c-apr-log-status-passed-null
 language: c
 severity: warning
 message: >-
-  ap_log_rerror() is passed NULL as status inside an if that tests an assigned
-  apr_status_t result; pass the status instead.
+  This call logs a failure without its apr_status_t. The nearest if tested a
+  stored status against APR_SUCCESS; pass that status, so that the log shows
+  the reason.
 note: >-
-  Syntactic match only; it does not check the type of the assigned variable or
-  whether the call is reachable.
-rule:
-  pattern: 'ap_log_rerror($F, $L, NULL, $$$ARGS)'
-  inside:
-    field: consequence
-    stopBy: end
-    kind: if_statement
-    has:
-      field: condition
-      kind: parenthesized_expression
-      has:
-        stopBy: end
-        kind: binary_expression
-        all:
+  Matches ap_log_error, ap_log_rerror, ap_log_cerror and ap_log_perror with
+  NULL or 0 as the status, in the branch where a stored status is not
+  APR_SUCCESS. Only the nearest if that mentions APR_SUCCESS counts, and a
+  call that prints the reason with %pm or apr_strerror() is not matched. The
+  check does not resolve types.
+utils:
+  status-value:
+    any:
+      - kind: identifier
+        not:
+          regex: '^APR_'
+      - kind: field_expression
+      - kind: subscript_expression
+      - kind: pointer_expression
+      - kind: parenthesized_expression
+        has:
+          any:
+            - kind: assignment_expression
+            - matches: status-value
+  success-operands:
+    any:
+      - all:
           - has:
-              field: operator
-              regex: '^!=$'
+              field: left
+              matches: status-value
           - has:
               field: right
               regex: '^APR_SUCCESS$'
+      - all:
+          - has:
+              field: right
+              matches: status-value
           - has:
               field: left
-              stopBy: end
-              kind: assignment_expression
+              regex: '^APR_SUCCESS$'
+  failure-test:
+    any:
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^!=$'
+        matches: success-operands
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&$'
+          - has:
+              matches: failure-test
+      - kind: parenthesized_expression
+        has:
+          matches: failure-test
+  success-test:
+    any:
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^==$'
+        matches: success-operands
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^\|\|$'
+          - has:
+              matches: success-test
+      - kind: parenthesized_expression
+        has:
+          matches: success-test
+  status-if:
+    kind: if_statement
+    has:
+      field: condition
+      has:
+        stopBy: end
+        regex: '^APR_SUCCESS$'
+rule:
+  all:
+    - any:
+        - pattern: 'ap_log_rerror($F, $L, $NONE, $$$ARGS)'
+        - pattern: 'ap_log_cerror($F, $L, $NONE, $$$ARGS)'
+        - pattern: 'ap_log_perror($F, $L, $NONE, $$$ARGS)'
+        - pattern: 'ap_log_error($F, $L, $NONE, $$$ARGS)'
+    - not:
+        has:
+          stopBy: end
+          any:
+            - kind: string_literal
+              regex: '%pm'
+            - kind: identifier
+              regex: '^apr_strerror$'
+    - any:
+        - inside:
+            field: consequence
+            stopBy:
+              matches: status-if
+            kind: if_statement
+            has:
+              field: condition
+              matches: failure-test
+        - inside:
+            field: alternative
+            stopBy:
+              matches: status-if
+            kind: if_statement
+            has:
+              field: condition
+              matches: success-test
+constraints:
+  NONE:
+    regex: '^(NULL|0)$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
