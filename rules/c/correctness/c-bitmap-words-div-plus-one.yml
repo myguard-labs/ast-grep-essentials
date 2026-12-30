@@ -4,35 +4,93 @@ id: c-bitmap-words-div-plus-one
 language: c
 severity: warning
 message: >-
-  Word count computed as N / (8 * sizeof(T)) + 1 may be off by one for
-  bitmaps; consider ceiling division.
+  N / (8 * sizeof(T)) + 1 allocates one word too many when N is a bit count
+  that fills its last word. Use ceiling division for a bit count; the + 1 is
+  correct only when N is the highest bit index.
 note: >-
-  Matches the literal syntax only; it cannot tell whether the extra word is
-  harmless or how the result is used.
+  Matches a division by the bit width of a type, written as sizeof times 8,
+  CHAR_BIT, NBBY or BITS_PER_BYTE in either order, followed by + 1. A
+  dividend written as (N - 1) is skipped, because (N - 1) / W + 1 is already
+  ceiling division; (N + W - 1) / W + 1 is reported. The matcher cannot tell
+  a bit count from a bit index or whether the extra word is harmless.
+utils:
+  one:
+    regex: '^1([uU][lL]{0,2}|[lL]{1,2}[uU]?)?$'
+  # (N - 1) / W + 1 is ceiling division; (N + W - 1) / W + 1 is one too many.
+  minus-one:
+    kind: parenthesized_expression
+    has:
+      kind: binary_expression
+      all:
+        - has:
+            field: left
+            not:
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^[+]$'
+                - has:
+                    any:
+                      - regex: '^([A-Z][A-Z0-9_]*|[0-9]+[uUlL]*)$'
+                      - has:
+                          kind: sizeof_expression
+                          stopBy: end
+        - has:
+            field: operator
+            regex: '^-$'
+        - has:
+            field: right
+            matches: one
+  word-count:
+    kind: binary_expression
+    all:
+      - has:
+          field: left
+          not:
+            any:
+              - matches: minus-one
+              - kind: cast_expression
+                has:
+                  field: value
+                  matches: minus-one
+      - has:
+          field: operator
+          regex: '^/$'
+      - has:
+          field: right
+          kind: parenthesized_expression
+          has:
+            kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^[*]$'
+              - has:
+                  regex: '^(8([uU][lL]{0,2}|[lL]{1,2}[uU]?)?|CHAR_BIT|NBBY|BITS_PER_BYTE)$'
+              - has:
+                  kind: sizeof_expression
+                  regex: '^sizeof\b'
 rule:
+  kind: binary_expression
   all:
-    - pattern: '$QUOTIENT + 1'
     - has:
         field: left
-        all:
-          - pattern: '$N / $DIVISOR'
-          - has:
-              field: right
-              kind: parenthesized_expression
-              has:
-                all:
-                  - pattern: '$BITS * $SIZE'
-                  - has:
-                      field: left
-                      regex: '^8$'
-                  - has:
-                      field: right
-                      kind: sizeof_expression
-                      regex: '^sizeof\b'
+        any:
+          - matches: word-count
+          - kind: parenthesized_expression
+            has:
+              matches: word-count
+    - has:
+        field: operator
+        regex: '^[+]$'
+    - has:
+        field: right
+        matches: one
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
