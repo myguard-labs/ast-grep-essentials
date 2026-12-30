@@ -12,7 +12,7 @@ note: >-
   ZEND_END_ARG_INFO line. An entry inside #if or #else is compared with the
   entries before the conditional, and an entry after #endif with those in
   the #if branch. Entries in different branches or in two conditionals are
-  not compared.
+  not compared, and #if 0 is skipped.
 utils:
   arg-entry:
     kind: expression_statement
@@ -31,10 +31,16 @@ utils:
                   not:
                     kind: comment
               pattern: $N
+  block-edge:
+    any:
+      - regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+      - matches: conditional
+        has:
+          regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
   earlier-entry:
     follows:
       stopBy:
-        regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+        matches: block-edge
       matches: arg-entry
   earlier-outside-conditional:
     not:
@@ -57,17 +63,25 @@ utils:
   conditional:
     any:
       - kind: preproc_if
+        not:
+          has:
+            field: condition
+            regex: '^0$'
       - kind: preproc_ifdef
   earlier-in-conditional:
-    not:
-      inside:
-        regex: '^#'
     follows:
       stopBy:
-        regex: '^ZEND_(BEGIN_ARG|END_ARG_INFO)'
+        matches: block-edge
       matches: conditional
       has:
         matches: arg-entry
+        stopBy:
+          any:
+            - kind: preproc_else
+            - kind: preproc_elif
+      not:
+        has:
+          regex: '^ZEND_END_ARG_INFO'
 rule:
   all:
     - matches: arg-entry
