@@ -18,6 +18,18 @@ valid:
   - 'enum R { R_A, R_B }; enum R f(void) { return R_A + 1; }'
   - 'enum R { R_A, R_B }; enum R (*f(void))(int) { return 0; }'
   - 'enum R { R_A, R_B }; enum R f(void) { return (R_A); }'
+  - 'enum R { R_A, R_B }; enum R (*row(int id))[3] { return 0; }'
+  - |-
+    enum R { R_A, R_B };
+    enum R f(int *v, size_t n) {
+      int cmp(const void *a, const void *b) { return 1; }
+      qsort(v, n, sizeof *v, cmp);
+      return R_A;
+    }
+  - |-
+    enum class Q { X, Y };
+
+    inline uint32_t g(Q a) { if (a == Q::X) return 4; return 1; }
 invalid:
   - >-
     enum R { R_CONTINUE, R_ERROR }; enum R f(int x) { if (x) return 1; return
@@ -33,3 +45,4 @@ invalid:
     static enum R f(void) { return 1; }
   - 'enum R { R_A, R_B }; enum R f(int x) { if (x) { return 0; } return R_B; }'
   - 'enum R { R_A, R_B }; enum R f(void) { return (0); }'
+  - 'enum R { R_A, R_B }; enum R f(void) { return -1; }'

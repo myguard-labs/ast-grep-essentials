@@ -6,22 +6,32 @@ severity: warning
 message: >-
   Return an enumerator instead of a bare integer literal from a function
   returning an enum.
-note: |-
-  Single-file syntactic check. It matches a function_definition whose return
+note: >-
+  Single-file syntactic check. It matches a function definition whose return
   type is written as an enum specifier and whose return statement returns a
   number literal, either bare or in one pair of parentheses. Functions that
-  return a pointer, including a function pointer, are skipped. It does not
-  resolve types, typedefs, or runtime values.
+  return a pointer, including a pointer to a function or an array, are
+  skipped, and so are C++ enum class declarations, so an enum tagged class
+  or struct in C is not covered. A return inside a nested function counts
+  only for that nested function. An enum of flags without an enumerator for
+  zero is reported for return 0 as well; add an enumerator for the empty set
+  there. It does not resolve types, typedefs, or runtime values.
 rule:
   kind: function_definition
   all:
     - has:
         field: type
         kind: enum_specifier
+        not:
+          has:
+            field: name
+            regex: '^(class|struct)$'
     - not:
         has:
           field: declarator
-          kind: pointer_declarator
+          any:
+            - kind: pointer_declarator
+            - kind: array_declarator
     - not:
         has:
           field: declarator
@@ -33,7 +43,8 @@ rule:
               kind: pointer_declarator
     - has:
         kind: return_statement
-        stopBy: end
+        stopBy:
+          kind: function_definition
         has:
           any:
             - kind: number_literal
@@ -41,14 +52,10 @@ rule:
               has:
                 kind: number_literal
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    a function returning int that merely declares a local enum variable (`int
-    f(int x) { enum R v = R_A; return 0; }`) is reported because the
-    enum_specifier is found anywhere in the function
