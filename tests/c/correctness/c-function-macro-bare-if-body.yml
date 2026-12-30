@@ -7,6 +7,25 @@ valid:
     #define CHECK(s) { if (s) { fail(); } cleanup(s); }
   - |-
     #define IS_OK(s) ((s) != NULL)
+  - '#define CHECK(s) if (s) { fail(); } else { cleanup(s); }'
+  - |-
+    #define TEST_END(c) \
+      if (c) { \
+        ok(); \
+      } else { \
+        fail(); \
+      } \
+      } while (0)
+  - '#define CHECK(s) if (s) { fail(); } else if (t) { g(); } else { cleanup(s); }'
+  - '#define CHECK(s) if (s) { fail(); }'
+  - '#define CHECK(s) if (s) { fail(); };'
+  - '#define CHECK(s) if (s) { fail(); } /* stop */'
+  - |-
+    #define CHECK(s) \
+      do { \
+        if (s) { fail(); } \
+        cleanup(s); \
+      } while (0)
 invalid:
   - '#define exit(s) if (s) { pressanykey(); } exit(s);'
   - |-
@@ -15,3 +34,18 @@ invalid:
     #define CHECK(p) if ((p) == NULL) { abort(); } use(p);
   - |-
     #define CHECK() if (err) { fail(); } cleanup();
+  - |-
+    #define CHECK(s) \
+      if (s) { \
+        fail(); \
+      } \
+      cleanup(s);
+  - '#define CHECK(s) if (s) { fail(); } else { g(); } cleanup(s);'
+  - '# define CHECK(s) if (s) { if (t) { fail(); } } emit(s);'
+  - '#define CHECK(s) if (s) { do { fail(); } while (0); } cleanup(s);'
+  - '#define CHECK(s) if (s) { fail(); } x = 1'
+  - '#define CHECK(s) if (s) { fail(); } (s)->n = 1'
+  - '#define CHECK(s) if (s) { fail(); } elapsed(s);'
+  - '#define CHECK(s) if (s) { fail(); } else_done(s);'
+  - '#define CHECK(s) if (s) { fail(); } else if (t) { g(); } cleanup(s);'
+  - '#define CHECK(s) if (s) { fail(); } else if (t) { if (u) { g(); } } cleanup(s);'

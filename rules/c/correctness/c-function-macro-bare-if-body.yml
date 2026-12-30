@@ -4,20 +4,23 @@ id: c-function-macro-bare-if-body
 language: c
 severity: warning
 message: >-
-  Function-like macro body is a bare if statement followed by more statements;
-  wrap the body in do { ... } while (0) or braces.
+  This function-like macro starts with an if statement and more statements
+  follow it. Used as the body of another if or loop, only the first
+  statement belongs to it; wrap the body in do { ... } while (0).
 note: >-
-  Syntactic text match on the raw preprocessor line only; does not verify
-  macro expansion, call-site behavior, or whether the body is otherwise safe.
+  Text match on the macro definition, including continued lines. The if must
+  have a braced body, and else branches with braces count as part of it.
+  Braces in strings are counted as code. Bodies with more than one level of
+  nested braces, an else branch without braces, and a comment before the
+  next statement are not covered. It does not check how the macro is used.
 rule:
   kind: preproc_function_def
-  regex: '^#define\s+\w+\([^)]*\)\s+if\s*\(.*\)\s*\{.*\}\s*\S.*$'
-  not:
-    regex: 'do\s*\{'
+  regex: >-
+    ^#[ \t]*define\s+\w+\([^)]*\)[\s\\]+if\s*\([^{}]*\)[\s\\]*\{([^{}]|\{[^{}]*\})*\}([\s\\]*else([\s\\]+if\s*\([^{}]*\))?[\s\\]*\{([^{}]|\{[^{}]*\})*\})*[\s\\;]*([^\s\w\\;/}]|[^\We]|e([^l]|$)|el([^s]|$)|els([^e]|$)|else\w)
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
