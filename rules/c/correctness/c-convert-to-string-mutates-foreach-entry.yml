@@ -4,20 +4,89 @@ id: c-convert-to-string-mutates-foreach-entry
 language: c
 severity: warning
 message: >-
-  convert_to_string rewrites its argument in place; if this is a hash foreach
-  entry it mutates the container. Consider zval_get_string.
+  convert_to_string rewrites a hash foreach entry in place, so it changes
+  the array that is being read. Use zval_get_string (zval_try_get_string
+  where failure is checked), or convert a copy.
 note: >-
-  Matches direct convert_to_string calls syntactically; does not verify the
-  argument is a ZEND_HASH_FOREACH_VAL loop variable.
+  Matches convert_to_string, or its try_ form, on a variable that an
+  enclosing ZEND_HASH_FOREACH macro, or one before it in the same block,
+  takes as an argument. Whether the array is private to the function, so
+  that converting it is intended, is not checked. Conversions of a copy such
+  as &tmp are not reported, also not after the variable was pointed at one
+  inside the loop. A conversion after the end of the loop is matched as
+  well.
+utils:
+  body:
+    any:
+      - kind: function_definition
+      - kind: compound_statement
+        follows:
+          kind: expression_statement
+        not:
+          any:
+            - inside:
+                stopBy: end
+                any:
+                  - kind: function_definition
+                  - kind: compound_statement
+            - follows:
+                regex: '^ZEND_HASH_'
 rule:
   kind: call_expression
-  has:
-    kind: identifier
-    regex: '^convert_to_string$'
+  all:
+    - has:
+        field: function
+        regex: '^_?(try_)?convert_to_string(_ex)?$'
+    - has:
+        field: arguments
+        has:
+          kind: identifier
+          pattern: $E
+    - not:
+        inside:
+          stopBy:
+            matches: body
+          follows:
+            stopBy: end
+            kind: expression_statement
+            not:
+              precedes:
+                stopBy: end
+                regex: '^ZEND_HASH_(\w+_)?FOREACH_[A-DF-Z]'
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: left
+                    pattern: $E
+                - has:
+                    field: right
+                    kind: pointer_expression
+                    has:
+                      field: argument
+                      kind: identifier
+    - inside:
+        stopBy:
+          matches: body
+        not:
+          matches: body
+        follows:
+          stopBy: end
+          has:
+            kind: call_expression
+            stopBy: end
+            all:
+              - has:
+                  field: function
+                  regex: '^ZEND_HASH_(\w+_)?FOREACH_\w+$'
+              - has:
+                  field: arguments
+                  has:
+                    pattern: $E
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

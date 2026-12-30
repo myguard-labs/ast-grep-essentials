@@ -5,9 +5,25 @@ valid:
     zend_string_release(s); } ZEND_HASH_FOREACH_END();
   - "void f(zval *entry) { zend_string *s = zval_try_get_string(entry); zend_string_release(s); }"
   - "void f(zval *entry) { zend_string *s = zval_get_string_func(entry); zend_string_release(s); }"
+  - 'void f(HashTable *ht) { zval *e, tmp; ZEND_HASH_FOREACH_VAL(ht, e) { ZVAL_COPY(&tmp, e); convert_to_string(&tmp); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(zval *arg) { convert_to_string(arg); }'
+  - 'void f(HashTable *ht, zval *sep) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { convert_to_string(sep); } ZEND_HASH_FOREACH_END(); }'
+  - '/* ZEND_HASH_FOREACH_VAL(ht, e) convert_to_string(e) */ int x;'
+  - |-
+    void a(HashTable *ht) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { use(e); } ZEND_HASH_FOREACH_END(); }
+    void b(zval *e) { convert_to_string(e); }
+  - 'void f(HashTable *ht) { zval *e, tmp; ZEND_HASH_FOREACH_VAL(ht, e) { ZVAL_COPY(&tmp, e); e = &tmp; convert_to_string(e); } ZEND_HASH_FOREACH_END(); }'
+  - 'ZEND_HASH_FOREACH_VAL(ht, e) { use(e); } ZEND_HASH_FOREACH_END(); PHP_METHOD(C, m) { convert_to_string(e); }'
 invalid:
   - >-
     ZEND_HASH_FOREACH_VAL(arr, entry) { convert_to_string(entry); }
     ZEND_HASH_FOREACH_END();
   - "void f(HashTable *ht) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { convert_to_string(e); } ZEND_HASH_FOREACH_END(); }"
   - "void f(HashTable *ht) { zend_string *k; zval *e; ZEND_HASH_FOREACH_STR_KEY_VAL(ht, k, e) { convert_to_string(e); } ZEND_HASH_FOREACH_END(); }"
+  - |-
+    void f(HashTable *ht) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { if (Z_TYPE_P(e) != IS_STRING) { convert_to_string_ex(e); } } ZEND_HASH_FOREACH_END(); }
+  - 'void f(HashTable *ht) { zval *e; ZEND_HASH_PACKED_FOREACH_VAL(ht, e) { ZVAL_DEREF(e); convert_to_string(e); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *ht) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { if (!try_convert_to_string(e)) { return; } } ZEND_HASH_FOREACH_END(); }'
+  - 'PHP_METHOD(C, m) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { convert_to_string(e); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *ht) { zval *e, tmp; e = &tmp; use(e); ZEND_HASH_FOREACH_VAL(ht, e) { convert_to_string(e); } ZEND_HASH_FOREACH_END(); }'
+  - 'void f(HashTable *ht) { zval *e; ZEND_HASH_FOREACH_VAL(ht, e) { e = &Z_REF_P(e)->val; convert_to_string(e); } ZEND_HASH_FOREACH_END(); }'
