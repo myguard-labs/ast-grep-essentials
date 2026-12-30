@@ -2,27 +2,36 @@
 
 id: c-fcc-called-scope-copies-calling-scope
 language: c
-severity: warning
+severity: info
 message: >-
-  This assigns obj_ce to fcc.called_scope. If fcc.calling_scope also uses
+  This assigns obj_ce to a called_scope field. If calling_scope also holds
   obj_ce, verify that the called scope is correct for late static binding.
-note: |-
-  Matches assignment of obj_ce to fcc.called_scope, including inside a larger
-  expression or through a chain via fcc.calling_scope. It does not require an
-  assignment to fcc.calling_scope or resolve types, aliases, or runtime class
-  values.
+note: >-
+  Matches an assignment of a variable named obj_ce to called_scope of any
+  struct or struct pointer, including inside a larger expression or through
+  a chain via calling_scope. It does not look at the value of calling_scope,
+  so code that sets it to another class matches too, and it does not resolve
+  types, aliases or runtime class values. A copy from calling_scope and
+  designated initializers are not covered.
 rule:
-  any:
-    - pattern:
-        context: 'fcc.called_scope = obj_ce;'
-        selector: assignment_expression
-    - pattern:
-        context: 'fcc.called_scope = fcc.calling_scope = obj_ce;'
-        selector: assignment_expression
+  kind: assignment_expression
+  all:
+    - has:
+        field: left
+        kind: field_expression
+        has:
+          field: field
+          regex: '^called_scope$'
+    - has:
+        field: right
+        any:
+          - regex: '^obj_ce$'
+          - pattern: '$F.calling_scope = obj_ce'
+          - pattern: '$F->calling_scope = obj_ce'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
