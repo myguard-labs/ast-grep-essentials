@@ -4,21 +4,72 @@ id: c-duplicate-or-operand
 language: c
 severity: warning
 message: >-
-  Both operands of this logical OR expression are syntactically identical.
-  Check whether the repetition is intentional. Evaluating the same expression
-  twice can produce different results or have side effects.
+  The same operand appears twice in this logical OR. Check whether the
+  repetition is intentional or a different condition was meant.
 note: >-
-  Matches only syntactic text equality of the two operands of a single ||
-  expression; it does not resolve identifiers, side effects, macros, or
-  runtime values, and does not prove the intended second condition is missing.
+  Matches only syntactic text equality of operands in one || chain. Operands
+  that are not next to each other are compared only when the chain contains
+  no call, assignment, increment or decrement. The first two operands are
+  compared even then, because repeating a side effect may be a mistake too,
+  unless the call receives an address such as &pos, which usually means that
+  it reads the next item. Code around a parse error is skipped. It does not
+  resolve identifiers, macros, or runtime values, and does not prove the
+  intended second condition is missing.
+utils:
+  or:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^[|]{2}$'
+  effect:
+    any:
+      - kind: call_expression
+      - kind: update_expression
+      - kind: assignment_expression
+  by-address:
+    kind: argument_list
+    has:
+      kind: pointer_expression
+      has:
+        field: operator
+        regex: '^&$'
 rule:
-  pattern: '$A || $A'
+  matches: or
+  not:
+    any:
+      - has:
+          kind: ERROR
+          stopBy: end
+      - precedes:
+          kind: ERROR
+  any:
+    - pattern: '$A || $A'
+    - all:
+        - has:
+            field: right
+            pattern: $A
+        - has:
+            field: left
+            matches: or
+            has:
+              pattern: $A
+              stopBy:
+                not:
+                  matches: or
+        - not:
+            has:
+              matches: effect
+              stopBy: end
+constraints:
+  A:
+    not:
+      has:
+        matches: by-address
+        stopBy: end
 metadata:
-  todo_cases:
-    - 'int f(int c) { return c == 0x61 || c == 0x62 || c == 0x61; }'
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
