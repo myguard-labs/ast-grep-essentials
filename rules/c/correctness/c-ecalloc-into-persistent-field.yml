@@ -2,21 +2,47 @@
 
 id: c-ecalloc-into-persistent-field
 language: c
-severity: warning
+severity: info
 message: >-
-  Request-scoped ecalloc/emalloc result is assigned to a struct member; verify
-  the allocation lifetime matches the struct's persistence.
-note: |-
-  Syntactic single-file match on a direct assignment of ecalloc, emalloc,
-  mnd_ecalloc or mnd_emalloc to a member accessed through ->. Cast results
-  and dot member access are not matched. It does not verify the persistence
-  flag, types, aliasing, or runtime lifetime.
+  A request-scoped allocation (ecalloc, emalloc) is stored in a struct
+  member. If the struct outlives the request, use pecalloc, pemalloc or
+  safe_pemalloc with its persistence flag.
+note: >-
+  Syntactic single-file match on an assignment of ecalloc, emalloc,
+  safe_emalloc or their mnd_ forms, with or without a cast, to a member
+  accessed through ->. Dot member access is not matched. For a struct that
+  itself lives only during the request the code is correct. The rule does
+  not verify the persistence flag, types, aliasing, or runtime lifetime.
+utils:
+  request-alloc:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(mnd_)?(safe_)?e(c|m)alloc$'
 rule:
-  pattern: '$LHS->$FIELD = $ALLOC($$$ARGS)'
+  kind: assignment_expression
+  all:
+    - has:
+        field: operator
+        regex: '^=$'
+    - has:
+        field: left
+        kind: field_expression
+        has:
+          field: operator
+          regex: '^->$'
+    - has:
+        field: right
+        any:
+          - matches: request-alloc
+          - kind: cast_expression
+            has:
+              field: value
+              matches: request-alloc
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
@@ -25,6 +51,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/416.html'
   taxonomy_source_ids: 'CWE-416'
   taxonomy_cited_keys: 'cwe'
-constraints:
-  ALLOC:
-    regex: '^(mnd_)?e(c|m)alloc$'

@@ -33,6 +33,11 @@ valid:
         buf = emalloc(n);
         (void)buf;
     }
+  - 'void f(struct s *p, size_t n) { struct s t; t.buf = emalloc(n); use(&t); }'
+  - 'void f(struct s *p, size_t n) { p->len += emalloc(n) != NULL; }'
+  - 'void f(struct s *p, size_t n) { p->len += emalloc(n); }'
+  - 'void f(struct s *p) { /* p->buf = emalloc(n); */ p->buf = "emalloc(n)"; }'
+  - 'void f(struct s *p, size_t n) { p->tab = safe_pemalloc(n, sizeof(*p->tab), 0, p->keep); }'
 invalid:
   - >-
     stmt->param_bind = mnd_ecalloc(stmt->param_count,
@@ -62,3 +67,5 @@ invalid:
     void f(struct s *p, size_t n) {
         p->buf = mnd_emalloc(n);
     }
+  - 'void f(struct s *p, size_t n) { p->buf = (char *) emalloc(n); }'
+  - 'void f(struct s *p, size_t n) { p->tab = safe_emalloc(n, sizeof(*p->tab), 0); }'
