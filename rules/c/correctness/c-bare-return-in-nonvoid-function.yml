@@ -8,8 +8,13 @@ message: >-
   void.
 note: >-
   The check uses the written type and declarator to recognize non-void
-  function definitions, including common pointer returns. It does not resolve
-  typedefs or macros. In C99 and later, returning without a value in a non-void
+  function definitions, including common pointer returns. A void after or
+  inside a macro, as in static_inline void f() and API(void) f(), counts as
+  void. A definition made by a macro without a parameter list, such as
+  PHP_FUNCTION(name), or with an upper-case name after another macro is not
+  checked, and neither is code that the parser cannot read because of a
+  macro or #if. Other typedefs and macros that stand for void are not
+  resolved. In C99 and later, returning without a value in a non-void
   function violates a language constraint even if that line is unreachable.
 rule:
   all:
@@ -18,16 +23,50 @@ rule:
         kind: function_definition
         stopBy:
           kind: function_definition
+        has:
+          field: declarator
+          any:
+            - kind: function_declarator
+            - has:
+                kind: function_declarator
+                stopBy: end
         not:
-          all:
+          any:
             - has:
                 field: type
-                regex: '^void$'
-            - not:
-                has:
-                  field: declarator
-                  matches: pointer-return-declarator
+                regex: '^else$'
+            - all:
+                - has:
+                    field: type
+                    kind: macro_type_specifier
+                - has:
+                    field: declarator
+                    has:
+                      field: declarator
+                      regex: '^[A-Z][A-Z0-9_]+$'
+            - all:
+                - matches: void-type
+                - not:
+                    has:
+                      field: declarator
+                      matches: pointer-return-declarator
 utils:
+  void-type:
+    any:
+      - has:
+          field: type
+          regex: '^(void|VOID)$'
+      - has:
+          field: type
+          kind: macro_type_specifier
+          regex: '[(]\s*(void|VOID)\s*[)]$'
+      # A macro in front of void takes the type position in the parse tree.
+      - has:
+          kind: ERROR
+          regex: '^(\w+\s+)*void(\s+\w+)*$'
+      - follows:
+          kind: declaration
+          regex: '\svoid$'
   pointer-return-declarator:
     any:
       - kind: pointer_declarator
@@ -44,9 +83,9 @@ utils:
       - kind: parenthesized_declarator
       - kind: function_declarator
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
