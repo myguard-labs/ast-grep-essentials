@@ -13,6 +13,11 @@ valid:
   - |-
     apr_size_t len;
     if (b->read(b, &buf, &len) != 0) { return; }
+  - 'void f(struct dev *d) { int len; d->read(d, &len, sizeof(len)); }'
+  - 'void f(struct dev *d) { int len = 0; log("b->read(b, &buf, &len)"); }'
+  - 'void f(struct dev *d) { int status; d->read(d, &status, sizeof(status)); }'
+  - 'void f(struct dev *d) { int *len; d->read(d, &buf, &len); }'
+  - 'void f(apr_bucket *b) { apr_size_t len = 0; apr_bucket_read(b, &buf, &len, APR_BLOCK_READ); }'
 invalid:
   - |-
     int len;
@@ -28,3 +33,6 @@ invalid:
   - |-
     int len;
     b->read(b, &buf, &len);
+  - 'void f(struct b *b) { int len; if (b->read(b, &buf, &len) != 0) { return; } }'
+  - 'void f(apr_bucket *b) { int rc, nbytes = 0; apr_bucket_read(b, &buf, &nbytes, APR_BLOCK_READ); }'
+  - 'int f(apr_bucket *b) { int size; return b->type->read(b, &buf, &size, APR_BLOCK_READ); }'

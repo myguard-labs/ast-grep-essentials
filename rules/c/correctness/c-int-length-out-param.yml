@@ -2,32 +2,59 @@
 
 id: c-int-length-out-param
 language: c
-severity: warning
+severity: info
 message: >-
-  Address of a plain int local is passed as the length out-argument of a
-  ->read() call.
+  The address of an int is passed as a length out-argument. If the function
+  writes a size_t or apr_size_t, it writes past the int on 64-bit systems.
+  Declare the variable with the type that the function takes.
 note: >-
-  Syntactic only; matches a local literally named len declared as int earlier
-  in the same block, without resolving types or other names.
+  Matches apr_bucket_read, and a call through a member named read, with the
+  address of a local whose name contains len, size or bytes and that is
+  declared as int. The type of the parameter is not checked, so a read
+  member that really takes an int pointer is reported too. A call with a
+  later sizeof argument is skipped, and a call written with a dot, such as
+  ops.read, is not covered.
 rule:
-  kind: expression_statement
+  kind: call_expression
   all:
     - has:
-        stopBy: end
-        pattern: '$B->read($$$A, &len)'
-    - follows:
-        stopBy: end
-        pattern: 'int len;'
+        field: function
+        regex: '(->read|^apr_bucket_read)$'
+    - has:
+        field: arguments
+        has:
+          regex: '(?i)^&\s*\w*(len|size|bytes)\w*$'
+          pattern: '&$LEN'
+          not:
+            precedes:
+              regex: '^sizeof\b'
+              stopBy: end
+    - inside:
+        stopBy:
+          kind: function_definition
+        follows:
+          stopBy: end
+          kind: declaration
+          all:
+            - has:
+                field: type
+                regex: '^int$'
+            - any:
+                - has:
+                    pattern: $LEN
+                - has:
+                    kind: init_declarator
+                    has:
+                      field: declarator
+                      pattern: $LEN
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(struct b *b) { int len; if (b->read(b, &buf, &len) != 0) { return; } }'
   cwe: 'CWE-681'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/681.html'
   taxonomy_source_ids: 'CWE-681'
