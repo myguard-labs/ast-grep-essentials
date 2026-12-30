@@ -31,6 +31,18 @@ valid:
   - >-
     void f(HashTable *ht, zval key) { zval **tmp; zend_symtable_find(ht,
     Z_STRVAL(key), Z_STRLEN(key) + 1, (void **)&tmp); }
+  - 'zval *f(zval *name) { return zend_hash_find(EG(zend_constants), Z_STR_P(name)); }'
+  - 'zval *f(zval *name) { return zend_hash_find(CG(class_table), Z_STR_P(name)); }'
+  - 'zval *f(zval *name) { return zend_hash_find(&EG(symbol_table), Z_STR_P(name)); }'
+  - 'zval *f(zval *name) { return zend_hash_find(EG(ini_directives), Z_STR_P(name)); }'
+  - 'zval *f(HashTable *constant_table, zval *name) { return zend_hash_find(constant_table, Z_STR_P(name)); }'
+  - |-
+    zval *f(HashTable *ht, zval *k) { zend_ulong idx; if (ZEND_HANDLE_NUMERIC(Z_STR_P(k), idx)) { return zend_hash_index_find(ht, idx); } return zend_hash_find(ht, Z_STR_P(k)); }
+  - 'zval *f(zval *name) { return zend_hash_find(EG(function_table), Z_STR_P(name)); }'
+  - 'zval *f(HashTable *ht, zval *k) { return zend_symtable_find(ht, Z_STR_P(k)); }'
+  - 'zval *f(HashTable *ht, zend_string *k) { return zend_hash_find(ht, k); }'
+  - 'zval *f(HashTable *ht) { return zend_hash_str_find(ht, "name", 4); }'
+  - 'zval *f(HashTable *ht, zval *k) { return zend_hash_find(ht, zval_get_string(k)); }'
 invalid:
   - |-
     zval **tmp;
@@ -65,3 +77,7 @@ invalid:
   - >-
     void f(HashTable *ht, zval key) { zval **tmp; zend_hash_find(ht,
     Z_STRVAL(key), Z_STRLEN(key) + 1, (void **)&tmp); }
+  - 'zval *f(zval *definition_table, zval *k) { return zend_hash_find(Z_ARRVAL_P(definition_table), Z_STR_P(k)); }'
+  - 'zval *f(HashTable *ht, zval *k) { return zend_hash_find(ht, Z_STR_P(k)); }'
+  - 'zval *f(HashTable *ht, zval k) { return zend_hash_find(ht, Z_STR(k)); }'
+  - 'zval *f(HashTable *ht, zval *k) { return zend_hash_str_find(ht, Z_STRVAL_P(k), Z_STRLEN_P(k)); }'

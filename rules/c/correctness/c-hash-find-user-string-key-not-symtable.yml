@@ -2,28 +2,57 @@
 
 id: c-hash-find-user-string-key-not-symtable
 language: c
-severity: warning
+severity: info
 message: >-
-  zend_hash_find does not normalise numeric-string keys. If PHP array key
-  semantics are required, use zend_symtable_find instead.
-note: |-
-  Purely syntactic match on a zend_hash_find call whose key argument is
-  Z_STRVAL(...), Z_STRVAL_P(...) or Z_STRVAL_PP(...). It does not verify the
-  offset is user-supplied, the hash type, or whether normalisation is needed
-  at runtime.
+  This lookup uses the string of a zval as it is, so a key such as "5" does
+  not find the integer key 5. If the table is a PHP array, use
+  zend_symtable_find or zend_symtable_str_find.
+note: >-
+  Matches zend_hash_find with Z_STR, Z_STR_P or, in the PHP 5 form,
+  Z_STRVAL, Z_STRVAL_P or Z_STRVAL_PP as key, and zend_hash_str_find with
+  the Z_STRVAL forms. Skipped when the table expression names a symbol,
+  class, function, constant or ini table, because those hold only string
+  keys, and in a function that uses ZEND_HANDLE_NUMERIC. It does not check
+  whether another table has only string keys or where the key comes from. A
+  key copied to a variable first is not covered.
 rule:
-  any:
-    - pattern: 'zend_hash_find($HT, Z_STRVAL($OFF), $$$ARGS)'
-    - pattern: 'zend_hash_find($HT, Z_STRVAL_P($OFF), $$$ARGS)'
-    - pattern: 'zend_hash_find($HT, Z_STRVAL_PP($OFF), $$$ARGS)'
+  all:
+    - any:
+        - pattern: 'zend_hash_find($HT, $KEY, $$$ARGS)'
+        - pattern: 'zend_hash_find($HT, $KEY)'
+        - pattern: 'zend_hash_str_find($HT, $STR, $LEN)'
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            kind: call_expression
+            has:
+              field: function
+              regex: '^_?ZEND_HANDLE_NUMERIC(_STR(_EX)?)?$'
+constraints:
+  HT:
+    not:
+      regex: '(?i)(^|[^a-z])((symbol|class|function|constants?|ini)_?(table|directives)|constants)\b'
+  KEY:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^Z_STR(VAL)?(_P|_PP)?$'
+  STR:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^Z_STRVAL(_P|_PP)?$'
 metadata:
   todo_cases:
     - >-
       void f(HashTable *ht, zval *offset) { char *k = Z_STRVAL_P(offset);
       zend_hash_find(ht, k, 3); }
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
