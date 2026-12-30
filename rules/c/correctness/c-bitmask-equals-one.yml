@@ -6,13 +6,18 @@ severity: warning
 message: >-
   This mask clears bit 0, so the bitwise-AND result cannot equal 1.
 note: >-
-  Matches (value & MASK) == 1 when MASK is an even integer literal. The check
-  uses the written digits, accepts C23 digit separators, and recognizes
-  ordinary integer suffixes, including unsigned and long combinations.
-rule:
-  pattern: '($X & $MASK) == 1'
-constraints:
-  MASK:
+  Matches a parenthesized AND compared with 1 through ==, in either operand
+  order. The mask is an even integer literal or 1 shifted left by a nonzero
+  literal. The 1 can be decimal, octal, hexadecimal or binary, or the
+  constant true or TRUE. Ordinary integer suffixes and C23 digit separators
+  in the mask are recognized. Other constants and names are not evaluated.
+utils:
+  one:
+    any:
+      - kind: number_literal
+        regex: '^(0[xX]0*1|0[bB]0*1|0*1)([uU]([lL]|ll|LL)?|([lL]|ll|LL)[uU]?)?$'
+      - kind: 'true'
+  even-literal:
     kind: number_literal
     regex: >-
       (?x) ^
@@ -22,21 +27,74 @@ constraints:
         | [1-9]'?(?:[0-9]'?)*[02468]
         | [02468] )
       (?: [uU](?:[lL]|ll|LL)? | (?:[lL]|ll|LL)[uU]? )? $
-    # Recovery can leave stray tokens before the literal or after the AND.
-    not:
-      any:
-        - follows:
-            kind: ERROR
-            stopBy:
-              regex: '^&$'
-        - inside:
-            precedes:
-              kind: ERROR
-              stopBy: end
+  even-mask:
+    any:
+      - matches: even-literal
+      - matches: shifted-one
+      - kind: parenthesized_expression
+        has:
+          any:
+            - matches: even-literal
+            - matches: shifted-one
+  shifted-one:
+    kind: binary_expression
+    all:
+      - has:
+          field: left
+          matches: one
+      - has:
+          field: operator
+          regex: '^<<$'
+      - has:
+          field: right
+          kind: number_literal
+          regex: '^([1-9][0-9]*|0[0-7]*[1-7][0-7]*|0[xX]0*[1-9a-fA-F][0-9a-fA-F]*|0[bB]0*1[01]*)[uUlL]*$'
+  cleared-bit-zero:
+    kind: parenthesized_expression
+    has:
+      kind: binary_expression
+      all:
+        - has:
+            field: operator
+            regex: '^&$'
+        - has:
+            matches: even-mask
+            # Recovery can leave stray tokens before the literal or after the AND.
+            not:
+              any:
+                - follows:
+                    kind: ERROR
+                    stopBy:
+                      regex: '^&$'
+                - inside:
+                    precedes:
+                      kind: ERROR
+                      stopBy: end
+rule:
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^==$'
+    - any:
+        - all:
+            - has:
+                field: left
+                matches: cleared-bit-zero
+            - has:
+                field: right
+                matches: one
+        - all:
+            - has:
+                field: left
+                matches: one
+            - has:
+                field: right
+                matches: cleared-bit-zero
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
