@@ -14,11 +14,7 @@ note: >-
 rule:
   kind: command_substitution
   not:
-    inside:
-      matches: preceding-pipefail
-      stopBy:
-        not:
-          matches: simple-statement-part
+    matches: pipefail-active
   has:
     all:
       - nthChild:
@@ -49,6 +45,12 @@ rule:
             )
       - any:
           - matches: pipeline-fallback
+          - kind: list
+            has:
+              matches: pipeline-fallback
+              stopBy:
+                not:
+                  kind: list
           - kind: pipeline
             has:
               matches: pipeline-fallback
@@ -56,38 +58,58 @@ rule:
                 not:
                   kind: pipeline
 utils:
+  pipeline-statement:
+    any:
+      - kind: pipeline
+      - kind: redirected_statement
+        has: {kind: pipeline}
   pipeline-fallback:
     kind: list
     has:
-      kind: pipeline
-      precedes:
-        regex: '^\|\|$'
-  simple-statement-part:
-    any:
-      - kind: command
-      - kind: declaration_command
-      - kind: variable_assignment
-      - kind: redirected_statement
-      - kind: string
-      - kind: concatenation
-  preceding-pipefail:
+      any:
+        - matches: pipeline-statement
+        - kind: list
+          has:
+            matches: pipeline-statement
+            stopBy: {not: {kind: list}}
+      precedes: {regex: '^\|\|$'}
+  pipefail-set:
+    kind: command
     all:
-      - matches: simple-statement-part
-      - inside:
-          any:
-            - kind: program
-            - kind: compound_statement
-            - kind: subshell
-            - kind: command_substitution
-      - follows:
-          kind: command
-          regex: >-
-            ^set[ \t]+(?:[-+][abefhkmnptuvxBCEHPT]+[ \t]+)*-[abefhkmnptuvxBCEHPT]*o[ \t]+(?:pipefail|'pipefail'|"pipefail")(?:[ \t]+[-+][abefhkmnptuvxBCEHPT]+)*$
-          stopBy:
-            not:
-              any:
-                - kind: comment
-                - regex: '^;$'
+      - has: {field: name, regex: '^set$'}
+      - has:
+          regex: '^["'']?pipefail["'']?$'
+          follows: {regex: '^-[A-Za-z]*o$'}
+  pipefail-on:
+    any:
+      - matches: pipefail-set
+      - any:
+          - kind: list
+          - kind: redirected_statement
+        has: {matches: pipefail-set}
+    not: {precedes: {regex: '^&$'}}
+  pipefail-off:
+    kind: command
+    all:
+      - has: {field: name, regex: '^set$'}
+      - has:
+          regex: '^["'']?pipefail["'']?$'
+          follows: {regex: '^\+[A-Za-z]*o$'}
+  # Commands of the then branch are siblings of the other branches.
+  other-branch:
+    any:
+      - kind: else_clause
+      - kind: elif_clause
+  # The nearest earlier setting in this block, or else in an enclosing one, wins.
+  pipefail-active:
+    any:
+      - follows: {stopBy: {matches: pipefail-off}, matches: pipefail-on}
+        not: {matches: other-branch}
+      - all:
+          - any:
+              - matches: other-branch
+              - not: {follows: {stopBy: {matches: pipefail-on}, matches: pipefail-off}}
+          - inside: {matches: pipefail-active}
 metadata:
   deprecated_alias_of: sh-fallback-after-pipeline-masks-failure
   rule_modified_at: '2026-11-18'

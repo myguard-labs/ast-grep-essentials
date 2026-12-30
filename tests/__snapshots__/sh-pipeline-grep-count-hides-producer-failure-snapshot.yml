@@ -58,6 +58,24 @@ snapshots:
       style: secondary
       start: 8
       end: 38
+  "enable_pipefail() { set -o pipefail; }\nn=$(ls | sort || true)":
+    labels:
+    - source: $(ls | sort || true)
+      style: primary
+      start: 41
+      end: 61
+    - source: "||"
+      style: secondary
+      start: 53
+      end: 55
+    - source: ls | sort
+      style: secondary
+      start: 43
+      end: 52
+    - source: ls | sort || true
+      style: secondary
+      start: 43
+      end: 60
   exported=$(nm -D --defined-only lib.so | grep -c ' sym_' || true):
     labels:
     - source: $(nm -D --defined-only lib.so | grep -c ' sym_' || true)
@@ -94,6 +112,42 @@ snapshots:
       style: secondary
       start: 5
       end: 41
+  "if [ -n \"$q\" ]; then\n  set -o pipefail\nelif version=$(git describe | sed s/v// || echo unknown); then\n  echo ok\nfi":
+    labels:
+    - source: $(git describe | sed s/v// || echo unknown)
+      style: primary
+      start: 52
+      end: 95
+    - source: "||"
+      style: secondary
+      start: 79
+      end: 81
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 54
+      end: 78
+    - source: git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 54
+      end: 94
+  "if [ -n \"$q\" ]; then\n  set -o pipefail\nelse\n  version=$(git describe | sed s/v// || echo unknown)\nfi":
+    labels:
+    - source: $(git describe | sed s/v// || echo unknown)
+      style: primary
+      start: 54
+      end: 97
+    - source: "||"
+      style: secondary
+      start: 81
+      end: 83
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 56
+      end: 80
+    - source: git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 56
+      end: 96
   n=$(cat "$f" | wc -l || echo 0):
     labels:
     - source: $(cat "$f" | wc -l || echo 0)
@@ -184,6 +238,42 @@ snapshots:
       style: secondary
       start: 4
       end: 26
+  "set -o errexit\nversion=$(git describe | sed s/v// || echo unknown)":
+    labels:
+    - source: $(git describe | sed s/v// || echo unknown)
+      style: primary
+      start: 23
+      end: 66
+    - source: "||"
+      style: secondary
+      start: 50
+      end: 52
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 25
+      end: 49
+    - source: git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 25
+      end: 65
+  "set -o pipefail\nrun() {\n  set +o pipefail\n  version=$(git describe | sed s/v// || echo unknown)\n}":
+    labels:
+    - source: $(git describe | sed s/v// || echo unknown)
+      style: primary
+      start: 52
+      end: 95
+    - source: "||"
+      style: secondary
+      start: 79
+      end: 81
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 54
+      end: 78
+    - source: git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 54
+      end: 94
   "set -o pipefail\nset +o pipefail\nx=$(false | : || printf fallback)":
     labels:
     - source: "$(false | : || printf fallback)"
@@ -220,6 +310,50 @@ snapshots:
       style: secondary
       start: 22
       end: 50
+  v=$(cd "$repo" && git describe | sed s/v// || echo unknown):
+    labels:
+    - source: $(cd "$repo" && git describe | sed s/v// || echo unknown)
+      style: primary
+      start: 2
+      end: 59
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 18
+      end: 42
+    - source: "||"
+      style: secondary
+      start: 43
+      end: 45
+    - source: cd "$repo" && git describe | sed s/v//
+      style: secondary
+      start: 4
+      end: 42
+    - source: cd "$repo" && git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 4
+      end: 58
+  v=$(curl -s "$url" | jq -r .version 2>/dev/null || echo unknown):
+    labels:
+    - source: $(curl -s "$url" | jq -r .version 2>/dev/null || echo unknown)
+      style: primary
+      start: 2
+      end: 64
+    - source: curl -s "$url" | jq -r .version
+      style: secondary
+      start: 4
+      end: 35
+    - source: "||"
+      style: secondary
+      start: 48
+      end: 50
+    - source: curl -s "$url" | jq -r .version 2>/dev/null
+      style: secondary
+      start: 4
+      end: 47
+    - source: curl -s "$url" | jq -r .version 2>/dev/null || echo unknown
+      style: secondary
+      start: 4
+      end: 63
   v=$(curl -s "$url" | jq -r .version || echo unknown):
     labels:
     - source: $(curl -s "$url" | jq -r .version || echo unknown)
@@ -238,6 +372,28 @@ snapshots:
       style: secondary
       start: 4
       end: 51
+  v=$(curl -s "$url" | tee out.json && echo ok || echo failed):
+    labels:
+    - source: $(curl -s "$url" | tee out.json && echo ok || echo failed)
+      style: primary
+      start: 2
+      end: 60
+    - source: curl -s "$url" | tee out.json
+      style: secondary
+      start: 4
+      end: 33
+    - source: "||"
+      style: secondary
+      start: 45
+      end: 47
+    - source: curl -s "$url" | tee out.json && echo ok
+      style: secondary
+      start: 4
+      end: 44
+    - source: curl -s "$url" | tee out.json && echo ok || echo failed
+      style: secondary
+      start: 4
+      end: 59
   v=$(git describe --tags 2>/dev/null | sed 's/^v//' || echo ""):
     labels:
     - source: $(git describe --tags 2>/dev/null | sed 's/^v//' || echo "")
@@ -256,6 +412,50 @@ snapshots:
       style: secondary
       start: 4
       end: 61
+  v=$(git describe | sed s/v// || cat VERSION || echo unknown):
+    labels:
+    - source: $(git describe | sed s/v// || cat VERSION || echo unknown)
+      style: primary
+      start: 2
+      end: 60
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 4
+      end: 28
+    - source: "||"
+      style: secondary
+      start: 44
+      end: 46
+    - source: git describe | sed s/v// || cat VERSION
+      style: secondary
+      start: 4
+      end: 43
+    - source: git describe | sed s/v// || cat VERSION || echo unknown
+      style: secondary
+      start: 4
+      end: 59
+  v=$(git describe | sed s/v// || echo unknown && echo done):
+    labels:
+    - source: $(git describe | sed s/v// || echo unknown && echo done)
+      style: primary
+      start: 2
+      end: 58
+    - source: "||"
+      style: secondary
+      start: 29
+      end: 31
+    - source: git describe | sed s/v//
+      style: secondary
+      start: 4
+      end: 28
+    - source: git describe | sed s/v// || echo unknown
+      style: secondary
+      start: 4
+      end: 44
+    - source: git describe | sed s/v// || echo unknown && echo done
+      style: secondary
+      start: 4
+      end: 57
   "x=$(! # A separate command.\n: | : || printf fallback)":
     labels:
     - source: |-
