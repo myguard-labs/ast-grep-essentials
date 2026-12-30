@@ -12,6 +12,32 @@ valid:
     static uint64_t tsc(void) { uint32_t lo, hi; __asm__ __volatile__ ("rdtsc" :
     "=a"(lo), "=d"(hi)); return ((uint64_t)hi << 32) | lo; }
   - 'static void probe(unsigned int x) { __asm__ ("" : "+&r"(x)); }'
+  - 'int f(int *p) { int old, tmp; __asm__ volatile ("1:\tlwarx\t%0,0,%3\n" : "=&r"(old), "=&b"(tmp) : "r"(p)); return old; }'
+  - 'void *g(void **p) { void *q; __asm__ ("ld %0, 0(%1)" : "=b"(q) : "b"(p)); return q; }'
+  - 'uint32_t f(uint32_t v) { uint32_t o; __asm__ ("movl %1, %0" : "=a"(o) : "b"(v)); return o; }'
+  - |-
+    #if defined(__x86_64__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #ifdef __powerpc64__
+    static int *addr(int *q) { int *p; __asm__ ("" : "=b"(p) : "0"(q)); return p; }
+    #endif
+  - |-
+    #if defined(__i386__)
+    int word;
+    #elif defined(__x86_64__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    int f(int *lock) {
+        int res;
+        __asm__ volatile (
+        "    li      %0, 0       \n"
+        "    lwarx   %0, 0, %1   \n"
+        : "=&b" (res) : "b" (lock));
+        return res;
+    }
 invalid:
   - |-
     extern int observe(void);
@@ -30,3 +56,41 @@ invalid:
     static void probe(uint32_t f, uint32_t *a, uint32_t *b) { __asm__
     __volatile__ ("cpuid" : "=a"(*a), "=&b"(*b) : "0"(f)); }
   - 'static void probe(unsigned int x) { __asm__ ("" : "+&b"(x)); }'
+  - |-
+    #ifdef __x86_64__
+    int word;
+    #elifdef __i386__
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #if defined(__x86_64__)
+    int word;
+    #else
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #if defined(__i386__) || defined(__x86_64__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #if !defined(__x86_64__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #ifndef __x86_64__
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #if defined(__x86_64__) && defined(__i386__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #ifdef __linux__
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : [b] "=b"(*b) : "a"(f)); }
+    #endif
+  - |-
+    #if defined(__i386__)
+    static void probe(uint32_t f, uint32_t *b) { __asm__ ("cpuid" : "=b"(*b) : "a"(f)); }
+    #elif defined(__x86_64__)
+    int word;
+    #endif

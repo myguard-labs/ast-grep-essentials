@@ -4,21 +4,68 @@ id: c-asm-ebx-output-constraint
 language: c
 severity: warning
 message: >-
-  This inline asm has a literal b output constraint. On x86, check the
-  generated register handling when building position-independent code.
+  This inline asm has a literal b output constraint. On 32-bit x86 that is
+  EBX, which position-independent code may use for its global offset table.
+  Check the generated register handling.
 note: >-
-  Matches the output constraints "=b", "+b", "=&b", and "+&b". On i386 b selects
-  EBX for a 32-bit operand. The target, operand size and compiler determine
-  the chosen register and how it is preserved.
+  Matches the output constraints "=b", "+b", "=&b", and "+&b". The target,
+  operand size and compiler determine the chosen register and how it is
+  preserved; GCC 5 and later can preserve EBX themselves. Asm with one of
+  the usual PowerPC load, store or move instructions is skipped, because b
+  means a base register there, and so is code under an #if, #ifdef or #elif
+  that requires x86-64 or PowerPC. Conditions with || or !, the #else side
+  of an i386 test, and #elifdef are not evaluated, so such code is still
+  reported.
+utils:
+  other-target-guard:
+    inside:
+      stopBy:
+        any:
+          - kind: preproc_else
+          - kind: preproc_elif
+          - kind: preproc_elifdef
+      any:
+        - kind: preproc_ifdef
+          regex: '^#[ \t]*ifdef'
+          has:
+            field: name
+            matches: other-target-name
+        - kind: preproc_if
+          has:
+            field: condition
+            matches: other-target-condition
+        - kind: preproc_elif
+          has:
+            field: condition
+            matches: other-target-condition
+  other-target-condition:
+    all:
+      - regex: '\b(__x86_64(__)?|__amd64(__)?|_M_(X64|AMD64)|__LP64__|(__)?(powerpc|ppc)(64)?(le)?(__)?|__(PPC|POWERPC)(64)?__|_ARCH_PPC(64)?)\b'
+      - not:
+          regex: '!|[|][|]'
+      - not:
+          regex: 'i[3-6]86|_M_IX86|__x86__'
+  other-target-name:
+    regex: '^(__x86_64(__)?|__amd64(__)?|_M_(X64|AMD64)|__LP64__|(__)?(powerpc|ppc)(64)?(le)?(__)?|__(PPC|POWERPC)(64)?__|_ARCH_PPC(64)?)$'
 rule:
   kind: gnu_asm_output_operand
   has:
     kind: string_literal
     regex: '^"[=+]&?b"$'
+  not:
+    any:
+      - matches: other-target-guard
+      # PowerPC uses b for a base register.
+      - inside:
+          kind: gnu_asm_expression
+          stopBy: end
+          has:
+            field: assembly_code
+            regex: '(^|[\s";]|\\[nt])(ld|la|mtctr|l[bhwd]arx|st[bhwd]cx[.]|lwsync|isync|eieio|addis?|li|lis|lwz|lbz|lhz|stw|mr|mfcr|mflr|mfspr|mftb|cntlz[wd]|subf|crxor|rlwinm)(\s|\\t)'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard

@@ -1,5 +1,85 @@
 id: c-asm-ebx-output-constraint
 snapshots:
+  "#if !defined(__x86_64__)\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 89
+      end: 97
+    - source: "\"=b\""
+      style: secondary
+      start: 89
+      end: 93
+  "#if defined(__i386__)\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#elif defined(__x86_64__)\nint word;\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 86
+      end: 94
+    - source: "\"=b\""
+      style: secondary
+      start: 86
+      end: 90
+  "#if defined(__i386__) || defined(__x86_64__)\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 109
+      end: 117
+    - source: "\"=b\""
+      style: secondary
+      start: 109
+      end: 113
+  "#if defined(__x86_64__)\nint word;\n#else\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 104
+      end: 112
+    - source: "\"=b\""
+      style: secondary
+      start: 104
+      end: 108
+  "#if defined(__x86_64__) && defined(__i386__)\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 109
+      end: 117
+    - source: "\"=b\""
+      style: secondary
+      start: 109
+      end: 113
+  "#ifdef __linux__\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : [b] \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "[b] \"=b\"(*b)"
+      style: primary
+      start: 81
+      end: 93
+    - source: "\"=b\""
+      style: secondary
+      start: 85
+      end: 89
+  "#ifdef __x86_64__\nint word;\n#elifdef __i386__\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 110
+      end: 118
+    - source: "\"=b\""
+      style: secondary
+      start: 110
+      end: 114
+  "#ifndef __x86_64__\nstatic void probe(uint32_t f, uint32_t *b) { __asm__ (\"cpuid\" : \"=b\"(*b) : \"a\"(f)); }\n#endif":
+    labels:
+    - source: "\"=b\"(*b)"
+      style: primary
+      start: 83
+      end: 91
+    - source: "\"=b\""
+      style: secondary
+      start: 83
+      end: 87
   "extern int observe(void);\nint with_b(int value) {\n    __asm__ (\"\" : \"+b\"(value));\n    return observe() + value;\n}":
     labels:
     - source: "\"+b\"(value)"
