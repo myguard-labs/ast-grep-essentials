@@ -6,45 +6,54 @@ severity: warning
 message: >-
   eval reparses expanded text as shell syntax. A variable or command
   substitution can therefore turn data into commands, redirections, or extra
-  arguments. Replace eval with arrays, indirect expansion, printf -v, or a
-  case statement that maps allowlisted names to fixed commands.
+  arguments. Replace eval with arrays, or with a case statement that maps
+  allowlisted names to fixed commands. Indirect expansion and printf -v also
+  work when the variable name is validated first, because an array subscript
+  in the name is still evaluated.
 note: >-
-  Matches a direct eval command containing a simple/braced parameter expansion
-  or command substitution, including `builtin eval` and `command eval`. It does
-  not determine whether the expanded value is attacker-controlled, and it
-  misses aliases, other wrappers, and expansions introduced only after another
+  Matches a direct eval command with a parameter expansion or command
+  substitution in its arguments, including \eval, builtin eval, command eval
+  and command -p eval. An expansion only in a leading assignment or a
+  redirection is not reparsed and is excluded, as are arithmetic results,
+  lengths and the numeric parameters $#, $?, $$ and $!. It does not
+  determine whether the expanded value is attacker-controlled, and it misses
+  aliases, other wrappers, and expansions introduced only after another
   evaluation step. A fixed literal eval is excluded, though it remains
   unnecessary in most code.
+utils:
+  text-expansion:
+    any:
+      - kind: simple_expansion
+        not: {regex: '^\$[#?$!]$'}
+      - kind: expansion
+        not: {regex: '^\$\{(?:#|[?$!]\})'}
+      - kind: command_substitution
 rule:
   kind: command
   all:
     - any:
-        - has: {field: name, regex: '^["'']?eval["'']?$'}
+        - has: {field: name, regex: '^(?:\\?eval|"eval"|''eval'')$'}
         - has:
             all:
-              - any:
-                  - kind: word
-                  - kind: string
-                  - kind: raw_string
-              - regex: '^["'']?eval["'']?$'
-              - any:
-                  - follows:
-                      kind: command_name
-                      regex: '^["'']?(builtin|command)["'']?$'
-                  - follows:
-                      kind: word
-                      all:
-                        - regex: '^--$'
-                        - follows:
-                            kind: command_name
-                            regex: '^["'']?(builtin|command)["'']?$'
+              - regex: '^(?:\\?eval|"eval"|''eval'')$'
+              - follows:
+                  kind: command_name
+                  regex: '^["''\\]?(?:builtin|command)["'']?$'
+                  stopBy:
+                    not: {regex: '^(?:--|-p)$'}
     - has:
-        stopBy: end
+        not:
+          any:
+            - kind: variable_assignment
+            - kind: herestring_redirect
+            - kind: file_redirect
         any:
-          - kind: simple_expansion
-          - kind: expansion
-          - kind: command_substitution
+          - matches: text-expansion
+          - has: {stopBy: {kind: arithmetic_expansion}, matches: text-expansion}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
