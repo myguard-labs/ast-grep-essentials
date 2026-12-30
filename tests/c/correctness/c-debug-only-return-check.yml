@@ -88,6 +88,15 @@ valid:
     #if ZEND_DEBUG > 0 || HAVE_FOO
     int f(void) { if (g()) { return FAILURE; } return SUCCESS; }
     #endif
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+      if (p == NULL) { puts("debug"); return FAILURE; }
+    #else
+      if (p == NULL) return FAILURE;
+    #endif
+      return SUCCESS;
+    }
 invalid:
   - |-
     static int f(void *p) {
@@ -158,3 +167,12 @@ invalid:
     #if HAVE_FOO && ZEND_DEBUG >= 1
     int f(void) { if (g()) { return FAILURE; } return SUCCESS; }
     #endif
+  - |-
+    static int f(void *p) {
+    #if ZEND_DEBUG
+      if (p == NULL) return FAILURE;
+    #elif HAVE_FOO
+      if (p == NULL) return FAILURE;
+    #endif
+      return SUCCESS;
+    }

@@ -9,10 +9,13 @@ message: >-
 note: >-
   Matches an if statement containing return FAILURE; in the primary branch
   of an #if on ZEND_DEBUG, alone, compared with a number or combined with
-  other conditions by &&. Guards that also hold in release builds, such as
-  !ZEND_DEBUG, are not matched. #ifdef ZEND_DEBUG is not matched either,
-  because PHP defines the macro in every build. It does not resolve macro
-  definitions or determine which branches a release build includes.
+  other conditions by &&. Skipped when an #else directly after that branch
+  contains return FAILURE too; the two conditions are not compared, and an
+  #else after an #elif does not count. Guards that also hold in release
+  builds, such as !ZEND_DEBUG, are not matched. #ifdef ZEND_DEBUG is not
+  matched either, because PHP defines the macro in every build. It does not
+  resolve macro definitions or determine which branches a release build
+  includes.
 rule:
   all:
     - kind: if_statement
@@ -21,11 +24,16 @@ rule:
         stopBy: end
     - inside:
         matches: debug-guard
+        not:
+          has:
+            field: alternative
+            kind: preproc_else
+            has:
+              pattern: 'return FAILURE;'
+              stopBy: end
         stopBy:
           all:
-            - any:
-                - kind: preproc_else
-                - kind: preproc_elif
+            - kind: preproc_elif
             - inside:
                 matches: debug-guard
 metadata:
