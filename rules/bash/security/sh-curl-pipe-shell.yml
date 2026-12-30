@@ -4,26 +4,22 @@ id: sh-curl-pipe-shell
 language: bash
 severity: error
 message: >-
-  Remote script piped straight into a shell — the fetched bytes execute with no
-  chance to inspect or verify them (OWASP A03:2025 Software Supply Chain
-  Failures). A compromised host, a hijacked DNS answer or a MITM on the
-  connection gets arbitrary code execution, and a truncated download executes
-  half a script. Fetch to a file, verify a published checksum or signature, then
-  run it.
+  Remote bytes are piped straight into an interpreter with no chance to
+  inspect or verify them (OWASP A08:2025 Software or Data Integrity
+  Failures). A compromised origin or network path can execute arbitrary
+  code, and a truncated download can execute a partial script. Fetch to a
+  file, verify a published checksum or signature, then run it.
 note: >-
   Fires when curl writes its response to stdout, or wget explicitly selects
-  stdout, and that stream reaches sh/bash/zsh/ksh/dash with no script path
-  (including stdin-preserving shell options), or python/perl/ruby with `-`.
-  Also covers sudo with any sequence or cluster of the common no-argument
-  -E/-H/-n/-S options and short or long user selection. Arguments after an
-  explicit stdin selector are program argv, so they remain covered. A terminal
-  `--` with no script path also reads stdin. Commands that select an output
-  file, interpreters given a script path or `-c`, and sudo tee/install do not
-  match.
-  Vendor install instructions use this shape; that is the reason to pin and
-  verify locally rather than a reason to dismiss it. An interpreter given an
-  inline script (python3 -c, perl -e) does not match: stdin is data there, not
-  the code being run.
+  stdout, and a later pipeline stage is sh/bash/zsh/ksh/dash reading program
+  text from stdin or python/perl/ruby with no script or an explicit -.
+  Filters such as tee or gunzip in between stay covered; an echo or printf
+  stage ends the check because it ignores the stream. Path-qualified and
+  environment-prefixed interpreters, common sudo forms, stderr redirects,
+  stdin-preserving shell options and a terminal -- are covered. Syntax-only
+  -n, inline -c/-e programs, local script paths and fetches written to a
+  file are excluded. Vendor install instructions use this shape; that is the
+  reason to pin and verify locally rather than a reason to dismiss it.
 utils:
   argument-token:
     any:
@@ -64,53 +60,55 @@ utils:
               - precedes:
                   matches: argument-token
                   regex: '^["'']?-["'']?$'
-  interpreter:
-    regex: '^["'']?(sh|bash|zsh|ksh|dash|python|python3|perl|ruby)["'']?$'
-  stdin-marker:
-    regex: '^["'']?(-s|-)["'']?$'
-  shell-with-stdin-options:
-    regex: '^["'']?(sh|bash|zsh|ksh|dash)["'']?(\s+["'']?(-[abefhkmnptuvxBCEHPT]+|--(noprofile|norc|posix|restricted|verbose|noediting|login|debugger))["'']?)*(\s+["'']?-[abefhkmnptuvxBCEHPTs]*s[abefhkmnptuvxBCEHPTs]*["'']?(\s+.*)?|\s+["'']?--["'']?)?$'
   stdout-fetch:
     kind: command
     any:
       - all:
-          - has: {field: name, regex: '^["'']?curl["'']?$'}
+          - has: {field: name, regex: '^["'']?(?:[^"''[:space:]]*/)?curl["'']?$'}
           - any:
               - has: {matches: curl-stdout-option}
-              - not:
-                  has: {matches: curl-output-option}
+              - not: {has: {matches: curl-output-option}}
       - all:
-          - has: {field: name, regex: '^["'']?wget["'']?$'}
+          - has: {field: name, regex: '^["'']?(?:[^"''[:space:]]*/)?wget["'']?$'}
           - has: {matches: wget-stdout-option}
+  fetch-stage:
+    any:
+      - matches: stdout-fetch
+      - kind: redirected_statement
+        all:
+          - has: {matches: stdout-fetch}
+          - not:
+              has: {kind: file_redirect, regex: '^(?:1?>|&>)'}
   stdin-interpreter:
     kind: command
-    any:
-      # A direct, bare interpreter reads the pipe as program text.
-      - all:
-          - matches: interpreter
-          - not:
-              has: {field: argument, regex: '.+'}
-      - all:
-          - has: {field: name, matches: interpreter}
-          - any:
-              - has: {nthChild: 2, matches: stdin-marker}
-              - matches: shell-with-stdin-options
-      # Supported sudo options and user selectors can be interleaved before the
-      # interpreter. A stdin selector may be followed by argv.
-      - all:
-          - has: {field: name, regex: '^sudo$'}
-          - any:
-              - regex: '^sudo(?:\s+(?:-[EHnS]+|-[EHnS]*u(?:\S+|\s+\S+)|--user(?:=\S+|\s+\S+)))*(?:\s+--)?\s+["'']?(?:sh|bash|zsh|ksh|dash)["'']?(?:\s+["'']?(?:-[abefhkmnptuvxBCEHPT]+|--(?:noprofile|norc|posix|restricted|verbose|noediting|login|debugger))["'']?)*(?:\s+["'']?-[abefhkmnptuvxBCEHPTs]*s[abefhkmnptuvxBCEHPTs]*["'']?(?:\s+.*)?|\s+["'']?--["'']?)?$'
-              - regex: '^sudo(?:\s+(?:-[EHnS]+|-[EHnS]*u(?:\S+|\s+\S+)|--user(?:=\S+|\s+\S+)))*(?:\s+--)?\s+["'']?(?:python3?|perl|ruby)["'']?(?:\s+["'']?-["'']?(?:\s+.*)?)?$'
+    all:
+      - any:
+          - regex: '^(?:(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|''[^'']*''|[^[:space:]"'']*)[ \t]+)*|sudo(?:[ \t]+(?:-[EHnS]+|-[EHnS]*u(?:[^[:space:]]+|[ \t]+[^[:space:]]+)|--user(?:=[^[:space:]]+|[ \t]+[^[:space:]]+)))*(?:[ \t]+--)?[ \t]+)["'']?(?:[^"''[:space:]]*/)?(?:sh|bash|zsh|ksh|dash)["'']?(?:[ \t]+["'']?(?:-[abefhklmptuvxBCEHPT]*[oO]["'']?[ \t]+[^[:space:]]+|-[abefhklmptuvxBCEHPT]+["'']?|--(?:noprofile|norc|posix|restricted|verbose|noediting|login|debugger)["'']?))*(?:[ \t]+["'']?-[abefhklmptuvxBCEHPTs]*s[abefhklmptuvxBCEHPTs]*["'']?(?:[ \t]+.*)?|[ \t]+["'']?--["'']?)?$'
+          - regex: '^(?:(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|''[^'']*''|[^[:space:]"'']*)[ \t]+)*|sudo(?:[ \t]+(?:-[EHnS]+|-[EHnS]*u(?:[^[:space:]]+|[ \t]+[^[:space:]]+)|--user(?:=[^[:space:]]+|[ \t]+[^[:space:]]+)))*(?:[ \t]+--)?[ \t]+)["'']?(?:[^"''[:space:]]*/)?(?:python3?|perl|ruby)["'']?(?:[ \t]+["'']?-["'']?(?:[ \t]+.*)?)?$'
+      # An inline program or syntax-only mode set after -s replaces the stream.
+      - not:
+          has:
+            all:
+              - regex: '^["'']?-[A-Za-z]*[cn][A-Za-z]*["'']?$'
+              - follows:
+                  stopBy: neighbor
+                  regex: '^["'']?-[A-Za-z]*s[A-Za-z]*["'']?$'
+  stream-replacer:
+    kind: command
+    has:
+      field: name
+      regex: '^["'']?(?:echo|printf)["'']?$'
 rule:
   kind: pipeline
   has:
-    all:
-      - matches: stdout-fetch
-      - precedes:
-          stopBy: end
-          matches: stdin-interpreter
+    matches: fetch-stage
+    precedes:
+      stopBy: {matches: stream-replacer}
+      matches: stdin-interpreter
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
+  rule_modified_at: '2026-12-29'
   created_at: '2026-09-05'
   source: 'MyGuard'
   modified_by: 'MyGuard'
