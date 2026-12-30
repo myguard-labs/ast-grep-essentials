@@ -2,29 +2,36 @@
 
 id: c-enum-hex-constant-exceeds-int
 language: c
-severity: warning
+severity: info
 message: >-
-  Enumerator initializer is an 8-digit hex literal with a leading digit 8-F,
-  so its value exceeds INT_MAX and does not fit int.
+  This enumerator value is larger than INT_MAX. ISO C before C23 requires
+  enumerators to fit in int; GCC and Clang accept the value as an extension
+  and use a wider or unsigned type, which changes comparisons with int.
 note: >-
-  Syntactic match on the literal text only; it checks for an 8-digit hex
-  literal starting with 8-F inside an enumerator initializer and does not
-  evaluate constant values, macros, or types.
+  Reads the literal text only: hex literals from 0x80000000 up, with leading
+  zeros, a suffix or one pair of parentheses. Assumes a 32-bit int. Enums
+  with an explicit underlying type, as in C++ and C23, are skipped. It does
+  not evaluate expressions, macros or decimal values. An enum with a comment
+  that holds a colon before the opening brace is skipped too.
 rule:
   kind: enumerator
-  has:
-    field: value
-    regex: '^0[xX][89a-fA-F][0-9a-fA-F]{7}$'
+  all:
+    - has:
+        field: value
+        regex: '^\(?\s*0[xX]0*([89a-fA-F][0-9a-fA-F]{7}|[1-9a-fA-F][0-9a-fA-F]{8,})[uUlL]*\s*\)?$'
+    - not:
+        inside:
+          stopBy: end
+          kind: enum_specifier
+          regex: '^enum\b[^{]*:'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'enum e { A = 0x80000000U };'
   cwe: 'CWE-192'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/192.html'
   taxonomy_source_ids: 'CWE-192'
