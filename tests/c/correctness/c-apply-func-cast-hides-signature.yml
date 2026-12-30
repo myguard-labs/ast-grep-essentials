@@ -4,8 +4,16 @@ valid:
   - "static int cb(zval *el) { return ZEND_HASH_APPLY_KEEP; }\nvoid f(HashTable *h) {\n\tzend_hash_apply(h, cb);\n}"
   - "static int cb(zval *el) { return 0; }\nvoid f(HashTable *h, apply_func_t fn) {\n\tzend_hash_apply(h, fn);\n}"
   - "static int cb(zval *el) { return 0; }\nvoid f(HashTable *h, int on) {\n\tif (on) {\n\t\tzend_hash_apply(h, cb);\n\t}\n}"
+  - 'void f(void *data) { zend_hash_apply((HashTable *) data, cb); }'
+  - 'void f(HashTable *h) { zend_hash_apply_with_argument(h, cb, (void *) data); }'
+  - 'void f(HashTable *h) { register_cb(h, (apply_func_t) cb); }'
+  - 'void f(HashTable *h) { zend_hash_apply(h, (apply_func_t) NULL); }'
 invalid:
   - "static int unlink_filename(char **f) { return 0; }\nvoid destroy(HashTable *h) {\n\tzend_hash_apply(h, (apply_func_t) unlink_filename);\n}"
   - "static int cb(char **f) { return 0; }\nvoid f(HashTable *h) {\n\tfor (;;) {\n\t\tzend_hash_apply(h, (apply_func_t) cb);\n\t}\n}"
   - "static int cb(char **f) { return 0; }\nvoid f(struct s *o) {\n\tzend_hash_apply(&o->ht, (apply_func_t) cb);\n}"
   - "static int cb(char **f) { return 0; }\nvoid f(HashTable *h, int on) {\n\tif (on) {\n\t\tzend_hash_apply(h, (apply_func_t) cb);\n\t}\n}"
+  - 'void f(HashTable *h) { zend_hash_apply(h, (apply_func_t) &cb); }'
+  - 'void f(HashTable *h) { zend_hash_reverse_apply(h, (apply_func_t) cb); }'
+  - 'void f(HashTable *h, void *a) { zend_hash_apply_with_argument(h, (apply_func_arg_t) cb, a); }'
+  - 'void f(HashTable *h, void *a) { zend_hash_apply_with_arguments(h, (apply_func_args_t) cb, 1, a); }'

@@ -4,19 +4,44 @@ id: c-apply-func-cast-hides-signature
 language: c
 severity: warning
 message: >-
-  Callback is cast to apply_func_t, which hides a possible signature mismatch
-  with the hash apply API.
+  The callback is cast to the hash apply callback type, which hides a
+  mismatch between its signature and the type that the call uses.
 note: >-
-  Single-file syntactic match on a cast expression of the form (apply_func_t)
-  identifier passed as an argument. It does not verify the callback's real
-  parameter types, the API's expected signature, or whether the cast is
-  otherwise safe.
+  Matches a cast to apply_func_t, apply_func_arg_t or apply_func_args_t in a
+  zend_hash_apply, zend_hash_reverse_apply, zend_hash_apply_with_argument or
+  zend_hash_apply_with_arguments call. It does not check the real signature.
+  Declare the callback with the expected parameters and remove the cast.
 rule:
-  pattern: 'zend_hash_apply($H, (apply_func_t) $F)'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^zend_hash_(reverse_)?apply(_with_arguments?)?$'
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: cast_expression
+              all:
+                - has:
+                    field: type
+                    regex: '^apply_func(_args?)?_t$'
+                - has:
+                    field: value
+                    not:
+                      kind: 'null'
+            - kind: binary_expression
+              all:
+                - has:
+                    field: left
+                    regex: '^\(\s*apply_func(_args?)?_t\s*\)$'
+                - has:
+                    field: operator
+                    regex: '^&$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -24,5 +49,3 @@ metadata:
   cwe: 'CWE-843'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/843.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - 'void f(HashTable *h) { zend_hash_apply(h, (apply_func_t) &cb); }'
