@@ -4,29 +4,38 @@ id: c-fnptr-cast-unprototyped-empty-params
 language: c
 severity: warning
 message: >-
-  Function-pointer cast uses an empty parameter list, which disables prototype
-  checking.
+  This cast names a function pointer type with an empty parameter list.
+  Before C23 such a list declares no prototype, so the compiler does not
+  check the arguments of calls through a pointer of that type.
 note: >-
-  Matches only the literal syntax of a cast whose function-pointer type has an
-  empty parameter list. It does not resolve the cast target's real signature,
-  the source expression's type, or whether the call is actually made through
-  an incompatible signature.
+  Matches a cast to a type that contains a function pointer with an empty
+  parameter list, also when that pointer is an unnamed parameter of the cast
+  type. A callback parameter with a name is not covered. In C23 and C++ an
+  empty list means no parameters. It does not resolve the real signature of
+  the target, the type of the source expression, or whether a call through
+  the pointer is made.
 rule:
   kind: cast_expression
   has:
-    kind: abstract_function_declarator
-    pattern: '$FN'
-    stopBy: end
-    all:
-      - has:
-          kind: parameter_list
-          not:
-            has:
-              kind: parameter_declaration
+    field: type
+    has:
+      stopBy: end
+      kind: abstract_function_declarator
+      all:
+        - has:
+            field: declarator
+            kind: abstract_parenthesized_declarator
+        - has:
+            field: parameters
+            not:
+              has:
+                any:
+                  - kind: parameter_declaration
+                  - kind: variadic_parameter
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
