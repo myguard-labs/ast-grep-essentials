@@ -4,19 +4,39 @@ id: c-deref-paren-post-increment
 language: c
 severity: warning
 message: >-
-  Post-incremented dereference on the source side of a copy advances the
-  pointed-to value, not the source pointer; verify this is intended.
+  The right side of this assignment increments the value that the pointer
+  refers to, not the pointer itself. If this code is meant to copy data,
+  write *src++ instead of (*src)++.
 note: >-
-  Purely syntactic match on an assignment whose right side post-increments a
-  parenthesized dereference and whose left side dereferences a
-  post-incremented pointer expression. Does not resolve types, aliasing, or
-  runtime values.
+  Matches an assignment whose left side writes through a post-incremented
+  pointer, with or without parentheses around the increment, and whose right
+  side post-increments a parenthesized dereference, directly or under one
+  cast. Storing a shared counter and advancing it, as in *out++ =
+  (*next_id)++, is correct code with the same shape and matches too. It does
+  not resolve types or aliasing.
 rule:
-  pattern: '*$DST++ = (*$SRC)++'
+  kind: assignment_expression
+  all:
+    - has:
+        field: operator
+        regex: '^=$'
+    - has:
+        field: left
+        any:
+          - pattern: '*$DST++'
+          - pattern: '*($DST++)'
+    - has:
+        field: right
+        any:
+          - pattern: '(*$SRC)++'
+          - kind: cast_expression
+            has:
+              field: value
+              pattern: '(*$SRC)++'
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
