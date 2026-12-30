@@ -2,22 +2,68 @@
 
 id: c-empty-function-like-macro
 language: c
-severity: warning
+severity: info
 message: >-
-  Function-like macro has an empty replacement list; every call expands to
-  nothing.
+  Function-like macro has an empty replacement list, so calls made while
+  this definition is in effect expand to nothing and their arguments are
+  never evaluated.
 note: >-
-  Matches syntax only; intentional no-op macros also match, so treat hits as
+  Skipped when the file also defines the macro with a body or declares a
+  function of that name, because it is then an intended no-op for some
+  builds. An empty definition after an #undef in the same block as an
+  earlier body does match. A function that returns a function pointer is not
+  recognized as such a declaration, and an uninitialized variable written
+  int UNUSED(x); hides the macro UNUSED. Macros that are empty in every
+  branch of the file match too when that is intended, so treat hits as
   review hints.
+utils:
+  has-body:
+    any:
+      - all:
+          - any:
+              - kind: preproc_function_def
+              - kind: preproc_def
+          - has:
+              field: name
+              pattern: $M
+          - has:
+              kind: preproc_arg
+      - kind: function_declarator
+        has:
+          field: declarator
+          pattern: $M
+        not:
+          inside:
+            stopBy: end
+            any:
+              - kind: function_declarator
+              - kind: init_declarator
 rule:
   kind: preproc_function_def
-  not:
-    has:
-      kind: preproc_arg
+  all:
+    - not:
+        has:
+          kind: preproc_arg
+    - has:
+        field: name
+        pattern: $M
+    - any:
+        - not:
+            inside:
+              stopBy: end
+              has:
+                stopBy: end
+                matches: has-body
+        - follows:
+            stopBy: end
+            kind: preproc_call
+            follows:
+              stopBy: end
+              matches: has-body
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

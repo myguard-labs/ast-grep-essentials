@@ -8,8 +8,47 @@ valid:
   - |-
     #define CHECK(x) \
       do { if (!(x)) abort(); } while (0)
+  - |-
+    #ifdef DEBUG
+    #define TRACE printf
+    #else
+    #define TRACE(x)
+    #endif
+  - |-
+    #ifdef DEBUG
+    #define TRACE(x) puts(x)
+    #else
+    #define TRACE(x)
+    #endif
+  - '#define NOP'
+  - |-
+    #ifdef DEBUG
+    void trace(const char *msg);
+    #else
+    #define trace(msg)
+    #endif
 invalid:
   - '#define NS_NAMED_FE(ns, zend_name, name, arg_info)'
   - '#define NOP()'
   - '#define TRACE(fmt, ...)'
   - '#define DEBUG_LOG(x)   '
+  - |-
+    #define UNUSED(x)
+    int on_event(int fd, int *UNUSED(flags)) { return fd; }
+  - |-
+    #define LOCAL(x)
+    int f(void) { int LOCAL(n) = 1; return 0; }
+  - '#define TRACE(x) /* nothing */'
+  - |-
+    #define CHECK(x) puts(x)
+    #undef CHECK
+    #define CHECK(x)
+  - |-
+    #define A(x) (x)
+    #define B(x)
+  - |-
+    #ifdef A
+    #define ATTR(x)
+    #else
+    #define ATTR(x)
+    #endif
