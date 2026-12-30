@@ -4,20 +4,24 @@ id: c-do-while-macro-trailing-semicolon
 language: c
 severity: warning
 message: >-
-  Function-like macro body ends with 'while (0);', leaving a trailing
-  semicolon in the expansion.
+  Macro body ends with 'while (0);'. The extra semicolon makes 'if (x) M();
+  else ...' fail to compile. Drop it, so that the caller's semicolon ends
+  the statement.
 note: >-
-  Matches the literal macro body text only; it does not check that a do
-  statement opens the body or how the macro is used.
+  Matches the end of the macro body text only, for macros with and without
+  parameters. It does not check that a do statement opens the body or how
+  the macro is used.
 rule:
-  kind: preproc_function_def
+  any:
+    - kind: preproc_function_def
+    - kind: preproc_def
   has:
     kind: preproc_arg
     regex: '\bwhile\s*\(\s*0\s*\)\s*;\s*(//[^\n]*)?$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
