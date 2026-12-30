@@ -2,22 +2,24 @@
 
 id: c-hardcoded-dso-so-suffix
 language: c
-severity: warning
+severity: info
 message: >-
-  Macro value hardcodes the ".so" shared-object suffix; use the platform
-  DSO_EXTENSION macro instead.
+  Macro value ends in the ".so" suffix, which differs on other platforms,
+  such as .dll on Windows. Use the suffix macro of your build system, for
+  example PHP_SHLIB_SUFFIX in PHP or DSO_EXTENSION in OpenSSL code.
 note: >-
-  Matches only raw preprocessor macro values whose text ends in a string
-  literal ending with .so. It does not check whether the value is really used
-  as a module path. It does not see suffixes built at runtime or through other
-  macros.
+  Matches a macro value whose text ends in a string literal ending with .so.
+  It does not check whether the value is used as a module path, or whether
+  an #if around the macro already limits it to one platform. Suffixes built
+  at runtime, through other macros or before a // comment are not seen. The
+  text of an #error or #pragma line is checked in the same way.
 rule:
   kind: preproc_arg
   regex: '\.so"\s*$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
