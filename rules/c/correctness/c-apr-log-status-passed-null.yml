@@ -4,28 +4,34 @@ id: c-apr-log-status-passed-null
 language: c
 severity: warning
 message: >-
-  This call logs a failure without its apr_status_t. The nearest if tested a
-  stored status against APR_SUCCESS; pass that status, so that the log shows
-  the reason.
+  This call logs a failure without its apr_status_t. The enclosing if tested
+  a stored status against APR_SUCCESS; pass that status, so that the log
+  shows the reason.
 note: >-
   Matches ap_log_error, ap_log_rerror, ap_log_cerror and ap_log_perror with
   NULL or 0 as the status, in the branch where a stored status is not
-  APR_SUCCESS. Only the nearest if that mentions APR_SUCCESS counts, and a
-  call that prints the reason with %pm or apr_strerror() is not matched. The
-  check does not resolve types.
+  APR_SUCCESS. Only the nearest if that mentions APR_SUCCESS counts. A call
+  that prints the status, or that follows a log call or apr_strerror() with
+  the status in the same block, or that is in the branch for one named
+  status code, is not matched. The check does not resolve types.
 utils:
   status-value:
     any:
-      - kind: identifier
-        not:
-          regex: '^APR_'
-      - kind: field_expression
-      - kind: subscript_expression
-      - kind: pointer_expression
+      - pattern: $STATUS
+        any:
+          - kind: identifier
+            not:
+              regex: '^APR_'
+          - kind: field_expression
+          - kind: subscript_expression
+          - kind: pointer_expression
       - kind: parenthesized_expression
         has:
           any:
             - kind: assignment_expression
+              has:
+                field: left
+                pattern: $STATUS
             - matches: status-value
   success-operands:
     any:
@@ -57,6 +63,17 @@ utils:
               regex: '^&&$'
           - has:
               matches: failure-test
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|][|]$'
+          - has:
+              field: left
+              matches: failure-test
+          - has:
+              field: right
+              matches: failure-test
       - kind: parenthesized_expression
         has:
           matches: failure-test
@@ -77,6 +94,57 @@ utils:
       - kind: parenthesized_expression
         has:
           matches: success-test
+  reports-status:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^ap_log_[rcp]?error$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 3
+                pattern: $STATUS
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^apr_strerror$'
+          - has:
+              field: arguments
+              has:
+                pattern: $STATUS
+  names-status-code:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&$'
+          - has:
+              matches: names-status-code
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^APR_STATUS_IS_'
+          - has:
+              field: arguments
+              has:
+                pattern: $STATUS
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^==$'
+          - has:
+              pattern: $STATUS
+          - has:
+              regex: '^[A-Z][A-Z0-9_]*$'
+      - kind: parenthesized_expression
+        has:
+          matches: names-status-code
   status-if:
     kind: if_statement
     has:
@@ -91,14 +159,6 @@ rule:
         - pattern: 'ap_log_cerror($F, $L, $NONE, $$$ARGS)'
         - pattern: 'ap_log_perror($F, $L, $NONE, $$$ARGS)'
         - pattern: 'ap_log_error($F, $L, $NONE, $$$ARGS)'
-    - not:
-        has:
-          stopBy: end
-          any:
-            - kind: string_literal
-              regex: '%pm'
-            - kind: identifier
-              regex: '^apr_strerror$'
     - any:
         - inside:
             field: consequence
@@ -116,6 +176,56 @@ rule:
             has:
               field: condition
               matches: success-test
+    - not:
+        has:
+          field: arguments
+          has:
+            nthChild: 'n+5'
+            any:
+              - kind: string_literal
+                regex: '%pm'
+              - pattern: $STATUS
+              - has:
+                  pattern: $STATUS
+                  not:
+                    kind: field_identifier
+                  stopBy: end
+    - not:
+        inside:
+          stopBy:
+            matches: status-if
+          kind: case_statement
+          has:
+            field: value
+            regex: '^[A-Z]'
+          inside:
+            kind: switch_statement
+            stopBy: end
+            has:
+              field: condition
+              has:
+                pattern: $STATUS
+    - not:
+        inside:
+          field: consequence
+          stopBy:
+            matches: status-if
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              matches: names-status-code
+    - not:
+        inside:
+          kind: expression_statement
+          follows:
+            stopBy: end
+            any:
+              - kind: expression_statement
+              - kind: declaration
+            has:
+              matches: reports-status
+              stopBy: end
 constraints:
   NONE:
     regex: '^(NULL|0)$'

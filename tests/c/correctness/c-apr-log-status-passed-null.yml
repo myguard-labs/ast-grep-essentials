@@ -22,6 +22,18 @@ valid:
   - 'void f(void) { if (rv != APR_EOF) { ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, "e"); } }'
   - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, "e"); } }'
   - 'void f(void) { if (APR_EOF != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { const char *m = apr_strerror(rv, buf, n); ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e: %s", m); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { switch (rv) { case APR_ENOENT: ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "no lock file"); break; } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (first && (rv == APR_TIMEUP)) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "timed out"); } } }'
+  - 'void f(apr_status_t *rv) { if (*rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e: %pm", rv); } }'
+  - 'void f(void) { if ((rv = g()) != APR_SUCCESS) { apr_strerror(rv, buf, sizeof(buf)); ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e: %s", buf); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (first && APR_STATUS_IS_TIMEUP(rv)) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "polling timed out"); } } }'
+  - 'void f(void) { if (rv == APR_SUCCESS) { use(); } else { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "read: %d", rv); } }'
+  - |-
+    void f(void) { if ((rv = g()) != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, rv, NULL, "could not create %s", n); ap_log_error(APLOG_MARK, APLOG_ERR, 0, NULL, "could not log pid to %s", n); exit(1); } }
+  - 'void f(void) { if (res->status != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e %s", err_text(res->status)); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (APR_STATUS_IS_TIMEUP(rv)) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "polling timed out"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (APR_ENOENT == rv) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "no such file"); } } }'
 invalid:
   - >-
     apr_status_t status; if ((status = f(p, u)) != APR_SUCCESS) {
@@ -42,3 +54,19 @@ invalid:
   - |-
     void f(void) { if (!((rv = g()) != APR_SUCCESS)) { use(); } else if (((rv = h()) != APR_SUCCESS)) { ap_log_rerror(APLOG_MARK, APLOG_ERR, NULL, r, "e"); } }
   - 'void f(void) { if ((rv == APR_SUCCESS)) { use(); } else { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "e"); } }'
+  - 'void f(void) { if ((rv = a()) != APR_SUCCESS || (rv = b()) != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "setup failed"); } }'
+  - 'void f(request_rec *r) { if (status != APR_SUCCESS) { ap_log_rerror(APLOG_MARK, APLOG_ERR, 0, r, "HTTP status %d", r->status); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (rv == last) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "failed again"); } } }'
+  - |-
+    void f(void) { if (rv != APR_SUCCESS) { if (rv == APR_EOF) { ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, "eof"); } ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "read failed"); } }
+  - |-
+    void f(void) { if (rv != APR_SUCCESS) { if (v) ap_log_error(APLOG_MARK, APLOG_ERR, rv, s, "a"); ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "read failed"); } }
+  - 'void f(void) { if (rv != APR_SUCCESS) { switch (rv) { default: ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { switch (mode) { case A: ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, rv, 0, NULL, "no lock"); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (!APR_STATUS_IS_EOF(rv)) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "read failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (rv != APR_EOF) { ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "read failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (mode == QUIET) { ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "read failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { if (is_open(rv)) { ap_log_error(APLOG_MARK, APLOG_INFO, 0, s, "read failed"); } } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { ap_log_error(APLOG_MARK, APLOG_ERR, other, s, "a"); ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "b"); } }'
+  - 'void f(void) { if (rv != APR_SUCCESS) { apr_file_printf(e, "%s", 0, rv); ap_log_error(APLOG_MARK, APLOG_ERR, 0, s, "b: %s", other); } }'
