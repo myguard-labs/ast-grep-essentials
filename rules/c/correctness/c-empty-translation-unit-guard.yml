@@ -2,16 +2,27 @@
 
 id: c-empty-translation-unit-guard
 language: c
-severity: warning
+severity: info
 message: >-
-  This file's only top-level content is a single conditional-compilation
-  block, so it may be an empty translation unit when the guard is false.
+  Everything in this file is inside one conditional block. When every
+  declaration is compiled out the translation unit is empty, which ISO C
+  does not allow and -Wpedantic reports. Keep one declaration outside the
+  block.
 note: >-
-  Matches syntax only. It does not evaluate the macro, so it cannot tell
-  whether the guard is actually false in any build.
+  Matches a file whose only top-level item, comments aside, is one #ifdef,
+  #ifndef or #if block. Skipped when both the block and its #else declare
+  something or stop with #error, and when the block is an include guard. It
+  does not evaluate the condition or look at each #elif branch, and it does
+  not check whether the file is a header, for which an empty result is fine.
 utils:
+  block:
+    any:
+      - kind: preproc_ifdef
+      - kind: preproc_if
   decl-content:
     any:
+      - kind: preproc_call
+        regex: '^#[ 	]*error'
       - kind: declaration
       - kind: function_definition
       - kind: type_definition
@@ -26,42 +37,60 @@ rule:
   kind: translation_unit
   all:
     - has:
-        kind: preproc_ifdef
-        nthChild: 1
+        matches: block
     - not:
         has:
-          nthChild: 2
+          not:
+            any:
+              - kind: comment
+              - matches: block
     - not:
         has:
-          kind: preproc_ifdef
+          matches: block
+          follows:
+            matches: block
+            stopBy: end
+    - not:
+        has:
+          matches: block
           all:
             - has:
                 matches: decl-content
             - has:
+                stopBy:
+                  not:
+                    kind: preproc_elif
                 field: alternative
                 kind: preproc_else
                 has:
                   matches: decl-content
     - not:
         has:
-          kind: preproc_ifdef
+          matches: block
+          regex: '^#[ 	]*(ifndef|if[ 	]*!)'
           all:
-            - pattern: |-
-                #ifndef $G
-                #define $G
-                $$$X
-                #endif
+            - any:
+                - has:
+                    field: name
+                    pattern: $G
+                - has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $G
             - has:
-                matches: decl-content
+                kind: preproc_def
+                has:
+                  field: name
+                  pattern: $G
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#ifdef A ... #elif defined(B) ... #else ... #endif` chain whose every branch declares something is still reported; only a plain #else directly after the #ifdef branch is recognised; nested `#ifdef A / #ifdef B ... #else ... #endif / #endif` (else inside the outer block) is still reported although both inner branches declare something'
   todo_cases:
-    - "#if defined(FOO)\n#endif"
     - "#ifdef A\n#ifdef B\nint a;\n#endif\n#else\nint b;\n#endif"
