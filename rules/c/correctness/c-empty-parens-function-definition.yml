@@ -10,27 +10,49 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use c-empty-parameter-list-definition and do not emit this rule.
 rule:
-  kind: function_definition
-  has:
-    kind: function_declarator
-    stopBy:
-      not:
+  all:
+    - kind: function_definition
+    - has:
+        kind: function_declarator
+        stopBy:
+          not:
+            any:
+              - kind: pointer_declarator
+              - kind: parenthesized_declarator
+              - kind: function_declarator
+        all:
+          - has:
+              field: declarator
+              any:
+                - kind: identifier
+                - kind: parenthesized_declarator
+                  has:
+                    kind: identifier
+          - has:
+              field: parameters
+              kind: parameter_list
+              regex: '^\((\s|/\*([^*]|\*+[^*/])*\*+/|//[^\n]*\n)*\)$'
+    - not:
+        matches: in-cpp-file
+utils:
+  in-cpp-file:
+    inside:
+      stopBy: end
+      any:
+        - kind: translation_unit
+        - kind: ERROR
+      has:
+        stopBy: end
         any:
-          - kind: pointer_declarator
-          - kind: parenthesized_declarator
-          - kind: function_declarator
-    all:
-      - has:
-          field: declarator
-          any:
-            - kind: identifier
-            - kind: parenthesized_declarator
-              has:
-                kind: identifier
-      - has:
-          field: parameters
-          kind: parameter_list
-          regex: '^\(\s*\)$'
+          - kind: ERROR
+            regex: '^:|^[\w\s<>,*&~]*::'
+          - any:
+              - kind: type_identifier
+              - kind: identifier
+            regex: '^(class|namespace|template|typename|using|noexcept)$'
+            not:
+              inside:
+                kind: struct_specifier
 metadata:
   deprecated_alias_of: c-empty-parameter-list-definition
   rule_modified_at: '2026-11-15'
