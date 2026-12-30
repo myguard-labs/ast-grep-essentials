@@ -7,19 +7,29 @@ message: >-
   RETURN_* returns directly and skips the flf_clean cleanup label in this
   frameless function.
 note: >-
-  Syntactic only; matches RETURN_* statements enclosed by text containing
-  ZEND_FRAMELESS_FUNCTION and an flf_clean label, without checking whether
-  temporaries actually need cleanup.
+  Matches a statement that starts with RETURN_ in the body directly after
+  ZEND_FRAMELESS_FUNCTION(...) when that body has an flf_clean label. It
+  does not check whether an argument was converted before that point and
+  needs cleanup, or whether the label comes later in the body, or cover
+  return written without the macro.
 rule:
   kind: expression_statement
   regex: '^RETURN_[A-Z0-9_]+'
   inside:
     stopBy: end
-    regex: '(?s)ZEND_FRAMELESS_FUNCTION.*flf_clean\s*:'
+    kind: compound_statement
+    all:
+      - has:
+          stopBy: end
+          kind: statement_identifier
+          regex: '^flf_clean$'
+      - follows:
+          kind: expression_statement
+          regex: '^ZEND_FRAMELESS_FUNCTION\b'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
