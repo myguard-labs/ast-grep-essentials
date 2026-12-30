@@ -4,34 +4,117 @@ id: sh-process-substitution-shell-input
 language: bash
 severity: error
 message: >-
-  Interpreter fed a downloaded script through process substitution or a here
-  string. The fetched bytes run with no chance to inspect or verify them, so a
-  compromised host, a hijacked DNS answer or a machine-in-the-middle gets
-  arbitrary code execution, and a truncated download runs half a script. Fetch
-  to a file, verify a published checksum or signature, then run it.
+  Interpreter fed downloaded code through process substitution, command
+  substitution or a here string. The fetched bytes run with no chance to
+  inspect or verify them, so a compromised host, a hijacked DNS answer or a
+  machine-in-the-middle gets arbitrary code execution, and a truncated
+  download can run half a script. Fetch to a file, verify a published
+  checksum or signature, then run it.
 note: >-
-  Matches sh, bash, python and their relatives given a process substitution or a
-  here string whose content runs curl, wget or fetch, in the argument position
-  and after -c, which the pipe-into-shell rule does not cover because no pipeline
-  is involved. Vendor install instructions use this shape; that is the reason to
-  pin and verify locally rather than a reason to dismiss it.
+  Matches sh, bash, python and their relatives, by name, path or through a
+  wrapper such as sudo, when the content of a curl, wget or fetch
+  substitution is the script operand, the value of -c or -e, or the standard
+  input of an interpreter that has no script of its own. A download passed
+  as data to a local script is not matched. Vendor install instructions use
+  this shape; that is the reason to pin and verify locally rather than a
+  reason to dismiss it.
 utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+  wrapper-command:
+    kind: command
+    has:
+      field: name
+      regex: '^(?:[^"''[:space:]]*/)?(?:sudo|doas|command|exec|env|nice|nohup|time|timeout|chroot|busybox|setsid|docker|podman|xargs|find|arch)$|^"?\$\{?SUDO\}?"?$'
+  interpreter-word:
+    regex: '^["'']?\\?(?:[^"''[:space:]]*/)?(?:sh|bash|zsh|ksh|dash|ash|python[0-9.]*|perl|ruby|node|php)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  fetch-word:
+    regex: '^["'']?\\?(?:[^"''[:space:]]*/)?(?:curl|wget|fetch)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  # git fetch is not a download client; a retry helper before curl is one.
+  fetch-client:
+    any:
+      - matches: fetch-word
+      - kind: word
+        regex: '^(?:curl|wget)$'
   fetching-substitution:
     any:
       - kind: process_substitution
       - kind: command_substitution
-    regex: '(?:^|[\s(<])(curl|wget|fetch)\s'
+    has: {stopBy: end, matches: fetch-client}
+  fetching-operand:
+    any:
+      - matches: fetching-substitution
+      - any:
+          - kind: string
+          - kind: concatenation
+        has: {stopBy: end, matches: fetching-substitution}
+  # Options, and the separate value some of them take, stand before the script operand.
+  leading-option:
+    any:
+      - regex: '^["'']?-'
+        not: {regex: '^["'']?-m[a-z_.]{3}'}
+      - follows: {regex: '^(?:[-+][A-Za-z]*[oOWXI]|--rcfile|--init-file)$'}
+  code-option:
+    follows: {stopBy: {not: {matches: leading-option}}, matches: interpreter-word}
+    regex: '^["'']?(?:-[A-Za-z]*[cer]|--eval|--rcfile|--init-file)["'']?$'
+  script-operand:
+    not: {matches: leading-option}
+    any:
+      - matches: argument-token
+      - kind: simple_expansion
+      - kind: expansion
+      - kind: concatenation
+    follows: {stopBy: {not: {matches: leading-option}}, matches: interpreter-word}
+  reads-stdin:
+    kind: command
+    has: {matches: interpreter-word}
+    any:
+      - not: {has: {matches: script-operand}}
+      - has:
+          regex: '^-[A-Za-z]*s$|^/dev/stdin$'
+          follows: {stopBy: {not: {matches: leading-option}}, matches: interpreter-word}
 rule:
-  kind: command
-  all:
-    - has:
-        field: name
-        kind: command_name
-        regex: '^["'']?(sh|bash|zsh|ksh|dash|python|python3|perl|ruby|node)["'']?$'
-    - has:
-        stopBy: end
-        matches: fetching-substitution
+  any:
+    - kind: command
+      all:
+        - has: {matches: interpreter-word}
+        - has:
+            matches: fetching-operand
+            any:
+              - follows: {matches: code-option}
+              - kind: process_substitution
+                follows: {stopBy: {not: {matches: leading-option}}, matches: interpreter-word}
+    - matches: reads-stdin
+      has:
+        kind: herestring_redirect
+        has: {matches: fetching-operand}
+    - kind: redirected_statement
+      all:
+        - has:
+            any:
+              - matches: reads-stdin
+              # A redirect after the last command of a list is attached to the list.
+              - kind: list
+                has: {matches: reads-stdin, nthChild: {position: 1, reverse: true}}
+        - has:
+            kind: file_redirect
+            regex: '^0?<'
+            has: {matches: fetching-substitution}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
