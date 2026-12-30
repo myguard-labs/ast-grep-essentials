@@ -4,15 +4,17 @@ id: c-apr-interval-time-bare-integer
 language: c
 severity: warning
 message: >-
-  apr_interval_time_t is in microseconds; wrap integer literals in
-  apr_time_from_sec or apr_time_from_msec.
+  apr_interval_time_t counts microseconds. Confirm the unit of this literal
+  and write it with apr_time_from_sec or apr_time_from_msec, so that 5000000
+  becomes apr_time_from_sec(5).
 note: >-
-  Matches only a declaration initialised with a literal non-zero integer. It
-  does not track later assignments, macros, or aliases of the type.
-rule:
-  pattern: 'apr_interval_time_t $V = $N;'
-constraints:
-  'N':
+  Matches a declaration that initializes a variable of this type with a
+  non-zero integer literal. The sentinel -1, which means no timeout, is not
+  matched. A deliberate microsecond value below one millisecond cannot be
+  written with the helpers. Later assignments, macros and aliases of the
+  type are not followed.
+utils:
+  bare-interval:
     kind: number_literal
     regex: >-
       (?x) ^[+-]?
@@ -22,13 +24,30 @@ constraints:
         | [1-9](?:'?[0-9])* )
       (?: [uU](?:ll|LL|[lL]|wb|WB)? | (?:ll|LL|[lL]|wb|WB)[uU]? )? $
     not:
-      regex: >-
-        (?x) ^[+-]?0(?:[xXbB]0)?(?:'?0)*
-        (?: [uU](?:ll|LL|[lL]|wb|WB)? | (?:ll|LL|[lL]|wb|WB)[uU]? )? $
+      any:
+        - regex: >-
+            (?x) ^[+-]?0(?:[xXbB]0)?(?:'?0)*
+            (?: [uU](?:ll|LL|[lL]|wb|WB)? | (?:ll|LL|[lL]|wb|WB)[uU]? )? $
+        - regex: '^-1[lL]*$'
+rule:
+  kind: declaration
+  all:
+    - has:
+        field: type
+        regex: '^apr_interval_time_t$'
+    - has:
+        kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: identifier
+          - has:
+              field: value
+              matches: bare-interval
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
