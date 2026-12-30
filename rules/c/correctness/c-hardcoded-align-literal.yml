@@ -2,14 +2,17 @@
 
 id: c-hardcoded-align-literal
 language: c
-severity: warning
+severity: info
 message: >-
-  Alignment rounding divides and multiplies by the same integer literal;
-  consider sizeof of the aligned type.
-note: |-
-  Matches the syntactic shape x / N * N, with or without parentheses around
-  the division, where N is a repeated integer literal. It cannot tell whether
-  this is really alignment or what the platform alignment is.
+  This rounds a value to a multiple of an integer literal. If the literal
+  stands for the size or alignment of a type, write sizeof or _Alignof of
+  that type instead.
+note: >-
+  Matches x / N * N, with or without parentheses around the division, where
+  N is the same integer literal twice. The form N * (x / N) is not covered,
+  and a floating-point x is reported although it is not rounded. A fixed
+  unit of a file format or protocol is correct as a literal; naming it with
+  a constant keeps the two uses equal.
 rule:
   any:
     - pattern: '($X / $N) * $N'
@@ -20,9 +23,9 @@ constraints:
     regex: >-
       ^(0[xX][0-9a-fA-F']+|0[bB][01']+|[0-9][0-9']*)([uUlL]|[wW][bB]|[iI](8|16|32|64))*$
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
