@@ -2,26 +2,57 @@
 
 id: c-hash-foreach-val-no-deref
 language: c
-severity: warning
-message: Block of a ZEND_HASH_FOREACH_VAL loop uses Z_TYPE_P without any ZVAL_DEREF.
+severity: info
+message: >-
+  This loop tests the type of an array value without a check for a PHP
+  reference. For an element that is a reference the type is IS_REFERENCE, so
+  the test gives the wrong answer; call ZVAL_DEREF first.
 note: >-
-  Textual and syntactic only; does not check ordering, which variable is used,
-  aliasing, or whether the value can be a reference.
+  Matches the block after a ZEND_HASH_FOREACH macro whose name ends in VAL,
+  when the block calls Z_TYPE_P on the loop value. Skipped when the block
+  applies ZVAL_DEREF or Z_ISREF_P to that value or names IS_REFERENCE. It
+  does not check the order, and it does not know whether the table can hold
+  references at all. A test for IS_INDIRECT alone is correct without a
+  dereference but is reported too.
 rule:
   all:
     - kind: compound_statement
-    - regex: 'Z_TYPE_P\('
-    - not:
-        regex: 'ZVAL_DEREF\('
-    - inside:
+    - follows:
+        kind: expression_statement
+        has:
+          kind: call_expression
+          all:
+            - has:
+                field: function
+                regex: '^ZEND_HASH_([A-Z]+_)*FOREACH_([A-Z]+_)*VAL$'
+            - has:
+                field: arguments
+                has:
+                  nthChild:
+                    position: 1
+                    reverse: true
+                  pattern: '$V'
+    - has:
         stopBy: end
-        regex: '^\s*ZEND_HASH_FOREACH_VAL\('
+        pattern:
+          context: 'Z_TYPE_P($V);'
+          selector: call_expression
+    - not:
+        has:
+          stopBy: end
+          any:
+            - pattern:
+                context: 'ZVAL_DEREF($V);'
+                selector: call_expression
+            - pattern:
+                context: 'Z_ISREF_P($V);'
+                selector: call_expression
+            - kind: identifier
+              regex: '^IS_REFERENCE$'
 metadata:
-  todo_cases:
-    - 'void f(HashTable *ht) { zval *v; ZEND_HASH_FOREACH_VAL(ht, v) { if (Z_TYPE_P(v) == IS_STRING) { use(v); } } ZEND_HASH_FOREACH_END(); }'
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
