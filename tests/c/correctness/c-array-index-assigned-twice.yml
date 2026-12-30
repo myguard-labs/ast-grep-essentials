@@ -9,11 +9,42 @@ valid:
     b; } }
   - 'void f(long *m, int i, long a, long b) { m[i] = a; m[i] = b; }'
   - 'void f(long *m, long a, long b) { { m[0] = a; } { m[0] = b; } }'
-invalid:
   - |-
     void record(long value);
     void f(long *m) { m[0] = 1; record(m[0]); m[0] = 2; }
+  - 'void f(long *m, long *n, long a, long b) { m[0] = a; m = n; m[0] = b; }'
+  - 'void f(unsigned *h, unsigned seed, unsigned len) { h[0] = seed; h[0] = h[0] ^ len; }'
+  - 'void f(int *m) { m[0] = 1; m[0] = sum(m); }'
+  - 'void f(void **m) { m[0] = 0; m[0] = m; }'
+  - 'void f(struct n *p) { p->v[0] = 1; p = p->next; p->v[0] = 2; }'
+  - 'void f(struct hdr *h) { h->sum[0] = 0; h->sum[0] = checksum(h, 20); }'
+  - 'int f(void) { regs[0] = 1; int rc = flush(); regs[0] = 2; return rc; }'
+  - 'void f(int *m) { m[0] = 1; m[1] = m[0] + 1; m[0] = 2; }'
+  - 'int f(int *m, int e) { m[0] = -1; if (e) return 1; m[0] = 2; return 0; }'
+  - 'int f(int *m, int e) { m[0] = -1; if (e) goto out; m[0] = 2; out: return 0; }'
+  - 'int f(int *out, int t) { if (t) goto fail; out[0] = 1; return 0; fail: undo(); out[0] = -1; return -1; }'
+  - 'void f(int *m) { m[0] = 1; again: step(); m[0] = 2; }'
+  - 'void f(int *m, int c) { for (;;) { m[0] = 1; if (c) break; m[0] = 2; } }'
+  - 'void f(int *m, int c) { for (;;) { m[0] = 1; if (c) continue; m[0] = 2; } }'
+  - 'void f(int *m, int i) { m[0] = 1; i = m[i]; m[0] = 2; }'
+  - 'void f(int *m) { m[0] = 1; step(); m[0] = 2; }'
+  - 'void f(int *m, int c) { m[0] = 1; if (c) { step(); } m[0] = 2; }'
+  - 'void f(int *m, int c) { switch (c) { default: m[0] = 1; case 1: step(); m[0] = 2; } }'
+  - 'void f(long *m, long a, long b) { m[0] = a; m[0] += b; m[0] = b; }'
+  - '/* m[0] = 1; m[0] = 2; */ int x;'
+invalid:
   - 'void f(long *m, long a, long b) { m[0] = a; m[1] = b; m[0] = a; m[1] = b; }'
   - 'void f(long *m, long a, long b) { m[2] = a; m[2] = b; }'
   - 'void f(long *m, long a, long b, long c) { m[0] = a; m[1] = b; m[0] = c; }'
-  - 'void f(long *m, long *n, long a, long b) { m[0] = a; m = n; m[0] = b; }'
+  - |-
+    void f(unsigned char *t) { t['a'] = 1; t['b'] = 2; t['a'] = 3; }
+  - |-
+    void f(unsigned char *t) { t['a'] = 1; t['c'] = t['b']; t['a'] = 3; }
+  - 'void f(int *m, int i) { m[0] = 1; m[i] = 5; m[0] = 2; }'
+  - 'void f(int *m) { m[0] = 1; m[1] = 5; m[0] = m[1] + 2; }'
+  - 'void f(int *m) { m[0] = 1; record(m[0]); m[1] = 7; m[0] = 2; /* again */ m[0] = 3; }'
+  - 'void f(int *m) { m[0] = 1; send(m); m[0] = 2; m[1] = 7; m[0] = 3; }'
+  - 'void f(int *m) { m[0] = 1; int x = 4; m[0] = x; }'
+  - 'void f(int *m) { m[0] = 1; m[1] = m[0]; m[0] = 2; m[0] = 3; }'
+  - 'void f(int *m) { m[0] = 1; /* next */ m[1] = 2; m[0] = 3; }'
+  - 'void f(struct s *h) { h->v[2] = 1; h->v[1] = 7; h->v[2] = 2; }'
