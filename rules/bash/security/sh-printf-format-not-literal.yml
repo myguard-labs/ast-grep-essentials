@@ -11,46 +11,62 @@ message: >-
   literal format and pass the value as an argument, as in printf with a percent
   s conversion.
 note: >-
-  Matches printf whose first operand expands a variable or a command
-  substitution rather than being a literal format. An option such as -v is
-  skipped so its target and the following format are read correctly. A format
-  string held in a variable on purpose, for example a reusable table row layout,
-  is a known false positive.
+  Matches printf, also through the command or builtin prefix, whose format
+  operand expands a variable or a command substitution rather than being a
+  literal. The -v option, its target and -- are skipped to find the format.
+  A double-quoted format whose expansions only supply a field width or
+  precision is accepted. A format string held in a variable on purpose, for
+  example a reusable table row layout or terminal color codes, is a known
+  false positive.
 utils:
-  printf-option:
+  # -v, its target, -- and the dollar sign of a translated string stand before the format.
+  leading-token:
     any:
-      - kind: word
-      - kind: string
-    regex: '^["'']?-v["'']?$'
-  expanding-operand:
+      - regex: '^[$]$'
+      - regex: '^["'']?-v'
+      - regex: '^["'']?--["'']?$'
+      - follows: {regex: '^["'']?-v["'']?$'}
+  bare-expansion:
     any:
       - kind: simple_expansion
       - kind: expansion
       - kind: command_substitution
-      - kind: string
-        has:
-          stopBy: end
-          any:
-            - kind: simple_expansion
-            - kind: expansion
-            - kind: command_substitution
-      - kind: concatenation
-        has:
-          stopBy: end
-          any:
-            - kind: simple_expansion
-            - kind: expansion
-            - kind: command_substitution
+    # An arithmetic result is always an integer.
+    not: {inside: {stopBy: end, kind: arithmetic_expansion}}
+  expanding-operand:
+    any:
+      - matches: bare-expansion
+      - any:
+          - kind: string
+          - kind: concatenation
+        has: {stopBy: end, matches: bare-expansion}
+        not: {regex: '^"(?:[^"$`\\]|\\.|\$\(\([^()]*\)\)|%[-+ #0-9.'']*(?:(?:\$[A-Za-z0-9_]+\.|\$\{#?[A-Za-z0-9_]+(?:\[[^]]*\])?(?::-[0-9]+)?\}|\$\(\(?[^()]*\)\)?)[0-9.]*)+[A-Za-z])*"$'}
+  printf-word:
+    regex: '^["'']?(?:[^"''[:space:]]*/)?printf["'']?$'
+    any:
+      - kind: command_name
+      - follows: {kind: command_name, regex: '^(?:command|builtin)$'}
 rule:
-  kind: command
-  all:
-    - has: {field: name, kind: command_name, regex: '^["'']?printf["'']?$'}
-    - has:
-        all:
-          - matches: expanding-operand
-          - nthChild: 2
-          - not: {follows: {matches: printf-option}}
+  any:
+    - kind: command
+      all:
+        - has: {matches: printf-word}
+        - has:
+            all:
+              - matches: expanding-operand
+              - not: {matches: leading-token}
+              - follows: {stopBy: {not: {matches: leading-token}}, matches: printf-word}
+    # After a leading redirect, the parser attaches the operands to that redirect.
+    - kind: redirected_statement
+      all:
+        - has: {field: body, kind: command, regex: '^(?:[^[:space:]]*/)?printf$'}
+        - has:
+            kind: file_redirect
+            has: {matches: expanding-operand, nthChild: 2}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
