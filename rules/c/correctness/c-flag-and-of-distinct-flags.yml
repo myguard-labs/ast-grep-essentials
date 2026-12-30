@@ -4,34 +4,59 @@ id: c-flag-and-of-distinct-flags
 language: c
 severity: warning
 message: >-
-  This bitwise AND combines two differently named uppercase identifiers. If
-  they represent disjoint flags, the result is zero.
+  This bitwise AND combines two different all-caps names. If they are
+  separate flags, the result is always zero; combining flags needs a bitwise
+  OR.
 note: >-
-  Purely syntactic match on a parenthesized binary & whose two operands are
-  both all-caps macro-style identifiers (^[A-Z_][A-Z0-9_]*$) with different
-  names. Lowercase or mixed-case variables and member operands stay silent. It
-  cannot resolve either identifier's declaration or value, or confirm that |
-  was intended.
-rule:
-  kind: parenthesized_expression
-  has:
-    kind: binary_expression
-    pattern: '$A & $B'
+  Matches a bitwise AND of two different all-caps names in parentheses, or
+  as a call argument or return value. Skipped when a name is a single letter
+  or ends in a word for a combined value, such as MASK, FLAGS, OPTIONS or
+  VERSION, when it is O_ACCMODE, S_IFMT or S_IRWXU, and inside a call whose
+  name contains assert or bug_on, where a zero result is the point.
+  Variables in lowercase or mixed case and member operands stay silent.
+  Hardware registers and other macros that hold several bits match too, and
+  so does a preprocessor test for overlap such as #if (A & B). A chain of
+  three flags is not covered. It cannot resolve the value of either name or
+  confirm that a bitwise OR was intended.
+utils:
+  flag-name:
+    kind: identifier
+    regex: '^[A-Z_][A-Z0-9_]+$'
+    not:
+      regex: '^(O_ACCMODE|S_IFMT|S_IRWX[UGO])$|(^|_)(MASK|BITMASK|FLAGS|OPTIONS|OPTS|FEATURES|CAPS|BITS|CONFIG|VERSION|ALL)$'
+  distinct-and:
     all:
+      - kind: binary_expression
+      - pattern: '$A & $B'
       - has:
-          kind: identifier
-          pattern: '$A'
-          regex: '^[A-Z_][A-Z0-9_]*$'
+          field: left
+          matches: flag-name
       - has:
-          kind: identifier
-          pattern: '$B'
-          regex: '^[A-Z_][A-Z0-9_]*$'
+          field: right
+          matches: flag-name
       - not:
           pattern: '$A & $A'
+rule:
+  any:
+    - kind: parenthesized_expression
+      has:
+        matches: distinct-and
+    - matches: distinct-and
+      inside:
+        any:
+          - kind: argument_list
+          - kind: return_statement
+  not:
+    inside:
+      stopBy: end
+      kind: call_expression
+      has:
+        field: function
+        regex: '(?i)(assert|bug_on)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

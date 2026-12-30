@@ -41,6 +41,18 @@ valid:
     int f(void) {
         return (FLAG_NEW & FLAG_NEW);
     }
+  - 'int f(void) { return (S_IRWXU & S_IRUSR) != 0; }'
+  - 'int f(int m) { return (S_IFMT & S_IFREG) != 0; }'
+  - 'int f(void) { return (API_VERSION & INACTIVE_FLAG) != 0; }'
+  - 'int f(void) { return (O_RDWR & O_ACCMODE_MASK) != 0; }'
+  - |-
+    raw_ostream &operator<<(T &O);
+    int g(void) { return (T &O); }
+  - 'void f(int a) { g(a & O_CREAT); }'
+  - 'int f(void) { return (O_RDWR & O_ACCMODE); }'
+  - 'int f(void) { return (EV_READ & EV_BITMASK) != 0; }'
+  - 'void f(void) { BUILD_BUG_ON(REQ_A & REQ_B); }'
+  - 'void f(void) { static_assert((REQ_A & REQ_B) == 0, "overlap"); }'
 invalid:
   - "#define NEWFILE 1\n#define NOFILE 2\nif (mask & (NEWFILE & NOFILE)) {\n\treturn 1;\n}"
   - |-
@@ -64,3 +76,5 @@ invalid:
     int f(void) {
         return (FIRST & SECOND);
     }
+  - 'int f(const char *p) { return open(p, O_CREAT & O_WRONLY, 0600); }'
+  - 'int f(void) { return OPT_READ & OPT_WRITE; }'
