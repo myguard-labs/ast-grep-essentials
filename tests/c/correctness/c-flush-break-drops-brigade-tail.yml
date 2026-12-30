@@ -37,6 +37,86 @@ valid:
             }
         }
     }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e) && ctx->pending) {
+                break;
+            }
+        }
+    }
+  - 'void f(void) { /* if (APR_BUCKET_IS_FLUSH(e)) { break; } */ g("APR_BUCKET_IS_FLUSH(e)"); }'
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                switch (m) { case 1: g(e); break; default: h(e); }
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                for (i = 0; i < n; i++) { if (g(i)) break; }
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                while (g(e)) { if (h(e)) break; }
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                do { if (h(e)) break; } while (g(e));
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                apr_bucket_delete(e);
+                break;
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                g(e);
+            } else if (APR_BUCKET_IS_EOS(e)) {
+                break;
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *in) {
+        while (!APR_BRIGADE_EMPTY(in)) {
+            e = APR_BRIGADE_FIRST(in);
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                APR_BUCKET_REMOVE(e);
+                APR_BRIGADE_INSERT_TAIL(out, e);
+                break;
+            }
+        }
+    }
+  - |-
+    void f(apr_bucket_brigade *b) {
+        APR_BRIGADE_FOREACH(e, b) {
+            if (APR_BUCKET_IS_FLUSH(e)) {
+                more = apr_brigade_split_ex(b, APR_BUCKET_NEXT(e), tmp);
+                break;
+            }
+        }
+    }
 invalid:
   - |-
     APR_BRIGADE_FOREACH(e, b) {

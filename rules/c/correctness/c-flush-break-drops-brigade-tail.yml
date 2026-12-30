@@ -2,29 +2,46 @@
 
 id: c-flush-break-drops-brigade-tail
 language: c
-severity: warning
+severity: info
 message: >-
-  Flush bucket branch breaks without splitting off the remaining brigade
-  buckets.
+  This branch leaves the loop at a flush bucket without splitting the
+  brigade. Buckets after the flush stay in the brigade; check that they are
+  still processed or passed on.
 note: >-
-  Syntactic only; matches an if on APR_BUCKET_IS_FLUSH whose body contains a
-  break and no apr_brigade_split call. Does not verify the enclosing loop or
-  handling elsewhere.
+  Matches an if statement on APR_BUCKET_IS_FLUSH alone whose body has a
+  break that is not inside a nested loop or switch. Skipped when the body
+  splits the brigade with apr_brigade_split or apr_brigade_split_ex, or
+  takes the bucket out with APR_BUCKET_REMOVE or apr_bucket_delete, because
+  the rest is then kept on purpose. A loop that only looks for a flush
+  bucket matches too, and so does a break in a nested loop without braces
+  around it or in a nested loop macro. It does not verify the enclosing loop
+  or handling elsewhere.
 rule:
   pattern: 'if (APR_BUCKET_IS_FLUSH($E)) $BODY'
   all:
     - has:
-        kind: break_statement
-        stopBy: end
+        field: consequence
+        any:
+          - kind: break_statement
+          - has:
+              kind: break_statement
+              stopBy:
+                any:
+                  - kind: switch_statement
+                  - kind: for_statement
+                  - kind: while_statement
+                  - kind: do_statement
     - not:
         has:
-          kind: identifier
-          regex: '^apr_brigade_split$'
-          stopBy: end
+          field: consequence
+          has:
+            kind: identifier
+            regex: '^(apr_brigade_split(_ex)?|APR_BUCKET_REMOVE|apr_bucket_delete)$'
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
