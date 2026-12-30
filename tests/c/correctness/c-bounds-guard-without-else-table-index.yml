@@ -18,6 +18,19 @@ valid:
   - >-
     extern void (*handlers[4])(int); extern void bad(int); void f(int t, int on)
     { if (on) { if (t >= 0 && t < 4) handlers[t](t); else bad(t); } }
+  - 'void f(int t) { if (hooks[t]) hooks[t](t); }'
+  - 'void f(int t) { if (hooks[t] != NULL) { hooks[t](t); } }'
+  - 'void f(int n) { if (n > 0) hooks[0](n); }'
+  - 'void f(int t, int on) { if (on) hooks[t](on); }'
+  - 'void f(int t) { if (t < 4) run(hooks[t]); }'
+  - 'void f(int t) { if (t != NONE) { if (t < 4) handlers[t](t); else bad(t); } }'
+  - 'void f(int t) { if (t != NONE) { if (t >= 4) bad(t); else handlers[t](t); } }'
+  - 'void f(int cmd) { if (cmd == CMD_RESET) ops[CMD_RESET](cmd); }'
+  - 'void f(struct item *p) { if (p) encoders[p->type](p); }'
+  - 'void f(unsigned char *p) { if (p) handlers[p[0]](p); }'
+  - 'void f(unsigned char *p) { if (p) handlers[*p](p); }'
+  - 'void f(int m) { for (int i = 0; i < 4; i++) { if ((m >> i) & 1) hooks[i](); } }'
+  - 'void f(int seen) { for (int i = 0; i < 4; i++) { if (seen & (1u << i)) hooks[i](); } }'
 invalid:
   - >-
     extern void (*handlers[4])(int); void f(int t) { if (t >= 0 && t <= 3) {
@@ -35,3 +48,20 @@ invalid:
     extern void (*handlers[4])(int); extern void a(void); extern void b(void);
     void f(int t) { if (t >= 0 && t < 4) { if (t == 0) a(); else b();
     handlers[t](t); } }
+  - 'void f(int t) { if (t < 4) (*handlers[t])(t); }'
+  - 'void f(int t) { if (t < 4) { commands[t].run(t); } }'
+  - 'void f(int t) { if (t < 4) { (*commands[t]->run)(t); } }'
+  - 'void f(int t) { if (t >= 0 && t < 4) { if (handlers[t](t) != 0) log_error(t); } }'
+  - 'void f(int t) { if (t < 4) { if (handlers[t]) handlers[t](t); } }'
+  - 'void f(int t) { if (t < 0) { bad(t); } else if (t < 4) { handlers[t](t); } }'
+  - 'void f(int t) { if (t > 0) handlers[t - 1](t); }'
+  - 'void f(int t) { if (t < 4) handlers[map[t]](t); }'
+  - 'void f(struct msg *m) { if (valid(m->type)) handlers[m->type](m); }'
+  - 'void f(int n, int t) { if (t < 4) { loggers[n](t); handlers[t](t); } }'
+  - 'void f(int base, int t) { if (t < 4) handlers[base + t](t); }'
+  - 'void f(int t) { if (t < 4) devices[t].ops->start(t); }'
+  - 'void f(unsigned char *p) { if (p[0] < 4) handlers[p[0]](p); }'
+  - 'void f(unsigned char *p) { if (*p < 4) handlers[*p](p); }'
+  - 'void f(int s, int e) { if (s < 4) { steps[s][e](s); } }'
+  - 'void f(int base, int t) { if (base < 0) bad(t); else if (t < 4) handlers[base + t](t); }'
+  - 'void f(int t) { if (t >= 0) { if (t < 4) handlers[t](t); } else bad(t); }'

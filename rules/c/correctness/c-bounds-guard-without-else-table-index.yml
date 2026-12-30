@@ -3,34 +3,108 @@
 id: c-bounds-guard-without-else-table-index
 language: c
 severity: warning
-message: |-
-  Conditional table dispatch has no else branch; confirm that the skipped case,
-  such as an out-of-range index, is handled.
-note: |-
-  Syntactic single-file check only. It matches an if statement without its own
-  else whose body calls through a subscript expression. Calls inside nested if
-  statements are left to those statements. It does not check that the condition
-  tests the index, resolve table types, prove the bounds are complete, or inspect
-  what happens after the if statement.
+message: >-
+  The condition tests the index of this table dispatch, but there is no else
+  branch. Confirm that the skipped case, such as an out-of-range index, is
+  handled.
+note: >-
+  Matches an if statement without its own else whose condition mentions the
+  index of a call through a table entry in its body. The call can be
+  table[i](), (*table[i])() or a function member such as table[i].run(). A
+  condition that only tests the entry itself, such as if (table[i]), or a
+  flag such as 1 << i is not matched, and neither is an index written in
+  capitals. Calls in a nested if that has an else are left to that if. The
+  rule does not resolve table types, prove that the bounds are complete, or
+  inspect what happens after the if statement.
+utils:
+  # The first name in the index that an enclosing if tests becomes $IDX.
+  tested-index:
+    all:
+      - any:
+          - kind: identifier
+            # An index in capitals is a fixed entry.
+            regex: '[a-z]'
+          - kind: field_expression
+          - kind: subscript_expression
+          - kind: pointer_expression
+      - pattern: '$IDX'
+      # In table[p->type], table[p[0]] and table[*p] the pointer p is not the index.
+      - not:
+          inside:
+            any:
+              - kind: field_expression
+              - kind: subscript_expression
+              - kind: pointer_expression
+            field: argument
+      - inside:
+          kind: if_statement
+          has:
+            field: condition
+            matches: tests-index
+          stopBy:
+            kind: else_clause
+  tests-index:
+    has:
+      pattern: '$IDX'
+      # table[i] tests the entry and 1 << i tests a flag for it.
+      stopBy:
+        any:
+          - kind: subscript_expression
+          - kind: binary_expression
+            has:
+              field: operator
+              regex: '^(<<|>>)$'
+  entry-function:
+    any:
+      - kind: subscript_expression
+        has:
+          field: index
+          any:
+            - matches: tested-index
+            - has:
+                matches: tested-index
+                stopBy: end
+      # A function member, or an outer dimension of the table.
+      - any:
+          - kind: field_expression
+          - kind: subscript_expression
+        has:
+          field: argument
+          matches: entry-function
 rule:
   kind: if_statement
   all:
     - has:
         field: consequence
-        not:
-          kind: if_statement
         has:
           kind: call_expression
-          pattern: '$TABLE[$IDX]($$$ARGS)'
+          has:
+            field: function
+            any:
+              - matches: entry-function
+              - kind: parenthesized_expression
+                has:
+                  kind: pointer_expression
+                  has:
+                    field: argument
+                    matches: entry-function
+          # A nested if with an else handles its own skipped case.
           stopBy:
-            kind: if_statement
+            inside:
+              kind: if_statement
+              field: consequence
+              has:
+                kind: else_clause
+    - has:
+        field: condition
+        matches: tests-index
     - not:
         has:
           kind: else_clause
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
