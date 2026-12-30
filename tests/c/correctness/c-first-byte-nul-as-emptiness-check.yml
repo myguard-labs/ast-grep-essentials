@@ -17,6 +17,17 @@ valid:
         }
         return i;
     }
+  - |-
+    int f(zend_string *s) { return s->len > 0 && s->val[0] != '\0'; }
+  - |-
+    int f(zend_string *s, int a) { return a && (s->val[0] != '\0') && s->len; }
+  - |-
+    int f(zend_string *s) { return s->len == 0 || s->val[0] != '\0'; }
+  - |-
+    int f(zend_string *s) { return ZSTR_LEN(s) > 0 && s->val[0] != '\0'; }
+  - 'int f(zend_string *s) { return s->val[0] > 0; }'
+  - |-
+    int f(zend_string *s) { return 'a' == s->val[0]; }
 invalid:
   - 'int f(zend_string *str) { return str->val[0] != ''\0''; }'
   - |-
@@ -37,3 +48,15 @@ invalid:
         }
         return 0;
     }
+  - 'int f(zend_string *s) { return s->val[0] != 0; }'
+  - |-
+    int f(zend_string *s) { return s->val[0] == '\0'; }
+  - |-
+    int f(zend_string *s) { return '\0' != s->val[0]; }
+  - 'int f(zend_string *s) { return 0 == s->val[0]; }'
+  - |-
+    int f(zend_string *s, zend_string *t) { return t->len && s->val[0] != '\0'; }
+  - |-
+    int f(zend_string *s, zend_string *t) { return ZSTR_LEN(t) && s->val[0] != '\0'; }
+  - |-
+    int f(zend_string *s) { return s->len + (s->val[0] != '\0'); }

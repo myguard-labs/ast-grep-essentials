@@ -2,20 +2,68 @@
 
 id: c-first-byte-nul-as-emptiness-check
 language: c
-severity: warning
+severity: info
 message: >-
-  This compares the first byte of a counted string with NUL to test emptiness;
+  This compares the first byte of a counted string with NUL to test for
+  emptiness. A counted string can start with a NUL byte and still hold data;
   check the length field instead.
 note: >-
-  Syntactic match only on a literal x->val[0] compared with '\0' using a !=
-  operator. It does not resolve types or confirm the value is a zend_string or
-  buffer, and it does not check the surrounding control flow.
+  Matches x->val[0] compared with '\0' or 0 by == or !=, in either order.
+  Skipped when the same && or || condition also reads the length of x, as
+  x->len or ZSTR_LEN(x), unless the comparison is negated with !. It does
+  not resolve types, so a plain C string in a field named val matches too,
+  and so does code that looks for the leading NUL of a mangled PHP property
+  name. The spellings ZSTR_VAL(x)[0], *x->val and x.val[0] and a bare truth
+  test are not covered.
+utils:
+  nul:
+    regex: "^(0|'\\\\0')$"
+  reads-length:
+    any:
+      - pattern: $X->len
+      - pattern:
+          context: 'x = ZSTR_LEN($X);'
+          selector: call_expression
 rule:
-  pattern: '$X->val[0] != ''\0'''
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^[!=]=$'
+    - any:
+        - all:
+            - has:
+                field: left
+                pattern: $X->val[0]
+            - has:
+                field: right
+                matches: nul
+        - all:
+            - has:
+                field: right
+                pattern: $X->val[0]
+            - has:
+                field: left
+                matches: nul
+    - not:
+        inside:
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+          kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^(&&|[|][|])$'
+            - has:
+                stopBy: end
+                matches: reads-length
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
