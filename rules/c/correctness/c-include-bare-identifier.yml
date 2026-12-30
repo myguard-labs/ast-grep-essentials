@@ -2,22 +2,39 @@
 
 id: c-include-bare-identifier
 language: c
-severity: warning
+severity: info
 message: >-
-  #include operand is a bare identifier rather than a quoted or
-  angle-bracketed header name.
+  This #include names a macro. It works only when the macro expands to a
+  quoted or bracketed header name; check that this name is not a feature
+  flag or a header without its quotes.
 note: >-
-  Matches only the syntax of the directive operand; it does not check whether
-  the identifier macro-expands to a valid header name.
+  Matches #include followed by one identifier. Skipped when the name says
+  that it holds a header, such as FT_FREETYPE_H, CONFIG_HEADER or
+  LUA_INCLUDE, or when the same file defines it. Definitions in other files
+  or on the command line are not seen.
 rule:
   kind: preproc_include
-  has:
-    field: path
-    kind: identifier
+  all:
+    - has:
+        field: path
+        kind: identifier
+        pattern: $NAME
+        not:
+          regex: '(?i)(_H|_HPP|_INC|_FILE|_PATH)$|HEADER|INCLUDE'
+    - not:
+        inside:
+          stopBy: end
+          kind: translation_unit
+          has:
+            stopBy: end
+            kind: preproc_def
+            has:
+              field: name
+              pattern: $NAME
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
