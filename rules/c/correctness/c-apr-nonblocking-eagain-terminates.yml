@@ -4,30 +4,153 @@ id: c-apr-nonblocking-eagain-terminates
 language: c
 severity: warning
 message: >-
-  ap_get_brigade result is checked only for APR_SUCCESS, so APR_EAGAIN from a
-  non-blocking read is treated as a fatal error.
+  APR_EAGAIN from a non-blocking read is handled here as a hard error. Test
+  APR_STATUS_IS_EAGAIN before the general failure return and try the read
+  again later.
 note: >-
-  Matches adjacent statements and skips calls that explicitly use
-  APR_BLOCK_READ. A variable read mode still requires review. It does not
-  follow rv through other statements, aliases, or control flow.
+  Matches a check directly after ap_get_brigade, or around it, that returns
+  another value than the status, or returns the status itself from a handler
+  that is not an input filter and does not return apr_status_t. A read with
+  APR_BLOCK_READ and a branch that passes the status to its caller are not
+  matched. A read mode in a variable needs review.
+utils:
+  brigade-read:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^ap_get_brigade$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 4
+            not:
+              regex: '^[(\s]*APR_BLOCK_READ[)\s]*$'
+  stores-status:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $RV
+          - has:
+              field: right
+              matches: brigade-read
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $RV
+          - has:
+              field: value
+              matches: brigade-read
+  status-function:
+    kind: function_definition
+    any:
+      - has:
+          field: type
+          regex: '(^|\W)apr_status_t(\W|$)'
+      - has:
+          field: declarator
+          regex: '(^|\W)ap_filter_t(\W|$)'
+  failed-status:
+    any:
+      - pattern: '$RV != APR_SUCCESS'
+      - pattern: 'APR_SUCCESS != $RV'
+      - kind: parenthesized_expression
+        has:
+          matches: failed-status
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|][|]$'
+          - has:
+              matches: failed-status
+  failed-read:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^!=$'
+          - has:
+              regex: '^APR_SUCCESS$'
+          - has:
+              any:
+                - matches: brigade-read
+                - kind: parenthesized_expression
+                  has:
+                    matches: stores-status
+      - kind: parenthesized_expression
+        has:
+          matches: failed-read
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|][|]$'
+          - has:
+              matches: failed-read
+  hard-return:
+    kind: return_statement
+    any:
+      - not:
+          has:
+            pattern: $RV
+            stopBy: end
+      - all:
+          - pattern: 'return $RV;'
+          - inside:
+              kind: function_definition
+              stopBy: end
+              not:
+                matches: status-function
 rule:
-  pattern: 'if (rv != APR_SUCCESS) { return rv; }'
-  follows:
-    pattern: 'rv = ap_get_brigade($FILTER, $BB, $MODE, $BLOCK, $BYTES);'
+  kind: if_statement
+  all:
+    - any:
+        - all:
+            - has:
+                field: condition
+                matches: failed-status
+            - follows:
+                has:
+                  matches: stores-status
+        - has:
+            field: condition
+            matches: failed-read
+    - has:
+        field: consequence
+        any:
+          - matches: hard-return
+          - has:
+              matches: hard-return
+    - not:
+        has:
+          kind: identifier
+          regex: 'EAGAIN'
+          stopBy: end
+    - not:
+        has:
+          field: consequence
+          has:
+            kind: assignment_expression
+            stopBy: end
+            has:
+              field: right
+              pattern: $RV
 constraints:
-  BLOCK:
-    not:
-      regex: '^\s*(?:\(\s*)*APR_BLOCK_READ(?:\s*\))*\s*$'
+  RV:
+    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'apr_status_t f(ap_filter_t *f, apr_bucket_brigade *bb, ap_input_mode_t mode, apr_read_type_e block, apr_off_t n) { apr_status_t rv; rv = ap_get_brigade(f->next, bb, mode, block, n); log_it(rv); if (rv != APR_SUCCESS) { return rv; } return APR_SUCCESS; }'
   cwe: 'CWE-394'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/394.html'
   taxonomy_source_ids: 'CWE-394'
