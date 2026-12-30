@@ -4,33 +4,36 @@ id: c-ci-macro-calls-case-sensitive-helper
 language: c
 severity: warning
 message: >-
-  Macro named *_ci expands to a call to a helper whose name does not end in
-  _ci.
+  Macro named *_ci or *_CI expands to a call of a helper whose name does not
+  say that it ignores case. Check that the helper is not the case-sensitive
+  one.
 note: >-
-  Textual check of the macro body's leading call name; does not resolve
-  whether the callee has a case-insensitive variant or whether the body is
-  otherwise intended.
+  Textual check of the first call in the macro body, optionally behind
+  parentheses or a negation. A body that starts with a C keyword is skipped,
+  and so is one that mentions a name with a _ci part, an ignore-case flag
+  such as REG_ICASE, a known case-insensitive name such as strcasecmp,
+  stricmp or *nocase*, or a lower- or upper-casing call. It does not look up
+  what the callee does.
 rule:
   kind: preproc_function_def
   all:
     - has:
         field: name
-        regex: '_ci$'
+        regex: '_(ci|CI)$'
     - has:
         field: value
         kind: preproc_arg
-        regex: '^(\s|\\)*\w+\s*\('
-    - not:
-        has:
-          field: value
-          kind: preproc_arg
-          regex: '^(\s|\\)*\w*_ci\s*\('
+        regex: '^[\s\\(!]*[A-Za-z_]\w*\s*\('
+        # Any word below, anywhere in the body, says that case is handled.
+        not:
+          any:
+            - regex: '^[\s\\(!]*(if|for|while|switch|return|sizeof|_Generic)\s*\('
+            - regex: '(?i:_ci(\b|_)|casecmp|caseeq|casestr|casechr|case_?insens|caseless|casefold|no_?case|ignore_?case|icase|icmp|cmpi\b|(lower|upper)\w*\s*\()'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#define str_eq_ci(a, b) strcasecmp(a, b)` is reported although strcasecmp is itself case-insensitive'
