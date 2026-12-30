@@ -4,40 +4,204 @@ id: c-dead-zero-check-after-not-return
 language: c
 severity: warning
 message: >-
-  This (V == 0) test follows an earlier `if (!V) return` and may be redundant
-  if V has not changed.
+  An earlier test already returned when this value was zero, so this test
+  for zero is false unless the value changed in between. Check whether one
+  of the tests names the wrong variable.
 note: >-
-  Syntactic only; does not check that V is unmodified between the two tests,
-  nor control flow or aliasing.
-rule:
-  all:
-    - kind: if_statement
-    - has:
-        field: condition
+  Syntactic check. Reports an if statement whose condition contains x == 0
+  or !x after an earlier statement of the same block, or before the else-if
+  chain it belongs to, that is if (!x) or if (x == 0) with a body of only a
+  return. The pair is skipped when code between them assigns x or a part of
+  it, such as p in p->len, increments or decrements one, or takes its
+  address, and when x itself contains a call or an increment. A value that
+  is not a plain variable, such as p->len, is also skipped when a call sits
+  between the tests. Changes through other pointers, globals changed by a
+  call, macros that assign their argument, and jumps to a label between the
+  tests are not tracked.
+utils:
+  zero-test:
+    any:
+      - pattern: '$V == 0'
+      - pattern: '0 == $V'
+      - pattern: '!$V'
+  guard:
+    kind: if_statement
+    all:
+      - has:
+          field: condition
+          has:
+            matches: zero-test
+      - has:
+          field: consequence
+          any:
+            - kind: return_statement
+            - kind: compound_statement
+              has:
+                kind: return_statement
+                nthChild:
+                  position: 1
+                  ofRule:
+                    not:
+                      kind: comment
+      - not:
+          has:
+            kind: else_clause
+  block:
+    any:
+      - kind: compound_statement
+      - kind: while_statement
+      - kind: for_statement
+  own-if:
+    kind: if_statement
+    follows:
+      matches: guard
+      stopBy: end
+  write:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $B
+      - kind: update_expression
         has:
           any:
-            - pattern: '$V == 0'
-            - pattern: '0 == $V'
+            - pattern: $B
+            - kind: parenthesized_expression
+              has:
+                pattern: $B
+      - kind: pointer_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&$'
+          - has:
+              field: argument
+              pattern: $B
+  writes:
+    any:
+      - matches: write
+      - has:
+          matches: write
           stopBy: end
-    - follows:
-        any:
-          - pattern: 'if (!$V) return $A;'
-          - pattern: 'if (!$V) { return $A; }'
-          - pattern: 'if (!$V) return;'
-          - pattern: 'if (!$V) { return; }'
-        stopBy: end
+  calls:
+    any:
+      - kind: call_expression
+      - has:
+          kind: call_expression
+          stopBy: end
+  written-before:
+    any:
+      - follows:
+          matches: writes
+          stopBy: end
+      - inside:
+          stopBy:
+            kind: if_statement
+          not:
+            kind: if_statement
+          follows:
+            matches: writes
+            stopBy: end
+      - inside:
+          stopBy:
+            matches: block
+          kind: else_clause
+          follows:
+            kind: parenthesized_expression
+            matches: writes
+            stopBy: end
+      - inside:
+          stopBy:
+            matches: block
+          kind: if_statement
+          not:
+            follows:
+              matches: guard
+          follows:
+            stopBy: end
+            matches: writes
+            follows:
+              matches: guard
+              stopBy: end
+  called-before:
+    any:
+      - follows:
+          matches: calls
+          stopBy: end
+      - inside:
+          stopBy:
+            kind: if_statement
+          not:
+            kind: if_statement
+          follows:
+            matches: calls
+            stopBy: end
+      - inside:
+          stopBy:
+            matches: block
+          kind: else_clause
+          follows:
+            kind: parenthesized_expression
+            matches: calls
+            stopBy: end
+      - inside:
+          stopBy:
+            matches: block
+          kind: if_statement
+          not:
+            follows:
+              matches: guard
+          follows:
+            stopBy: end
+            matches: calls
+            follows:
+              matches: guard
+              stopBy: end
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      stopBy: end
+      all:
+        - matches: zero-test
+        - inside:
+            stopBy:
+              matches: block
+            matches: own-if
+        - not:
+            has:
+              stopBy: end
+              all:
+                - pattern: $B
+                - inside:
+                    stopBy: end
+                    all:
+                      - matches: zero-test
+                      - matches: written-before
+        - any:
+            - has:
+                kind: identifier
+            - not:
+                matches: called-before
+constraints:
+  V:
+    not:
+      any:
+        - kind: call_expression
+        - has:
+            any:
+              - kind: call_expression
+              - kind: update_expression
+            stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      int f(int n) { if (!n) return -1; if (n > 5) return 2; else if (n == 0)
-      return 1; return 0; }
   cwe: 'CWE-570'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/570.html'
   taxonomy_source_ids: 'CWE-570'
