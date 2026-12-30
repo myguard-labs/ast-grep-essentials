@@ -10,11 +10,14 @@ message: >-
 note: >-
   Matches two assignments to one array element with a literal index in the
   same block. The search passes over comments, declarations without a call
-  and assignments to other elements that do not read the array; any other
-  statement ends it. An assignment that calls a function is not matched when
-  the array is a structure member, because the call can read it. A read
-  through an alias is not seen. Consecutive writes to a hardware register
-  are intentional.
+  and assignments to other elements that do not read the same element, the
+  whole array or an element with a variable index; any other statement ends
+  it. When the array is a member of a structure or an element of another
+  array, a function call, ++, -- or a use of the whole structure or outer
+  array also ends it. An array expression that calls a function or has ++ or
+  -- is not matched. A read through an alias is not seen, and a read before
+  the nearest earlier write can hide a finding. Consecutive writes to a
+  hardware register are intentional.
 utils:
   array-use:
     pattern: $A
@@ -36,6 +39,29 @@ utils:
               has:
                 field: operator
                 regex: '^=$'
+  changing:
+    any:
+      - kind: update_expression
+      - kind: call_expression
+  owner-use:
+    any:
+      - kind: call_expression
+      - kind: update_expression
+      - any:
+          - pattern: $OWNER
+          - pattern: $ROOT
+        not:
+          inside:
+            field: argument
+            any:
+              - kind: field_expression
+              - pattern: $A
+              - kind: subscript_expression
+                has:
+                  field: index
+                  any:
+                    - kind: number_literal
+                    - kind: char_literal
   passes-over:
     any:
       - kind: comment
@@ -71,10 +97,24 @@ rule:
                 field: left
                 has:
                   field: argument
-                  kind: field_expression
+                  any:
+                    - kind: field_expression
+                    - kind: subscript_expression
             - has:
                 kind: call_expression
                 stopBy: end
+    - not:
+        has:
+          kind: assignment_expression
+          has:
+            field: left
+            has:
+              field: argument
+              any:
+                - matches: changing
+                - has:
+                    matches: changing
+                    stopBy: end
     - any:
         - follows:
             pattern: '$A[$I] = $W;'
@@ -99,6 +139,35 @@ rule:
                         stopBy: end
                     - follows:
                         pattern: '$A[$I] = $W2;'
+                        stopBy:
+                          not:
+                            matches: passes-over
+            - not:
+                all:
+                  - has:
+                      kind: assignment_expression
+                      has:
+                        field: left
+                        has:
+                          field: argument
+                          all:
+                            - has:
+                                field: argument
+                                pattern: $OWNER
+                            - has:
+                                kind: identifier
+                                stopBy: end
+                                pattern: $ROOT
+                  - follows:
+                      stopBy:
+                        not:
+                          matches: passes-over
+                      matches: passes-over
+                      has:
+                        matches: owner-use
+                        stopBy: end
+                      follows:
+                        pattern: '$A[$I] = $W3;'
                         stopBy:
                           not:
                             matches: passes-over

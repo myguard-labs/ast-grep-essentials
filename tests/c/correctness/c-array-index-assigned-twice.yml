@@ -32,6 +32,15 @@ valid:
   - 'void f(int *m, int c) { switch (c) { default: m[0] = 1; case 1: step(); m[0] = 2; } }'
   - 'void f(long *m, long a, long b) { m[0] = a; m[0] += b; m[0] = b; }'
   - '/* m[0] = 1; m[0] = 2; */ int x;'
+  - 'void f(int row[][2], int *map, int n, int k) { row[n][0] = 1; map[n++] = k; row[n][0] = 2; }'
+  - 'void f(struct pkt *out) { struct pkt pkt = {0}; pkt.hdr.addr[0] = 1; out[0] = pkt; pkt.hdr.addr[0] = 2; }'
+  - 'void f(struct hdr *out) { struct pkt pkt = {0}; pkt.hdr.addr[0] = 1; out[0] = pkt.hdr; pkt.hdr.addr[0] = 2; }'
+  - 'void f(int g[4][4], int i) { g[0][0] = 1; g[1][0] = g[i][0]; g[0][0] = 2; }'
+  - 'void f(int (*p)[2], int n, int a, int b) { p[n++][0] = a; p[n++][0] = b; }'
+  - 'void f(int n, int a, int b) { row(n)[0] = a; row(n)[0] = b; }'
+  - 'void f(int m[2][2]) { m[0][0] = 1; m[0][0] = determinant(m); }'
+  - 'void f(struct hdr *h) { h->w[0] = 0; h->w[1] = checksum(h, 20); h->w[0] = 1; }'
+  - 'void f(struct pkt *out) { struct pkt pkt = {0}; pkt.hdr[0] = 1; out[0] = pkt; pkt.hdr[0] = 2; out[1] = pkt; }'
 invalid:
   - 'void f(long *m, long a, long b) { m[0] = a; m[1] = b; m[0] = a; m[1] = b; }'
   - 'void f(long *m, long a, long b) { m[2] = a; m[2] = b; }'
@@ -48,3 +57,10 @@ invalid:
   - 'void f(int *m) { m[0] = 1; m[1] = m[0]; m[0] = 2; m[0] = 3; }'
   - 'void f(int *m) { m[0] = 1; /* next */ m[1] = 2; m[0] = 3; }'
   - 'void f(struct s *h) { h->v[2] = 1; h->v[1] = 7; h->v[2] = 2; }'
+  - 'void f(int g[4][4], int i) { g[i][0] = 1; g[i][1] = g[0][3]; g[i][0] = 2; }'
+  - |-
+    void f(int g[4][4]) { g[0][0] = 1; g[1][0] = g[0]['a']; g[1][1] = g['b'][0]; g[0][0] = 2; }
+  - 'void f(struct hdr *h) { h->w[0] = 0; h->w[1] = h->n; h->w[0] = 1; }'
+  - 'void f(int m[2][2], int k[2][2]) { m[0][0] = 1; m[0][1] = k[1][1]; m[0][0] = 3; }'
+  - 'void f(int m[2][2]) { m[0][0] = 1; m[0][1] = m[1][1]; m[0][0] = 3; }'
+  - 'void f(int *a) { a[0] = 1; a[1] = g(); a[0] = 2; }'
