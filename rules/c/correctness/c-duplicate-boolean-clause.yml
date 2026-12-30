@@ -10,16 +10,14 @@ message: >-
   between the two operands.
 note: >-
   Real: nginx-zstd-module e9cf598, a three-line max_length clause duplicated
-  verbatim in the header-filter eligibility test. Operands containing a call
-  are skipped because a repeated side-effecting call (skip two DNS names) is
-  intentional, and an operand containing ++ or -- is skipped for the same
-  reason: *cp++ == '/' && *cp++ == '/' advances the pointer twice on purpose. Preprocessor conditions and anything under a parse-error
-  node are skipped: a continued #if line recovers into an ERROR subtree. That
-  ERROR exclusion also has a malformed declaration fixture whose recovered
-  binary expression would otherwise report.
-  Operand text is compared as written, so the rule cannot tell a volatile or
-  macro-expanded operand from a pure one; those remain review candidates
-  rather than proven redundancy.
+  verbatim in the header-filter eligibility test. Operands that contain a call,
+  ++ or -- are skipped, because repeating a side effect is often intentional:
+  *cp++ == '/' && *cp++ == '/' advances the pointer twice on purpose.
+  Preprocessor conditions are skipped, and so is anything under, around or
+  directly before a parse error, such as C++ code with :: names. Operand text is
+  compared as written, so the rule cannot tell a volatile or macro-expanded
+  operand from a pure one; those remain review candidates rather than proven
+  redundancy.
 utils:
   call-free:
     not:
@@ -41,6 +39,14 @@ rule:
         - kind: preproc_elif
         - kind: ERROR
       stopBy: end
+  all:
+    - not:
+        has:
+          kind: ERROR
+          stopBy: end
+    - not:
+        precedes:
+          kind: ERROR
   any:
     - pattern: $A || $A
     - pattern: $A && $A
@@ -58,6 +64,9 @@ constraints:
   A:
     matches: call-free
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-05'
   source: 'MyGuard'
   modified_by: 'MyGuard'
