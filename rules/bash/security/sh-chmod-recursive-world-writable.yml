@@ -2,63 +2,104 @@
 
 id: sh-chmod-recursive-world-writable
 language: bash
-severity: warning
+severity: 'off'
 message: >-
-  Recursive chmod sets a literal numeric mode with the world-write bit
-  enabled; review whether every target below the tree should be writable by
-  any account.
+  Deprecated rule ID; use sh-world-writable-permissions. Permissions are
+  opened to every local account by a mode or umask that grants write to
+  others.
 note: >-
-  Matches direct, path-qualified, quoted and simple sudo-prefixed chmod
-  commands with -R/--recursive, a literal octal mode whose final digit
-  enables other-write, and at least one following target. Option order,
-  combined short flags and quoted modes are covered. Symbolic modes,
-  --reference and computed modes are outside this check.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use sh-world-writable-permissions and do not emit this rule.
 utils:
   argument-token:
     any:
       - kind: word
+      - kind: number
       - kind: string
       - kind: raw_string
-      - kind: number
-      - kind: concatenation
-  chmod-command:
+  wrapper-command:
     kind: command
+    has:
+      field: name
+      regex: '^(?:[^"''[:space:]]*/)?(?:sudo|doas|command|exec|env|nice|nohup|time|timeout|chroot|busybox|setsid|ionice|fakeroot|docker|podman|find|xargs)$|^"?\$\{?SUDO\}?"?$'
+  chmod-word:
+    regex: '^["'']?(?:[^"''[:space:]]*/)?chmod["'']?$'
     any:
-      - has:
-          field: name
-          kind: command_name
-          regex: '^["'']?(?:[^"''[:space:]]*/)?chmod["'']?$'
-      - regex: '^sudo(?:[ \t]+--)?[ \t]+["'']?(?:[^"''[:space:]]*/)?chmod["'']?(?:[ \t]|$)'
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  creator-word:
+    regex: '^["'']?(?:[^"''[:space:]]*/)?(?:mkdir|install|mkfifo|mknod)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  # Options and unquoted option variables may stand before the mode.
+  leading-option:
+    regex: '^["'']?(?:-|\$)'
+    not: {regex: '^["'']?--reference["'']?$'}
   recursive-option:
-    all:
-      - matches: argument-token
-      - regex: '^["'']?(?:--recursive|-[A-Za-z]*R[A-Za-z]*)["'']?$'
-  world-writable-mode:
-    all:
-      - matches: argument-token
-      - regex: '^["'']?[0-7]{0,4}[2367]["'']?$'
-      - not:
-          follows:
-            stopBy: end
-            matches: argument-token
-            not: {regex: '^["'']?(?:-|(?:[^"''[:space:]]*/)?chmod["'']?$)'}
-      - precedes:
-          stopBy: end
-          not: {regex: '^-'}
+    matches: argument-token
+    regex: '^["'']?(?:--recursive|-[A-Za-z]*R[A-Za-z]*)["'']?$'
+  # A later clause for others or for all could take the write bit back.
+  wide-mode:
+    matches: argument-token
+    any:
+      - regex: '^["'']?0*[0246]?[0-7]{0,2}[2367]["'']?$'
+      - regex: '^["'']?(?:[^"'']*,)?[ugoa]*[ao][ugoa]*(?:[-+=][rwxXst]*)*[+=][rwxXst]*w[rwxXst]*(?:\+[rwxXst]*|-[rxXst]*)*(?:,(?:[ug]*[-+=][^,"'']*|[ugoa]*(?:\+[rwxXst]*|-[rxXst]*)))*["'']?$'
+        not: {regex: '[+=][rwxX]*t'}
+  sticky-wide-mode:
+    matches: argument-token
+    any:
+      - regex: '^["'']?0*[1357][0-7]{2}[2367]["'']?$'
+      - regex: '^["'']?(?:[^"'']*,)?[ugoa]*[ao][ugoa]*(?:[-+=][rwxXst]*)*[+=][rwxXst]*w[rwxXst]*(?:\+[rwxXst]*|-[rxXst]*)*(?:,(?:[ug]*[-+=][^,"'']*|[ugoa]*(?:\+[rwxXst]*|-[rxXst]*)))*["'']?$'
+  public-device:
+    regex: '/dev/(?:null|zero|full|u?random|tty|ptmx|net/tun|fuse)["'']?$'
+    nthChild: {position: 1, reverse: true}
+    follows: {matches: wide-mode}
+  chmod-mode:
+    follows: {stopBy: {not: {matches: leading-option}}, matches: chmod-word}
+    any:
+      - precedes: {stopBy: end, not: {regex: '^-'}}
+      - inside: {kind: command, has: {regex: '^(?:[^[:space:]]*/)?xargs$'}}
+  creation-mode:
+    any:
+      - matches: wide-mode
+        follows: {regex: '^(?:-[A-Za-z]*m|--mode)$'}
+      - all:
+          - any:
+              - matches: argument-token
+              - kind: concatenation
+          - any:
+              - regex: '^["'']?(?:-[A-Za-z]*m|--mode=)["'']?0*[0246]?[0-7]{0,2}[2367]["'']?$'
+              - regex: '^["'']?(?:-[A-Za-z]*m|--mode=)["'']?(?:[^"'']*,)?[ugoa]*[ao][ugoa]*(?:[-+=][rwxXst]*)*[+=][rwxXst]*w[rwxXst]*(?:\+[rwxXst]*|-[rxXst]*)*(?:,(?:[ug]*[-+=][^,"'']*|[ugoa]*(?:\+[rwxXst]*|-[rxXst]*)))*["'']?$'
+                not: {regex: '[+=][rwxX]*t'}
+  wide-umask:
+    matches: argument-token
+    any:
+      - regex: '^["'']?[0-7]{0,3}[0145]["'']?$'
+      - regex: '^["'']?(?:[^"'']*,)?[ugoa]*[ao][ugoa]*(?:[-+=][rwxXst]*)*[+=][rwxXst]*w[rwxXst]*(?:\+[rwxXst]*|-[rxXst]*)*(?:,(?:[ug]*[-+=][^,"'']*|[ugoa]*(?:\+[rwxXst]*|-[rxXst]*)))*["'']?$'
 rule:
-  all:
-    - matches: chmod-command
-    - has: {matches: recursive-option}
-    - has: {matches: world-writable-mode}
+  kind: command
+  any:
+    - all:
+        - has: {all: [{matches: wide-mode}, {matches: chmod-mode}]}
+        - not: {has: {matches: public-device}}
+    - all:
+        - has: {matches: recursive-option}
+        - has: {all: [{matches: sticky-wide-mode}, {matches: chmod-mode}]}
+    - all:
+        - has: {matches: creator-word}
+        - has: {matches: creation-mode}
+        # null, zero, full, random, urandom, tty, ptmx, net/tun and fuse are public.
+        - not: {regex: '[[:space:]]c[[:space:]]+(?:1[[:space:]]+[35789]|5[[:space:]]+[02]|10[[:space:]]+(?:200|229))(?:[[:space:]]|$)'}
+    - all:
+        - has: {field: name, kind: command_name, regex: '^["'']?umask["'']?$'}
+        - has: {matches: wide-umask}
 metadata:
-  rule_modified_at: '2026-12-29'
-  ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-29'
+  deprecated_alias_of: sh-world-writable-permissions
+  rule_modified_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-732'
-  owasp: 'A01:2025'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/732.html'
-  taxonomy_cited_keys: 'cwe'
