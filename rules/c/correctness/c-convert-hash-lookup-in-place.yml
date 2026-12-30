@@ -4,36 +4,92 @@ id: c-convert-hash-lookup-in-place
 language: c
 severity: warning
 message: >-
-  convert_to_* is called in a scope that also assigns a zval pointer from
-  zend_hash_str_find; converting a hash-owned value in place mutates the
-  table.
+  convert_to_* converts a zval that came from a zend_hash lookup. The
+  pointer refers to the slot in the table, so the conversion changes the
+  stored value. Use zval_get_long, zval_get_string or a copy.
 note: >-
-  Syntactic only; does not link the converted variable to the lookup result
-  and does not check function boundaries, reassignment, or control flow.
+  Matches a convert_to_* call whose first argument is a plain variable that
+  the same function sets from a zend_hash find function, also through a cast
+  or a ?: expression. Lookups that return a stored pointer (_ptr) are
+  skipped. It does not check the order of the two, a reassignment in
+  between, another variable of that name in a nested block, or whether the
+  table is private to the function, in which case converting in place is
+  fine.
+utils:
+  lookup:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^_?zend_(hash|symtable)_(\w+_)?find\w*$'
+      not:
+        regex: '_ptr'
+  lookup-value:
+    any:
+      - matches: lookup
+      - kind: cast_expression
+        has:
+          field: value
+          matches: lookup
+      - kind: conditional_expression
+        has:
+          matches: lookup
+  body:
+    any:
+      - kind: function_definition
+      - kind: compound_statement
+        follows:
+          kind: expression_statement
+        not:
+          inside:
+            stopBy: end
+            any:
+              - kind: function_definition
+              - kind: compound_statement
+  set-from-lookup:
+    any:
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $Z
+          - has:
+              field: value
+              matches: lookup-value
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $Z
+          - has:
+              field: right
+              matches: lookup-value
 rule:
+  kind: call_expression
   all:
-    - kind: call_expression
     - has:
         field: function
         kind: identifier
-        regex: '^convert_to_'
+        regex: '^_?(try_)?convert_(to_(null|boolean|long|double|number|string|cstring|array|object|explicit_type)|scalar_to_(number|array))(_base)?(_ex)?$'
+    - has:
+        field: arguments
+        has:
+          kind: identifier
+          pattern: $Z
+          nthChild: 1
     - inside:
-        stopBy: end
+        stopBy:
+          matches: body
         has:
           stopBy: end
-          kind: init_declarator
-          has:
-            kind: call_expression
-            has:
-              field: function
-              regex: '^zend_hash_str_find$'
+          matches: set-from-lookup
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(HashTable *ht) { zval *z; z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) { convert_to_long(z); } }'

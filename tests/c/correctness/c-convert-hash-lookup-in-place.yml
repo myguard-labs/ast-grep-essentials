@@ -7,6 +7,15 @@ valid:
     void f(zval *z) { convert_to_string(z); }
   - >-
     void g(zval *z) { zval *y = zend_hash_find(ht, key); convert_to_long(z); }
+  - 'void g(HashTable *ht, zval *in) { zval *z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) { use(z); } convert_to_long(in); }'
+  - 'void g(HashTable *ht) { zval tmp, *z = zend_hash_str_find(ht, KEY, KEYLEN); ZVAL_COPY(&tmp, z); convert_to_long(&tmp); }'
+  - 'void a(HashTable *ht) { zval *z = zend_hash_str_find(ht, KEY, KEYLEN); use(z); } void b(zval *z) { convert_to_long(z); }'
+  - 'void g(zval *z) { z = zend_hash_next(ht); /* convert_to_long(zend_hash_find(ht, k)) */ convert_to_long(z); }'
+  - |-
+    PHP_METHOD(C, has) { zval *z = zend_hash_str_find(ht, "k", 1); RETURN_BOOL(z != NULL); }
+    PHP_METHOD(C, num) { zval *z = &copy; convert_to_long(z); }
+  - 'double f(HashTable *u, zend_string *n) { unit *z = zend_hash_find_ptr(u, n); convert_to_double(z); }'
+  - 'double f(HashTable *u, zend_string *n) { unit *z = zend_hash_find(u, n); return convert_to_meters(z); }'
 invalid:
   - >-
     zval *z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) {
@@ -14,3 +23,11 @@ invalid:
   - "void f(HashTable *ht) { zval *z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) { convert_to_long(z); } }"
   - "void f(HashTable *ht) { zval *z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) { convert_to_array(z); } }"
   - "void f(HashTable *ht) { zval *z = zend_hash_str_find(ht, KEY, KEYLEN); while (z) { convert_to_boolean(z); break; } }"
+  - 'void f(HashTable *ht) { zval *z; z = zend_hash_str_find(ht, KEY, KEYLEN); if (z) { convert_to_long(z); } }'
+  - 'void f(HashTable *ht, zend_string *k) { zval *z; if ((z = zend_hash_find(ht, k)) != NULL) convert_to_double(z); }'
+  - 'void f(HashTable *ht) { zval *z = zend_hash_index_find(ht, 0); convert_scalar_to_number(z); }'
+  - 'void f(HashTable *ht, zend_string *k) { zval *z = zend_symtable_find(ht, k); convert_to_long(z); }'
+  - 'int f(HashTable *ht, zend_string *k) { zval *z = zend_hash_find(ht, k); if (z && !try_convert_to_string(z)) return FAILURE; return SUCCESS; }'
+  - 'void f(HashTable *ht, zend_string *k) { zval *z = (zval *) zend_hash_find(ht, k); convert_to_long(z); }'
+  - 'PHP_METHOD(C, num) { zval *z = zend_hash_find(ht, k); convert_to_long(z); }'
+  - 'void f(HashTable *ht) { zval *z = ht ? zend_hash_str_find(ht, "t", 1) : NULL; if (z) convert_to_long(z); }'
