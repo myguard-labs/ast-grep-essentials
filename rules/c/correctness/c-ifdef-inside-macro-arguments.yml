@@ -4,20 +4,43 @@ id: c-ifdef-inside-macro-arguments
 language: c
 severity: warning
 message: >-
-  Preprocessor conditional appears inside a macro invocation's argument list;
-  define the variant outside the call instead.
+  A preprocessor conditional inside the arguments of a macro call has
+  undefined behavior. Choose the value before the call, for example with a
+  macro of its own.
 note: >-
-  Syntactic text match on a call whose argument text contains a conditional
-  directive line; it does not verify the callee is a macro.
+  Matches a call with #if, #ifdef or #ifndef between its arguments, when the
+  called name is in capitals, is a logging macro of nginx or httpd, or the
+  same file defines it as a function-like macro. Calls of ordinary functions
+  are allowed to contain directives and are skipped; a library function that
+  is also a macro is not recognized. A call that the parser cannot read is
+  not covered.
 rule:
   kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: identifier
+        pattern: $F
+    - any:
+        - has:
+            field: function
+            regex: '^([A-Z][A-Z0-9_]*|ngx_log_(debug[0-9]?|error)|ap_log_[a-z]*error)$'
+        - inside:
+            stopBy: end
+            kind: translation_unit
+            has:
+              stopBy: end
+              kind: preproc_function_def
+              has:
+                field: name
+                pattern: $F
   regex: >-
     (?s)^[^(]*\((?:[^;/"']|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*|/[^*/;"'])*\n[
     \t]*#[ \t]*(?:if|ifdef|ifndef)\b
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard

@@ -1,5 +1,45 @@
 id: c-ifdef-inside-macro-arguments
 snapshots:
+  "#define g(x, y, z) use(x, y, z)\nvoid f(void) {\n  g(a,\n#if X > 1\n    b,\n#else\n    c,\n#endif\n    d);\n}":
+    labels:
+    - source: |-
+        g(a,
+        #if X > 1
+            b,
+        #else
+            c,
+        #endif
+            d)
+      style: primary
+      start: 49
+      end: 97
+    - source: g
+      style: secondary
+      start: 49
+      end: 50
+    - source: g
+      style: secondary
+      start: 8
+      end: 9
+    - source: |
+        #define g(x, y, z) use(x, y, z)
+      style: secondary
+      start: 0
+      end: 32
+    - source: |-
+        #define g(x, y, z) use(x, y, z)
+        void f(void) {
+          g(a,
+        #if X > 1
+            b,
+        #else
+            c,
+        #endif
+            d);
+        }
+      style: secondary
+      start: 0
+      end: 100
   "static const command_rec cmds[] = {\n\tCMD(Protocol, RAW_ARGS,\n#ifdef HAVE_TLSV1_X\n\t\t\"a\")\n#else\n\t\t\"b\")\n#endif\n};\n":
     labels:
     - source: |-
@@ -9,10 +49,18 @@ snapshots:
       style: primary
       start: 37
       end: 87
-  "void f(void) {\n  g(\"a;\",\n#if X > 1\n    b,\n#else\n    c,\n#endif\n    d);\n}":
+    - source: CMD
+      style: secondary
+      start: 37
+      end: 40
+    - source: CMD
+      style: secondary
+      start: 37
+      end: 40
+  "void f(void) {\n  LOG(\"a;\",\n#if X > 1\n    b,\n#else\n    c,\n#endif\n    d);\n}":
     labels:
     - source: |-
-        g("a;",
+        LOG("a;",
         #if X > 1
             b,
         #else
@@ -21,35 +69,40 @@ snapshots:
             d)
       style: primary
       start: 17
-      end: 68
-  "void f(void) {\n  g(a,\n#if X > 1\n    b,\n#else\n    c,\n#endif\n    d);\n}":
+      end: 70
+    - source: LOG
+      style: secondary
+      start: 17
+      end: 20
+    - source: LOG
+      style: secondary
+      start: 17
+      end: 20
+  "void f(void) {\n  LOG(a,\n#if X > 1\n      b,\n#else\n      c,\n#endif\n      d);\n}":
     labels:
     - source: |-
-        g(a,
+        LOG(a,
         #if X > 1
-            b,
+              b,
         #else
-            c,
+              c,
         #endif
-            d)
+              d)
       style: primary
       start: 17
-      end: 65
-  "void f(void) {\n  g(h(a,\n#ifdef X\n    b,\n#endif\n    c));\n}":
-    labels:
-    - source: |-
-        g(h(a,
-        #ifdef X
-            b,
-        #endif
-            c))
-      style: primary
+      end: 73
+    - source: LOG
+      style: secondary
       start: 17
-      end: 54
-  "void f(void) {\n  int r = g(a,\n#ifdef X\n    b\n#else\n    c\n#endif\n  );\n}":
+      end: 20
+    - source: LOG
+      style: secondary
+      start: 17
+      end: 20
+  "void f(void) {\n  int r = MAX_OF(a,\n#ifdef X\n    b\n#else\n    c\n#endif\n  );\n}":
     labels:
     - source: |-
-        g(a,
+        MAX_OF(a,
         #ifdef X
             b
         #else
@@ -58,4 +111,33 @@ snapshots:
           )
       style: primary
       start: 25
-      end: 67
+      end: 72
+    - source: MAX_OF
+      style: secondary
+      start: 25
+      end: 31
+    - source: MAX_OF
+      style: secondary
+      start: 25
+      end: 31
+  "void f(void) {\n  ngx_log_debug2(1, log, 0, \"a %d %d\", a,\n#if X > 1\n      b\n#else\n      c\n#endif\n      );\n}":
+    labels:
+    - source: |-
+        ngx_log_debug2(1, log, 0, "a %d %d", a,
+        #if X > 1
+              b
+        #else
+              c
+        #endif
+              )
+      style: primary
+      start: 17
+      end: 103
+    - source: ngx_log_debug2
+      style: secondary
+      start: 17
+      end: 31
+    - source: ngx_log_debug2
+      style: secondary
+      start: 17
+      end: 31

@@ -30,8 +30,6 @@ valid:
     */
         b);
     }
-invalid:
-  - "static const command_rec cmds[] = {\n\tCMD(Protocol, RAW_ARGS,\n#ifdef HAVE_TLSV1_X\n\t\t\"a\")\n#else\n\t\t\"b\")\n#endif\n};\n"
   - |-
     void f(void) {
       g(a,
@@ -63,6 +61,68 @@ invalid:
   - |-
     void f(void) {
       g("a;",
+    #if X > 1
+        b,
+    #else
+        c,
+    #endif
+        d);
+    }
+  - |-
+    #define h(x) (x)
+    void f(void) {
+      g(a,
+    #if X
+        b,
+    #endif
+        c);
+    }
+invalid:
+  - "static const command_rec cmds[] = {\n\tCMD(Protocol, RAW_ARGS,\n#ifdef HAVE_TLSV1_X\n\t\t\"a\")\n#else\n\t\t\"b\")\n#endif\n};\n"
+  - |-
+    void f(void) {
+      ngx_log_debug2(1, log, 0, "a %d %d", a,
+    #if X > 1
+          b
+    #else
+          c
+    #endif
+          );
+    }
+  - |-
+    void f(void) {
+      LOG(a,
+    #if X > 1
+          b,
+    #else
+          c,
+    #endif
+          d);
+    }
+  - |-
+    #define g(x, y, z) use(x, y, z)
+    void f(void) {
+      g(a,
+    #if X > 1
+        b,
+    #else
+        c,
+    #endif
+        d);
+    }
+  - |-
+    void f(void) {
+      int r = MAX_OF(a,
+    #ifdef X
+        b
+    #else
+        c
+    #endif
+      );
+    }
+  - |-
+    void f(void) {
+      LOG("a;",
     #if X > 1
         b,
     #else
