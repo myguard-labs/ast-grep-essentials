@@ -4,34 +4,39 @@ id: c-bare-long-local-declaration
 language: c
 severity: warning
 message: >-
-  Local variable declared with bare type long; consider a fixed-width type
-  such as int64_t or zend_long.
-note: |-
-  Syntactic match on a local declaration whose type uses the keyword long.
-  Types that repeat it, such as long long, are not reported. Does not check
-  sizes, typedefs, or whether the value receives 64-bit API results; it is a
-  single-file syntax claim only.
+  This local declaration uses long or unsigned long, whose width differs
+  between platforms. If a value needs a known range, consider a fixed-width
+  type such as int64_t or uint64_t.
+note: >-
+  Matches a local declaration whose type uses the keyword long once, with or
+  without unsigned, int, const or static. long long, long double, extern
+  declarations, and declarations that contain a prototype or function
+  pointer are not reported. C code in a PHP extension can use zend_long. The
+  rule does not check typedefs, declarations in a for header or directly
+  under a case label or #if, or whether an API requires long, as strtol()
+  and ftell() do.
 rule:
-  pattern: 'long $NAME;'
+  kind: declaration
   inside:
     kind: compound_statement
-  not:
-    has:
-      field: type
-      regex: 'long[\s\S]*long'
+  all:
+    - has:
+        field: type
+        kind: sized_type_specifier
+        all:
+          - regex: '\blong\b'
+          - not:
+              regex: 'long[\s\S]*long|\bdouble\b'
+    # Local prototypes and extern declarations define no variable.
+    - not:
+        any:
+          - has:
+              kind: function_declarator
+              stopBy: end
+          - has:
+              kind: storage_class_specifier
+              regex: '^extern$'
 metadata:
-  known_false_positives: >-
-    `long long elements;` in a function body is reported although it is a 64-bit
-    type, not bare long
-  todo_cases:
-    - 'void f(void) { long a, b; }'
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
-  created_at: '2026-10-14'
-  source: MyGuard
-  modified_by: MyGuard
-  license: MyGuard Internal Use License 1.0
   cwe: 'CWE-1102'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/1102.html'
   taxonomy_source_ids: 'CWE-1102'
