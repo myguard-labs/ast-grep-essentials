@@ -3,37 +3,64 @@
 id: c-address-of-member-in-condition
 language: c
 severity: warning
-message: Address-of expression used directly as a boolean condition is always true.
+message: >-
+  The address of a member or array element is used as a boolean condition.
+  It is true for every valid object. Check whether you meant to test the
+  value.
 note: >-
-  Syntactic check only. Matches an address-of member or array element used
-  directly as an if condition in parentheses. It does not resolve types,
-  aliasing, or runtime values.
+  Matches &member or &array[index] as the condition of if, while, do, for or
+  ?:, directly or as an operand of && or ||. It does not resolve types.
+  &p[0] is not matched, because it has the same value as p and can be a null
+  check.
+utils:
+  boolean-test:
+    any:
+      - inside:
+          any:
+            - kind: if_statement
+            - kind: while_statement
+            - kind: do_statement
+            - kind: for_statement
+            - kind: conditional_expression
+          field: condition
+      - inside:
+          any:
+            - kind: parenthesized_expression
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^(&&|\|\|)$'
+          matches: boolean-test
+  zero-element:
+    kind: subscript_expression
+    has:
+      field: index
+      regex: '^0[uUlL]*$'
 rule:
   kind: pointer_expression
   pattern: '&$X'
-  inside:
-    kind: if_statement
-    field: condition
-    stopBy:
-      not:
-        kind: parenthesized_expression
+  matches: boolean-test
 constraints:
   X:
     any:
       - kind: field_expression
       - kind: subscript_expression
+        not:
+          matches: zero-element
       - kind: parenthesized_expression
         has:
           any:
             - kind: field_expression
             - kind: subscript_expression
+              not:
+                matches: zero-element
           stopBy:
             not:
               kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
