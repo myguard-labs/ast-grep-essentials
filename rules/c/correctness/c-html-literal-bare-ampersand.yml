@@ -2,22 +2,26 @@
 
 id: c-html-literal-bare-ampersand
 language: c
-severity: warning
-message: 'String literal in a table-header print call contains a bare ''&''; use &amp;.'
+severity: info
+message: >-
+  This phpinfo table text contains a bare '&'. The HTML output prints it
+  unescaped; write &amp; there.
 note: >-
-  Syntactic only; flags '&' not followed by an entity-like sequence inside a
-  string literal under a php_info_print_table_header call. Does not validate
-  entity names or runtime output.
+  Matches a string in a php_info_print_table_header or
+  php_info_print_table_colspan_header call with an & that is not followed by
+  a letter, a digit or #, so "R&D" is not reported. These functions print
+  the text as it is, also in the plain text output of the CLI, where &amp;
+  stays visible. A string inside a nested call is reported too.
 rule:
   kind: string_literal
   regex: '&([^#a-zA-Z0-9]|"$)'
   inside:
     stopBy: end
-    regex: '^php_info_print_table_header\s*\('
+    regex: '^php_info_print_table_(colspan_)?header\s*\('
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
