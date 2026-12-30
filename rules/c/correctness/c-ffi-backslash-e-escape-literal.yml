@@ -4,24 +4,37 @@ id: c-ffi-backslash-e-escape-literal
 language: c
 severity: warning
 message: >-
-  Non-standard escape sequence \e in a string or character literal is a GCC
+  The escape sequence \e or \E in a string or character literal is a GNU
   extension and is not portable.
-note: |-
-  Matches \e in string and character literals, including literals in macro
-  replacement text, regardless of compiler.
-  For the ASCII escape character, use the standard C octal escape \033. Unlike
-  \x1b, it will not consume following hexadecimal digits.
+note: >-
+  Matches \e and \E in string and character literals, including literals in
+  macro replacement text and #pragma lines, regardless of compiler. For the
+  ASCII escape character, use the standard C octal escape \033. Unlike \x1b,
+  it will not consume following hexadecimal digits. A backslash path in
+  #pragma GCC dependency is reported too, although it is a file name.
 rule:
   any:
     - kind: escape_sequence
-      regex: '^\\e$'
+      regex: '^\\[eE]$'
+      not:
+        inside:
+          stopBy: end
+          kind: preproc_include
     - kind: preproc_arg
+      inside:
+        any:
+          - kind: preproc_def
+          - kind: preproc_function_def
+          - kind: preproc_call
+            has:
+              field: directive
+              regex: 'pragma$'
       regex: >-
-        ^(?:[^"'/]|/[^/"']|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*')*?(?:"(?:[^"\\]|\\[^e])*\\e|'(?:[^'\\]|\\[^e])*\\e)
+        ^(?:[^"'/]|/[^/"']|"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*')*?(?:"(?:[^"\\]|\\[^eE])*\\[eE]|'(?:[^'\\]|\\[^eE])*\\[eE])
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
