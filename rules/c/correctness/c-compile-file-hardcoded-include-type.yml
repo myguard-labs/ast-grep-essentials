@@ -7,15 +7,29 @@ message: >-
   zend_compile_file is called with the hard-coded ZEND_INCLUDE type instead of
   a caller-supplied type.
 note: >-
-  Matches the literal call text only; it does not verify that the enclosing
-  function has a parameter named type.
+  Matches a zend_compile_file call with ZEND_INCLUDE as a direct argument,
+  with or without a cast or parentheses. An expression that only selects
+  ZEND_INCLUDE in one case is skipped. It does not verify that the enclosing
+  function has a type to pass on; a caller that really compiles an include
+  file is correct.
 rule:
   kind: call_expression
-  regex: '^zend_compile_file\s*\([\s\S]*\bZEND_INCLUDE\b'
+  all:
+    - has:
+        field: function
+        regex: '^([(]\s*[*]\s*zend_compile_file\s*[)]|zend_compile_file)$'
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: identifier
+            - kind: cast_expression
+            - kind: parenthesized_expression
+          regex: '^([(]\s*([A-Za-z_][\w ]*[)]\s*)?)*ZEND_INCLUDE\s*[)]*$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

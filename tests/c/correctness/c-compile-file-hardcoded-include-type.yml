@@ -10,6 +10,12 @@ valid:
     void *f(struct ctx *c, void *h) { return zend_compile_file(h, c->type); }
   - |-
     void *f(unsigned mode, void *h) { return zend_compile_file(h, (int) mode); }
+  - 'void *f(int type, void *h) { return zend_compile_file(h, type /* ZEND_INCLUDE or ZEND_REQUIRE */); }'
+  - 'void *f(void *h) { return zend_compile_file(h, ZEND_INCLUDE_ONCE); }'
+  - '/* zend_compile_file(h, ZEND_INCLUDE) */ int x;'
+  - 'void *f(int once, void *h) { return zend_compile_file(h, once ? ZEND_INCLUDE_ONCE : ZEND_INCLUDE); }'
+  - 'void *f(void *h) { return zend_compile_file(pick(h, ZEND_INCLUDE), h->type); }'
+  - 'void *f(void *h) { return zend_compile_string(h, ZEND_INCLUDE); }'
 invalid:
   - >-
     int f(int type, void *h TSRMLS_DC) { return zend_compile_file(h,
@@ -27,3 +33,7 @@ invalid:
           h,
           ZEND_INCLUDE TSRMLS_CC);
     }
+  - 'void *f(void *h) { return zend_compile_file(h, (const zend_uchar) ZEND_INCLUDE); }'
+  - 'void *f(void *h) { return (*zend_compile_file)(h, ZEND_INCLUDE); }'
+  - 'void *f(void *h) { return zend_compile_file(h, (int) ZEND_INCLUDE); }'
+  - 'void *f(void *h) { return zend_compile_file(h, (ZEND_INCLUDE)); }'
