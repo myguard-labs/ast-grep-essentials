@@ -4,18 +4,44 @@ id: sh-curl-exit-masked-by-pipe
 language: bash
 severity: warning
 message: >-
-  A curl call piped into another command inside a command substitution hides
-  curl's exit status.
+  A curl stage inside a command-substitution pipeline can have its failure
+  hidden by a later command. Handle curl separately or enable and preserve
+  pipefail before consuming the result.
 note: >-
-  Single-file syntactic match on a literal curl command used as the left side
-  of a pipeline inside $(...). It does not check pipefail settings,
-  exit-status handling, or whether the result is used.
+  Matches direct, quoted and path-qualified curl commands that have a later
+  pipeline stage inside $(...), including environment assignments,
+  redirections, multi-stage pipelines and |&. A curl in the final stage and
+  pipelines outside command substitution are excluded. The rule cannot
+  determine whether pipefail is active or whether the assignment status is
+  checked later.
+utils:
+  curl-command:
+    kind: command
+    has:
+      field: name
+      kind: command_name
+      regex: '^["'']?(?:[^"''[:space:]]*/)?curl["'']?$'
+  curl-stage:
+    any:
+      - matches: curl-command
+      - kind: redirected_statement
+        has:
+          matches: curl-command
 rule:
-  pattern: '$(curl $$$ARGS | $$$REST)'
+  kind: pipeline
+  all:
+    - inside:
+        kind: command_substitution
+        stopBy: end
+    - has:
+        matches: curl-stage
+        precedes:
+          stopBy: neighbor
+          regex: '^\|&?$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
