@@ -4,24 +4,67 @@ id: sh-svn-checkout-trunk-unpinned
 language: bash
 severity: warning
 message: >-
-  svn checkout from a trunk path follows a moving head; pin to a tag or
-  revision.
+  svn checkout or export from a trunk path follows a moving head; pin to a
+  tag or revision.
 note: >-
-  Matches literal command syntax only (svn, checkout/co, an argument with a
-  trunk path segment); it does not resolve aliases, wrappers, or whether a
-  revision is pinned by other flags.
+  Matches a literal svn checkout, co or export, by name, path or through a
+  wrapper such as sudo, whose source, the first operand after the
+  subcommand, is a repository URL with a trunk path segment. Options before
+  the subcommand or the source, quoted URLs and a URL root held in a
+  variable are covered. A revision option or a peg revision other than HEAD
+  counts as a pin, and a destination directory named trunk or a local
+  working copy path is ignored. A variable root is assumed to hold a URL.
+  Aliases and a URL held entirely in a variable are not resolved.
+utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+  wrapper-command:
+    kind: command
+    has:
+      field: name
+      regex: '^(?:[^"''[:space:]]*/)?(?:sudo|doas|command|exec|env|nice|nohup|time|timeout|chroot|busybox|setsid|docker|podman|xargs|find|arch)$|^"?\$\{?SUDO\}?"?$'
+  svn-word:
+    regex: '^["'']?\\?(?:[^"''[:space:]]*/)?(?:svn)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  # Options and their separate values stand before the subcommand and the source.
+  option-part:
+    any:
+      - regex: '^["'']?-'
+      - follows: {regex: '^(?:-r|--(?:revision|depth|username|password|config-dir|config-option|native-eol))$'}
+  fetch-subcommand:
+    regex: '^["'']?(?:checkout|co|export)["'']?$'
+    follows: {stopBy: {not: {matches: option-part}}, matches: svn-word}
+  trunk-source:
+    any:
+      - matches: argument-token
+      - kind: concatenation
+    regex: '^["'']?(?:[^-"''][^"'']*://|\^/|\$).*/?trunk["'']?(?:/[^@]*)?(?:@HEAD)?["'']?$'
+    all:
+      - regex: '/trunk'
+      - not: {matches: option-part}
+      - follows: {stopBy: {not: {matches: option-part}}, matches: fetch-subcommand}
+  revision-pin:
+    any:
+      - regex: '^["'']?(?:-r|--revision)["'']?$'
+        not: {precedes: {regex: '^["'']?HEAD["'']?$'}}
+      - regex: '^["'']?(?:-r|--revision=)["'']?[^-"'']'
+        not: {regex: 'HEAD["'']?$'}
 rule:
+  kind: command
   all:
-    - pattern: 'svn $SUB $$$ARGS'
-    - has:
-        regex: '(^|/)trunk(/|$)'
-constraints:
-  SUB:
-    regex: '^(checkout|co)$'
+    - has: {matches: svn-word}
+    - has: {matches: trunk-source}
+    - not: {has: {matches: revision-pin}}
 metadata:
-  rule_modified_at: '2026-10-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-18'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-18'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -30,4 +73,3 @@ metadata:
   owasp: 'A08:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/494.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'svn co -r 1234 https://svn.example.com/project/trunk dir: flagged although a revision is pinned by -r'
