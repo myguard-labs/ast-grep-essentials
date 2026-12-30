@@ -4,8 +4,24 @@ valid:
   - "if (!(flags & FLAG_A) && (flags & FLAG_B)) return 1;"
   - "if (!(flags & FLAG_A) && !(flags & FLAG_B)) return 1;"
   - "if (!(a->flags & FLAG_A) && (b->flags & FLAG_A)) return 1;"
+  - 'int f(int f, int x) { return !(f & 1) && x || (f & 1); }'
+  - 'int f(int f, int x) { return !(f & 1) && (x || (f & 1)); }'
+  - 'int f(int f, int g) { return !(f & 1) && !(g & 1) && (f & 2); }'
+  - 'int f(struct dev *d) { return !(d->flags & RDY) && dev_wait(d) && (d->flags & RDY); }'
+  - 'int f(const char *p) { return !(*p++ & 0x80) && (*p++ & 0x80); }'
+  - 'int f(struct s *p) { return !(next(p) & 1) && (next(p) & 1); }'
+  - 'int f(int f, int x) { return !(f & 1) && (f = x) && (f & 1); }'
+  - 'int f(int f, int x) { return !(f & 1) && f++ && (f & 1); }'
+  - 'int f(unsigned f, int i) { return !(f & (1u << i++)) && (f & (1u << i++)); }'
+  - 'int f(unsigned f) { return !(f & next()) && (f & next()); }'
 invalid:
   - 'if (!(flags & FLAG_A) && (flags & FLAG_A)) return 1;'
   - "if (!(st->flags & F_OPEN) && (st->flags & F_OPEN)) return 1;"
   - "int f(int mode) { return !(mode & 0x4) && (mode & 0x4); }"
   - "void g(int f) { while (!(f & M_BUSY) && (f & M_BUSY)) { f = 0; } }"
+  - 'int f(int flags) { if ((flags & FLAG_A) && !(flags & FLAG_A)) return 1; return 0; }'
+  - 'int f(int f, int x) { return !(f & 1) && x && (f & 1); }'
+  - 'int f(int f, int x) { return x && (!(f & 1) && ((f & 1))); }'
+  - 'int f(int f, int g) { return !(g & 1) && !(f & 1) && (f & 1); }'
+  - 'int f(int flags) { if (flags & FLAG_A && !(flags & FLAG_A)) return 1; return 0; }'
+  - 'int f(struct d *d) { return !(d->f & RDY) && (d->f & RDY) && init(d); }'
