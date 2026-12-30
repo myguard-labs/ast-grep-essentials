@@ -11,8 +11,9 @@ note: >-
   Matches a check directly after ap_get_brigade, or around it, that returns
   another value than the status, or returns the status itself from a handler
   that is not an input filter and does not return apr_status_t. A read with
-  APR_BLOCK_READ and a branch that passes the status to its caller are not
-  matched. A read mode in a variable needs review.
+  APR_BLOCK_READ, a check for named statuses, a return without a value or of
+  0, OK or APR_SUCCESS, and a branch that passes the status to its caller
+  are not matched. A read mode in a variable needs review.
 utils:
   brigade-read:
     kind: call_expression
@@ -67,6 +68,47 @@ utils:
               regex: '^[|][|]$'
           - has:
               matches: failed-status
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&$'
+          - has:
+              matches: failed-status
+          - not:
+              has:
+                matches: names-status-code
+  names-status-code:
+    any:
+      - pattern: '$RV == $CODE'
+      - pattern: '$CODE == $RV'
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^APR_STATUS_IS_'
+      - kind: parenthesized_expression
+        has:
+          matches: names-status-code
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|][|]$'
+          - has:
+              field: left
+              matches: names-status-code
+          - has:
+              field: right
+              matches: names-status-code
+  direct-read-check:
+    kind: if_statement
+    has:
+      field: condition
+      has:
+        stopBy: end
+        matches: brigade-read
+        inside:
+          kind: binary_expression
   failed-read:
     any:
       - kind: binary_expression
@@ -92,9 +134,27 @@ utils:
               regex: '^[|][|]$'
           - has:
               matches: failed-read
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&$'
+          - has:
+              matches: failed-read
+          - not:
+              has:
+                matches: names-status-code
   hard-return:
     kind: return_statement
+    not:
+      any:
+        - pattern: 'return;'
+        - has:
+            regex: '^[(]?(0|OK|APR_SUCCESS)[)]?$'
     any:
+      - inside:
+          stopBy: end
+          matches: direct-read-check
       - not:
           has:
             pattern: $RV
@@ -115,6 +175,9 @@ rule:
                 field: condition
                 matches: failed-status
             - follows:
+                stopBy:
+                  not:
+                    kind: comment
                 has:
                   matches: stores-status
         - has:
@@ -132,6 +195,8 @@ rule:
           regex: 'EAGAIN'
           stopBy: end
     - not:
+        not:
+          matches: direct-read-check
         has:
           field: consequence
           has:
