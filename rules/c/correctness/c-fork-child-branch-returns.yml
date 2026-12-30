@@ -4,20 +4,85 @@ id: c-fork-child-branch-returns
 language: c
 severity: warning
 message: >-
-  This pid == 0 branch (usually the fork child) contains a return, so the
-  child may return into code meant for the parent. Leave the child with
-  _exit() or exit() instead.
-note: |-
-  Syntactic match only. Matches an if_statement whose condition is the literal
-  text pid == 0 and whose consequence is, or contains, a return_statement, with
-  or without braces. It does not resolve fork calls, check reachability, or
-  verify that the return is the final statement.
+  This branch runs in the fork child and contains a return, so the child may
+  continue in code meant for the parent. Leave the child with _exit()
+  instead.
+note: >-
+  Matches an if statement whose condition is pid == 0, fork() == 0 or (x =
+  fork()) == 0 and whose body contains a return. For pid == 0 the enclosing
+  function must mention fork or clone, and the nearest earlier code that
+  sets pid, also around the statement, must be a call or value with fork or
+  clone in its name. It does not check whether the return is reachable or
+  whether the caller ends the child itself. A daemonize function, where the
+  parent exits and the child returns on purpose, is reported too. A switch
+  on fork(), a condition such as !pid and other variable names are not
+  covered.
+utils:
+  sets-pid:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          regex: '^pid$'
+      - kind: init_declarator
+        has:
+          field: declarator
+          regex: '^pid$'
+  set-before:
+    follows:
+      stopBy: end
+      has:
+        stopBy: end
+        matches: sets-pid
+  other-set-before:
+    follows:
+      stopBy:
+        has:
+          stopBy: end
+          matches: sets-pid
+      has:
+        stopBy: end
+        all:
+          - matches: sets-pid
+          - not:
+              has:
+                stopBy: end
+                kind: identifier
+                regex: '(?i)fork|clone'
 rule:
   all:
     - kind: if_statement
-    - has:
-        field: condition
-        regex: '^\(\s*pid\s*==\s*0\s*\)$'
+    - any:
+        - has:
+            field: condition
+            regex: '^\(\s*(\(\s*[\w.>\[\]-]+\s*=\s*)?v?fork\s*\(\s*\)\s*\)?\s*==\s*0\s*\)$'
+        - all:
+            - has:
+                field: condition
+                regex: '^\(\s*pid\s*==\s*0\s*\)$'
+            - not:
+                inside:
+                  stopBy: end
+                  kind: function_definition
+                  not:
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      regex: '(?i)fork|clone'
+            - not:
+                matches: other-set-before
+            - not:
+                all:
+                  - not:
+                      matches: set-before
+                  - inside:
+                      stopBy:
+                        any:
+                          - kind: function_definition
+                          - matches: set-before
+                      not:
+                        kind: function_definition
+                      matches: other-set-before
     - has:
         field: consequence
         any:
@@ -26,9 +91,9 @@ rule:
               kind: return_statement
               stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard

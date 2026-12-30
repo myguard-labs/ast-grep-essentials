@@ -1,5 +1,71 @@
 id: c-fork-child-branch-returns
 snapshots:
+  "int f(struct w *w) { if ((w->pid = fork()) == 0) { return child_main(w); } return 0; }":
+    labels:
+    - source: if ((w->pid = fork()) == 0) { return child_main(w); }
+      style: primary
+      start: 21
+      end: 74
+    - source: ((w->pid = fork()) == 0)
+      style: secondary
+      start: 24
+      end: 48
+    - source: return child_main(w);
+      style: secondary
+      start: 51
+      end: 72
+    - source: "{ return child_main(w); }"
+      style: secondary
+      start: 49
+      end: 74
+  "int f(void) {\n    pid = waitpid(old, &status, 0);\n    pid = fork();\n    if (pid == 0) {\n        return 1;\n    }\n    return 0;\n}":
+    labels:
+    - source: |-
+        if (pid == 0) {
+                return 1;
+            }
+      style: primary
+      start: 72
+      end: 111
+    - source: (pid == 0)
+      style: secondary
+      start: 75
+      end: 85
+    - source: return 1;
+      style: secondary
+      start: 96
+      end: 105
+    - source: |-
+        {
+                return 1;
+            }
+      style: secondary
+      start: 86
+      end: 111
+  "int f(void) {\n    pid_t pid = -1;\n    for (;;) {\n        pid = fork();\n        if (pid < 0) {\n            break;\n        } else if (pid == 0) {\n            return child_main();\n        }\n    }\n    return 0;\n}":
+    labels:
+    - source: |-
+        if (pid == 0) {
+                    return child_main();
+                }
+      style: primary
+      start: 128
+      end: 186
+    - source: (pid == 0)
+      style: secondary
+      start: 131
+      end: 141
+    - source: return child_main();
+      style: secondary
+      start: 156
+      end: 176
+    - source: |-
+        {
+                    return child_main();
+                }
+      style: secondary
+      start: 142
+      end: 186
   "int f(void) {\n    pid_t pid = fork();\n    if ( pid == 0 ) {\n        child_main();\n        return 0;\n    }\n    return pid;\n}":
     labels:
     - source: |-
@@ -58,6 +124,84 @@ snapshots:
       style: secondary
       start: 56
       end: 161
+  "int f(void) {\n    pid_t pid;\n    if ((pid = fork()) < 0) {\n        return -1;\n    } else if (pid == 0) {\n        return child_main();\n    }\n    return 0;\n}":
+    labels:
+    - source: |-
+        if (pid == 0) {
+                return child_main();
+            }
+      style: primary
+      start: 89
+      end: 139
+    - source: (pid == 0)
+      style: secondary
+      start: 92
+      end: 102
+    - source: return child_main();
+      style: secondary
+      start: 113
+      end: 133
+    - source: |-
+        {
+                return child_main();
+            }
+      style: secondary
+      start: 103
+      end: 139
+  "int f(void) { if ((child = fork()) == 0) { return child_main(); } return 0; }":
+    labels:
+    - source: if ((child = fork()) == 0) { return child_main(); }
+      style: primary
+      start: 14
+      end: 65
+    - source: ((child = fork()) == 0)
+      style: secondary
+      start: 17
+      end: 40
+    - source: return child_main();
+      style: secondary
+      start: 43
+      end: 63
+    - source: "{ return child_main(); }"
+      style: secondary
+      start: 41
+      end: 65
+  "int f(void) { if (fork() == 0) { return child_main(); } return 0; }":
+    labels:
+    - source: if (fork() == 0) { return child_main(); }
+      style: primary
+      start: 14
+      end: 55
+    - source: (fork() == 0)
+      style: secondary
+      start: 17
+      end: 30
+    - source: return child_main();
+      style: secondary
+      start: 33
+      end: 53
+    - source: "{ return child_main(); }"
+      style: secondary
+      start: 31
+      end: 55
+  "int f(void) { pid_t pid = CLONE(); if (pid == 0) { return 1; } return 0; }":
+    labels:
+    - source: if (pid == 0) { return 1; }
+      style: primary
+      start: 35
+      end: 62
+    - source: (pid == 0)
+      style: secondary
+      start: 38
+      end: 48
+    - source: return 1;
+      style: secondary
+      start: 51
+      end: 60
+    - source: "{ return 1; }"
+      style: secondary
+      start: 49
+      end: 62
   "int f(void) { pid_t pid = fork(); if (pid == 0) return child_main(); return 0; }":
     labels:
     - source: if (pid == 0) return child_main();
@@ -72,6 +216,48 @@ snapshots:
       style: secondary
       start: 48
       end: 68
+  "int f(void) { pid_t pid = my_fork(); if (pid == 0) { return 1; } return 0; }":
+    labels:
+    - source: if (pid == 0) { return 1; }
+      style: primary
+      start: 37
+      end: 64
+    - source: (pid == 0)
+      style: secondary
+      start: 40
+      end: 50
+    - source: return 1;
+      style: secondary
+      start: 53
+      end: 62
+    - source: "{ return 1; }"
+      style: secondary
+      start: 51
+      end: 64
+  "int g(void) {\n    pid_t pid = wait(&status);\n    return pid;\n}\n#ifdef A\nint f(pid_t pid) {\n    my_fork(&pid);\n    if (pid == 0) {\n        return 1;\n    }\n    return 0;\n}\n#endif":
+    labels:
+    - source: |-
+        if (pid == 0) {
+                return 1;
+            }
+      style: primary
+      start: 114
+      end: 153
+    - source: (pid == 0)
+      style: secondary
+      start: 117
+      end: 127
+    - source: return 1;
+      style: secondary
+      start: 138
+      end: 147
+    - source: |-
+        {
+                return 1;
+            }
+      style: secondary
+      start: 128
+      end: 153
   "pid = fork(); if (pid == 0) { child_main(slot); return 0; }":
     labels:
     - source: if (pid == 0) { child_main(slot); return 0; }
