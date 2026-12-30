@@ -4,27 +4,54 @@ id: c-call-result-reassigned-to-argument
 language: c
 severity: warning
 message: >-
-  Call result is assigned back to its own argument and then NULL-checked; use
-  a separate result variable.
+  A call result overwrites its own argument and is then checked for NULL. If
+  the call can fail while the argument stays allocated and nothing else
+  refers to it, the original pointer is lost; keep the result in a separate
+  variable.
 note: >-
-  Syntactic only; matches the same identifier text on adjacent statements
-  without resolving aliasing or data flow.
+  Matches X = f(X) with a single argument, followed by an if statement that
+  tests X with !X, X == NULL or NULL == X, alone or as an operand of || or
+  &&. Calls whose name suggests a lookup, a cursor step or a byte-order
+  conversion are skipped, because NULL or 0 is an ordinary result there.
+  Syntactic only: the matcher does not know what f returns or frees, and it
+  does not resolve aliases.
+utils:
+  null-test:
+    any:
+      - pattern: '!$X'
+      - pattern: '$X == NULL'
+      - pattern: 'NULL == $X'
 rule:
   kind: expression_statement
   pattern: '$X = $F($X);'
   precedes:
     kind: if_statement
+    stopBy:
+      not:
+        kind: comment
     has:
       field: condition
       has:
-        pattern: '!$X'
+        matches: null-test
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - kind: binary_expression
+                has:
+                  field: operator
+                  regex: '^([|][|]|&&)$'
+constraints:
+  F:
+    not:
+      any:
+        - regex: '(^|_|[.>])(next|prev|parent|child|sibling|first|last|skip|get|find|lookup|NEXT|PREV|PARENT|GET|FIND)($|[_A-Z0-9])'
+        - regex: '[a-z](Next|Prev|Parent|Child|Sibling|First|Last|Skip|Get|Find|Lookup)($|[_A-Z0-9])'
+        - regex: '^(ntoh|hton|htobe|htole|be[0-9]|le[0-9]|cpu_to|bswap)[a-z0-9_]*$'
 metadata:
-  todo_cases:
-    - 'void f(char *p) { p = dup(p); if (p == NULL) return; }'
-    - 'void g(char *p) { p = dup(p); if (!p || *p == 0) { return; } }'
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
