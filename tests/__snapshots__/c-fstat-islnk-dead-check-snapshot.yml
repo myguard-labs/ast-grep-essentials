@@ -10,14 +10,6 @@ snapshots:
       style: secondary
       start: 121
       end: 128
-    - source: fstat
-      style: secondary
-      start: 73
-      end: 78
-    - source: fstat(fd, &sb)
-      style: secondary
-      start: 73
-      end: 87
     - source: |-
         int check_fd(int fd) {
             struct stat sb;
@@ -30,6 +22,229 @@ snapshots:
       style: secondary
       start: 22
       end: 176
+    - source: fstat
+      style: secondary
+      start: 73
+      end: 78
+    - source: "&sb"
+      style: secondary
+      start: 83
+      end: 86
+    - source: "&sb"
+      style: secondary
+      start: 83
+      end: 86
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 73
+      end: 87
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 73
+      end: 87
+    - source: |-
+        if (S_ISLNK(sb.st_mode))
+                return -1;
+      style: secondary
+      start: 117
+      end: 160
+  "#include <sys/stat.h>\nint f(int fd, const char *path) {\n    return fstat(fd, &sb) == 0 && (mode = sb.st_mode) && S_ISLNK(mode);\n}":
+    labels:
+    - source: S_ISLNK(mode)
+      style: primary
+      start: 113
+      end: 126
+    - source: S_ISLNK
+      style: secondary
+      start: 113
+      end: 120
+    - source: |-
+        int f(int fd, const char *path) {
+            return fstat(fd, &sb) == 0 && (mode = sb.st_mode) && S_ISLNK(mode);
+        }
+      style: secondary
+      start: 22
+      end: 129
+    - source: fstat
+      style: secondary
+      start: 67
+      end: 72
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 67
+      end: 81
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 67
+      end: 81
+  "#include <sys/stat.h>\nint f(int fd, const char *path) {\n    struct stat *sb = get_buf();\n    if (fstat(fd, sb) != 0)\n        return -1;\n    return S_ISLNK(sb->st_mode);\n}":
+    labels:
+    - source: S_ISLNK(sb->st_mode)
+      style: primary
+      start: 147
+      end: 167
+    - source: S_ISLNK
+      style: secondary
+      start: 147
+      end: 154
+    - source: |-
+        int f(int fd, const char *path) {
+            struct stat *sb = get_buf();
+            if (fstat(fd, sb) != 0)
+                return -1;
+            return S_ISLNK(sb->st_mode);
+        }
+      style: secondary
+      start: 22
+      end: 170
+    - source: fstat
+      style: secondary
+      start: 97
+      end: 102
+    - source: sb
+      style: secondary
+      start: 107
+      end: 109
+    - source: sb
+      style: secondary
+      start: 107
+      end: 109
+    - source: fstat(fd, sb)
+      style: secondary
+      start: 97
+      end: 110
+    - source: fstat(fd, sb)
+      style: secondary
+      start: 97
+      end: 110
+    - source: return S_ISLNK(sb->st_mode);
+      style: secondary
+      start: 140
+      end: 168
+  "#include <sys/stat.h>\nint f(int fd, const char *path) {\n    struct stat *sb = get_buf();\n    if (path) {\n        return fstat(fd, sb) == 0 && S_ISLNK(sb->st_mode);\n    }\n    return 0;\n}":
+    labels:
+    - source: S_ISLNK(sb->st_mode)
+      style: primary
+      start: 142
+      end: 162
+    - source: S_ISLNK
+      style: secondary
+      start: 142
+      end: 149
+    - source: |-
+        int f(int fd, const char *path) {
+            struct stat *sb = get_buf();
+            if (path) {
+                return fstat(fd, sb) == 0 && S_ISLNK(sb->st_mode);
+            }
+            return 0;
+        }
+      style: secondary
+      start: 22
+      end: 185
+    - source: fstat
+      style: secondary
+      start: 120
+      end: 125
+    - source: sb
+      style: secondary
+      start: 130
+      end: 132
+    - source: sb
+      style: secondary
+      start: 130
+      end: 132
+    - source: fstat(fd, sb)
+      style: secondary
+      start: 120
+      end: 133
+    - source: fstat(fd, sb)
+      style: secondary
+      start: 120
+      end: 133
+  "#include <sys/stat.h>\nint f(int fd, const char *path) {\n    struct stat a, b;\n    if (lstat(path, &a) != 0)\n        return -1;\n    if (fstat(fd, &b) != 0)\n        return -1;\n    return S_ISLNK(b.st_mode);\n}":
+    labels:
+    - source: S_ISLNK(b.st_mode)
+      style: primary
+      start: 185
+      end: 203
+    - source: S_ISLNK
+      style: secondary
+      start: 185
+      end: 192
+    - source: |-
+        int f(int fd, const char *path) {
+            struct stat a, b;
+            if (lstat(path, &a) != 0)
+                return -1;
+            if (fstat(fd, &b) != 0)
+                return -1;
+            return S_ISLNK(b.st_mode);
+        }
+      style: secondary
+      start: 22
+      end: 206
+    - source: fstat
+      style: secondary
+      start: 135
+      end: 140
+    - source: "&b"
+      style: secondary
+      start: 145
+      end: 147
+    - source: "&b"
+      style: secondary
+      start: 145
+      end: 147
+    - source: fstat(fd, &b)
+      style: secondary
+      start: 135
+      end: 148
+    - source: fstat(fd, &b)
+      style: secondary
+      start: 135
+      end: 148
+    - source: return S_ISLNK(b.st_mode);
+      style: secondary
+      start: 178
+      end: 204
+  "#include <sys/stat.h>\nint f(int fd, const char *path) {\n    struct stat64 sb;\n    if (fstat64(fd, &sb) != 0)\n        return -1;\n    mode_t mode = sb.st_mode;\n    return S_ISLNK(mode);\n}":
+    labels:
+    - source: S_ISLNK(mode)
+      style: primary
+      start: 169
+      end: 182
+    - source: S_ISLNK
+      style: secondary
+      start: 169
+      end: 176
+    - source: |-
+        int f(int fd, const char *path) {
+            struct stat64 sb;
+            if (fstat64(fd, &sb) != 0)
+                return -1;
+            mode_t mode = sb.st_mode;
+            return S_ISLNK(mode);
+        }
+      style: secondary
+      start: 22
+      end: 185
+    - source: fstat64
+      style: secondary
+      start: 86
+      end: 93
+    - source: fstat64(fd, &sb)
+      style: secondary
+      start: 86
+      end: 102
+    - source: fstat64(fd, &sb)
+      style: secondary
+      start: 86
+      end: 102
+    - source: return S_ISLNK(mode);
+      style: secondary
+      start: 162
+      end: 183
   "#include <sys/stat.h>\nint is_link(int fd) {\n    struct stat sb;\n    if (fstat(fd, &sb) == -1)\n        return -1;\n    return S_ISLNK(sb.st_mode) ? 1 : 0;\n}":
     labels:
     - source: S_ISLNK(sb.st_mode)
@@ -40,14 +255,6 @@ snapshots:
       style: secondary
       start: 124
       end: 131
-    - source: fstat
-      style: secondary
-      start: 72
-      end: 77
-    - source: fstat(fd, &sb)
-      style: secondary
-      start: 72
-      end: 86
     - source: |-
         int is_link(int fd) {
             struct stat sb;
@@ -58,6 +265,30 @@ snapshots:
       style: secondary
       start: 22
       end: 154
+    - source: fstat
+      style: secondary
+      start: 72
+      end: 77
+    - source: "&sb"
+      style: secondary
+      start: 82
+      end: 85
+    - source: "&sb"
+      style: secondary
+      start: 82
+      end: 85
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 72
+      end: 86
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 72
+      end: 86
+    - source: "return S_ISLNK(sb.st_mode) ? 1 : 0;"
+      style: secondary
+      start: 117
+      end: 152
   "#include <sys/stat.h>\nint is_link(int fd) {\n    struct stat sb;\n    return fstat(fd, &sb) == 0 && S_ISLNK(sb.st_mode);\n}":
     labels:
     - source: S_ISLNK(sb.st_mode)
@@ -68,14 +299,6 @@ snapshots:
       style: secondary
       start: 98
       end: 105
-    - source: fstat
-      style: secondary
-      start: 75
-      end: 80
-    - source: fstat(fd, &sb)
-      style: secondary
-      start: 75
-      end: 89
     - source: |-
         int is_link(int fd) {
             struct stat sb;
@@ -84,6 +307,26 @@ snapshots:
       style: secondary
       start: 22
       end: 120
+    - source: fstat
+      style: secondary
+      start: 75
+      end: 80
+    - source: "&sb"
+      style: secondary
+      start: 85
+      end: 88
+    - source: "&sb"
+      style: secondary
+      start: 85
+      end: 88
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 75
+      end: 89
+    - source: fstat(fd, &sb)
+      style: secondary
+      start: 75
+      end: 89
   "#include <sys/stat.h>\nint scan(int fd, int n) {\n    struct stat sb;\n    int i, links = 0;\n    for (i = 0; i < n; i++) {\n        if (fstat(fd + i, &sb) == 0) {\n            if (S_ISLNK(sb.st_mode))\n                links++;\n        }\n    }\n    return links;\n}":
     labels:
     - source: S_ISLNK(sb.st_mode)
@@ -94,14 +337,6 @@ snapshots:
       style: secondary
       start: 175
       end: 182
-    - source: fstat
-      style: secondary
-      start: 132
-      end: 137
-    - source: fstat(fd + i, &sb)
-      style: secondary
-      start: 132
-      end: 150
     - source: |-
         int scan(int fd, int n) {
             struct stat sb;
@@ -117,3 +352,31 @@ snapshots:
       style: secondary
       start: 22
       end: 256
+    - source: fstat
+      style: secondary
+      start: 132
+      end: 137
+    - source: "&sb"
+      style: secondary
+      start: 146
+      end: 149
+    - source: "&sb"
+      style: secondary
+      start: 146
+      end: 149
+    - source: fstat(fd + i, &sb)
+      style: secondary
+      start: 132
+      end: 150
+    - source: fstat(fd + i, &sb)
+      style: secondary
+      start: 132
+      end: 150
+    - source: |-
+        {
+                    if (S_ISLNK(sb.st_mode))
+                        links++;
+                }
+      style: secondary
+      start: 157
+      end: 230

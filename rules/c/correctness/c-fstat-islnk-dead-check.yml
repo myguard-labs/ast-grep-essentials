@@ -4,32 +4,195 @@ id: c-fstat-islnk-dead-check
 language: c
 severity: warning
 message: >-
-  S_ISLNK() is used in a function that also calls fstat(); an fstat result
-  never reports a symlink, so this check is likely dead.
+  This S_ISLNK() test reads a result of fstat(). A descriptor opened in the
+  usual way refers to the target of a symlink, never to the link, so the
+  test is always false. Call lstat() on the path instead, or refuse links
+  with O_NOFOLLOW when opening.
 note: >-
-  Syntactic only. It matches any S_ISLNK call in a function containing an
-  fstat call, without tracking which struct stat variable was filled.
+  Matches when the nearest earlier statement or condition with a stat call
+  has an fstat() on the same struct. When S_ISLNK() gets a plain mode value,
+  any fstat() there counts. Skipped when lstat, stat, fstatat or statx fills
+  the same struct there, also in an enclosing block, and in functions that
+  mention O_PATH, because fstat() does report a symlink for a descriptor
+  opened with O_PATH and O_NOFOLLOW on Linux. It does not follow copies of
+  the struct or helper functions, or see that an fstat() in another branch
+  may not have run.
+utils:
+  any-stat:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(f|l)?stat(at|x)?(64)?$'
+  with-stat:
+    has:
+      stopBy: end
+      matches: any-stat
+  fstat-any:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^fstat(64)?$'
+  fstat-value:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^fstat(64)?$'
+      - has:
+          field: arguments
+          has:
+            pattern: '&$ST'
+  other-value:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(lstat|stat|fstatat|statx)(64)?$'
+      - has:
+          field: arguments
+          has:
+            pattern: '&$ST'
+  fstat-pointer:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^fstat(64)?$'
+      - has:
+          field: arguments
+          has:
+            pattern: '$PTR'
+  other-pointer:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(lstat|stat|fstatat|statx)(64)?$'
+      - has:
+          field: arguments
+          has:
+            pattern: '$PTR'
 rule:
   all:
     - kind: call_expression
     - has:
         field: function
-        kind: identifier
         regex: '^S_ISLNK$'
     - inside:
         stopBy: end
         kind: function_definition
-        has:
-          stopBy: end
-          kind: call_expression
+        not:
           has:
-            field: function
+            stopBy: end
             kind: identifier
-            regex: '^fstat$'
+            regex: '^O_PATH$'
+    - any:
+        - all:
+            - pattern: 'S_ISLNK($ST.st_mode)'
+            - any:
+                - follows:
+                    stopBy:
+                      matches: with-stat
+                    has:
+                      stopBy: end
+                      matches: fstat-value
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    not:
+                      kind: function_definition
+                    follows:
+                      stopBy:
+                        matches: with-stat
+                      has:
+                        stopBy: end
+                        matches: fstat-value
+            - not:
+                any:
+                  - follows:
+                      stopBy:
+                        matches: with-stat
+                      has:
+                        stopBy: end
+                        matches: other-value
+                  - inside:
+                      stopBy:
+                        kind: function_definition
+                      not:
+                        kind: function_definition
+                      follows:
+                        stopBy:
+                          matches: with-stat
+                        has:
+                          stopBy: end
+                          matches: other-value
+        - all:
+            - pattern: 'S_ISLNK($PTR->st_mode)'
+            - any:
+                - follows:
+                    stopBy:
+                      matches: with-stat
+                    has:
+                      stopBy: end
+                      matches: fstat-pointer
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    not:
+                      kind: function_definition
+                    follows:
+                      stopBy:
+                        matches: with-stat
+                      has:
+                        stopBy: end
+                        matches: fstat-pointer
+            - not:
+                any:
+                  - follows:
+                      stopBy:
+                        matches: with-stat
+                      has:
+                        stopBy: end
+                        matches: other-pointer
+                  - inside:
+                      stopBy:
+                        kind: function_definition
+                      not:
+                        kind: function_definition
+                      follows:
+                        stopBy:
+                          matches: with-stat
+                        has:
+                          stopBy: end
+                          matches: other-pointer
+        - all:
+            - not:
+                has:
+                  field: arguments
+                  has:
+                    kind: field_expression
+            - any:
+                - follows:
+                    stopBy:
+                      matches: with-stat
+                    has:
+                      stopBy: end
+                      matches: fstat-any
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    not:
+                      kind: function_definition
+                    follows:
+                      stopBy:
+                        matches: with-stat
+                      has:
+                        stopBy: end
+                        matches: fstat-any
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

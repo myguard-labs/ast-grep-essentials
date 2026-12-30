@@ -44,6 +44,133 @@ valid:
         struct stat sb;
         return fstat(fd, &sb) == 0 && S_ISDIR(sb.st_mode);
     }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        if (fstat(fd, &sb) != 0)
+            return -1;
+        if (lstat(path, &sb) != 0)
+            return -1;
+        return S_ISLNK(sb.st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat a, b;
+        if (lstat(path, &a) != 0 || fstat(fd, &b) != 0)
+            return -1;
+        return S_ISLNK(a.st_mode) || a.st_ino != b.st_ino;
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        int fd2 = open(path, O_PATH | O_NOFOLLOW);
+        if (fstat(fd2, &sb) != 0)
+            return -1;
+        return S_ISLNK(sb.st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        int r = path ? lstat(path, &sb) : fstat(fd, &sb);
+        if (r != 0)
+            return -1;
+        return S_ISLNK(sb.st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *sb = get_buf();
+        int r = path ? lstat(path, sb) : fstat(fd, sb);
+        if (r != 0)
+            return -1;
+        return S_ISLNK(sb->st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *a = get_buf(), *b = get_buf();
+        if (lstat(path, a) != 0)
+            return -1;
+        if (fstat(fd, b) != 0)
+            return -1;
+        return S_ISLNK(a->st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        if (fstat(fd, &sb) != 0)
+            return -1;
+        if (path) {
+            if (lstat(path, &sb) != 0)
+                return -1;
+            if (S_ISLNK(sb.st_mode))
+                return 1;
+        }
+        return 0;
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *sb = get_buf();
+        if (fstat(fd, sb) != 0)
+            return -1;
+        if (path) {
+            if (lstat(path, sb) != 0)
+                return -1;
+            if (S_ISLNK(sb->st_mode))
+                return 1;
+        }
+        return 0;
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        if (fstat(fd, &sb) != 0)
+            return -1;
+        return lstat(path, &sb) == 0 && S_ISLNK(sb.st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *sb = get_buf();
+        if (fstat(fd, sb) != 0)
+            return -1;
+        return lstat(path, sb) == 0 && S_ISLNK(sb->st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat sb;
+        if (lstat(path, &sb) != 0)
+            return -1;
+        mode_t mode = sb.st_mode;
+        return S_ISLNK(mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        log_it("fstat(fd, &sb); S_ISLNK(sb.st_mode)"); /* fstat(fd, &sb); S_ISLNK(sb.st_mode) */
+        return 0;
+    }
+  - |-
+    int g(int fd) {
+        return fstat(fd, &sb);
+    }
+    int f(void) {
+        return S_ISLNK(sb.st_mode);
+    }
+    int h(struct stat *sb) {
+        return S_ISLNK(sb->st_mode);
+    }
+    int k(mode_t mode) {
+        return S_ISLNK(mode);
+    }
 invalid:
   - |-
     #include <sys/stat.h>
@@ -81,4 +208,45 @@ invalid:
             }
         }
         return links;
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *sb = get_buf();
+        if (fstat(fd, sb) != 0)
+            return -1;
+        return S_ISLNK(sb->st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat *sb = get_buf();
+        if (path) {
+            return fstat(fd, sb) == 0 && S_ISLNK(sb->st_mode);
+        }
+        return 0;
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat a, b;
+        if (lstat(path, &a) != 0)
+            return -1;
+        if (fstat(fd, &b) != 0)
+            return -1;
+        return S_ISLNK(b.st_mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        struct stat64 sb;
+        if (fstat64(fd, &sb) != 0)
+            return -1;
+        mode_t mode = sb.st_mode;
+        return S_ISLNK(mode);
+    }
+  - |-
+    #include <sys/stat.h>
+    int f(int fd, const char *path) {
+        return fstat(fd, &sb) == 0 && (mode = sb.st_mode) && S_ISLNK(mode);
     }
