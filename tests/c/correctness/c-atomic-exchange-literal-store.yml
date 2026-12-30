@@ -5,9 +5,19 @@ valid:
     obj->value; obj->value = desired; return prev; }
   - 'static void s_store(zend_atomic_bool *obj) { obj->value = true; }'
   - 'static bool s_exchange(zend_atomic_bool *obj, bool desired) { bool prev = obj->value; obj->value = desired ? 1 : 0; return prev; }'
+  - '/* flag_exchange: obj->value = TRUE; */ int x;'
+  - 'static void tls_exchange_done(struct conn *c) { c->complete = true; }'
+  - 'static bool s_exchange(struct flag *obj, bool desired) { bool prev = obj->value; obj->value = desired; obj->dirty = true; return prev; }'
+  - 'static int tls_key_exchange(struct conn *c, int flags) { c->complete = true; return 1; }'
+  - 'static int tlsKeyExchange(struct conn *c, int flags) { c->complete = true; return 1; }'
+  - 'static void s_exchange(struct flag *obj, void *unused) { obj->value = true; }'
 invalid:
   - >-
     static bool s_exchange(zend_atomic_bool *obj, bool desired) { bool prev =
     obj->value; obj->value = true; return prev; }
   - 'static bool s_exchange(zend_atomic_bool *obj, bool desired) { bool prev = obj->value; obj->value = false; return prev; }'
   - 'static bool zend_atomic_bool_exchange_impl(struct w *obj, bool desired) { bool prev = obj->inner.value; obj->inner.value = true; return prev; }'
+  - 'static bool flag_exchange(struct flag *obj, bool value) { bool prev = obj->value; obj->value = true; return prev; }'
+  - 'static gboolean flag_exchange(struct flag *obj, gboolean desired) { gboolean prev = obj->value; obj->value = TRUE; return prev; }'
+  - 'static BOOL AtomicExchangeBool(struct box *obj, BOOL desired) { BOOL prev = obj->value; obj->value = FALSE; return prev; }'
+  - 'static bool flag_xchg(struct flag *obj, bool desired) { bool prev = obj->value; if (prev) { obj->value = false; } return prev; }'

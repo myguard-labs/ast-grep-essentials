@@ -4,11 +4,32 @@ id: c-atomic-exchange-literal-store
 language: c
 severity: warning
 message: >-
-  Exchange-like function stores a boolean literal to a member instead of its
-  value parameter.
+  This exchange function stores a boolean literal in a member and never uses
+  one of its value parameters. If that parameter is the new value, store it
+  instead.
 note: >-
-  Matches syntax only. It matches by function name text and does not check
-  that the function is atomic or which parameter is the value.
+  Matches a literal true, false, TRUE or FALSE assigned to a member in a
+  function whose name contains exchange or xchg, when a parameter that is
+  passed by value does not occur in the body. Names that contain
+  key_exchange are skipped. It does not check that the function is atomic or
+  that the unused parameter is the new value.
+utils:
+  unused-parameter:
+    all:
+      - has:
+          field: declarator
+          kind: identifier
+          pattern: $VALUE
+      - not:
+          inside:
+            kind: function_definition
+            stopBy: end
+            has:
+              field: body
+              has:
+                kind: identifier
+                pattern: $VALUE
+                stopBy: end
 rule:
   kind: assignment_expression
   all:
@@ -17,21 +38,30 @@ rule:
         kind: field_expression
     - has:
         field: right
-        regex: '^(true|false)$'
+        regex: '^(true|false|TRUE|FALSE)$'
     - inside:
         stopBy: end
         kind: function_definition
         has:
           field: declarator
           kind: function_declarator
-          has:
-            field: declarator
-            kind: identifier
-            regex: exchange
+          all:
+            - has:
+                field: declarator
+                kind: identifier
+                all:
+                  - regex: '(?i)exchange|xchg'
+                  - not:
+                      regex: '(?i)key_?exchange'
+            - has:
+                field: parameters
+                has:
+                  kind: parameter_declaration
+                  matches: unused-parameter
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
