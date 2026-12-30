@@ -4,35 +4,73 @@ id: c-callback-name-set-without-cache-reset
 language: c
 severity: warning
 message: >-
-  Callback name field is assigned in a function that never assigns a sibling
-  fci_cache initialized flag.
+  A stored user callback is replaced in a function that never clears its
+  fci_cache. A cache left over from the previous callback can still be used
+  for the call; reset it when the callback changes.
 note: >-
-  Syntactic only; matches by field-name text within one function and does not
-  verify that the cache field pairs with the name or is reset elsewhere.
-rule:
-  all:
-    - kind: assignment_expression
-    - has:
-        field: left
-        kind: field_expression
+  Matches an assignment to a user_*_func_name field, or to such a name
+  inside a globals macro like BG(...). A write to a *_fci_cache field, to
+  its function_handler or to the initialized flag of PHP before 7.3, or
+  passing its address to a call, counts as a reset anywhere in the function;
+  setting the flag to 1 or true does not. Clearing the whole enclosing
+  struct is not recognized. The matcher does not check that the cache
+  belongs to the same callback.
+utils:
+  callback-name:
+    any:
+      - kind: field_expression
         has:
           field: field
-          kind: field_identifier
-          regex: '_func_name$'
+          regex: '^user_[a-z0-9_]*func_name$'
+      - kind: call_expression
+        has:
+          field: arguments
+          has:
+            kind: identifier
+            regex: '^user_[a-z0-9_]*func_name$'
+  cache-reset:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              not:
+                kind: identifier
+              regex: '_fci_cache[)]?((\.|->)(initialized|function_handler))?$'
+          - not:
+              has:
+                field: right
+                regex: '^(1|true|TRUE)$'
+      - kind: pointer_expression
+        all:
+          - regex: '^&.*_fci_cache[)]?$'
+          # The address of a local cache says nothing about the stored one.
+          - not:
+              has:
+                field: argument
+                kind: identifier
+          - inside:
+              kind: argument_list
+              stopBy:
+                not:
+                  kind: cast_expression
+rule:
+  kind: assignment_expression
+  all:
+    - has:
+        field: left
+        matches: callback-name
     - inside:
         kind: function_definition
         stopBy: end
         not:
           has:
             stopBy: end
-            kind: assignment_expression
-            has:
-              field: left
-              regex: '_fci_cache\.initialized$'
+            matches: cache-reset
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

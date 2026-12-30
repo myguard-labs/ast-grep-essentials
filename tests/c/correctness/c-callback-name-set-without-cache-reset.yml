@@ -6,9 +6,26 @@ valid:
   - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_fci_cache.initialized = 0; bg->user_compare_func_name = fn; }'
   - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; bg->user_walk_func_name = fn; bg->user_compare_fci_cache.initialized = 0; bg->user_walk_fci_cache.initialized = 0; }'
   - 'static void f(zend_bgl bg, zval *fn) { bg.user_compare_func_name = fn; bg.user_compare_fci_cache.initialized = 0; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; bg->user_compare_fci_cache.function_handler = NULL; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { log("user_compare_func_name = fn"); /* bg->user_compare_func_name = fn; */ }'
+  - 'static void f(struct log_rec *rec, const char *func) { rec->caller_func_name = func; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; bg->user_compare_fci_cache = empty_fcall_info_cache; }'
+  - 'static void f(struct cb *c, zval *fn) { c->user_compare_func_name = fn; c->user_compare_fci_cache->initialized = 0; }'
+  - 'static void f(zval *fn) { BG(user_compare_func_name) = fn; BG(user_compare_fci_cache).initialized = 0; }'
+  - 'static void f(zval *fn) { BG(user_compare_func_name) = fn; BG(user_compare_fci_cache) = empty_fcall_info_cache; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; memset(&bg->user_compare_fci_cache, 0, sizeof(bg->user_compare_fci_cache)); }'
+  - 'static void f(zval *fn) { BG(caller_func_name) = fn; }'
+  - |-
+    static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; memset((void *)&bg->user_compare_fci_cache, 0, sizeof(zend_fcall_info_cache)); }
 invalid:
   - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; }'
   - 'static void f(zend_bgl bg, zval *fn) { bg.user_compare_func_name = fn; }'
   - 'static void f(zend_bgl *bg, zval *fn) { bg->user_walk_func_name = fn; }'
-  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; bg->user_compare_fci_cache.function_handler = NULL; }'
   - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; } static void g(zend_bgl *bg) { bg->user_compare_fci_cache.initialized = 0; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { zend_fcall_info_cache new_fci_cache; if (init(fn, &new_fci_cache)) bg->user_compare_func_name = fn; }'
+  - |-
+    static void f(zend_bgl *bg, zval *fn) { zend_fcall_info_cache old_fci_cache; old_fci_cache = bg->user_compare_fci_cache; bg->user_compare_func_name = fn; use(old_fci_cache); }
+  - 'static void f(zval *fn) { BG(user_compare_func_name) = fn; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; bg->user_compare_fci_cache.initialized = 1; }'
+  - 'static void f(zend_bgl *bg, zval *fn) { zend_fcall_info_cache *c = &bg->user_compare_fci_cache; bg->user_compare_func_name = fn; use(c); }'
+  - 'static void f(zend_bgl *bg, zval *fn) { bg->user_compare_func_name = fn; use(bg->user_compare_fci_cache); }'
