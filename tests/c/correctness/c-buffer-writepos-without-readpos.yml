@@ -10,6 +10,23 @@ valid:
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->writepos != stream->readpos;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->readpos < stream->writepos;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream) {\n\treturn stream->writepos - stream->readpos > 0;\n}"
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos != a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && 4 <= a->writepos - a->readpos; }'
+  - 'int f(struct buffer a) { return a.writepos > 0 && a.writepos >= a.readpos + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && !(a->writepos == a->readpos); }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && 0 < a->writepos - a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos >= a->readpos + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->readpos + 4 < a->writepos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && (size_t)(a->writepos - a->readpos) >= sizeof(int); }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos > a->readpos + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && (a->writepos - a->readpos) >= 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos - a->readpos > 0; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos - a->readpos; }'
+  - 'int f(struct buffer *a, int ok) { return a->writepos > 0 && (a->writepos > a->readpos && ok); }'
+  - 'int f(struct buffer *a, int ok) { return a->writepos > 0 && ok && a->writepos > a->readpos; }'
+  - 'int f(struct buffer *a) { return (a->writepos > 0) && a->readpos == a->writepos; }'
+  - 'int f(struct buffer *a) { return a->writepos >= 0 || 0 > a->writepos || a->writepos > 1; }'
+  - 'int f(struct buffer *a) { return a->total > 0 || 1 < a->writepos; }'
 invalid:
   - |-
     struct buffer { int writepos, readpos; };
@@ -37,3 +54,33 @@ invalid:
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream, int ok) {\n\tif (stream->writepos > 0) { return ok; }\n\treturn 0;\n}"
   - "struct s { int writepos; int readpos; };\nint f(struct s *stream, int ok) {\n\treturn stream->writepos > 0 && ok;\n}"
   - "struct o { struct s *buf; };\nstruct s { int writepos; int readpos; };\nint f(struct o *o) {\n\tint has = o->buf->writepos > 0;\n\treturn has;\n}"
+  - 'int f(struct buffer a) { return a.writepos > 0; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && 0 <= a->writepos - a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->data[a->writepos - 1] == a->data[a->readpos]; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos >= a->readpos - 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos >= a->total + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->total >= a->readpos + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos <= a->readpos + 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && 9 >= a->writepos - a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos >= a->readpos; }'
+  - 'int f(struct buffer *a, int max) { return a->writepos > 0 && a->writepos - a->readpos < max; }'
+  - 'int f(struct buffer *a, int max) { return a->writepos > 0 && a->writepos < a->readpos + max; }'
+  - 'int f(struct buffer *a, int max) { return a->writepos > 0 && a->readpos + max > a->writepos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && (a->data[a->writepos - a->readpos]) != 10; }'
+  - 'int f(struct buffer *a) { return 0 < a->writepos; }'
+  - 'int f(struct buffer *a, int ok) { return a->writepos > 0 && (ok || a->writepos > a->readpos); }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos - a->readpos >= 0; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos + a->readpos < a->size; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->size > a->writepos + a->readpos; }'
+  - 'int f(struct buffer *a, int max) { return a->writepos > 0 && a->writepos - a->readpos <= max; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && !(a->eof && a->writepos == a->readpos); }'
+  - 'int f(struct buffer *a, int ok) { return a->writepos > 0 && (ok || a->writepos - a->readpos); }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos + a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->readpos - a->writepos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos - a->total; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->total >= 4; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && ~(a->writepos - a->readpos); }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->total > a->readpos; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos > a->total; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->writepos - a->total > 0; }'
+  - 'int f(struct buffer *a) { return a->writepos > 0 && a->total - a->readpos > 0; }'

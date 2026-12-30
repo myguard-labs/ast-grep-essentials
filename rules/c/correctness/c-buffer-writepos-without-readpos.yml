@@ -7,40 +7,202 @@ message: >-
   This comparison checks writepos alone. If this buffer tracks an unread range
   from readpos to writepos, check whether those positions differ.
 note: >-
-  Matches an expression of the form object->writepos > 0. Exempts a direct
-  && operand, allowing parentheses, when the other operand requires writepos
-  to exceed readpos on the same written receiver.
+  Matches writepos > 0 or 0 < writepos on a struct member. It is skipped
+  when the same && chain requires writepos to be above readpos on the same
+  written receiver, compares the two through == or !=, or uses the
+  difference writepos - readpos as a truth value or with a lower bound other
+  than >= 0. Upper bounds and writepos >= readpos do not count, because they
+  also hold for an empty range.
 rule:
+  kind: binary_expression
   all:
-    - pattern: '$OBJ->writepos > 0'
+    - any:
+        - all:
+            - has:
+                field: left
+                matches: writepos
+            - has:
+                field: operator
+                regex: '^>$'
+            - has:
+                field: right
+                regex: '^0$'
+        - all:
+            - has:
+                field: left
+                regex: '^0$'
+            - has:
+                field: operator
+                regex: '^<$'
+            - has:
+                field: right
+                matches: writepos
     - not:
         inside:
           kind: binary_expression
           stopBy:
             not:
-              kind: parenthesized_expression
+              matches: and-or-parens
           all:
             - has:
                 field: operator
                 regex: '^&&$'
             - has:
-                any:
-                  - matches: unread-range
-                  - kind: parenthesized_expression
-                    has:
-                      matches: unread-range
-                      stopBy:
-                        not:
-                          kind: parenthesized_expression
+                matches: position-test
+                stopBy:
+                  not:
+                    matches: and-or-parens
 utils:
-  unread-range:
+  writepos:
+    kind: field_expression
+    all:
+      - has:
+          field: argument
+          pattern: '$OBJ'
+      - has:
+          kind: field_identifier
+          regex: '^writepos$'
+  readpos:
+    kind: field_expression
+    all:
+      - has:
+          field: argument
+          pattern: '$OBJ'
+      - has:
+          kind: field_identifier
+          regex: '^readpos$'
+  and-or-parens:
     any:
-      - pattern: '$OBJ->writepos > $OBJ->readpos'
-      - pattern: '$OBJ->readpos < $OBJ->writepos'
+      - kind: parenthesized_expression
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^&&$'
+  unread-bytes:
+    kind: binary_expression
+    all:
+      - has:
+          field: left
+          matches: writepos
+      - has:
+          field: operator
+          regex: '^-$'
+      - has:
+          field: right
+          matches: readpos
+  uses-writepos:
+    not:
+      kind: subscript_expression
+    any:
+      - matches: writepos
+      - has:
+          matches: writepos
+          # data[writepos] compares contents, not positions.
+          stopBy:
+            kind: subscript_expression
+  uses-readpos:
+    not:
+      kind: subscript_expression
+    any:
+      - matches: readpos
+      - has:
+          matches: readpos
+          stopBy:
+            kind: subscript_expression
+  uses-unread-bytes:
+    any:
+      - matches: unread-bytes
+      - has:
+          matches: unread-bytes
+          stopBy:
+            kind: subscript_expression
+  comparison:
+    any:
+      - kind: binary_expression
+        any:
+          - all:
+              - has:
+                  field: left
+                  matches: uses-writepos
+              - has:
+                  field: operator
+                  regex: '^(>|==|!=)$'
+              - has:
+                  field: right
+                  matches: uses-readpos
+          - all:
+              - has:
+                  field: left
+                  matches: uses-readpos
+              - has:
+                  field: operator
+                  regex: '^(<|==|!=)$'
+              - has:
+                  field: right
+                  matches: uses-writepos
+      # A lower bound on the difference, such as writepos - readpos >= 4.
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              matches: uses-unread-bytes
+          - has:
+              field: operator
+              regex: '^(>=?|==|!=)$'
+          - not:
+              all:
+                - has:
+                    field: operator
+                    regex: '^>=$'
+                - has:
+                    field: right
+                    regex: '^0$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              matches: uses-unread-bytes
+          - has:
+              field: operator
+              regex: '^<=?$'
+          - not:
+              all:
+                - has:
+                    field: operator
+                    regex: '^<=$'
+                - has:
+                    field: left
+                    regex: '^0$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              matches: writepos
+          - has:
+              field: operator
+              regex: '^>=$'
+          - has:
+              field: right
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^[+]$'
+                - has:
+                    matches: readpos
+  position-test:
+    any:
+      - matches: comparison
+      - matches: unread-bytes
+      - kind: unary_expression
+        has:
+          kind: parenthesized_expression
+          has:
+            matches: comparison
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
