@@ -2,16 +2,23 @@
 
 id: c-extern-decl-missing-api-macro
 language: c
-severity: warning
+severity: info
 message: >-
-  Function-local extern declaration without a recognized ZEND_API marker.
-  Verify that the declaration matches the exported definition.
+  This extern declaration inside a function names a PHP or Zend variable
+  without ZEND_API, PHPAPI or SAPI_API. On Windows an extension needs the
+  marker to import a variable from the PHP DLL. Include the header that
+  declares it, or add the marker of the original definition.
 note: >-
-  This single-file check recognizes only ZEND_API parsed as a direct
-  type_identifier child of the declaration. It does not verify macro placement
-  or recognize other export conventions. It can also flag function prototypes
-  and plain extern declarations that need no export macro. It does not resolve
-  definitions, linkage, or export status.
+  Matches variables whose name starts with zend_, php_ or sapi_, with or
+  without a leading underscore, function pointers such as zend_execute_ex,
+  and a few others such as executor_globals, spl_ce_RuntimeException and
+  std_object_handlers. Skipped when a marker that ends in API or DLIMPORT,
+  or any __declspec modifier, is present. In a list of several names, older
+  ast-grep releases check only the first. Function prototypes are skipped
+  because they link without the marker. It does not look up the definition,
+  so a variable that is local to one extension also matches, and so does a
+  variable such as module_registry or file_globals in code that has nothing
+  to do with PHP.
 rule:
   kind: declaration
   all:
@@ -23,12 +30,17 @@ rule:
         stopBy: end
     - not:
         has:
-          kind: type_identifier
-          regex: '^ZEND_API$'
+          any:
+            - kind: type_identifier
+              regex: '^[A-Z][A-Z0-9_]*(API|DLIMPORT)$'
+            - kind: ms_declspec_modifier
+    - has:
+        field: declarator
+        regex: '^[*\s]*(const\s+)?((_?(zend|php|sapi)_\w+|spl_ce_\w+|std_object_handlers|module_registry|(executor|compiler|core|basic|file|ps)_globals(_id)?)\s*(\[[^\]]*\]\s*)*|\(\s*\*+\s*(_?(zend|php|sapi)_\w+|spl_ce_\w+|std_object_handlers|module_registry|(executor|compiler|core|basic|file|ps)_globals(_id)?)\s*\)\s*\([\s\S]*\))$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
