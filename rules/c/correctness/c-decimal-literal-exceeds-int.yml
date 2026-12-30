@@ -2,30 +2,43 @@
 
 id: c-decimal-literal-exceeds-int
 language: c
-severity: warning
+severity: info
 message: >-
-  Decimal integer literal has no L or U suffix and may exceed INT_MAX; its
-  type is implementation-dependent.
+  Decimal integer literal without a suffix is larger than a 32-bit INT_MAX.
+  It then has type long or long long depending on the platform, and no
+  standard type above LLONG_MAX. This matters in variable arguments and
+  mixed arithmetic. Add LL or use INT64_C; above LLONG_MAX use ULL or
+  UINT64_C.
 note: >-
-  Syntactic check only. Matches decimal integer literals with no suffix and
-  does not evaluate the literal's value, so literals at or below INT_MAX and
-  hex literals are not distinguished by magnitude here; it does not resolve
-  target type sizes or context.
+  Matches decimal integer literals above 2147483647, also with a sign, that
+  have no suffix. Arguments of INT64_C and its relatives and preprocessor
+  conditions are skipped. Literals with digit separators and literals in a
+  #define body are not covered. Hex and octal literals follow other rules
+  and are not covered. It does not check how the value is used; an
+  assignment to a type that holds it is correct in C99 and later.
 rule:
-  pattern: '$LIT'
   kind: number_literal
-  regex: '^[1-9][0-9]*$'
+  regex: '^[-+]?([1-9][0-9]{10,}|[3-9][0-9]{9}|2[2-9][0-9]{8}|21[5-9][0-9]{7}|214[8-9][0-9]{6}|2147[5-9][0-9]{5}|214749[0-9]{4}|214748[4-9][0-9]{3}|2147483[7-9][0-9]{2}|21474836[5-9][0-9]{1}|214748364[8-9])$'
   not:
-    regex: '^[0-9]{1,9}$'
+    any:
+      - inside:
+          kind: argument_list
+          follows:
+            regex: '^U?INT(MAX|(_LEAST|_FAST)?[0-9]+)_C$|^G_GU?INT64_CONSTANT$'
+      - inside:
+          stopBy: end
+          field: condition
+          any:
+            - kind: preproc_if
+            - kind: preproc_elif
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a 10-digit literal at or below INT_MAX such as 1000000000 or 2147483647 is flagged although it fits int (digit count only)'
   cwe: 'CWE-681'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/681.html'
   taxonomy_source_ids: 'CWE-681'
