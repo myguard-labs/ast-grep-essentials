@@ -4,25 +4,63 @@ id: sh-copy-source-from-tmp
 language: bash
 severity: warning
 message: >-
-  This cp or mv copies a file whose literal source path starts under /tmp/, a
-  shared writable directory.
+  cp, mv or install reads a literal source path from /tmp, a shared writable
+  directory. Verify ownership and resolve symlinks before placing the file
+  in a trusted location.
 note: >-
-  Matches only a literal /tmp/ source operand in a cp or mv command by syntax;
-  does not check file ownership, permissions, symlinks, or runtime values.
+  Distinguishes source operands from a final destination and from
+  -t/--target-directory values. Direct, path-qualified, quoted and simple
+  sudo-prefixed cp, mv and install commands are covered, including
+  literal-prefix concatenations. install directory-creation mode is
+  excluded. It does not inspect ownership, permissions, symlinks, runtime
+  expansions or uncommon option grammars.
+utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+      - kind: concatenation
+  copy-command:
+    kind: command
+    any:
+      - has:
+          field: name
+          kind: command_name
+          regex: '^["'']?(?:[^"''[:space:]]*/)?(?:cp|mv|install)["'']?$'
+      - regex: '^sudo(?:[ \t]+--)?[ \t]+["'']?(?:[^"''[:space:]]*/)?(?:cp|mv|install)["'']?(?:[ \t]|$)'
+  target-directory-option:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?(?:-t|--target-directory)["'']?$'
+  tmp-source:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?/tmp(?:/|["'']?$)'
+      - not:
+          follows: {stopBy: neighbor, matches: target-directory-option}
+      - any:
+          - precedes:
+              stopBy: end
+              not: {regex: '^["'']?-'}
+          - follows:
+              stopBy: end
+              matches: argument-token
+              regex: '^["'']?(?:-t|--target-directory)'
 rule:
   all:
-    - kind: command
-    - pattern: '$CMD $$$ARGS'
-    - has:
-        field: name
-        regex: '^(cp|mv)$'
-    - has:
-        kind: word
-        regex: '^/tmp/'
+    - matches: copy-command
+    - not:
+        all:
+          - regex: '^(?:sudo[ \t]+(?:--[ \t]+)?)?["'']?(?:[^"''[:space:]]*/)?install["'']?[ \t]'
+          - has:
+              matches: argument-token
+              regex: '^["'']?(?:-[bCcDpsvT]*d[A-Za-z0-9]*|--directory)["'']?$'
+    - has: {matches: tmp-source}
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -31,7 +69,3 @@ metadata:
   owasp: 'A01:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/377.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'cp /etc/hosts /tmp/hosts.bak: flagged although /tmp is only the destination'
-  todo_cases:
-    - 'sudo cp /tmp/x /usr/local/bin/x'
-    - 'install /tmp/x /etc/x'
