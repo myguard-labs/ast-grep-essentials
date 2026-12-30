@@ -2,28 +2,75 @@
 
 id: c-char-ptr-local-returned-as-void-ptr
 language: c
-severity: warning
+severity: info
 message: >-
   A local declared as char * is returned from a function declared to return
-  void *.
-note: |-
-  C converts char * to void * implicitly, so this is a style signal and not a type error.
-  Only a narrow syntactic form is matched: a (void) parameter list and a body with an
-  initialized char * local followed by a return of that same name. Parameters or
-  further statements are not covered. It does not resolve types across files or aliasing.
+  void *. The conversion is implicit and well defined; declare the local as
+  void * if its bytes are never accessed as char.
+note: >-
+  Style signal, not a type error. Only a narrow form is matched: a function
+  with a (void) parameter list, with or without static or inline, whose body
+  holds an initialized char * local and a return of that same name. Comments
+  in the body are ignored. An initializer that mentions the local itself, as
+  in sizeof *buf, is skipped. Functions with parameters or further
+  statements are not covered.
 rule:
-  pattern: |
-    void *$F(void) {
-      char *$RET = $INIT;
-      return $RET;
-    }
+  kind: function_definition
+  all:
+    - has:
+        field: type
+        regex: '^void$'
+    - has:
+        field: declarator
+        kind: pointer_declarator
+        has:
+          field: declarator
+          kind: function_declarator
+          all:
+            - has:
+                field: declarator
+                kind: identifier
+            - has:
+                field: parameters
+                regex: '^[(]\s*void\s*[)]$'
+    - not:
+        has:
+          kind: type_qualifier
+    - has:
+        field: body
+        has:
+          pattern: 'char *$RET = $INIT;'
+          # sizeof *ret in the initializer needs the char type.
+          not:
+            has:
+              kind: init_declarator
+              has:
+                field: value
+                has:
+                  kind: identifier
+                  pattern: $RET
+                  stopBy: end
+          nthChild:
+            position: 1
+            ofRule:
+              not:
+                kind: comment
+          precedes:
+            pattern: 'return $RET;'
+            stopBy:
+              not:
+                kind: comment
+            nthChild:
+              position: 1
+              reverse: true
+              ofRule:
+                not:
+                  kind: comment
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void *f(void) { char *ret = 0; /* x */ return ret; }'

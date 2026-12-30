@@ -8,6 +8,15 @@ valid:
   - 'char *make(void) { char *buf = 0; return buf; }'
   - 'void *make(void) { int *buf = 0; return buf; }'
   - 'void *make(void) { char *buf = 0; buf = other; return buf; }'
+  - 'void *f(void) { char *buf = calloc(256, sizeof *buf); return buf; }'
+  - 'void *(*f(int id))(void) { char *sym = lookup(id); return sym; }'
+  - 'void *f(void) { const char *name = "guest"; return name; }'
+  - 'void *f(size_t n) { char *buf = malloc(n); return buf; }'
+  - 'void **f(void) { char *ret = 0; return ret; }'
+  - 'const void *f(void) { char *ret = 0; return ret; }'
+  - 'void *f(void) { lock(); char *ret = 0; return ret; }'
+  - 'void *f(void) { char *ret = 0; return ret; unlock(); }'
+  - 'void f(void) { char *ret = 0; return ret; }'
 invalid:
   - 'void *f(void) { char *ret = 0; return ret; }'
   - |-
@@ -21,3 +30,7 @@ invalid:
     void *f(void) { char *ret = 0; return ret; }
   - 'void *make(void) { char *buf = 0; return buf; }'
   - 'void *make(void) { char *buf = NULL; return buf; }'
+  - 'static void *f(void) { char *buf = ctx->buf; return buf; }'
+  - 'void *f(void) { char *ret = 0; /* x */ return ret; }'
+  - 'static void *f(void) { char *buf = malloc(64); return buf; }'
+  - 'static inline void *f(void) { /* shared */ char *buf = pool; return buf; /* never NULL */ }'
