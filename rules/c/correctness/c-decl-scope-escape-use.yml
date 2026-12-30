@@ -2,49 +2,138 @@
 
 id: c-decl-scope-escape-use
 language: c
-severity: warning
+severity: info
 message: >-
-  A name declared inside an earlier nested block is used after that block
-  closes.
-note: |-
-  Syntactic approximation: compares an if statement only with an if statement
-  immediately before it, and tracks only the first initialized plain or pointer
-  variable found there. Does not check for outer declarations, shadowing, or
-  other scopes.
+  A variable declared inside the previous if statement is used in this one.
+  That variable no longer exists here, so the use refers to an outer
+  variable of the same name, if there is one, and the inner value is lost.
+note: >-
+  Compares an if statement only with an if statement immediately before it,
+  and looks at initialized plain, pointer and array variables declared
+  anywhere inside that one. The pair is skipped when the second if statement
+  declares the name itself, assigns it or takes its address, unless its
+  condition reads the name before that. A new declaration as a function
+  pointer is not recognized, and a condition such as h(&x) == 0 && x still
+  matches. It does not look for the outer declaration or check whether the
+  shadowing is intended.
+utils:
+  declarator-of:
+    any:
+      - kind: identifier
+        pattern: $X
+      - any:
+          - kind: pointer_declarator
+          - kind: array_declarator
+        has:
+          field: declarator
+          matches: declarator-of
+  sets:
+    any:
+      - kind: init_declarator
+        has:
+          field: declarator
+          matches: declarator-of
+      - kind: declaration
+        has:
+          matches: declarator-of
+      - kind: pointer_expression
+        pattern: '&$X'
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $X
+          - has:
+              field: operator
+              regex: '^=$'
+  reads-first:
+    kind: identifier
+    pattern: $X
+    not:
+      any:
+        - inside:
+            kind: assignment_expression
+            field: left
+            matches: sets
+        - inside:
+            matches: sets
+            kind: pointer_expression
+        - inside:
+            stopBy: end
+            kind: sizeof_expression
+        - inside:
+            stopBy:
+              kind: parenthesized_expression
+              inside:
+                kind: if_statement
+            follows:
+              stopBy: end
+              any:
+                - matches: sets
+                - has:
+                    stopBy: end
+                    matches: sets
 rule:
   all:
     - kind: if_statement
     - follows:
-        kind: if_statement
+        stopBy:
+          not:
+            kind: comment
+        all:
+          - kind: if_statement
+          - has:
+              stopBy: end
+              kind: init_declarator
+    - has:
+        stopBy: end
+        all:
+          - kind: identifier
+          - pattern: $X
+          - inside:
+              stopBy: end
+              all:
+                - kind: if_statement
+                - follows:
+                    stopBy:
+                      not:
+                        kind: comment
+                    all:
+                      - kind: if_statement
+                      - has:
+                          stopBy: end
+                          all:
+                            - kind: init_declarator
+                            - has:
+                                field: declarator
+                                matches: declarator-of
+                - any:
+                    - not:
+                        has:
+                          stopBy: end
+                          matches: sets
+                    - has:
+                        field: condition
+                        has:
+                          stopBy: end
+                          matches: reads-first
+    - follows:
+        stopBy:
+          not:
+            kind: comment
         has:
           stopBy: end
           kind: init_declarator
           has:
             field: declarator
-            any:
-              - kind: identifier
-                pattern: '$X'
-              - kind: pointer_declarator
-                has:
-                  stopBy: end
-                  kind: identifier
-                  pattern: '$X'
-    - has:
-        stopBy: end
-        all:
-          - kind: identifier
-          - pattern: '$X'
+            matches: declarator-of
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    `if (a) { int t = 0; } if (a > 1) { int t = 2; (void)t; }` is flagged
-    although the second block declares its own t
   todo_cases:
     - 'void g(int a) { if (a) { int t = 0; } puts("x"); if (t) { } }'
-    - 'void f(int a) { if (a) { int u = 0; int t = 0; } if (t) { } }'
