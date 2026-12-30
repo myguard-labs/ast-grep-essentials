@@ -4,23 +4,25 @@ id: c-include-backslash-path
 language: c
 severity: warning
 message: >-
-  Angle-bracket include contains a backslash, which some preprocessors do not
-  recognize as a directory separator. Use forward slashes for portability.
+  This include path contains a backslash. Its meaning depends on the
+  compiler, and only Windows compilers read it as a directory separator. Use
+  a forward slash, which works everywhere.
 note: >-
-  Purely syntactic check on the literal angle-bracket include text; it does
-  not verify that the header exists or how the build resolves paths.
+  Matches a backslash in the path of an #include with angle brackets or
+  quotes. It does not check whether the header exists.
 rule:
   kind: preproc_include
   has:
-    kind: system_lib_string
+    field: path
+    any:
+      - kind: system_lib_string
+      - kind: string_literal
     regex: '\\'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '#include "sys\types.h"'
