@@ -9,73 +9,91 @@ message: >-
   replace transferred data. Pin the host key in a managed known_hosts file and
   keep strict checking enabled.
 note: >-
-  Matches -o StrictHostKeyChecking=no and the joined -oStrictHostKeyChecking=no
-  form (also the ssh_config space separator inside one quoted token, and the
-  synonyms off and false) in the client-option region of direct or `command`-prefixed ssh, scp, or
-  sftp commands, including quoted option tokens. Options following `--`, or
-  immediately following an ordinary operand, are excluded so remote-command
-  data is not mistaken for a client setting. This conservative boundary can
-  miss an option after another option's separate value. It does not resolve
-  other wrappers, aliases, config files, or options supplied through
-  arrays/variables. `accept-new` is not matched: it has first-contact risk but
-  rejects changed keys and is a different policy decision.
+  Matches -o StrictHostKeyChecking=no and the joined
+  -oStrictHostKeyChecking=no form, also after clustered flags, with the
+  ssh_config space separator inside one quoted token, and with the synonyms
+  off and false. It covers ssh, autossh, scp and sftp, by name, path or
+  through a wrapper such as command, sudo, timeout or sshpass. Only the
+  client-option region is read: options before the host and, for ssh,
+  directly after it. Anything after a double dash or inside the remote
+  command is data. An unquoted variable that stands where the options are is
+  stepped over. It does not resolve other wrappers, aliases, config files,
+  or options supplied through arrays or variables, nor an ssh command held
+  in a string for rsync or git. `accept-new` is not matched: it has
+  first-contact risk but rejects changed keys and is a different policy
+  decision.
 utils:
   argument-token:
     any:
       - kind: word
       - kind: string
       - kind: raw_string
+      - kind: concatenation
+  wrapper-command:
+    kind: command
+    has:
+      field: name
+      regex: '^(?:[^"''[:space:]]*/)?(?:sudo|doas|command|exec|env|nice|nohup|time|timeout|chroot|busybox|setsid|docker|podman|xargs|find|arch|sshpass)$|^"?\$\{?SUDO\}?"?$'
+  client-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:ssh|autossh|scp|sftp)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  ssh-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:ssh|autossh)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  sftp-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:sftp)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
   unsafe-setting:
     matches: argument-token
-    regex: (?i)^["']?StrictHostKeyChecking(\s*=\s*|\s+)(no|off|false)["']?$
-  ordinary-operand:
+    regex: (?i)^["']?StrictHostKeyChecking(\s*=\s*|\s+)["']?(no|off|false)["']?$
+  separate-option-flag:
+    regex: '^["'']?-[46AaCfGgKkMNnqsTtVvXxYyr3p]*o["'']?$'
+  joined-unsafe-option:
     matches: argument-token
-    regex: ^["']?[^-'"].*$
-  option-barrier:
-    matches: argument-token
-    regex: ^["']?--["']?$
-  unsafe-option-shape:
-    all:
-      - matches: argument-token
+    regex: (?i)^["']?-(?-i:[46AaCfGgKkMNnqsTtVvXxYyr3p]*o)["']?StrictHostKeyChecking(\s*=\s*|\s+)["']?(no|off|false)["']?$
+  # An option, the separate value of one, or a variable named like an option list.
+  option-part:
+    any:
+      - regex: '^["'']?-'
+        not: {regex: '^["'']?--["'']?$'}
+      - follows: {matches: value-flag}
+      - regex: '(?i)^["'']?\$\{?(?:[a-z0-9_]*opt(?:ion)?s|(?:[a-z0-9_]*_)?(?:opt|option|args?|flags?))(?:[^a-z0-9_]|$)'
+  # The letters that take a separate value differ between the clients.
+  value-flag:
+    any:
+      - regex: '^["'']?-[46AaCfGgKkMNnqsTtVvXxYyr3p]*[cDFiJloPS]["'']?$'
+      - regex: '^["'']?-[46AaCfGgKkMNnqsTtVvXxYyr3p]*[BbEeILmOpQRWw]["'']?$'
+        follows: {stopBy: end, matches: ssh-word}
+      - regex: '^["'']?-[46AaCfGgKkMNnqsTtVvXxYyr3p]*[BbRsX]["'']?$'
+        follows: {stopBy: end, matches: sftp-word}
+  # ssh also reads options that directly follow the host.
+  host-operand:
+    not: {regex: '^["'']?--["'']?$'}
+    any:
+      - follows: {stopBy: {not: {matches: option-part}}, matches: ssh-word}
       - any:
-          - regex: (?i)^["']?-oStrictHostKeyChecking(\s*=\s*|\s+)(no|off|false)["']?$
-          - all:
-              - regex: ^["']?-o["']?$
-              - precedes: {matches: unsafe-setting}
+          - kind: simple_expansion
+          - kind: expansion
+        follows: {stopBy: {not: {matches: option-part}}, matches: client-word}
   unsafe-option:
-    all:
-      - matches: unsafe-option-shape
-      - not: {follows: {matches: ordinary-operand}}
-      - not:
-          follows:
-            stopBy: end
-            matches: option-barrier
-  wrapped-client:
-    all:
-      - matches: argument-token
-      - regex: '^["'']?(ssh|scp|sftp)["'']?$'
-      - any:
-          - follows:
-              kind: command_name
-              regex: '^["'']?command["'']?$'
-          - follows:
-              matches: option-barrier
-              follows:
-                kind: command_name
-                regex: '^["'']?command["'']?$'
-  wrapped-unsafe-option:
-    all:
-      - matches: unsafe-option-shape
-      - not:
-          follows:
-            stopBy: {matches: wrapped-client}
-            matches: option-barrier
-      - follows:
-          stopBy:
-            all:
-              - matches: ordinary-operand
-              - not: {matches: wrapped-client}
-          matches: wrapped-client
+    any:
+      - matches: joined-unsafe-option
+      - matches: separate-option-flag
+        precedes: {matches: unsafe-setting}
+    follows:
+      stopBy: {not: {matches: option-part}}
+      any:
+        - matches: client-word
+        - matches: host-operand
 transform:
   FIXED:
     rewrite:
@@ -86,10 +104,9 @@ rewriters:
   - id: joined-option-to-yes
     rule:
       pattern: $TOK
-      regex: (?i)^["']?-oStrictHostKeyChecking(\s*=\s*|\s+)(no|off|false)["']?$
-      any:
+      matches: joined-unsafe-option
+      all:
         - matches: unsafe-option
-        - matches: wrapped-unsafe-option
     transform:
       REPL:
         replace:
@@ -102,11 +119,7 @@ rewriters:
     rule:
       pattern: $TOK
       matches: unsafe-setting
-      follows:
-        regex: ^["']?-o["']?$
-        any:
-          - matches: unsafe-option
-          - matches: wrapped-unsafe-option
+      follows: {matches: unsafe-option}
     transform:
       REPL:
         replace:
@@ -118,14 +131,11 @@ fix: $FIXED
 rule:
   kind: command
   pattern: $CMD
-  any:
-    - all:
-        - has:
-            field: name
-            regex: ^["']?(ssh|scp|sftp)["']?$
-        - has: {matches: unsafe-option}
-    - has: {matches: wrapped-unsafe-option}
+  has: {matches: unsafe-option}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
