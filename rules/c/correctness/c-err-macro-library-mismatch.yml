@@ -4,23 +4,28 @@ id: c-err-macro-library-mismatch
 language: c
 severity: warning
 message: >-
-  Error macro names one library but raises an error under a different ERR_LIB_
-  constant.
+  This error macro is named after one library but raises the error under a
+  different ERR_LIB_ constant, so the error is reported for the wrong
+  library.
 note: >-
-  Textual check limited to the BNerr macro; ast-grep cannot correlate a macro
-  name prefix with the ERR_LIB_ suffix generically, and no other wrappers are
-  covered.
+  Compares the prefix of a macro such as RSAerr or X509V3err with the
+  ERR_LIB_ constant in its ERR_raise or ERR_raise_data call. Only the
+  library prefixes of OpenSSL that are listed in the rule are covered, and
+  the constant must be written in the macro itself. A macro with several
+  calls is skipped when one of them, or a comment in the macro, uses the
+  matching constant.
 rule:
   kind: preproc_function_def
   all:
-    - regex: '^#\s*define\s+BNerr\s*\('
-    - regex: 'ERR_raise\(\s*ERR_LIB_'
+    - regex: '^#\s*define\s+(BN|RSA|DH|EVP|BUF|OBJ|PEM|DSA|X509|ASN1|CONF|CRYPTO|EC|SSL|BIO|PKCS7|X509V3|PKCS12|RAND|DSO|ENGINE|OCSP|UI|COMP|ECDSA|ECDH|OSSL_STORE|CMS|TS|CT|ASYNC|KDF|SM2|HMAC|SYS)err\s*\('
+    - regex: 'ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_'
     - not:
-        regex: 'ERR_raise\(\s*ERR_LIB_BN\b'
+        regex: >-
+          (?s)^#\s*define\s+(BNerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_BN\b|RSAerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_RSA\b|DHerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_DH\b|EVPerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_EVP\b|BUFerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_BUF\b|OBJerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_OBJ\b|PEMerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_PEM\b|DSAerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_DSA\b|X509err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_X509\b|ASN1err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_ASN1\b|CONFerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_CONF\b|CRYPTOerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_CRYPTO\b|ECerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_EC\b|SSLerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_SSL\b|BIOerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_BIO\b|PKCS7err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_PKCS7\b|X509V3err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_X509V3\b|PKCS12err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_PKCS12\b|RANDerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_RAND\b|DSOerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_DSO\b|ENGINEerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_ENGINE\b|OCSPerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_OCSP\b|UIerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_UI\b|COMPerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_COMP\b|ECDSAerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_ECDSA\b|ECDHerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_ECDH\b|OSSL_STOREerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_OSSL_STORE\b|CMSerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_CMS\b|TSerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_TS\b|CTerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_CT\b|ASYNCerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_ASYNC\b|KDFerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_KDF\b|SM2err\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_SM2\b|HMACerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_HMAC\b|SYSerr\b.*ERR_raise(_data)?[\s\\]*\([\s\\]*ERR_LIB_SYS\b)
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
