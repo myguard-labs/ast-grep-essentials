@@ -4,21 +4,28 @@ id: c-err-raise-lib-sys-in-ssl
 language: c
 severity: warning
 message: >-
-  ERR_raise or ERR_raise_data reports under ERR_LIB_SYS; review whether the
-  library code is misattributed.
+  ERR_LIB_SYS expects a system error number such as errno, but this call
+  passes a library reason code. OpenSSL then reports an unrelated system
+  error. Use the ERR_LIB_ constant of the library that raises the error.
 note: >-
-  Matches the literal call syntax only; it does not check that the file is
-  part of the TLS/SSL code or that the sys error is unintended.
+  Matches ERR_raise and ERR_raise_data calls with ERR_LIB_SYS and a reason
+  constant such as ERR_R_INTERNAL_ERROR or SSL_R_BAD_LENGTH. Calls that pass
+  errno or get_last_sys_error() are the correct use and are skipped. Reasons
+  written as any other expression are not checked.
 rule:
-  pattern: '$FN(ERR_LIB_SYS, $$$ARGS)'
+  any:
+    - pattern: '$FN(ERR_LIB_SYS, $REASON)'
+    - pattern: '$FN(ERR_LIB_SYS, $REASON, $$$ARGS)'
 constraints:
   FN:
     regex: '^ERR_raise(_data)?$'
+  REASON:
+    kind: identifier
+    regex: '^[A-Z][A-Z0-9_]*_R_[A-Z0-9_]+$'
 metadata:
-  known_false_positives: '`ERR_raise_data(ERR_LIB_SYS, errno, "fopen()")` after a failed system call is reported although it is the documented system-error idiom'
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
