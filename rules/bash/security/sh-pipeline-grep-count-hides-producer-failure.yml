@@ -14,7 +14,15 @@ note: >-
 rule:
   kind: command_substitution
   not:
-    matches: pipefail-active
+    any:
+      - matches: pipefail-active
+      # An explicit check of the earlier stages.
+      - regex: '\bPIPESTATUS\b'
+      # set -o pipefail && producer | filter || fallback
+      - has:
+          matches: pipefail-on
+          precedes: {regex: '^&&$'}
+          stopBy: {not: {any: [{kind: list}, {kind: redirected_statement}]}}
   has:
     all:
       - nthChild:
@@ -33,6 +41,15 @@ rule:
       # command on the same logical line. Glued extglob and process
       # substitution keep `!` inside a command word.
       - not:
+          not:
+            has:
+              matches: negated-guard
+              stopBy:
+                not:
+                  any:
+                    - kind: list
+                    - kind: pipeline
+                    - kind: redirected_statement
           regex: >-
             (?x)^
             (?:t(?:\\\n)*i(?:\\\n)*m(?:\\\n)*e
@@ -45,7 +62,10 @@ rule:
             )
       - any:
           - matches: pipeline-fallback
-          - kind: list
+          # A redirect on the last fallback wraps the whole list.
+          - any:
+              - kind: list
+              - kind: redirected_statement
             has:
               matches: pipeline-fallback
               stopBy:
@@ -59,42 +79,109 @@ rule:
                   kind: pipeline
 utils:
   pipeline-statement:
+    kind: pipeline
+    not: {has: {matches: negated-stage}}
+  # A group returns the status of its last pipeline.
+  grouped-pipeline:
     any:
-      - kind: pipeline
+      - kind: compound_statement
+      - kind: subshell
+    has: {matches: group-tail}
+  group-tail:
+    not: {follows: {stopBy: end, matches: pipefail-on}}
+    nthChild: {position: 1, reverse: true}
+    any:
+      - matches: pipeline-statement
+      - kind: list
+        has: {matches: group-tail}
       - kind: redirected_statement
-        has: {kind: pipeline}
+        has:
+          any:
+            - matches: pipeline-statement
+            - kind: list
+              has: {matches: group-tail}
+  # Glued forms such as !(x) or a continued !word are command words.
+  negated-stage:
+    any:
+      - kind: redirected_statement
+        has: {matches: negated-stage}
+      # The redirect of a stage after && wraps the whole list.
+      - kind: list
+        has: {matches: negated-stage, nthChild: {position: 1, reverse: true}}
+      - kind: negated_command
+        regex: '^!(?:\\\n)*[\x20\t](?:[\x20\t]|\\\n)*[^\\\s#]'
   pipeline-fallback:
     kind: list
     has:
       any:
         - matches: pipeline-statement
-        - kind: list
+        - matches: grouped-pipeline
+        - kind: redirected_statement
+          has: {matches: grouped-pipeline}
+        - any:
+            - kind: list
+            - kind: redirected_statement
           has:
             matches: pipeline-statement
-            stopBy: {not: {kind: list}}
+            stopBy: {not: {any: [{kind: list}, {kind: redirected_statement}]}}
       precedes: {regex: '^\|\|$'}
+  # A leading ! on a guard step negates that step, not a later pipeline.
+  negated-guard:
+    any:
+      - matches: negated-stage
+      - kind: pipeline
+        has: {matches: negated-stage}
+    precedes: {regex: '^(?:&&|\|\|)$'}
   pipefail-set:
     kind: command
     all:
       - has: {field: name, regex: '^set$'}
       - has:
           regex: '^["'']?pipefail["'']?$'
-          follows: {regex: '^-[A-Za-z]*o$'}
-  pipefail-on:
+          follows: {regex: '^-[A-Za-z]*o[A-Za-z]*$'}
+  pipefail-done:
     any:
       - matches: pipefail-set
       - any:
           - kind: list
           - kind: redirected_statement
-        has: {matches: pipefail-set}
+        has: {matches: pipefail-done, nthChild: 1}
+      # Another set command on the left always succeeds.
+      - kind: list
+        has:
+          matches: pipefail-set
+          follows: {stopBy: end, kind: command, has: {field: name, regex: '^set$'}}
+      - kind: compound_statement
+        has:
+          matches: pipefail-done
+          not: {precedes: {stopBy: end, matches: pipefail-off}}
     not: {precedes: {regex: '^&$'}}
+  # A later && step runs only when the setting on its left was reached.
+  pipefail-on:
+    any:
+      - matches: pipefail-done
+      - kind: list
+        has:
+          matches: pipefail-set
+          follows: {regex: '^&&$'}
+          stopBy: {not: {kind: list}}
+        precedes: {regex: '^&&$'}
   pipefail-off:
-    kind: command
-    all:
-      - has: {field: name, regex: '^set$'}
-      - has:
-          regex: '^["'']?pipefail["'']?$'
-          follows: {regex: '^\+[A-Za-z]*o$'}
+    any:
+      - kind: command
+        all:
+          - has: {field: name, regex: '^set$'}
+          - has:
+              regex: '^["'']?pipefail["'']?$'
+              follows: {regex: '^\+[A-Za-z]*o[A-Za-z]*$'}
+      - any:
+          - kind: list
+          - kind: redirected_statement
+        has: {matches: pipefail-off, nthChild: 1}
+      - kind: compound_statement
+        has:
+          matches: pipefail-off
+          not: {precedes: {stopBy: end, matches: pipefail-set}}
   # Commands of the then branch are siblings of the other branches.
   other-branch:
     any:
