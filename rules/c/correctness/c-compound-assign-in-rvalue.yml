@@ -2,36 +2,37 @@
 
 id: c-compound-assign-in-rvalue
 language: c
-severity: warning
+severity: info
 message: >-
-  Compound assignment used as the right operand of another assignment; review
-  the side effect on the operand.
-note: |-
+  The value of a compound assignment is assigned again in the same
+  statement. Check that the inner variable is meant to change too.
+note: >-
   Syntactic shape only. Matches any compound assignment (+=, -=, *=, /=, %=,
-  <<=, >>=, &=, ^= or |=) used as the whole right side of a plain assignment,
-  either bare or inside one pair of parentheses. It does not prove the mutated
+  <<=, >>=, &=, ^= or |=) used as the whole right side of another
+  assignment, plain or compound, or as the whole initializer of a variable,
+  either bare or inside one pair of parentheses. The form is often
+  deliberate, as in out[n] = iv[n] ^= in[n]. It does not prove the mutated
   value is read incorrectly or resolve aliasing, types, or evaluation order.
 rule:
-  kind: assignment_expression
-  all:
-    - has:
+  any:
+    - kind: assignment_expression
+      has:
         field: right
-        any:
-          - matches: compound-assign
-          - kind: parenthesized_expression
-            has:
-              matches: compound-assign
-    - pattern: '$LHS = $RHS'
+        matches: value
+      not:
+        matches: cxx-operator
+    - kind: init_declarator
+      has:
+        field: value
+        matches: value
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void h(int x, int y, int z) { x ^= y ^= z; }'
   cwe: 'CWE-480'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/480.html'
   taxonomy_source_ids: 'CWE-480'
@@ -39,14 +40,23 @@ metadata:
 utils:
   compound-assign:
     kind: assignment_expression
+    has:
+      field: operator
+      regex: '^([-+*/%&|^]|<<|>>)=$'
+    not:
+      matches: cxx-operator
+  # T &operator^=(...) in a C++ header.
+  cxx-operator:
+    all:
+      - has:
+          field: left
+          regex: '^operator$'
+      - has:
+          field: right
+          regex: '^[(]'
+  value:
     any:
-      - pattern: '$X += $Y'
-      - pattern: '$X -= $Y'
-      - pattern: '$X *= $Y'
-      - pattern: '$X /= $Y'
-      - pattern: '$X %= $Y'
-      - pattern: '$X <<= $Y'
-      - pattern: '$X >>= $Y'
-      - pattern: '$X &= $Y'
-      - pattern: '$X ^= $Y'
-      - pattern: '$X |= $Y'
+      - matches: compound-assign
+      - kind: parenthesized_expression
+        has:
+          matches: compound-assign
