@@ -2,21 +2,33 @@
 
 id: c-gcc-builtin-without-portable-macro
 language: c
-severity: warning
+severity: info
 message: >-
-  Direct __builtin_offsetof use; use the portable offsetof macro from
-  stddef.h.
+  This uses __builtin_offsetof directly. offsetof from stddef.h does the
+  same and works with every compiler.
 note: >-
-  Matches the literal __builtin_offsetof identifier syntax only; it does not
-  resolve macros, confirm a call parses cleanly, or cover other __builtin_
-  intrinsics.
+  Matches the name __builtin_offsetof in code. Tests of the name in a
+  preprocessor condition and macro bodies, such as a fallback definition of
+  offsetof, are skipped. A definition of __builtin_offsetof itself and a
+  test with #elifdef match too. Other __builtin_ functions are not covered.
 rule:
   kind: identifier
   regex: '^__builtin_offsetof$'
+  not:
+    any:
+      - inside:
+          stopBy: end
+          field: condition
+          any:
+            - kind: preproc_if
+            - kind: preproc_elif
+      - inside:
+          field: name
+          kind: preproc_ifdef
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

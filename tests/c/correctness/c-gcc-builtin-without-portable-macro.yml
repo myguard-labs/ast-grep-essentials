@@ -13,6 +13,26 @@ valid:
     #include <stddef.h>
     struct hdr { int len; char data[8]; };
     size_t base(void) { return offsetof(struct hdr, data); }
+  - |-
+    #if __has_builtin(__builtin_offsetof)
+    int a;
+    #endif
+  - |-
+    #if A
+    int b;
+    #elif __has_builtin(__builtin_offsetof)
+    int a;
+    #endif
+  - |-
+    #if defined(__builtin_offsetof)
+    int a;
+    #endif
+  - |-
+    #ifndef __builtin_offsetof
+    int a;
+    #endif
+  - '#define offsetof(t, m) __builtin_offsetof(t, m)'
+  - '/* __builtin_offsetof(struct s, m) */ const char *s = "__builtin_offsetof";'
 invalid:
   - 'size_t n = __builtin_offsetof(struct s, m);'
   - |-
@@ -28,3 +48,11 @@ invalid:
   - |-
     struct hdr { int len; char data[8]; };
     unsigned long base(void) { return __builtin_offsetof(struct hdr, data) + 1; }
+  - |-
+    #if defined(__GNUC__)
+    size_t n = __builtin_offsetof(struct s, m);
+    #endif
+  - |-
+    #ifdef A
+    size_t n = __builtin_offsetof(struct s, m);
+    #endif
