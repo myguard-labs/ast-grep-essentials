@@ -8,28 +8,66 @@ message: >-
   the selected value, cast the whole conditional expression.
 note: >-
   Matches an int cast of a parenthesized <, <=, >, or >= comparison in the
-  condition of a conditional expression. C relational operators return int.
+  condition of a conditional expression. C relational operators return int,
+  so the cast changes nothing. A conditional that can only select literals
+  is skipped, because such values rarely need a conversion; a literal of
+  another type, such as 1L passed as a variable argument, is therefore
+  missed.
+utils:
+  literal:
+    any:
+      - kind: number_literal
+      - kind: char_literal
+      - kind: string_literal
+      - kind: 'true'
+      - kind: 'false'
+      - kind: unary_expression
+        has:
+          field: argument
+          kind: number_literal
+      - kind: 'null'
+      - kind: concatenated_string
+      - kind: parenthesized_expression
+        has:
+          matches: literal
+      - kind: conditional_expression
+        all:
+          - has:
+              field: consequence
+              matches: literal
+          - has:
+              field: alternative
+              matches: literal
 rule:
   kind: conditional_expression
-  has:
-    field: condition
-    kind: cast_expression
-    all:
-      - has:
-          field: type
-          regex: '^int$'
-      - has:
-          field: value
-          kind: parenthesized_expression
-          has:
-            kind: binary_expression
-            has:
-              field: operator
-              regex: '^[<>]=?$'
+  all:
+    - has:
+        field: condition
+        kind: cast_expression
+        all:
+          - has:
+              field: type
+              regex: '^int$'
+          - has:
+              field: value
+              kind: parenthesized_expression
+              has:
+                kind: binary_expression
+                has:
+                  field: operator
+                  regex: '^[<>]=?$'
+    - not:
+        all:
+          - has:
+              field: consequence
+              matches: literal
+          - has:
+              field: alternative
+              matches: literal
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
