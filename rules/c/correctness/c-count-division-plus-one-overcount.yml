@@ -9,12 +9,13 @@ message: >-
 note: >-
   Syntactic match only. Matches a simple assignment, initializer or return
   whose value is a division plus one, in either order, with or without
-  parentheses. Skips a dividend that is a difference in parentheses, also
-  with a cast: (n - 1) / d + 1 rounds up for positive n, and (last - first)
-  / step + 1 counts both ends. Also skips a division by 2, which usually
-  computes a majority or a middle. Does not verify operand types, intent, or
-  whether the division can be exact. For non-negative n and positive d, n /
-  d + (n % d != 0) rounds up.
+  parentheses. A cast around the whole sum is not matched. Skips a dividend
+  in parentheses, also with a cast, that is a difference or a sum with one:
+  (n - 1) / d + 1 rounds up for positive n, and (last - first) / step + 1
+  counts both ends. Also skips a division by 2, which usually computes a
+  majority or a middle. Does not verify operand types, intent, or whether
+  the division can be exact. For non-negative n and positive d, n / d + (n %
+  d != 0) rounds up.
 utils:
   division:
     pattern:
@@ -27,6 +28,15 @@ utils:
       has:
         field: operator
         regex: '^-$'
+      stopBy:
+        not:
+          any:
+            - kind: parenthesized_expression
+            - kind: cast_expression
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^[+]$'
   count:
     any:
       - matches: plus-one
