@@ -5,68 +5,119 @@ language: bash
 severity: error
 message: >-
   Command string for a second shell built by interpolating a variable. The
-  remote or nested shell reparses the whole string, so a semicolon, a backtick
-  or a dollar-parenthesis in the value starts a command of the attacker's
-  choosing on the other side. Pass the command as separate arguments after a
-  double dash, and let the remote side receive the value as an argument rather
-  than as shell text.
+  remote or nested shell reparses the whole string, so a semicolon, a
+  backtick or a dollar-parenthesis in the value starts a command of the
+  attacker's choosing on the other side. For a nested shell, keep the
+  command text in single quotes and pass the value as a positional
+  parameter. For ssh, which joins all its operands into one string, send the
+  value on standard input or quote it for the remote shell with printf and
+  its %q conversion.
 note: >-
-  Matches ssh whose remote-command argument is a quoted multi-word string
-  containing a parameter expansion or a command substitution, and sh, bash,
-  dash carrying such a string in the -c form, and docker, podman or kubectl exec
-  whose interpolating operand is a multi-word string rather than a container or
-  pod name.
-  An ssh invocation that passes its command as argv after a double dash is
-  excluded, and so is a single-word interpolating operand such as the host. It cannot tell whether the interpolated
-  value is attacker-controlled, and a value that has already been quoted for the
-  remote shell still matches. A fully literal command string is excluded.
+  Matches ssh whose remote command is a multi-word string containing a
+  parameter expansion or a command substitution, and sh, bash, dash, zsh,
+  ksh, su and runuser whose -c operand contains one, by name, path or
+  through a wrapper such as sudo, docker exec or kubectl exec. An expansion
+  quoted with printf %q or the @Q operator is accepted, which holds only
+  when the receiving shell understands that quoting. A value that was quoted
+  into a variable on an earlier line is still reported, and it cannot tell
+  whether the value is attacker-controlled. A single-word ssh operand is not
+  reported because it may be the host, although ssh reparses it as well,
+  with or without a double dash.
 utils:
-  interpolating-string:
-    kind: string
-    has:
-      stopBy: end
-      any:
-        - kind: simple_expansion
-        - kind: expansion
-        - kind: command_substitution
   argument-token:
     any:
       - kind: word
       - kind: string
       - kind: raw_string
       - kind: concatenation
-  option-barrier:
-    matches: argument-token
-    regex: '^["'']?--["'']?$'
-  dash-c-option:
-    matches: argument-token
-    regex: '^["'']?-c["'']?$'
-  exec-verb:
-    matches: argument-token
-    regex: '^["'']?exec["'']?$'
-  ssh-command-string:
-    all:
-      - matches: interpolating-string
-      - regex: '\s'
-      - follows:
-          stopBy: end
-          matches: argument-token
+  wrapper-command:
+    kind: command
+    has:
+      field: name
+      regex: '^(?:[^"''[:space:]]*/)?(?:sudo|doas|command|exec|env|nice|nohup|time|timeout|chroot|busybox|setsid|docker|podman|xargs|find|arch|kubectl|oc|nsenter|unshare|lxc|incus|sshpass)$|^"?\$\{?SUDO\}?"?$'
+  shell-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:sh|bash|dash|zsh|ksh)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  user-switch-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:su|runuser)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  ssh-word:
+    regex: '^["'']?\\?(?:[^[:space:]]*/)?(?:ssh)["'']?$'
+    any:
+      - kind: command_name
+      - matches: argument-token
+        inside: {matches: wrapper-command}
+  shell-quoted:
+    any:
+      - kind: expansion
+        regex: '@Q\}$'
+      - kind: command_substitution
+        regex: '^\$\(\s*printf\s+(?:--\s+)?(?:''(?:[^''%]|%q)*''|"(?:[^"%$]|%q)*"|%q)\s'
+  raw-expansion:
+    any:
+      - kind: simple_expansion
+      - kind: expansion
+      - kind: command_substitution
+    not: {matches: shell-quoted}
+  interpolated-text:
+    any:
+      - matches: raw-expansion
+      - any:
+          - kind: string
+          - kind: concatenation
+        has: {stopBy: {matches: shell-quoted}, matches: raw-expansion}
+  # Options, and the value of -o or -O, stand before the -c of a shell.
+  leading-option:
+    any:
+      - regex: '^["'']?-'
+      - follows: {regex: '^[-+][A-Za-z]*[oO]$'}
+  command-option:
+    any:
+      - regex: '^["'']?-[A-Za-z]*c[A-Za-z]*["'']?$'
+        follows: {stopBy: {not: {matches: leading-option}}, matches: shell-word}
+      # After a double dash, runuser runs the command without a shell.
+      - regex: '^["'']?(?:-[A-Za-z]*c|--command)["'']?$'
+        follows: {stopBy: {regex: '^--$'}, matches: user-switch-word}
+  value-letter:
+    regex: '^["'']?-[A-Za-z0-9]*[BbcDEeFIiJLlmOoPpQRSWw]["'']?$'
+  ssh-option-part:
+    any:
+      - regex: '^["'']?-'
+      - follows: {matches: value-letter}
+  # Only before the host; a later -c or -e belongs to the remote command.
+  ssh-value-option:
+    matches: value-letter
+    follows: {stopBy: {not: {matches: ssh-option-part}}, matches: ssh-word}
+  # The host, or an option before it, has to stand between ssh and the string.
+  after-ssh-operand:
+    follows:
+      stopBy: end
+      follows: {stopBy: end, matches: ssh-word}
 rule:
   kind: command
   any:
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?ssh["'']?$'}
-        - not: {has: {matches: option-barrier}}
-        - has: {matches: ssh-command-string}
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?(sh|bash|dash|zsh|ksh)["'']?$'}
-        - has: {matches: dash-c-option}
-        - has: {matches: interpolating-string}
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?(docker|kubectl|podman)["'']?$'}
-        - has: {matches: exec-verb}
-        - has: {matches: ssh-command-string}
+    - has:
+        matches: interpolated-text
+        follows: {matches: command-option}
+    - has:
+        matches: interpolated-text
+        any:
+          - kind: string
+          - kind: concatenation
+        regex: '\s'
+        not: {follows: {matches: ssh-value-option}}
+        all:
+          - matches: after-ssh-operand
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'

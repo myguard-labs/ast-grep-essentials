@@ -3,7 +3,6 @@ valid:
 - ssh "$HOST" -- rm -rf -- "$DIR"
 - ssh deploy@host "systemctl restart app"
 - bash -c 'systemctl restart app'
-- bash ./deploy.sh "$DIR"
 - docker exec app /usr/bin/reload
 - kubectl exec pod -- ls /srv
 - rsync -a "$SRC" "$HOST:$DST"
@@ -11,6 +10,23 @@ valid:
 - '# ssh "$HOST" "rm -rf $DIR"'
 - "docker exec \"$C\" cmd"
 - "kubectl exec \"$POD\" -- cat /etc/passwd"
+- 'bash ./deploy.sh "$DIR"'
+- |-
+  bash -c 'rm -rf -- "$1"' _ "$DIR"
+- 'bash ./deploy.sh -c "$CONF"'
+- 'docker exec app grep -F "user $NAME" /var/log/app.log'
+- 'docker exec -e "GREETING=hello $NAME" app env'
+- 'ssh host "rm -rf $(printf %q "$DIR")"'
+- 'ssh host "rm -rf ${DIR@Q}"'
+- 'ssh -o "UserKnownHostsFile $FILE" host uptime'
+- 'ssh -i key -o "UserKnownHostsFile $FILE" host uptime'
+- |-
+  ssh "$HOST" "$(printf 'rm -rf -- %q' "$DIR")"
+- 'runuser -u app -- grep -c "user $NAME" /var/log/app.log'
+- 'ssh "$USER@$HOST" uptime'
+- |-
+  su - app -c 'systemctl --user restart app'
+- 'sudo -u app touch "$DIR/a b"'
 invalid:
 - ssh "$HOST" "rm -rf $DIR"
 - ssh deploy@host "systemctl restart $SERVICE"
@@ -20,3 +36,24 @@ invalid:
 - kubectl exec pod -- sh -c "cat $FILE"
 - '"ssh" host "restart $SERVICE"'
 - ssh host "restart $(cat name)"
+- 'ssh "$HOST" -- "rm -rf $DIR"'
+- 'ssh $HOST "rm -rf $DIR"'
+- 'ssh -p 22 "$HOST" "rm -rf $DIR"'
+- 'ssh "$HOST" bash -c "rm -rf $DIR"'
+- |-
+  ssh "$HOST" "$(printf 'rm -rf %s/%q' "$DIR" "$NAME") -v"
+- 'sh -ce "rm -rf $DIR"'
+- |-
+  ssh host 'rm -rf '"$DIR"
+- '/usr/bin/ssh host "rm -rf $DIR"'
+- 'sudo ssh host "rm -rf $DIR"'
+- 'bash -lc "install $PKG"'
+- 'bash -o pipefail -c "install $PKG"'
+- '/bin/sh -c "tar -xf $ARCHIVE"'
+- 'sudo sh -c "echo $VALUE > /etc/app.conf"'
+- |-
+  sh -c 'tar -xf '"$ARCHIVE"
+- 'sh -c $USER_CMD'
+- 'sh -c "rm ${DIR@Q} $OTHER"'
+- 'su - app -c "restart $SERVICE"'
+- 'runuser -u app --command "restart $SERVICE"'
