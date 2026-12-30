@@ -2,13 +2,19 @@
 
 id: c-define-reserved-double-underscore
 language: c
-severity: warning
+severity: info
 message: >-
-  Macro name beginning with a double underscore is reserved for the
-  implementation.
+  Names that begin with two underscores are reserved for the compiler and
+  the C library, so this macro can clash with one of theirs. Pick another
+  name.
 note: >-
-  Checks the names of object-like and function-like macros. It does not
-  distinguish application code from implementation code.
+  Checks the names of object-like and function-like macros, include guards
+  too. Macros that a program is meant to define are skipped, such as
+  __STDC_FORMAT_MACROS, __STDC_WANT_LIB_EXT1__ and __EXTENSIONS__, and so is
+  a fixed list of names that some compilers provide, such as __has_include,
+  __attribute__, __inline and __builtin_expect. Replacements for other
+  compiler names, such as __forceinline or __thread, still match. It does
+  not distinguish application code from code of the implementation itself.
 rule:
   any:
     - kind: preproc_def
@@ -17,10 +23,12 @@ rule:
     field: name
     kind: identifier
     regex: '^__'
+    not:
+      regex: '^__(STDC_((LIMIT|FORMAT|CONSTANT)_MACROS|WANT_\w+)|EXTENSIONS__|USE_MINGW_ANSI_STDIO|APPLE_USE_RFC_(2292|3542)|has_(include(_next)?|embed|(c_|cpp_|declspec_)?attribute|(constexpr_)?builtin|feature|extension|warning)|builtin_\w+|(inline|restrict|typeof|asm|volatile|const|signed|alignof|attribute|extension)(__)?|func__|FUNCTION__|declspec)$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
