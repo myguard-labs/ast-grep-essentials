@@ -4,18 +4,40 @@ id: c-if-empty-body-semicolon
 language: c
 severity: warning
 message: >-
-  This if statement has an empty body, so the following statement runs
-  unconditionally.
+  The ';' after this if condition is its whole body, so the condition
+  controls nothing and a statement after it always runs. Remove the ';' or
+  write the intended body.
 note: >-
-  Matches a syntactic if statement whose consequence is a bare empty statement
-  ';'. It does not check semantics, macros, or whether the empty body is
-  intentional.
+  Matches an if statement without an else whose body is only ';'. An empty
+  branch that has an else or a comment before the ';' is skipped, because
+  that form is usually deliberate. A condition that the parser cannot read,
+  such as a macro call with a type as argument, is skipped too. It does not
+  check whether the empty body is intended.
 rule:
-  pattern: 'if ($COND);'
+  kind: if_statement
+  all:
+    - has:
+        field: consequence
+        kind: expression_statement
+        regex: '^;$'
+    - not:
+        has:
+          any:
+            - kind: else_clause
+            - kind: comment
+            - kind: ERROR
+    - not:
+        has:
+          field: condition
+          any:
+            - regex: '^\(\s*(const\s+)?auto\b'
+            - has:
+                stopBy: end
+                kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
