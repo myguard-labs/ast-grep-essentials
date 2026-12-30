@@ -8,23 +8,68 @@ message: >-
   is passed.
 note: >-
   Syntactic match only. It flags a parenthesized comma expression used
-  directly as a sole or listed call argument and does not check types, macro
-  expansion, or whether the sequence operator was intended.
+  directly as a sole or listed call argument. Calls of upper-case names are
+  skipped as macros, and so is the double-parenthesis logging idiom, a
+  statement such as trace((stream, "text", n)) whose last argument is a list
+  with a string literal, unless the callee is named *printf, syslog, warn,
+  err, puts, fputs or perror. Other lower-case macros that unpack such a
+  list are still reported, and it does not check types or whether the comma
+  operator was intended.
+utils:
+  comma-group:
+    kind: parenthesized_expression
+    has:
+      kind: comma_expression
+      stopBy:
+        not:
+          kind: parenthesized_expression
+  # name((stream, "text", ...)); hands an argument list to a macro.
+  log-idiom:
+    inside:
+      kind: expression_statement
+    not:
+      has:
+        field: function
+        regex: '^(\w*printf|v?syslog|v?warnx?|v?errx?|puts|fputs|perror)$'
+    has:
+      field: arguments
+      has:
+        kind: parenthesized_expression
+        not:
+          precedes:
+            regex: '^,$'
+            stopBy:
+              not:
+                kind: comment
+        has:
+          kind: comma_expression
+          has:
+            any:
+              - kind: string_literal
+              - kind: concatenated_string
+            stopBy:
+              not:
+                any:
+                  - kind: comma_expression
+                  - kind: conditional_expression
 rule:
   kind: call_expression
-  has:
-    kind: argument_list
-    has:
-      kind: parenthesized_expression
-      has:
-        kind: comma_expression
-        stopBy:
-          not:
-            kind: parenthesized_expression
+  all:
+    - has:
+        kind: argument_list
+        has:
+          matches: comma-group
+    - not:
+        has:
+          field: function
+          kind: identifier
+          regex: '^[A-Z_][A-Z0-9_]*$'
+    - not:
+        matches: log-idiom
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
