@@ -4,23 +4,30 @@ id: c-getter-macro-uses-set-command
 language: c
 severity: warning
 message: >-
-  This getter-style macro passes a SET control command to the control
-  dispatcher.
+  The name of this macro says get, but its body uses a name with _SET_, such
+  as a SET control command. Check that it should not be the GET command.
 note: >-
-  Single-file syntactic check on macro text only; it matches the literal name
-  pattern and the presence of a _SET_ token in the macro body and does not
-  verify the runtime command value, the dispatcher semantics, or whether the
-  macro is ever used as a getter.
+  Text match on one macro definition: _get_ in the macro name and _SET_ in a
+  name in its body. Strings in the body do not count, the text from the
+  first comment on is not read, and a macro whose name also has _set_ is
+  skipped. It does not check what the command does, so an option or flag
+  with _SET_ in its name matches too, and so does a macro that gets and
+  sets.
 rule:
   kind: preproc_function_def
-  regex: '^#[ \t]*define\s+\w*_get_\w*\s*\('
-  has:
-    field: value
-    regex: _SET_
+  all:
+    - regex: '^#[ \t]*define\s+\w*_get_\w*\s*\('
+    - not:
+        has:
+          field: name
+          regex: '_set_'
+    - has:
+        field: value
+        regex: '^([^"/]|/[^/]|"([^"\\]|\\.)*")*_SET_'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
