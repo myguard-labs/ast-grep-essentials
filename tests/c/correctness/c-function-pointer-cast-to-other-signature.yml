@@ -22,6 +22,13 @@ valid:
     int other(int x);
     int same(void *ctx, int v);
     int run(long n) { return other((int)n); }
+  - 'cb_t fn = (cb_t)nullptr;'
+  - 'cb_t fn = (cb_t)NULL;'
+  - 'cb_t fn = (cb_t)0;'
+  - 'cb_t fn = (cb_t)dlsym(handle, "run");'
+  - 'cb_t fn = (cb_t)GetProcAddress(mod, "run");'
+  - 'int f(int cb_t, int x) { return cb_t & x; }'
+  - '/* (cb_t)other */ const char *s = "(cb_t)other";'
 invalid:
   - |-
     typedef int (*cb_t)(void *ctx, int v);
@@ -45,3 +52,5 @@ invalid:
     int other(int x);
     int same(void *ctx, int v);
     int run(void *ctx) { return ((cb_t)other)(ctx, 1); }
+  - 'int run(void) { cb_t fn = (cb_t)&other; return fn(0, 1); }'
+  - 'cb_t fn = (cb_t)lookup(handle, "run");'
