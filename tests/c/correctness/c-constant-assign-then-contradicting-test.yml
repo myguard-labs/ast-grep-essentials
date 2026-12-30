@@ -65,6 +65,14 @@ valid:
         }
         return ret;
     }
+  - 'int f(void) { static int first = 1; if (!first) return 0; first = 0; return 1; }'
+  - 'int f(void) { volatile int stop = 1; if (!stop) return 0; return 1; }'
+  - 'int f(void) { int ret = 0; if (!ret) return 1; return 0; }'
+  - 'int f(int b) { int a = 1; if (!b) return a; return 0; }'
+  - 'int f(void) { int ret = 1; if (ret == 1) return 1; return 0; }'
+  - 'int f(void) { int ret = 1; g(); if (!ret) return 1; return 0; }'
+  - 'int probe(int *err); int f(void) { int err = 1, fd = probe(&err); if (!err) return fd; return -1; }'
+  - 'int f(void) { int n = 2; n -= 2; if (!n) return 1; return 0; }'
 invalid:
   - |-
     struct sample { unsigned int bit:1; };
@@ -97,3 +105,11 @@ invalid:
         }
         return ret;
     }
+  - 'void f(void) { int ret = 1; if (!ret) { g(); } }'
+  - 'void h(void) { int ret; ret = -1; if (!ret) { g(); } }'
+  - 'int f(void) { int n = 4, ok = 1; if (!ok) return n; return 0; }'
+  - 'int f(int x) { int ret = 1; /* default */ if (x && ret == 0) return 1; return 0; }'
+  - 'int f(int b) { int a; a = 1; if (!b && !a) return 1; return 0; }'
+  - 'int f(void) { int found = 0, ok = 1; if (!found && !ok) return -1; return 0; }'
+  - 'int f(void) { unsigned n; n = 1U; if (!n) return -1; return 0; }'
+  - 'int f(struct buf *p) { int len = 1L, total = p->len; if (!len) return -1; return total; }'

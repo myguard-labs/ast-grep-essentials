@@ -4,24 +4,79 @@ id: c-constant-assign-then-contradicting-test
 language: c
 severity: warning
 message: >-
-  This condition negates a target just assigned a nonzero decimal literal.
-  Check whether conversion to the target type preserves a nonzero value.
+  This condition tests whether a target is zero right after a nonzero
+  constant was stored in it. Check whether the test or the assignment names
+  the wrong variable, or whether conversion to the target type loses the
+  value.
 note: >-
-  Syntactic check for adjacent statements that assign to a named variable or
-  member. Looks for the negation directly or inside parentheses and chained
-  conjunctions. The condition is skipped if it can assign a new value,
-  increment or decrement an operand, call a function, or evaluate a GNU
-  statement expression. The check does not resolve macros, types, or aliases.
+  Syntactic check for an if statement directly after an assignment to a
+  named variable or member, or after a declaration that initializes the
+  variable, with a nonzero decimal integer, optionally negative. Comments
+  between the two are ignored. Looks for !x or x == 0 directly or inside
+  parentheses and chained conjunctions. Declarations with a storage class or
+  a qualifier are skipped: a static or volatile value can differ when the
+  test runs, and a const one is often a deliberate switch. A declaration in
+  which a later declarator uses the variable is skipped as well. The
+  condition is also skipped if it can assign a new value, increment or
+  decrement an operand, call a function, or evaluate a GNU statement
+  expression. The check does not resolve macros, types, or aliases.
+utils:
+  set-before:
+    kind: if_statement
+    follows:
+      any:
+        - kind: expression_statement
+          has:
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  pattern: $V
+              - has:
+                  field: operator
+                  regex: '^=$'
+              - has:
+                  field: right
+                  regex: '^-?[1-9][0-9]*[uUlL]*$'
+        - kind: declaration
+          has:
+            kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  pattern: $V
+              - has:
+                  field: value
+                  regex: '^-?[1-9][0-9]*[uUlL]*$'
+              - not:
+                  precedes:
+                    stopBy: end
+                    has:
+                      kind: identifier
+                      pattern: $V
+                      stopBy: end
+          not:
+            has:
+              any:
+                - kind: storage_class_specifier
+                - kind: type_qualifier
+      stopBy:
+        not:
+          kind: comment
 rule:
   all:
     - kind: if_statement
-    - follows:
-        pattern: '$V = $N;'
     - has:
         field: condition
         all:
           - has:
-              pattern: '!$V'
+              any:
+                - pattern: '!$V'
+                - pattern: '$V == 0'
+              inside:
+                stopBy:
+                  kind: if_statement
+                matches: set-before
               stopBy:
                 not:
                   any:
@@ -36,18 +91,13 @@ rule:
                   - kind: call_expression
                   - kind: compound_statement
 constraints:
-  'N':
-    regex: '^[1-9][0-9]*$'
   V:
     regex: '^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(void) { int ret = 1; if (!ret) { g(); } }'
-    - 'void h(void) { int ret; ret = -1; if (!ret) { g(); } }'
