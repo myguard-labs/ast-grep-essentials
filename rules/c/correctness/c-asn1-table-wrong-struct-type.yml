@@ -4,20 +4,88 @@ id: c-asn1-table-wrong-struct-type
 language: c
 severity: warning
 message: >-
-  ASN1_SEQUENCE template member names a different struct type than the
-  template.
+  This ASN.1 template member names a different struct type than its
+  template. The field offset is then computed for the wrong struct.
 note: >-
-  Purely syntactic; only checks ASN1_IMP_SET_OF_OPT member type text against
-  the ASN1_SEQUENCE name, with no macro expansion or type resolution.
+  Compares the first argument of the member macros, such as ASN1_SIMPLE,
+  ASN1_OPT, ASN1_IMP and ASN1_SEQUENCE_OF, with the name in ASN1_SEQUENCE,
+  ASN1_NDEF_SEQUENCE or ASN1_CHOICE. A template that ends in a macro such as
+  ASN1_SEQUENCE_END_name(struct, template) may use that struct name. A
+  template that starts with a macro of two or more arguments, such as
+  ASN1_SEQUENCE_cb, is checked only when it directly follows another
+  template, and a template that follows another macro call without a
+  semicolon may not be recognized. The check is syntactic and does not
+  expand macros or resolve types.
+utils:
+  closing-macro:
+    regex: '_END(_[a-z]+)?$'
+  template-macro:
+    regex: '^ASN1_((NDEF_|BROKEN_)?SEQUENCE|CHOICE)(_[a-z]+)?$'
 rule:
+  kind: call_expression
   all:
-    - pattern: 'ASN1_SEQUENCE($T) = { ASN1_IMP_SET_OF_OPT($U, $$$A) }'
+    - has:
+        field: function
+        regex: '^ASN1_(((IMP|EXP|NDEF_EXP)_)?(SET_OF|SEQUENCE_OF|OPT|EMBED)|SIMPLE|IMP|EXP|NDEF_EXP)(_OPT)?(_EMBED)?$'
+    - has:
+        field: arguments
+        has:
+          pattern: $MEMBER
+          nthChild:
+            position: 1
+            ofRule:
+              kind: identifier
+    - inside:
+        kind: initializer_list
+        inside:
+          kind: init_declarator
+          inside:
+            kind: declaration
+            all:
+              - any:
+                  - has:
+                      field: type
+                      matches: template-macro
+                  # After an earlier template its closing macro takes the type position.
+                  - has:
+                      kind: init_declarator
+                      has:
+                        field: declarator
+                        kind: function_declarator
+                        has:
+                          field: declarator
+                          matches: template-macro
+              # ASN1_SEQUENCE_END_name(struct, template) names both.
+              - not:
+                  precedes:
+                    has:
+                      stopBy: end
+                      kind: call_expression
+                      all:
+                        - has:
+                            field: function
+                            matches: closing-macro
+                        - has:
+                            field: arguments
+                            has:
+                              pattern: $MEMBER
+                              nthChild:
+                                position: 1
+                                ofRule:
+                                  kind: identifier
     - not:
-        pattern: 'ASN1_SEQUENCE($T) = { ASN1_IMP_SET_OF_OPT($T, $$$A) }'
+        inside:
+          kind: init_declarator
+          stopBy: end
+          has:
+            field: declarator
+            has:
+              pattern: $MEMBER
+              stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

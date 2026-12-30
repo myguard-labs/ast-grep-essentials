@@ -6,6 +6,33 @@ valid:
     CMS_CertificateChoices, 0) } ASN1_SEQUENCE_END(CMS_OriginatorInfo)
   - 'ASN1_SEQUENCE(CMS_OriginatorInfo) = { ASN1_IMP_SET_OF_OPT(CMS_OriginatorInfo, crls, CMS_RevocationInfoChoice, 1) } ASN1_SEQUENCE_END(CMS_OriginatorInfo)'
   - 'ASN1_SEQUENCE(CMS_SignedData) = { ASN1_IMP_SET_OF_OPT(CMS_SignedData, certificates, CMS_CertificateChoices, 0) } ASN1_SEQUENCE_END(CMS_SignedData)'
+  - |-
+    ASN1_SEQUENCE(A) = {
+        ASN1_SIMPLE(S, issuer, X509_NAME)
+    } ASN1_SEQUENCE_END_name(S, A)
+
+    ASN1_SEQUENCE(B) = {
+        ASN1_SIMPLE(B, x, ASN1_OBJECT)
+    } ASN1_SEQUENCE_END(B)
+  - '/* ASN1_SEQUENCE(T) = { ASN1_SIMPLE(U, a, X) } ASN1_SEQUENCE_END(T) */ int x;'
+  - |-
+    ASN1_SEQUENCE(CMS_SignedDataCerts) = {
+        ASN1_IMP_SET_OF_OPT(CMS_SignedData, certificates, CMS_CertificateChoices, 0)
+    } ASN1_SEQUENCE_END_name(CMS_SignedData, CMS_SignedDataCerts)
+  - |-
+    ASN1_SEQUENCE(T) = {
+        ASN1_EX_TYPE(ASN1_TFLG_ADB_OID, -1, 0, T_adbtbl, T_adb),
+        ASN1_SIMPLE(T, type, ASN1_OBJECT)
+    } ASN1_SEQUENCE_END(T)
+  - |-
+    ASN1_SEQUENCE(A) = {
+        ASN1_SIMPLE(A, issuer, X509_NAME)
+    } ASN1_SEQUENCE_END(A)
+
+    ASN1_SEQUENCE(B) = {
+        ASN1_SIMPLE(B, x, ASN1_OBJECT)
+    } ASN1_SEQUENCE_END(B)
+  - 'int U = 1; int T[] = { ASN1_SIMPLE(U, type, ASN1_OBJECT) };'
 invalid:
   - >-
     ASN1_SEQUENCE(CMS_OriginatorInfo) = { ASN1_IMP_SET_OF_OPT(CMS_SignedData,
@@ -13,3 +40,35 @@ invalid:
     ASN1_SEQUENCE_END(CMS_OriginatorInfo)
   - 'ASN1_SEQUENCE(CMS_OriginatorInfo) = { ASN1_IMP_SET_OF_OPT(CMS_SignedData, crls, CMS_RevocationInfoChoice, 1) } ASN1_SEQUENCE_END(CMS_OriginatorInfo)'
   - 'ASN1_SEQUENCE(CMS_SignedData) = { ASN1_IMP_SET_OF_OPT(CMS_OriginatorInfo, certificates, CMS_CertificateChoices, 0) } ASN1_SEQUENCE_END(CMS_SignedData)'
+  - |-
+    ASN1_SEQUENCE(A) = {
+        ASN1_SIMPLE(B, issuer, X509_NAME),
+        ASN1_SIMPLE(A, serial, ASN1_INTEGER)
+    } ASN1_SEQUENCE_END(A)
+
+    ASN1_SEQUENCE(B) = {
+        ASN1_SIMPLE(B, x, ASN1_OBJECT)
+    } ASN1_SEQUENCE_END(B)
+  - |-
+    ASN1_SEQUENCE(A) = {
+        ASN1_SIMPLE(A, issuer, X509_NAME)
+    } ASN1_SEQUENCE_END(A)
+
+    ASN1_SEQUENCE_cb(B, b_cb) = {
+        ASN1_NDEF_EXP(C, x, ASN1_OBJECT, 0)
+    } ASN1_SEQUENCE_END_cb(B, B)
+  - |-
+    ASN1_SEQUENCE(CMS_OriginatorInfo) = {
+        ASN1_IMP_SET_OF_OPT(CMS_OriginatorInfo, certificates, CMS_CertificateChoices, 0),
+        /* list */
+        ASN1_IMP_SET_OF_OPT(CMS_SignedData, crls, CMS_RevocationInfoChoice, 1)
+    } ASN1_SEQUENCE_END(CMS_OriginatorInfo)
+  - |-
+    ASN1_CHOICE(CMS_SignerIdentifier) = {
+        ASN1_SIMPLE(CMS_RecipientIdentifier, d.issuer, CMS_IssuerAndSerialNumber),
+    } ASN1_CHOICE_END(CMS_SignerIdentifier)
+  - 'ASN1_NDEF_SEQUENCE(T) = { ASN1_NDEF_EXP_OPT(U, content, ASN1_OCTET_STRING_NDEF, 0) } ASN1_NDEF_SEQUENCE_END(T)'
+  - |-
+    ASN1_SEQUENCE(TView) = {
+        ASN1_SIMPLE(V, type, ASN1_OBJECT)
+    } ASN1_SEQUENCE_END_name(T, TView)
