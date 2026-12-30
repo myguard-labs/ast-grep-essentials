@@ -4,30 +4,106 @@ id: c-alloc-context-stored-only-on-success
 language: c
 severity: warning
 message: >-
-  Context is stored only when allocation succeeds; no else branch releases it
-  on the NULL path.
+  The context is stored only when the pointer is not NULL. On the NULL path
+  nothing visible here releases it, so it can leak.
 note: >-
-  Syntactic match only; does not verify ownership, or whether cleanup happens
-  elsewhere in the function.
+  Matches an if that tests a pointer for NULL and stores ->context in its
+  body. An else that uses the context, a later release call in the function,
+  a pointer that is a parameter of the function, and a context created in
+  the assignment are not reported. The check does not know who owns the
+  context; ignore it when the caller does.
+utils:
+  stores-context:
+    pattern: '$RET->context = $CTX;'
+  releases-context:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)(free|release|destroy|unref|close|cleanup|delete|dispose|clear|(^|_)(put|drop)(_|$))'
+      - has:
+          field: arguments
+          has:
+            any:
+              - pattern: $CTX
+              - pattern: '&$CTX'
+  released-later:
+    precedes:
+      stopBy: end
+      has:
+        matches: releases-context
+        stopBy: end
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
-        pattern: '($RET != NULL)'
+        any:
+          - pattern:
+              context: 'if (($RET = $_) != NULL) {}'
+              selector: parenthesized_expression
+          - pattern:
+              context: 'if (($RET = $_)) {}'
+              selector: parenthesized_expression
+          - pattern: '($RET != NULL)'
+          - pattern: '(NULL != $RET)'
+          - pattern: '($RET)'
     - has:
         field: consequence
-        has:
-          pattern: '$RET->context = $CTX;'
-          stopBy: end
+        any:
+          - matches: stores-context
+          - has:
+              matches: stores-context
+              stopBy: end
     - not:
         has:
           field: alternative
-          kind: else_clause
+          has:
+            pattern: $CTX
+            stopBy: end
+    - not:
+        matches: released-later
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          not:
+            kind: function_definition
+          matches: released-later
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+          has:
+            field: declarator
+            has:
+              kind: parameter_declaration
+              stopBy: end
+              has:
+                stopBy: end
+                kind: identifier
+                pattern: $RET
+constraints:
+  RET:
+    any:
+      - kind: identifier
+      - kind: field_expression
+  CTX:
+    not:
+      any:
+        - kind: call_expression
+        - kind: 'null'
+        - kind: number_literal
+        - kind: string_literal
+        - kind: pointer_expression
+          regex: '^&'
+        - kind: cast_expression
+          has:
+            kind: call_expression
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -35,6 +111,3 @@ metadata:
   cwe: 'CWE-401'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/401.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: '`if (ret != NULL) { ret->context = ctx; return 0; } free(ctx);` is reported although the fall-through path releases the context'
-  todo_cases:
-    - 'void f(struct ret *ret, void *ctx) { if (ret != NULL) ret->context = ctx; }'

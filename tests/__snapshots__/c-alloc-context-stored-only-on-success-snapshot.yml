@@ -14,10 +14,78 @@ snapshots:
       style: secondary
       start: 72
       end: 94
-    - source: ret->context = i->ctx;
+    - source: "{ ret->context = i->ctx; ret->n = 1; }"
       style: secondary
-      start: 72
+      start: 70
+      end: 108
+  "int f(struct s *o, void *ctx) { o->ret = alloc_out(); if (o->ret) { o->ret->context = ctx; } return 0; }":
+    labels:
+    - source: if (o->ret) { o->ret->context = ctx; }
+      style: primary
+      start: 54
+      end: 92
+    - source: (o->ret)
+      style: secondary
+      start: 57
+      end: 65
+    - source: o->ret->context = ctx;
+      style: secondary
+      start: 68
+      end: 90
+    - source: "{ o->ret->context = ctx; }"
+      style: secondary
+      start: 66
+      end: 92
+  "int f(void **pctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = *pctx; } return 0; }":
+    labels:
+    - source: if (ret != NULL) { ret->context = *pctx; }
+      style: primary
+      start: 52
       end: 94
+    - source: (ret != NULL)
+      style: secondary
+      start: 55
+      end: 68
+    - source: ret->context = *pctx;
+      style: secondary
+      start: 71
+      end: 92
+    - source: "{ ret->context = *pctx; }"
+      style: secondary
+      start: 69
+      end: 94
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (NULL != ret) { ret->context = ctx; } return 0; }":
+    labels:
+    - source: if (NULL != ret) { ret->context = ctx; }
+      style: primary
+      start: 50
+      end: 90
+    - source: (NULL != ret)
+      style: secondary
+      start: 53
+      end: 66
+    - source: ret->context = ctx;
+      style: secondary
+      start: 69
+      end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) ret->context = ctx; return 0; }":
+    labels:
+    - source: if (ret != NULL) ret->context = ctx;
+      style: primary
+      start: 50
+      end: 86
+    - source: (ret != NULL)
+      style: secondary
+      start: 53
+      end: 66
+    - source: ret->context = ctx;
+      style: secondary
+      start: 67
+      end: 86
   "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { for (int k = 0; k < 2; k++) { ret->context = ctx; } } return 0; }":
     labels:
     - source: if (ret != NULL) { for (int k = 0; k < 2; k++) { ret->context = ctx; } }
@@ -32,10 +100,64 @@ snapshots:
       style: secondary
       start: 99
       end: 118
+    - source: "{ for (int k = 0; k < 2; k++) { ret->context = ctx; } }"
+      style: secondary
+      start: 67
+      end: 122
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = ctx; } else { log_oom(\"out of memory\"); } return 0; }":
+    labels:
+    - source: if (ret != NULL) { ret->context = ctx; } else { log_oom("out of memory"); }
+      style: primary
+      start: 50
+      end: 125
+    - source: (ret != NULL)
+      style: secondary
+      start: 53
+      end: 66
     - source: ret->context = ctx;
       style: secondary
-      start: 99
-      end: 118
+      start: 69
+      end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = ctx; } free(other); log_it(ctx); return 0; }":
+    labels:
+    - source: if (ret != NULL) { ret->context = ctx; }
+      style: primary
+      start: 50
+      end: 90
+    - source: (ret != NULL)
+      style: secondary
+      start: 53
+      end: 66
+    - source: ret->context = ctx;
+      style: secondary
+      start: 69
+      end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = ctx; } output_stats(ctx); return 0; }":
+    labels:
+    - source: if (ret != NULL) { ret->context = ctx; }
+      style: primary
+      start: 50
+      end: 90
+    - source: (ret != NULL)
+      style: secondary
+      start: 53
+      end: 66
+    - source: ret->context = ctx;
+      style: secondary
+      start: 69
+      end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
   "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = ctx; } return 0; }":
     labels:
     - source: if (ret != NULL) { ret->context = ctx; }
@@ -50,10 +172,28 @@ snapshots:
       style: secondary
       start: 69
       end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->context = ctx; } return 0; } void g(void *ctx) { free(ctx); }":
+    labels:
+    - source: if (ret != NULL) { ret->context = ctx; }
+      style: primary
+      start: 50
+      end: 90
+    - source: (ret != NULL)
+      style: secondary
+      start: 53
+      end: 66
     - source: ret->context = ctx;
       style: secondary
       start: 69
       end: 88
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 67
+      end: 90
   "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret != NULL) { ret->name = 0; if (ctx) { ret->context = ctx; } } return 0; }":
     labels:
     - source: if (ret != NULL) { ret->name = 0; if (ctx) { ret->context = ctx; } }
@@ -68,7 +208,61 @@ snapshots:
       style: secondary
       start: 95
       end: 114
+    - source: "{ ret->name = 0; if (ctx) { ret->context = ctx; } }"
+      style: secondary
+      start: 67
+      end: 118
+  "int f(void *ctx) { struct buf *ret = alloc_out(); if (ret) { ret->context = ctx; } return 0; }":
+    labels:
+    - source: if (ret) { ret->context = ctx; }
+      style: primary
+      start: 50
+      end: 82
+    - source: (ret)
+      style: secondary
+      start: 53
+      end: 58
     - source: ret->context = ctx;
       style: secondary
-      start: 95
-      end: 114
+      start: 61
+      end: 80
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 59
+      end: 82
+  "int f(void *ctx) { struct buf *ret; if ((ret = alloc_out()) != NULL) { ret->context = ctx; } return 0; }":
+    labels:
+    - source: if ((ret = alloc_out()) != NULL) { ret->context = ctx; }
+      style: primary
+      start: 36
+      end: 92
+    - source: ((ret = alloc_out()) != NULL)
+      style: secondary
+      start: 39
+      end: 68
+    - source: ret->context = ctx;
+      style: secondary
+      start: 71
+      end: 90
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 69
+      end: 92
+  "int f(void *ctx) { struct buf *ret; if ((ret = alloc_out())) { ret->context = ctx; } return 0; }":
+    labels:
+    - source: if ((ret = alloc_out())) { ret->context = ctx; }
+      style: primary
+      start: 36
+      end: 84
+    - source: ((ret = alloc_out()))
+      style: secondary
+      start: 39
+      end: 60
+    - source: ret->context = ctx;
+      style: secondary
+      start: 63
+      end: 82
+    - source: "{ ret->context = ctx; }"
+      style: secondary
+      start: 61
+      end: 84
