@@ -2,32 +2,31 @@
 
 id: c-extern-module-missing-declare-data
 language: c
-severity: warning
+severity: info
 message: >-
-  File-scope extern declaration of a module object without
-  AP_MODULE_DECLARE_DATA between the module keyword and the name.
+  This extern declaration of an Apache module object has no
+  AP_MODULE_DECLARE_DATA before the name. If the definition uses the macro,
+  the two declarations disagree on platforms where it expands to an export
+  attribute, such as Windows.
 note: >-
-  Purely syntactic check on a literal extern module declaration; it does not
-  resolve whether the name is a module object or verify the platform macro is
-  needed or correctly defined.
+  Matches a plain extern declaration of one name with the type module.
+  Pointers, arrays and prototypes are skipped. Skipped when a macro whose
+  name ends in DECLARE_DATA stands before the name. It does not look up the
+  definition or check that the type is the one from httpd.
 rule:
-  kind: declaration
   all:
-    - has:
-        kind: storage_class_specifier
-        regex: '^extern$'
-    - has:
-        kind: type_identifier
-        regex: '^module$'
+    - pattern: 'extern module $NAME;'
     - not:
         has:
           kind: identifier
-          regex: '^AP_MODULE_DECLARE_DATA$'
-    - pattern: 'extern module $NAME;'
+          regex: 'DECLARE_DATA$'
+constraints:
+  NAME:
+    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
