@@ -2,23 +2,31 @@
 
 id: c-evp-pkey-get-id-switch
 language: c
-severity: warning
+severity: info
 message: >-
-  Switch dispatches on EVP_PKEY_get_id; consider EVP_PKEY_get_base_id for
-  key-type dispatch.
+  This switch uses the exact key type. OpenSSL has alias types such as
+  EVP_PKEY_RSA2 for the same algorithm, and they do not match the usual case
+  labels. EVP_PKEY_get_base_id, or EVP_PKEY_base_id before OpenSSL 3.0, maps
+  an alias to its base type.
 note: >-
-  Single-file syntactic match on a switch whose controlling expression is a
-  literal EVP_PKEY_get_id call. Does not resolve types, aliasing, or runtime
-  key identity.
+  Matches a switch directly on EVP_PKEY_get_id or its older name
+  EVP_PKEY_id. It does not check which case labels exist, so a switch that
+  lists the aliases matches too. Keep the exact type when the switch must
+  tell SM2 from EC, because the base type of an SM2 key is EVP_PKEY_EC. A
+  value stored in a variable first is not followed.
 rule:
-  pattern: |
-    switch (EVP_PKEY_get_id($ARG)) {
-      $$$BODY
-    }
+  kind: switch_statement
+  has:
+    field: condition
+    has:
+      kind: call_expression
+      has:
+        field: function
+        regex: '^EVP_PKEY_(get_)?id$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
