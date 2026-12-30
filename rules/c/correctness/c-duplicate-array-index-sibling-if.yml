@@ -4,13 +4,18 @@ id: c-duplicate-array-index-sibling-if
 language: c
 severity: warning
 message: >-
-  Adjacent if statements assign the same constant array index; this may be a
-  copy-paste bug.
-note: |-
+  Both of these adjacent if statements assign the same constant array index.
+  If both conditions hold, the first value is lost; check for a copy-paste
+  error in the index.
+note: >-
   Matches identical numeric literal indices, including assignments inside
   nested blocks, and reports the assignment in the later if statement.
-  Comments between the two if statements are ignored. Performs no alias,
-  value, or reachability analysis. Intentional overwrites are also matched.
+  Comments between the two if statements are ignored. It performs no alias,
+  value, or reachability analysis. Intentional overwrites are also matched,
+  and so are pairs where the earlier if statement returns, breaks or uses
+  the element after writing it, where the later value reads the element,
+  where the conditions exclude each other, and where the array expression
+  changes in between, as in out[n][0] with n++ after the first assignment.
 rule:
   pattern: '$X[$I] = $V1'
   inside:
@@ -25,9 +30,9 @@ rule:
         stopBy: end
         pattern: '$X[$I] = $V2'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
