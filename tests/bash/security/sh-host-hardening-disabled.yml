@@ -12,6 +12,46 @@ valid:
 - nft list ruleset
 - echo "setenforce 0"
 - '# ufw disable'
+- 'iptables -P OUTPUT ACCEPT'
+- |-
+  iptables -P INPUT DROP
+  iptables -F INPUT
+- |-
+  iptables -F
+  iptables -P INPUT DROP
+- |-
+  ip6tables -P INPUT DROP
+  ip6tables -F
+- |-
+  ip6tables -F
+  ip6tables -P INPUT DROP
+- 'iptables -t nat -F'
+- 'iptables -F APP-ALLOW'
+- |-
+  iptables -F || true
+  iptables -P INPUT DROP
+- |-
+  ip6tables -F 2>/dev/null
+  ip6tables -P INPUT DROP
+- 'iptables -t mangle -P FORWARD ACCEPT'
+- 'nft flush table ip nat'
+- |-
+  nft flush ruleset
+  nft -f - < rules.nft
+- 'ufw default allow outgoing'
+- 'nft flush set inet filter blocklist'
+- |-
+  nft flush ruleset
+  nft -f /etc/nftables.conf
+- |-
+  ufw allow 22/tcp comment 'disable'
+- 'echo 2 > /proc/sys/kernel/randomize_va_space'
+- 'echo 0 > /proc/sys/kernel/printk'
+- 'echo 2 | sudo tee /proc/sys/kernel/randomize_va_space'
+- 'echo 0 | tee /var/lib/app/state'
+- 'sudo setenforce 1'
+- 'systemctl status firewalld.service'
+- 'sudo echo setenforce 0'
 invalid:
 - setenforce 0
 - setenforce permissive
@@ -25,3 +65,29 @@ invalid:
 - '"setenforce" 0'
 - setenforce "0"
 - ufw "disable"
+- 'sudo setenforce 0'
+- 'sudo -n /usr/sbin/setenforce Permissive'
+- 'sudo ufw --force disable'
+- 'sudo ufw default allow incoming'
+- 'iptables -F INPUT'
+- 'iptables -F -w'
+- 'systemctl disable --now firewalld.service'
+- 'systemctl mask nftables'
+- 'iptables -P FORWARD ACCEPT'
+- 'ip6tables --policy INPUT ACCEPT'
+- 'ip6tables --flush'
+- |-
+  iptables -P INPUT DROP
+  ip6tables -F
+- |-
+  iptables -P OUTPUT DROP
+  iptables -F
+- |-
+  nft 'flush ruleset'
+- |-
+  nft -f /etc/nftables.conf
+  nft flush table inet filter
+- 'echo 0 > /proc/sys/kernel/randomize_va_space'
+- 'echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope'
+- 'printf "0\n" > /proc/sys/kernel/yama/ptrace_scope'
+- 'sysctl -w kernel/randomize_va_space=0'

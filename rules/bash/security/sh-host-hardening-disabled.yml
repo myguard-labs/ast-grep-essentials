@@ -5,18 +5,23 @@ language: bash
 severity: error
 message: >-
   Host-level security control switched off by the script. Putting SELinux in
-  permissive mode, stopping the firewall, flushing the packet filter to a
-  default accept policy, or clearing address-space randomisation and the ptrace
-  scope removes a mitigation for the whole machine, not just for this workload,
-  and nothing turns it back on afterwards. Fix the policy or the rule that is in
-  the way instead.
+  permissive mode, stopping the firewall, flushing the packet filter without
+  a drop policy, accepting inbound or forwarded traffic by default, or
+  clearing address-space randomisation and the ptrace scope removes a
+  mitigation for the whole machine, not just for this workload. Fix the
+  policy or the rule that is in the way instead.
 note: >-
-  Matches setenforce with a zero or permissive argument, a firewall disable or
-  stop for ufw and firewalld, an iptables or nftables flush and a default accept
-  input policy, and a sysctl or proc write that clears randomize_va_space or
-  ptrace_scope. It reads literal tokens, so the same action performed through a
-  variable or a configuration management tool is missed, and a deliberate
-  temporary change in an interactive lab script still matches.
+  Matches setenforce with a zero or permissive argument, ufw disable or an
+  allow default for incoming or routed traffic, a stop, disable or mask of a
+  ufw, firewalld, nftables or iptables unit, an iptables or nftables flush,
+  an ACCEPT policy for INPUT or FORWARD, and a sysctl, redirect or tee write
+  that clears randomize_va_space or ptrace_scope. Quoted, path-qualified and
+  simple sudo-prefixed tools are covered. A flush is not reported for a
+  user-defined chain, for the nat, mangle or raw table, when the same block
+  sets the INPUT policy of that tool to DROP, or when a later nft -f loads a
+  new ruleset. It reads literal tokens, so the same action performed through
+  a variable or a configuration management tool is missed, and a deliberate
+  temporary change still matches.
 utils:
   argument-token:
     any:
@@ -25,49 +30,178 @@ utils:
       - kind: string
       - kind: raw_string
       - kind: concatenation
+  tool-token:
+    any:
+      - kind: command_name
+      - all:
+          - matches: argument-token
+          - follows:
+              kind: command_name
+              regex: '^(?:[^"''\s]*/)?sudo$'
+              stopBy: {not: {regex: '^-'}}
   permissive-argument:
     all:
       - matches: argument-token
-      - regex: '^["'']?(0|[Pp]ermissive)["'']?$'
+      - regex: '^["'']?(?:0|(?i:permissive))["'']?$'
   disable-verb:
     all:
       - matches: argument-token
-      - regex: '^["'']?(disable|stop)["'']?$'
+      - regex: '^["'']?(?:disable|stop|mask)["'']?$'
+  iptables-call:
+    kind: command
+    has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?iptables["'']?$'}
+  ip6tables-call:
+    kind: command
+    has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?ip6tables["'']?$'}
+  nft-call:
+    kind: command
+    has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?nft["'']?$'}
+  input-drop-policy:
+    has:
+      matches: argument-token
+      regex: '^["'']?DROP["'']?$'
+      follows:
+        regex: '^["'']?INPUT["'']?$'
+        follows: {regex: '^["'']?(?:-P|--policy)["'']?$'}
+  other-table:
+    has:
+      matches: argument-token
+      regex: '^["'']?(?:nat|mangle|raw)["'']?$'
+      follows: {regex: '^["'']?(?:-t|--table)["'']?$'}
+  statement-wrapper:
+    any:
+      - kind: list
+      - kind: redirected_statement
+  filter-flush:
+    all:
+      - has:
+          matches: argument-token
+          regex: '^["'']?(?:-F|--flush)["'']?$'
+          not:
+            precedes:
+              matches: argument-token
+              not: {regex: '^["'']?(?:INPUT|FORWARD|OUTPUT|-.*)["'']?$'}
+      - not: {matches: other-table}
+  iptables-drop:
+    all:
+      - matches: iptables-call
+      - matches: input-drop-policy
+  ip6tables-drop:
+    all:
+      - matches: ip6tables-call
+      - matches: input-drop-policy
+  iptables-default-deny:
+    any:
+      - follows: {stopBy: end, matches: iptables-drop}
+      - precedes: {stopBy: end, matches: iptables-drop}
+      - inside: {matches: statement-wrapper, all: [{matches: iptables-default-deny}]}
+  ip6tables-default-deny:
+    any:
+      - follows: {stopBy: end, matches: ip6tables-drop}
+      - precedes: {stopBy: end, matches: ip6tables-drop}
+      - inside: {matches: statement-wrapper, all: [{matches: ip6tables-default-deny}]}
+  nft-load:
+    all:
+      - matches: nft-call
+      - has: {matches: argument-token, regex: '^(?:-f|--file)$'}
+  zero-output:
+    kind: command
+    all:
+      - has: {field: name, regex: '^(?:echo|printf)$'}
+      - has: {matches: argument-token, regex: '^["'']?0(?:\\n)?["'']?$'}
+  proc-control:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?/proc/sys/kernel/(?:randomize_va_space|yama/ptrace_scope)["'']?$'
 rule:
-  kind: command
   any:
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?setenforce["'']?$'}
+    - kind: command
+      all:
+        - has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?setenforce["'']?$'}
         - has: {matches: permissive-argument}
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?(ufw|firewall-cmd|systemctl)["'']?$'}
+    - kind: command
+      all:
+        - has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?systemctl["'']?$'}
         - has: {matches: disable-verb}
         - has:
             matches: argument-token
-            regex: '^["'']?(ufw|firewalld|nftables|iptables|--zone=.*)["'']?$'
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?ufw["'']?$'}
-        - has: {matches: disable-verb}
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?(iptables|ip6tables|nft)["'']?$'}
+            regex: '^["'']?(?:ufw|firewalld|nftables|iptables|ip6tables)(?:\.service)?["'']?$'
+    - kind: command
+      all:
+        - has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?ufw["'']?$'}
         - has:
-            matches: argument-token
-            regex: '^["'']?(-F|--flush|flush)["'']?$'
+            any:
+              - matches: argument-token
+                regex: '^["'']?disable["'']?$'
+                follows:
+                  any:
+                    - matches: tool-token
+                    - regex: '^--force$'
+              - matches: argument-token
+                regex: '^allow$'
+                follows: {regex: '^default$'}
+                not: {precedes: {regex: '^outgoing$'}}
     - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?(iptables|ip6tables)["'']?$'}
+        - matches: iptables-call
+        - matches: filter-flush
+        - not: {matches: iptables-default-deny}
+    - all:
+        - matches: ip6tables-call
+        - matches: filter-flush
+        - not: {matches: ip6tables-default-deny}
+    - all:
+        - matches: nft-call
+        - any:
+            - has:
+                matches: argument-token
+                regex: '^["'']?flush["'']?$'
+                precedes: {regex: '^["'']?(?:ruleset|table|chain)["'']?$'}
+              not: {has: {matches: argument-token, regex: '^nat$'}}
+            - has:
+                matches: argument-token
+                regex: '^["'']flush\s+(?:ruleset|table|chain)\b'
+        - not:
+            precedes:
+              stopBy: end
+              any:
+                - matches: nft-load
+                - kind: redirected_statement
+                  has: {matches: nft-load}
+    - all:
+        - any:
+            - matches: iptables-call
+            - matches: ip6tables-call
+        - not: {matches: other-table}
         - has:
             matches: argument-token
             regex: '^["'']?ACCEPT["'']?$'
             follows:
-              stopBy: end
-              matches: argument-token
-              regex: '^["'']?(-P|--policy)["'']?$'
-    - all:
-        - has: {field: name, kind: command_name, regex: '^["'']?sysctl["'']?$'}
+              regex: '^["'']?(?:INPUT|FORWARD)["'']?$'
+              follows: {regex: '^["'']?(?:-P|--policy)["'']?$'}
+    - kind: command
+      all:
+        - has: {matches: tool-token, regex: '^["'']?(?:[^"''\s]*/)?sysctl["'']?$'}
         - has:
             matches: argument-token
-            regex: '^["'']?(kernel\.randomize_va_space|kernel\.yama\.ptrace_scope)=0["'']?$'
+            regex: '^["'']?kernel[./](?:randomize_va_space|yama[./]ptrace_scope)\s*=\s*0["'']?$'
+    - kind: redirected_statement
+      all:
+        - has: {matches: zero-output}
+        - has:
+            kind: file_redirect
+            has: {matches: proc-control}
+    - kind: pipeline
+      all:
+        - has: {matches: zero-output}
+        - has:
+            kind: command
+            all:
+              - has: {matches: tool-token, regex: '^(?:[^"''\s]*/)?tee$'}
+              - has: {matches: proc-control}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
+  rule_modified_at: '2026-12-30'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
