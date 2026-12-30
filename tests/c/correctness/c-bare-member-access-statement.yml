@@ -8,6 +8,39 @@ valid:
   - "void f(struct s *p) {\n\t(void) p->count;\n}"
   - "void f(struct s v) {\n\tv.count;\n}"
   - "void f(struct s *p) {\n\tp->inner.flag;\n}"
+  - 'void f(struct s *p) { /* p->count; */ g("p->count;"); }'
+  - |-
+    void f(struct s *p) {
+      if (g(1,
+    #ifdef A
+        p->a)) {}
+    #endif
+        p->reply);
+    }
+  - 'int f(struct s *p) { int n = ({ lock(p); p->count; /* value */ }); return n; }'
+  - |-
+    int f(struct s *p) {
+      if (p) { g(); }
+    #ifdef PNG
+      else
+        return p->size;
+    #endif
+    }
+  - 'void f(void) { delete i->second; }'
+  - |-
+    void f(void) {
+      auto &b = *std::prev(i)->second;
+      g(b);
+    }
+  - |-
+    void f(struct s *p) {
+    #ifdef A
+      g(1,
+    #else
+      h(2,
+    #endif
+        p->reply);
+    }
 invalid:
   - |-
     struct sample { volatile int status; };
@@ -18,3 +51,6 @@ invalid:
   - "void f(struct s *p) {\n\twhile (p) {\n\t\tp->len;\n\t\tp = p->next;\n\t}\n}"
   - "void f(struct s v) {\n\tv.inner->flag;\n}"
   - "struct s { int count; };\nvoid f(struct s *p) {\n\tp->count;\n}"
+  - 'void f(struct s *p) { int n = 0; p->count; g(n); }'
+  - 'int f(struct s *p, int c) { int n = ({ if (c) { p->count; } g(p); }); return n; }'
+  - 'int f(struct s *p) { int n = ({ p->count; g(p); }); return n; }'

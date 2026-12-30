@@ -7,15 +7,41 @@ message: >-
   This statement discards the result of a `->` member access. Check whether an
   assignment was intended or the read has an intentional side effect.
 note: >-
-  Matches an expression statement consisting of a -> member access.
-  An intentional volatile read can have an observable effect even though
-  the statement discards the value.
+  Matches an expression statement consisting of a -> member access. An
+  intentional volatile read can have an observable effect even though the
+  statement discards the value. The last statement of a GNU statement
+  expression ({ ... }) is not reported unless it is under #if, and neither
+  is code that the parser cannot read because of a macro or #if.
 rule:
-  pattern: '$P->$F;'
+  all:
+    - pattern: '$P->$F;'
+    # An error node means that the parser split a longer statement.
+    - not:
+        any:
+          - has:
+              kind: ERROR
+          - follows:
+              kind: ERROR
+          - follows:
+              kind: declaration
+              regex: '\breturn$'
+    # The last statement of ({ ... }) supplies its value.
+    - not:
+        all:
+          - inside:
+              kind: compound_statement
+              inside:
+                kind: parenthesized_expression
+          - nthChild:
+              position: 1
+              reverse: true
+              ofRule:
+                not:
+                  kind: comment
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
