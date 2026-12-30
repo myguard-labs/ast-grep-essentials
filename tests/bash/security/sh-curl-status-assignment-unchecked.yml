@@ -4,8 +4,130 @@ valid:
   - 'size=$(curl -s "$url") && echo ok'
   - 'size=$(date +%s)'
   - 'size=$(curl -s "$url" || echo 0)'
+  - 'if ! body=$(curl -fsS "$url"); then exit 1; fi'
+  - |-
+    if body=$(curl -fsS "$url")
+    then echo ok; fi
+  - 'while body=$(curl -fsS "$url"); do sleep 1; done'
+  - '{ body=$(curl -fsS "$url"); } || exit 1'
+  - '(body=$(curl -fsS "$url")) || exit 1'
+  - '[ -n "$url" ] && body=$(curl -fsS "$url") || exit 1'
+  - |-
+    body=$(curl -fsS "$url")
+    rc=$?
+  - 'body=$(curl -fsS "$url"); check_status $?'
+  - |-
+    body=$(curl -fsS "$url")
+    # Stop on a transfer error.
+    [ $? -eq 0 ] || exit 1
+  - |-
+    body=$(curl -fsS "$url")
+    [ $? -eq 0 ]
+  - |-
+    body=$(curl -fsS "$url")
+    local rc=$?
+  - |-
+    body=$(curl -fsS "$url")
+    if [ $? -ne 0 ]; then exit 1; fi
+  - |-
+    body=$(curl -fsS "$url")
+    case $? in 0) ;; *) exit 1 ;; esac
+  - |-
+    set -euo pipefail
+    cd /srv/app
+    body=$(curl -fsS "$url")
+  - |-
+    set +e
+    fetch() {
+      set -e
+      body=$(curl -fsS "$url")
+      echo "$body"
+    }
+  - |-
+    #!/bin/bash -e
+    body=$(curl -fsS "$url")
+  - 'attempt=1 body=$(curl -fsS "$url") || exit 1'
+  - |-
+    body=$(curl -fsS "$url")
+    check_status $? >> "$log"
+  - |-
+    set -e
+    if [ -n "$q" ]; then
+      set +e
+    else
+      body=$(curl -fsS "$url")
+      echo "$body"
+    fi
+  - |-
+    set -o errexit
+    fetch() {
+      body=$(curl -fsS "$url")
+      echo "$body"
+    }
+  - 'body="$(printf %s "$url")"'
+  - 'tag=$(curl -fsS "$url" | jq -r .tag_name)'
 invalid:
   - 'size=$(curl -s -o /dev/null -w "%{size_download}" "$url")'
   - 'body=$(curl -fsS "$url")'
   - 'export body=$(curl -s "$url")'
   - 'body=$(cd /tmp; curl -s "$url")'
+  - 'body="$(curl -s "$url")"'
+  - 'body=$(curl -s "$url" 2>/dev/null)'
+  - 'body=$(/usr/bin/curl -s "$url")'
+  - 'body=$(LC_ALL=C curl -s "$url")'
+  - |-
+    [ -n "$url" ] && {
+      body=$(curl -fsS "$url")
+      echo "$body"
+    }
+  - '{ body=$(curl -fsS "$url"); echo "$body"; } || exit 1'
+  - '[ -n "$body" ] || body=$(curl -fsS "$url")'
+  - |-
+    fetch() {
+      local body=$(curl -fsS "$1") || return 1
+      echo "$body"
+    }
+  - |-
+    set -e
+    export body=$(curl -fsS "$url")
+  - |-
+    set -e
+    body=$(curl -fsS "$url") run_import
+  - |-
+    set -e
+    set +e
+    body=$(curl -fsS "$url")
+  - |-
+    set -e
+    set +o errexit
+    fetch() { body=$(curl -fsS "$url"); echo "$body"; }
+  - |-
+    body=$(curl -fsS "$url")
+    if [ -n "$body" ]; then echo $?; fi
+  - |-
+    set -e
+    out=$(body=$(curl -fsS "$url"); echo "$body")
+  - |-
+    if [ -n "$q" ]; then
+      set -e
+    else
+      body=$(curl -fsS "$url")
+      echo "$body"
+    fi
+  - |-
+    if [ -n "$q" ]; then
+      set -e
+    elif [ -n "$r" ]; then
+      body=$(curl -fsS "$url")
+      echo "$body"
+    fi
+  - |-
+    body=$(curl -fsS "$url")
+    [ -n "$body" ] || exit $?
+  - |-
+    set -u
+    body=$(curl -fsS "$url")
+  - |-
+    body=$(curl -fsS "$url")
+    echo "$body"
+    rc=$?

@@ -3,28 +3,148 @@
 id: sh-curl-status-assignment-unchecked
 language: bash
 severity: warning
-message: Command substitution from curl is assigned without checking its exit status.
+message: >-
+  The exit status of curl in this assignment is not checked, so a failed
+  transfer continues with an empty or partial value. Test the assignment
+  with if or ||. After local, export or declare, or in front of another
+  command, assign on a separate line first, because that command replaces
+  the status.
 note: >-
-  Syntactic match only on a plain assignment whose value is a command
-  substitution containing a curl call; the same statement has no || or &&. It
-  does not resolve whether set -e, later status checks, or function context
-  make the exit status handled.
+  Matches an assignment whose plain or double-quoted command substitution
+  runs curl as a direct statement, including redirected and path-qualified
+  calls. An assignment followed by || or &&, used as an if, while or until
+  condition, followed directly by a statement that reads $?, or placed after
+  set -e in the same or an enclosing block or a shebang with -e is not
+  reported. For local, export, declare and readonly, || and set -e see only
+  the builtin status, so those forms still match. Curl inside a pipeline
+  belongs to sh-curl-exit-masked-by-pipe. A check through a trap, a sourced
+  option or a function return value is not resolved.
+utils:
+  curl-call:
+    kind: command
+    has:
+      field: name
+      kind: command_name
+      regex: '^["'']?(?:[^"''[:space:]]*/)?curl["'']?$'
+  curl-substitution:
+    kind: command_substitution
+    has:
+      any:
+        - matches: curl-call
+        - kind: redirected_statement
+          has: {matches: curl-call}
+  reads-status:
+    has:
+      stopBy: end
+      kind: special_variable_name
+      regex: '^\?$'
+  status-statement:
+    any:
+      - all:
+          - any:
+              - kind: variable_assignment
+              - kind: command
+              - kind: test_command
+              - kind: declaration_command
+          - matches: reads-status
+      - any:
+          - kind: list
+          - kind: redirected_statement
+        has: {nthChild: 1, matches: status-statement}
+      - kind: if_statement
+        has: {field: condition, matches: reads-status}
+      - kind: case_statement
+        has: {field: value, regex: '^"?\$\?"?$'}
+  status-checked:
+    any:
+      - precedes: {stopBy: neighbor, regex: '^(?:&&|\|\|)$'}
+      - precedes:
+          stopBy: {not: {regex: '^;$'}}
+          regex: '^(?:then$|do\s)'
+      - inside:
+          any:
+            - kind: negated_command
+            - kind: list
+            - kind: variable_assignments
+          matches: status-checked
+      - all:
+          - precedes:
+              stopBy: {not: {regex: '^;$'}}
+              regex: '^[})]$'
+          - inside:
+              any:
+                - kind: compound_statement
+                - kind: subshell
+              matches: status-checked
+  errexit-on:
+    any:
+      - kind: comment
+        regex: '^#!.*\s-[A-Za-z]*e[A-Za-z]*\s*$'
+      - kind: command
+        all:
+          - has: {field: name, regex: '^set$'}
+          - has:
+              kind: word
+              any:
+                - regex: '^-[A-Za-z]*e[A-Za-z]*$'
+                - regex: '^errexit$'
+                  follows: {stopBy: neighbor, regex: '^-[A-Za-z]*o$'}
+  errexit-off:
+    kind: command
+    all:
+      - has: {field: name, regex: '^set$'}
+      - has:
+          kind: word
+          any:
+            - regex: '^\+[A-Za-z]*e[A-Za-z]*$'
+            - regex: '^errexit$'
+              follows: {stopBy: neighbor, regex: '^\+[A-Za-z]*o$'}
+  # Commands of the then branch are siblings of the other branches.
+  other-branch:
+    any:
+      - kind: else_clause
+      - kind: elif_clause
+  errexit-scope:
+    not: {kind: command_substitution}
+    any:
+      - follows: {stopBy: {matches: errexit-off}, matches: errexit-on}
+        not: {matches: other-branch}
+      - all:
+          - any:
+              - matches: other-branch
+              - not: {follows: {stopBy: {matches: errexit-on}, matches: errexit-off}}
+          - inside: {matches: errexit-scope}
+  errexit-active:
+    all:
+      - not:
+          inside:
+            any:
+              - kind: declaration_command
+              - kind: command
+      - matches: errexit-scope
 rule:
   kind: variable_assignment
   all:
     - has:
-        kind: command_substitution
-        has:
-          kind: command
-          pattern: 'curl $$$ARGS'
+        field: value
+        any:
+          - matches: curl-substitution
+          - kind: string
+            has: {matches: curl-substitution}
+    - not: {matches: status-checked}
     - not:
-        inside:
-          kind: list
-          stopBy: end
+        precedes:
+          stopBy:
+            not:
+              any:
+                - regex: '^;$'
+                - kind: comment
+          matches: status-statement
+    - not: {matches: errexit-active}
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -33,7 +153,3 @@ metadata:
   owasp: 'A10:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/252.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'if size=$(curl -s "$url"); then echo ok; fi: flagged although the if tests the exit status'
-  todo_cases:
-    - 'body="$(curl -s "$url")"'
-    - 'body=$(curl -s "$url" 2>/dev/null)'
