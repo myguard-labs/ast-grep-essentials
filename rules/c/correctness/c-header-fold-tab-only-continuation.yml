@@ -2,27 +2,43 @@
 
 id: c-header-fold-tab-only-continuation
 language: c
-severity: warning
+severity: info
 message: >-
-  Header continuation check accepts only a tab as the folding character; RFC
-  7230 obs-fold also allows a space.
+  This header continuation check accepts only a tab. A folded header line
+  (obs-fold) may also start with a space, so compare with both characters.
 note: >-
-  Syntactic match on a literal tab-only comparison of a dereferenced byte
-  inside a parenthesized condition. It does not prove the byte is in a
-  header-folding context and cannot see the surrounding parser; it may flag
-  legitimate tab-only code.
+  Matches an if statement whose condition compares the first byte of a
+  pointer or array with a tab, when its name contains field, header, hdr or
+  fold. Skipped when the if statement also compares with a space. It does
+  not know what the buffer holds, so a tab-separated format is reported too.
+  See RFC 9112, section 5.2: a server rejects obs-fold or replaces it with
+  spaces.
 rule:
-  pattern: 'if ((len > 0) && (*field == ''\t'')) { }'
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          stopBy: end
+          any:
+            - pattern: "*$P == '\\t'"
+            - pattern: "$P[0] == '\\t'"
+    - not:
+        has:
+          stopBy: end
+          kind: char_literal
+          regex: "^' '$"
+constraints:
+  P:
+    regex: '(?i)(field|header|hdr|fold)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(char *field, int len, int fold) { if ((len > 0) && (*field == ''\t'')) { fold = 1; } }'
   cwe: 'CWE-444'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/444.html'
   taxonomy_source_ids: 'CWE-444'
