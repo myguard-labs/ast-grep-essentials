@@ -8,19 +8,77 @@ message: >-
   base value is an exact multiple of the divisor. Review whether ceiling
   division or extra headroom is intended.
 note: >-
-  Syntactic check only. Matches a parenthesised sum with the same unsuffixed
-  positive decimal integer literal as the divisor, in either operand order. It
-  does not verify types, values, or arithmetic overflow.
+  Syntactic check only. Matches a parenthesised sum in which any addend is
+  the same unsuffixed positive decimal integer literal as the divisor; other
+  terms may be subtracted, the sum may be cast, and a divisor added inside a
+  nested group is not found. A sum that also subtracts 1 is skipped, because
+  (n - 1 + 8) / 8 is ceiling division. A sum such as (n + 8 + 7) / 8, which
+  rounds up n plus a real 8-byte part, is still reported. It does not verify
+  types, values, or arithmetic overflow.
+utils:
+  sum:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^[+]$'
+  additive:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^[-+]$'
+  minus-one:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^-$'
+      - has:
+          field: right
+          regex: '^1[uUlL]*$'
+  overcount:
+    kind: parenthesized_expression
+    all:
+      - has:
+          matches: additive
+          has:
+            pattern: $D
+            inside:
+              matches: sum
+            stopBy:
+              not:
+                matches: additive
+      - not:
+          has:
+            matches: minus-one
+            stopBy:
+              not:
+                any:
+                  - matches: additive
+                  # A subtracted group adds its 1 back.
+                  - kind: parenthesized_expression
+                    not:
+                      inside:
+                        kind: binary_expression
+                        field: right
+                        has:
+                          field: operator
+                          regex: '^-$'
 rule:
-  any:
-    - pattern: '($E + $D) / $D'
-    - pattern: '($D + $E) / $D'
+  pattern: '$S / $D'
+  has:
+    field: left
+    any:
+      - matches: overcount
+      - kind: cast_expression
+        has:
+          field: value
+          matches: overcount
 metadata:
   todo_cases:
     - 'size_t g(size_t n) { return (n + 8u) / 8; }'
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
