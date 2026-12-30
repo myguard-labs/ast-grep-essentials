@@ -2,11 +2,16 @@
 
 id: c-header-macro-tsrmg-missing-include
 language: c
-severity: warning
-message: Macro expands TSRMG but this file does not include TSRM.h.
+severity: info
+message: >-
+  This macro expands to TSRMG, but the file does not include TSRM.h or a PHP
+  header that is known to include it.
 note: >-
-  Syntactic check only. It looks for a TSRM.h include anywhere in the same
-  file. It does not resolve indirect includes or check whether ZTS is defined.
+  Matches a function-like macro whose body uses TSRMG in a file without an
+  include of TSRM.h, php.h, SAPI.h or a header whose name starts with zend.
+  Most of those PHP headers include TSRM.h. The macro still works when every
+  source file includes php.h before this file. Other indirect includes, such
+  as php_globals.h, are not resolved.
 rule:
   kind: preproc_function_def
   has:
@@ -21,11 +26,11 @@ rule:
         kind: preproc_include
         has:
           field: path
-          regex: '^["<]([^">]*/)?TSRM\.h[">]$'
+          regex: '^["<]([^">]*/)?(TSRM|php|SAPI|zend[a-zA-Z_]*)\.h[">]$'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard
