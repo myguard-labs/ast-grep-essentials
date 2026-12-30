@@ -2,31 +2,46 @@
 
 id: c-exclusive-check-before-accumulate
 language: c
-severity: warning
+severity: info
 message: >-
-  A mask test appears before a later |= on the same variable, so the test does
-  not see the accumulated value.
+  This condition tests a flag and all other bits of one variable, and a
+  later |= adds bits to that variable. If the test should reject a
+  combination, one that arises from the |= is not seen; check whether the
+  test belongs after it.
 note: >-
-  Syntactic ordering only; it does not verify the variable is a mask, nor
-  control flow or aliasing.
+  Matches an if statement that tests both mask & FLAG and mask & ~FLAG on
+  one variable, followed in the same block by mask |= value. A test of a
+  single flag before |= is skipped, because that is the usual way to detect
+  a duplicate or a conflict. It does not read negation, so a check that only
+  supported bits are set, such as !(flags & SUPPORTED) || (flags &
+  ~SUPPORTED), matches too. It does not verify that the added bits can be in
+  conflict, that the test is not repeated later, or that the variable is not
+  assigned again in between. In a loop the test does see the bits of earlier
+  rounds.
+utils:
+  other-bits:
+    any:
+      - pattern: '$M & ~$A'
+      - pattern: '$M & ~($A)'
 rule:
   all:
     - kind: if_statement
     - has:
         field: condition
-        has:
-          stopBy: end
-          pattern: '$M & $A'
+        all:
+          - has:
+              stopBy: end
+              matches: other-bits
+          - has:
+              stopBy: end
+              pattern: '$M & $A'
     - precedes:
         stopBy: end
         pattern: '$M |= $V;'
 metadata:
-  known_false_positives: >-
-    the check-then-set idiom if (mask & a) return 1; mask |= a; (reject a bit
-    already set, then set it) is reported; not pinned as invalid
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard

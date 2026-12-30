@@ -31,6 +31,19 @@ valid:
   - 'if (enabled) { result = mask & NONE; } mask |= extra;'
   - 'if (enabled) { result = 0; } else { result = mask & NONE; } mask |= extra;'
   - 'if (mask & NONE) { mask |= extra; }'
+  - |-
+    int f(ngx_uint_t flags, ngx_uint_t extra) {
+        if (flags & NONE)
+            return 1;
+        log_it();
+        flags |= extra;
+        return flags;
+    }
+  - 'if (enabled && (mask & NONE)) { return 1; } mask |= extra;'
+  - 'int f(unsigned mask, unsigned x) { if (mask & ~NONE) { return 1; } mask |= x; return mask; }'
+  - 'int f(unsigned mask, unsigned x) { if ((mask & NONE) && (mask & ~OTHER)) { return 1; } mask |= x; return mask; }'
+  - 'int f(unsigned mask, unsigned x) { if ((mask & NONE) && (mask & ~NONE)) { return 1; } x |= mask; return x; }'
+  - 'int f(int seen) { if (seen & HAVE_KEY) { return 1; } seen |= HAVE_KEY; return seen; }'
 invalid:
   - >-
     mask = parse(cf); if ((mask & NONE) && (mask & ~NONE)) return
@@ -45,14 +58,6 @@ invalid:
         return 0;
     }
   - |-
-    int f(ngx_uint_t flags, ngx_uint_t extra) {
-        if (flags & NONE)
-            return 1;
-        log_it();
-        flags |= extra;
-        return flags;
-    }
-  - |-
     int f(ngx_uint_t mask, ngx_uint_t extra) {
         if ((mask & NONE) && (mask & ~NONE)) {
             return -1;
@@ -60,4 +65,6 @@ invalid:
         mask |= extra;
         return mask;
     }
-  - 'if (enabled && (mask & NONE)) { return 1; } mask |= extra;'
+  - 'int f(unsigned mask, unsigned x) { if ((mask & ~NONE) && (mask & NONE)) { return 1; } mask |= x; return mask; }'
+  - 'int f(unsigned mask, unsigned x) { if ((mask & (A_BIT | B_BIT)) && (mask & ~(A_BIT | B_BIT))) { return 1; } mask |= x; return mask; }'
+  - 'int f(struct s *p, unsigned x) { if ((p->mask & NONE) && (p->mask & ~NONE)) { return 1; } log_it(); p->mask |= x; return 0; }'

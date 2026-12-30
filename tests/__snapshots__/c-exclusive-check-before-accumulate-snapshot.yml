@@ -1,23 +1,5 @@
 id: c-exclusive-check-before-accumulate
 snapshots:
-  "if (enabled && (mask & NONE)) { return 1; } mask |= extra;":
-    labels:
-    - source: if (enabled && (mask & NONE)) { return 1; }
-      style: primary
-      start: 0
-      end: 43
-    - source: mask & NONE
-      style: secondary
-      start: 16
-      end: 27
-    - source: mask & NONE
-      style: secondary
-      start: 16
-      end: 27
-    - source: mask |= extra;
-      style: secondary
-      start: 44
-      end: 58
   "int f(ngx_conf_t *cf, ngx_http_core_loc_conf_t *clcf) {\n    ngx_uint_t mask = parse(cf);\n    if ((mask & NONE) && (mask & ~NONE)) {\n        return NGX_CONF_ERROR;\n    }\n    mask |= clcf->presets;\n    return 0;\n}":
     labels:
     - source: |-
@@ -27,38 +9,22 @@ snapshots:
       style: primary
       start: 93
       end: 168
+    - source: mask & ~NONE
+      style: secondary
+      start: 115
+      end: 127
     - source: mask & NONE
       style: secondary
       start: 98
       end: 109
-    - source: mask & NONE
+    - source: ((mask & NONE) && (mask & ~NONE))
       style: secondary
-      start: 98
-      end: 109
+      start: 96
+      end: 129
     - source: mask |= clcf->presets;
       style: secondary
       start: 173
       end: 195
-  "int f(ngx_uint_t flags, ngx_uint_t extra) {\n    if (flags & NONE)\n        return 1;\n    log_it();\n    flags |= extra;\n    return flags;\n}":
-    labels:
-    - source: |-
-        if (flags & NONE)
-                return 1;
-      style: primary
-      start: 48
-      end: 83
-    - source: flags & NONE
-      style: secondary
-      start: 52
-      end: 64
-    - source: flags & NONE
-      style: secondary
-      start: 52
-      end: 64
-    - source: flags |= extra;
-      style: secondary
-      start: 102
-      end: 117
   "int f(ngx_uint_t mask, ngx_uint_t extra) {\n    if ((mask & NONE) && (mask & ~NONE)) {\n        return -1;\n    }\n    mask |= extra;\n    return mask;\n}":
     labels:
     - source: |-
@@ -68,32 +34,106 @@ snapshots:
       style: primary
       start: 47
       end: 110
+    - source: mask & ~NONE
+      style: secondary
+      start: 69
+      end: 81
     - source: mask & NONE
       style: secondary
       start: 52
       end: 63
-    - source: mask & NONE
+    - source: ((mask & NONE) && (mask & ~NONE))
       style: secondary
-      start: 52
-      end: 63
+      start: 50
+      end: 83
     - source: mask |= extra;
       style: secondary
       start: 115
       end: 129
+  "int f(struct s *p, unsigned x) { if ((p->mask & NONE) && (p->mask & ~NONE)) { return 1; } log_it(); p->mask |= x; return 0; }":
+    labels:
+    - source: if ((p->mask & NONE) && (p->mask & ~NONE)) { return 1; }
+      style: primary
+      start: 33
+      end: 89
+    - source: p->mask & ~NONE
+      style: secondary
+      start: 58
+      end: 73
+    - source: p->mask & NONE
+      style: secondary
+      start: 38
+      end: 52
+    - source: ((p->mask & NONE) && (p->mask & ~NONE))
+      style: secondary
+      start: 36
+      end: 75
+    - source: p->mask |= x;
+      style: secondary
+      start: 100
+      end: 113
+  "int f(unsigned mask, unsigned x) { if ((mask & (A_BIT | B_BIT)) && (mask & ~(A_BIT | B_BIT))) { return 1; } mask |= x; return mask; }":
+    labels:
+    - source: if ((mask & (A_BIT | B_BIT)) && (mask & ~(A_BIT | B_BIT))) { return 1; }
+      style: primary
+      start: 35
+      end: 107
+    - source: mask & ~(A_BIT | B_BIT)
+      style: secondary
+      start: 68
+      end: 91
+    - source: mask & (A_BIT | B_BIT)
+      style: secondary
+      start: 40
+      end: 62
+    - source: ((mask & (A_BIT | B_BIT)) && (mask & ~(A_BIT | B_BIT)))
+      style: secondary
+      start: 38
+      end: 93
+    - source: mask |= x;
+      style: secondary
+      start: 108
+      end: 118
+  "int f(unsigned mask, unsigned x) { if ((mask & ~NONE) && (mask & NONE)) { return 1; } mask |= x; return mask; }":
+    labels:
+    - source: if ((mask & ~NONE) && (mask & NONE)) { return 1; }
+      style: primary
+      start: 35
+      end: 85
+    - source: mask & ~NONE
+      style: secondary
+      start: 40
+      end: 52
+    - source: mask & NONE
+      style: secondary
+      start: 58
+      end: 69
+    - source: ((mask & ~NONE) && (mask & NONE))
+      style: secondary
+      start: 38
+      end: 71
+    - source: mask |= x;
+      style: secondary
+      start: 86
+      end: 96
   mask = parse(cf); if ((mask & NONE) && (mask & ~NONE)) return NGX_CONF_ERROR; mask |= clcf->presets;:
     labels:
     - source: if ((mask & NONE) && (mask & ~NONE)) return NGX_CONF_ERROR;
       style: primary
       start: 18
       end: 77
+    - source: mask & ~NONE
+      style: secondary
+      start: 40
+      end: 52
     - source: mask & NONE
       style: secondary
       start: 23
       end: 34
-    - source: mask & NONE
+    - source: ((mask & NONE) && (mask & ~NONE))
       style: secondary
-      start: 23
-      end: 34
+      start: 21
+      end: 54
     - source: mask |= clcf->presets;
       style: secondary
       start: 78
