@@ -4,24 +4,78 @@ id: c-count-division-plus-one-overcount
 language: c
 severity: warning
 message: >-
-  A division result plus one is stored; if it is meant as a round-up count, it
-  is one too high when the division is exact.
+  This value is a division result plus one. If it is meant as a round-up
+  count, it is one too high when the division is exact.
 note: >-
-  Syntactic match only. Matches an assignment or initializer whose value is a
-  division plus one. Skips a parenthesized dividend of the form (n - 1), a
-  common round-up idiom for positive n. Does not verify operand types, intent,
-  or whether the division can be exact. For non-negative n and positive d, n /
+  Syntactic match only. Matches a simple assignment, initializer or return
+  whose value is a division plus one, in either order, with or without
+  parentheses. Skips a dividend that is a difference in parentheses, also
+  with a cast: (n - 1) / d + 1 rounds up for positive n, and (last - first)
+  / step + 1 counts both ends. Also skips a division by 2, which usually
+  computes a majority or a middle. Does not verify operand types, intent, or
+  whether the division can be exact. For non-negative n and positive d, n /
   d + (n % d != 0) rounds up.
+utils:
+  division:
+    pattern:
+      context: 'void f(void) { x = $A / $B; }'
+      selector: binary_expression
+  difference:
+    kind: parenthesized_expression
+    has:
+      kind: binary_expression
+      has:
+        field: operator
+        regex: '^-$'
+  count:
+    any:
+      - matches: plus-one
+      - kind: parenthesized_expression
+        has:
+          matches: plus-one
+  plus-one:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[+]$'
+      - has:
+          regex: '^1[uUlL]*$'
+      - has:
+          any:
+            - matches: division
+            - kind: parenthesized_expression
+              has:
+                matches: division
+            - kind: cast_expression
+              has:
+                field: value
+                kind: parenthesized_expression
+                has:
+                  matches: division
 rule:
   any:
-    - pattern: '$VAR = $A / $B + 1'
-    - pattern:
-        context: 'int $VAR = $A / $B + 1;'
-        selector: init_declarator
+    - kind: assignment_expression
+      all:
+        - has:
+            field: operator
+            regex: '^=$'
+        - has:
+            field: right
+            matches: count
+    - any:
+        - kind: init_declarator
+        - kind: initializer_pair
+      has:
+        field: value
+        matches: count
+    - kind: return_statement
+      has:
+        matches: count
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
@@ -33,8 +87,12 @@ metadata:
 constraints:
   A:
     not:
-      kind: parenthesized_expression
-      has:
-        pattern:
-          context: 'void f(void) { x = $X - 1; }'
-          selector: binary_expression
+      any:
+        - matches: difference
+        - kind: cast_expression
+          has:
+            field: value
+            matches: difference
+  B:
+    not:
+      regex: '^2[uUlL]*$'
