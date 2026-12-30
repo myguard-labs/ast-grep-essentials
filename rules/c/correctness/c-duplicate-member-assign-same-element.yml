@@ -4,25 +4,104 @@ id: c-duplicate-member-assign-same-element
 language: c
 severity: warning
 message: >-
-  Consecutive assignments use the same member expression. The second may
-  overwrite the first value. Check for an unintended repeated member or index.
+  Two consecutive statements assign the same member, so the first value is
+  overwritten before use. Check for an unintended repeated member or index.
 note: >-
-  Matches only adjacent sibling statements with identical member expressions.
-  It does not resolve aliasing, evaluate side effects on either side of the
-  assignments, or determine whether the second assignment reads the first
-  value.
+  Matches only adjacent sibling statements, with or without comments between
+  them, that assign to identical member expressions. The pair is skipped
+  when the second value reads the member outside sizeof, when it comes from
+  a call that receives the object or an object around it, also by address,
+  through a cast or in an addition or subtraction, and when the member
+  expression itself calls a function or changes a variable. It does not
+  resolve aliasing or look into a called function that reads a global
+  object. Two writes to a volatile hardware register are also matched,
+  although both take effect, and so is a call that receives the object as
+  &p[0], as the address of one of its members or inside a compound literal,
+  or as a base plus an offset that the member expression casts.
+utils:
+  object-argument:
+    pattern: $C
+    all:
+      - inside:
+          kind: argument_list
+          stopBy:
+            not:
+              any:
+                - kind: pointer_expression
+                - kind: cast_expression
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^[-+]$'
+      - inside:
+          stopBy: end
+          kind: expression_statement
+          follows:
+            stopBy:
+              not:
+                kind: comment
+            has:
+              kind: assignment_expression
+              has:
+                field: left
+                has:
+                  stopBy: end
+                  all:
+                    - pattern: $C
+                    - not:
+                        inside:
+                          stopBy: end
+                          field: index
+                          kind: subscript_expression
+                    - any:
+                        - inside:
+                            field: argument
+                            pattern: $_
+                        - inside:
+                            field: value
+                            kind: cast_expression
 rule:
   all:
     - pattern: '$L = $A;'
     - precedes:
-        pattern: '$L = $B;'
+        stopBy:
+          not:
+            kind: comment
+        kind: expression_statement
+        all:
+          - pattern: '$L = $B;'
+          - not:
+              has:
+                kind: assignment_expression
+                has:
+                  field: right
+                  any:
+                    - pattern: $L
+                    - has:
+                        stopBy: end
+                        any:
+                          - all:
+                              - pattern: $L
+                              - not:
+                                  inside:
+                                    stopBy: end
+                                    kind: sizeof_expression
+                          - matches: object-argument
 constraints:
   L:
     kind: field_expression
+    not:
+      has:
+        stopBy: end
+        any:
+          - kind: call_expression
+          - kind: update_expression
+          - kind: assignment_expression
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: MyGuard
   modified_by: MyGuard

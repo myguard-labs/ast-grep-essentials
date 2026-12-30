@@ -40,6 +40,21 @@ valid:
             n--;
         }
     }
+  - 'void f(unsigned char *buf, size_t len) { ((struct hdr *)buf)->csum = 0; ((struct hdr *)buf)->csum = checksum(buf, len); }'
+  - 'void f(struct buf *b) { b->last = put(b->last, 1); b->last = put(b->last, 2); }'
+  - 'void f(struct s *p) { p->v = 1; p->v = p->v; }'
+  - 'void f(struct s *p) { p->v = 1; p->v = next(p); }'
+  - 'void f(struct s v) { v.n = 1; v.n = next(&v) + 1; }'
+  - 'void f(struct s *a, int i) { a[i++].v = 1; a[i++].v = 2; }'
+  - 'void f(void) { next()->v = 1; next()->v = 2; }'
+  - 'void f(struct iphdr *ip) { ip->check = 0; ip->check = ip_fast_csum((unsigned char *)ip, ip->ihl); }'
+  - 'void f(struct packet *pkt, size_t len) { pkt->hdr.csum = 0; pkt->hdr.csum = packet_checksum(pkt, len); }'
+  - 'void f(struct packet *pkt) { pkt->a.b.csum = 0; pkt->a.b.csum = sum(&pkt->a); }'
+  - 'void f(struct packet *pkt) { pkt->ip->hdr.check = 0; pkt->ip->hdr.check = sum(pkt->ip); }'
+  - 'void f(struct iphdr *ip) { ip->check = 0; ip->check = sum((char *)(ip) + 4); }'
+  - 'void f(struct packet *pkt) { pkt->a.csum = 0; pkt->a.csum = sum(pkt->a); }'
+  - 'void f(struct iovec *iov) { iov[0].iov_len = 0; iov[0].iov_len = total(iov, 2); }'
+  - 'void f(struct s *a, int i) { a[i += 2].v = 1; a[i += 2].v = 2; }'
 invalid:
   - |-
     iov[0].iov_base = a;
@@ -69,3 +84,13 @@ invalid:
         obj.v = 1;
         obj.v = 2;
     }
+  - 'void f(struct entry *tbl, const struct queue *q) { tbl[q->head].len = 0; tbl[q->head].len = peek_len(q); }'
+  - 'void f(struct node *p) { p->next = NULL; p->next = malloc(sizeof(*p->next)); }'
+  - 'void f(struct node *n, struct node *head) { n->is_head = 0; n->is_head = to_flag(n == head); }'
+  - 'void f(struct s *p, int a, int b) { p->v = a; /* default */ p->v = b; }'
+  - 'void f(struct s *p, struct s *q) { p->v = 0; p->v = size(q); }'
+  - 'void f(struct s *p) { p->v = 0; p->v = min(p->w, p->tab[1]); }'
+  - 'void f(struct msg *m) { m->len = 0; m->len = htons(sizeof(*m)); }'
+  - 'void f(struct s *p) { p->v = 0; p->v = min(*p->limit, 10); }'
+  - 'void f(struct s *a, int i) { a[i].v = 0; a[i].v = g(i); }'
+  - 'void f(struct s *a) { a[0].v = 0; a[0].v = min(a[1].v, 2); }'
