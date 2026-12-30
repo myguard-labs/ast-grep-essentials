@@ -2,21 +2,24 @@
 
 id: c-int-literal-missing-ll-suffix
 language: c
-severity: warning
+severity: info
 message: >-
-  Decimal integer literal with 11 or more digits has no U, L, or LL suffix;
-  add an explicit LL suffix to fix its width.
+  This decimal constant does not fit in int. C99 and later pick the first of
+  long and long long that is wide enough, so the type differs between
+  platforms: long on 64-bit Linux, long long on Windows and 32-bit systems.
+  That matters in a printf argument. Add LL to fix the type, or ULL above
+  9223372036854775807, where no signed type fits.
 note: >-
-  Syntactic check only. Matches decimal literals whose text has 11 or more
-  digits and no suffix; it does not determine the target type, the compiler's
-  typing rules, or whether the value is used in arithmetic.
+  Matches decimal constants of 11 or more digits without a suffix. The value
+  itself is correct either way. A constant with a minus sign or with digit
+  separators is not covered. In an #if condition the suffix changes nothing.
 rule:
   kind: number_literal
   regex: '^[1-9][0-9]{10,}$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
