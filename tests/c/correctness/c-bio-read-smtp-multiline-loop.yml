@@ -3,8 +3,6 @@ valid:
   - |-
     int n; do { n = BIO_read(sbio, buf, 1024); } while (n > sizeof (buf[3] == '-'));
   - |-
-    int n; do { n = BIO_read(sbio, buf, 128); } while (n > 3 && buf[3] == '-');
-  - |-
     int n;
     do {
         n = BIO_gets(fbio, buf, 1024);
@@ -31,6 +29,10 @@ valid:
         if (buf[3] == '-')
             more = 1;
     } while (n > 0);
+  - |-
+    int n; do { n = BIO_read(sbio, raw, 1024); take(raw, line); } while (n > 3 && line[3] == '-');
+  - |-
+    int n; do { if (BIO_read(b, code, 4) != 4) return -1; skip_line(b); } while (code[3] == '-');
 invalid:
   - |-
     int n;
@@ -54,3 +56,20 @@ invalid:
         if (n <= 0)
             break;
     } while (n > 3 && buf[3] == '-');
+  - |-
+    do { BIO_read(b, code, 4); skip_line(b); } while (code[3] == '-');
+  - |-
+    int n; do { n = BIO_read(b, buf, 4096); } while (n > 3 && buf[3] == '-');
+  - |-
+    int n = 0; do { put(buf, n); } while ((n = BIO_read(b, buf, sizeof(buf))) > 3 && buf[3] == '-');
+  - |-
+    int n; do { n = BIO_read(sbio, buf, 128); } while (n > 3 && buf[3] == '-');
+  - |-
+    int read_reply(BIO *b, char *line) {
+        int len;
+        do {
+            if ((len = BIO_read(b, line, sizeof(line) - 1)) <= 0)
+                return -1;
+        } while (len > 3 && '-' == line[3]);
+        return 0;
+    }

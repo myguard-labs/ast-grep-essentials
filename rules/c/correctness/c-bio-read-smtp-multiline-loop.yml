@@ -4,29 +4,38 @@ id: c-bio-read-smtp-multiline-loop
 language: c
 severity: warning
 message: >-
-  If this loop uses buf[3] to interpret a line, check the byte count and line
-  boundary before examining it. BIO_read() reads chunks of bytes.
+  If this loop uses byte 3 of the buffer to interpret a line, check the byte
+  count and line boundary before examining it. BIO_read() reads chunks of
+  bytes.
 note: >-
-  Matches the written do-while pattern containing n = BIO_read(sbio, buf, 1024)
-  and a comparison of buf[3] with '-' in the condition. Comparisons inside
-  sizeof are skipped. The warning is conditional on the comparison's role
-  and how the loop establishes line boundaries.
+  Matches a do-while loop that calls BIO_read() with a buffer and compares
+  byte 3 of the same buffer with '-' in its condition. Comparisons inside
+  sizeof and loops that compare a 4-byte read with != 4 are skipped. The
+  warning is conditional on the comparison's role and how the loop
+  establishes line boundaries.
 rule:
   kind: do_statement
   all:
     - has:
-        pattern: 'n = BIO_read(sbio, buf, 1024);'
-        stopBy: end
-    - has:
         field: condition
         has:
-          pattern: 'buf[3] == ''-'''
+          any:
+            - pattern: '$BUF[3] == ''-'''
+            - pattern: '''-'' == $BUF[3]'
           stopBy:
             kind: sizeof_expression
+    - has:
+        pattern: 'BIO_read($BIO, $BUF, $SIZE)'
+        stopBy: end
+    # A checked read of exactly the four-byte reply prefix cannot run past the line.
+    - not:
+        has:
+          pattern: 'BIO_read($_, $BUF, 4) != 4'
+          stopBy: end
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard

@@ -1,5 +1,43 @@
 id: c-bio-read-smtp-multiline-loop
 snapshots:
+  "do { BIO_read(b, code, 4); skip_line(b); } while (code[3] == '-');":
+    labels:
+    - source: do { BIO_read(b, code, 4); skip_line(b); } while (code[3] == '-');
+      style: primary
+      start: 0
+      end: 66
+    - source: code[3] == '-'
+      style: secondary
+      start: 50
+      end: 64
+    - source: code[3] == '-'
+      style: secondary
+      start: 50
+      end: 64
+    - source: BIO_read(b, code, 4)
+      style: secondary
+      start: 5
+      end: 25
+  "int n = 0; do { put(buf, n); } while ((n = BIO_read(b, buf, sizeof(buf))) > 3 && buf[3] == '-');":
+    labels:
+    - source: >-
+        do { put(buf, n); } while ((n = BIO_read(b, buf, sizeof(buf))) > 3 && buf[3] ==
+        '-');
+      style: primary
+      start: 11
+      end: 96
+    - source: buf[3] == '-'
+      style: secondary
+      start: 81
+      end: 94
+    - source: buf[3] == '-'
+      style: secondary
+      start: 81
+      end: 94
+    - source: BIO_read(b, buf, sizeof(buf))
+      style: secondary
+      start: 43
+      end: 72
   "int n;\ndo {\n    n = BIO_read(sbio, buf, 1024);\n    if (n <= 0)\n        break;\n} while (n > 3 && buf[3] == '-');":
     labels:
     - source: |-
@@ -11,10 +49,6 @@ snapshots:
       style: primary
       start: 7
       end: 111
-    - source: n = BIO_read(sbio, buf, 1024);
-      style: secondary
-      start: 16
-      end: 46
     - source: buf[3] == '-'
       style: secondary
       start: 96
@@ -23,6 +57,10 @@ snapshots:
       style: secondary
       start: 96
       end: 109
+    - source: BIO_read(sbio, buf, 1024)
+      style: secondary
+      start: 20
+      end: 45
   "int n;\ndo {\n    n = BIO_read(sbio, buf, 1024);\n} while (buf[3] == '-' && n > 0);":
     labels:
     - source: |-
@@ -32,10 +70,6 @@ snapshots:
       style: primary
       start: 7
       end: 80
-    - source: n = BIO_read(sbio, buf, 1024);
-      style: secondary
-      start: 16
-      end: 46
     - source: buf[3] == '-'
       style: secondary
       start: 56
@@ -44,6 +78,10 @@ snapshots:
       style: secondary
       start: 56
       end: 69
+    - source: BIO_read(sbio, buf, 1024)
+      style: secondary
+      start: 20
+      end: 45
   "int n;\ndo {\n    n = BIO_read(sbio, buf, 1024);\n} while (buf[3] == '-');":
     labels:
     - source: |-
@@ -53,10 +91,6 @@ snapshots:
       style: primary
       start: 7
       end: 71
-    - source: n = BIO_read(sbio, buf, 1024);
-      style: secondary
-      start: 16
-      end: 46
     - source: buf[3] == '-'
       style: secondary
       start: 56
@@ -65,6 +99,10 @@ snapshots:
       style: secondary
       start: 56
       end: 69
+    - source: BIO_read(sbio, buf, 1024)
+      style: secondary
+      start: 20
+      end: 45
   "int n;\ndo {\n    n = BIO_read(sbio, buf, 1024);\n} while (n > 3 && buf[3] == '-');":
     labels:
     - source: |-
@@ -74,15 +112,73 @@ snapshots:
       style: primary
       start: 7
       end: 80
-    - source: n = BIO_read(sbio, buf, 1024);
+    - source: buf[3] == '-'
+      style: secondary
+      start: 65
+      end: 78
+    - source: buf[3] == '-'
+      style: secondary
+      start: 65
+      end: 78
+    - source: BIO_read(sbio, buf, 1024)
+      style: secondary
+      start: 20
+      end: 45
+  "int n; do { n = BIO_read(b, buf, 4096); } while (n > 3 && buf[3] == '-');":
+    labels:
+    - source: do { n = BIO_read(b, buf, 4096); } while (n > 3 && buf[3] == '-');
+      style: primary
+      start: 7
+      end: 73
+    - source: buf[3] == '-'
+      style: secondary
+      start: 58
+      end: 71
+    - source: buf[3] == '-'
+      style: secondary
+      start: 58
+      end: 71
+    - source: BIO_read(b, buf, 4096)
       style: secondary
       start: 16
-      end: 46
+      end: 38
+  "int n; do { n = BIO_read(sbio, buf, 128); } while (n > 3 && buf[3] == '-');":
+    labels:
+    - source: do { n = BIO_read(sbio, buf, 128); } while (n > 3 && buf[3] == '-');
+      style: primary
+      start: 7
+      end: 75
     - source: buf[3] == '-'
       style: secondary
-      start: 65
-      end: 78
+      start: 60
+      end: 73
     - source: buf[3] == '-'
       style: secondary
-      start: 65
-      end: 78
+      start: 60
+      end: 73
+    - source: BIO_read(sbio, buf, 128)
+      style: secondary
+      start: 16
+      end: 40
+  "int read_reply(BIO *b, char *line) {\n    int len;\n    do {\n        if ((len = BIO_read(b, line, sizeof(line) - 1)) <= 0)\n            return -1;\n    } while (len > 3 && '-' == line[3]);\n    return 0;\n}":
+    labels:
+    - source: |-
+        do {
+                if ((len = BIO_read(b, line, sizeof(line) - 1)) <= 0)
+                    return -1;
+            } while (len > 3 && '-' == line[3]);
+      style: primary
+      start: 54
+      end: 184
+    - source: "'-' == line[3]"
+      style: secondary
+      start: 168
+      end: 182
+    - source: "'-' == line[3]"
+      style: secondary
+      start: 168
+      end: 182
+    - source: BIO_read(b, line, sizeof(line) - 1)
+      style: secondary
+      start: 78
+      end: 113
