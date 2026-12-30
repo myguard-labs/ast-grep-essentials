@@ -2,26 +2,56 @@
 
 id: c-hash-find-ind-value-no-deref
 language: c
-severity: warning
+severity: info
 message: >-
-  Pointer from zend_hash_find_ind is copied without ZVAL_DEREF; it may still
-  be a reference wrapper.
+  The value found by zend_hash_find_ind is copied without a check for a PHP
+  reference, so the copy may be a reference wrapper. Use ZVAL_COPY_DEREF or
+  call ZVAL_DEREF first.
 note: >-
-  Single-file syntactic check only. It matches a ZVAL_COPY of a variable
-  assigned from zend_hash_find_ind in an if condition; it does not prove the
-  pointer is never dereferenced elsewhere, and does not resolve types or
-  aliasing.
+  Matches an if statement that assigns the result of zend_hash_find_ind in
+  its condition and copies the same variable with ZVAL_COPY in its true
+  branch. Skipped when the statement also applies ZVAL_DEREF, Z_ISREF_P or
+  Z_TYPE_P to that variable, or when the condition tests for a failed
+  lookup. Code that copies references on purpose, such as an array
+  duplicate, is reported too. A lookup outside the condition is not covered.
 rule:
-  pattern: |
-    if ((v = zend_hash_find_ind($$$ARGS)) != NULL) { ZVAL_COPY($$$COPYARGS, v); }
+  all:
+    - kind: if_statement
+    - has:
+        field: condition
+        has:
+          stopBy: end
+          pattern: '$V = zend_hash_find_ind($$$ARGS)'
+    - has:
+        field: consequence
+        has:
+          stopBy: end
+          pattern: 'ZVAL_COPY($DEST, $V)'
+    - not:
+        has:
+          stopBy: end
+          any:
+            - pattern:
+                context: 'ZVAL_DEREF($V);'
+                selector: call_expression
+            - pattern:
+                context: 'Z_ISREF_P($V);'
+                selector: call_expression
+            - pattern:
+                context: 'Z_TYPE_P($V);'
+                selector: call_expression
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            any:
+              - pattern: '($V = zend_hash_find_ind($$$ARGS)) == NULL'
+              - pattern: '!($V = zend_hash_find_ind($$$ARGS))'
 metadata:
-  todo_cases:
-    - 'void f(HashTable *ht, zend_string *key) { zval data, *v; if ((v = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY(&data, v); use(&data); } }'
-    - 'void g(HashTable *ht, zend_string *key) { zval data, *v; if ((v = zend_hash_find_ind(ht, key))) { ZVAL_COPY(&data, v); } }'
-    - 'void h(HashTable *ht, zend_string *key) { zval data, *val; if ((val = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY(&data, val); } }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

@@ -18,6 +18,15 @@ valid:
         zval data;
         if ((v = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY_DEREF(&data, v); }
     }
+  - |-
+    void f(HashTable *ht, zend_string *key, zval *out) { zval *v; if ((v = zend_hash_find_ind(ht, key))) { if (Z_ISREF_P(v)) { v = Z_REFVAL_P(v); } ZVAL_COPY(out, v); } }
+  - 'void f(HashTable *ht, zend_string *key, zval *out, zval *w) { zval *v; if ((v = zend_hash_find_ind(ht, key))) { ZVAL_COPY(out, w); } }'
+  - |-
+    void f(HashTable *ht, zend_string *key, zval *out) { zval *v; if ((v = zend_hash_find_ind(ht, key)) != NULL && Z_TYPE_P(v) == IS_ARRAY) { ZVAL_COPY(out, v); } }
+  - |-
+    void f(HashTable *ht, zend_string *key, zval *out) { zval *v; if ((v = zend_hash_find_ind(ht, key)) == NULL) { v = &EG(uninitialized_zval); ZVAL_COPY(out, v); } }
+  - |-
+    void f(HashTable *ht, zend_string *key, zval *out) { zval *v; if (!(v = zend_hash_find_ind(ht, key))) { v = &EG(uninitialized_zval); ZVAL_COPY(out, v); } }
 invalid:
   - >-
     zval *v; if ((v = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY(&data,
@@ -39,3 +48,6 @@ invalid:
             if ((v = zend_hash_find_ind(ht, keys[i])) != NULL) { ZVAL_COPY(out, v); }
         }
     }
+  - 'void f(HashTable *ht, zend_string *key) { zval data, *v; if ((v = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY(&data, v); use(&data); } }'
+  - 'void g(HashTable *ht, zend_string *key) { zval data, *v; if ((v = zend_hash_find_ind(ht, key))) { ZVAL_COPY(&data, v); } }'
+  - 'void h(HashTable *ht, zend_string *key) { zval data, *val; if ((val = zend_hash_find_ind(ht, key)) != NULL) { ZVAL_COPY(&data, val); } }'
