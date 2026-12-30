@@ -2,24 +2,39 @@
 
 id: c-hash-apply-function-pointer-cast
 language: c
-severity: warning
+severity: info
 message: >-
-  Function is cast to a generic apply callback type in a hash apply call;
-  review that the callback signature matches the hash element type.
+  A callback is cast to a Zend hash apply type in this call. If its real
+  parameters or return type differ, calling it is undefined behavior; give
+  it the exact signature and drop the cast.
 note: >-
-  Syntactic match only on a cast inside zend_hash_apply or
-  zend_hash_apply_with_argument calls. It does not verify callback parameter
-  types, element types, or whether the cast hides a real mismatch.
+  Matches any call with a direct argument cast to apply_func_t,
+  apply_func_arg_t or apply_func_args_t, also of an address such as
+  (apply_func_t)&cb. It does not resolve the signature of the callback, so a
+  redundant cast is reported too. The forms (apply_func_t)(cb) and
+  (apply_func_t)*slot are not covered.
 rule:
-  pattern: '$FN($$$ARGS, (apply_func_arg_t) $CB, $$$REST)'
+  kind: call_expression
+  has:
+    field: arguments
+    has:
+      any:
+        - kind: cast_expression
+          has:
+            field: type
+            regex: '^apply_func(_args?)?_t$'
+        - kind: binary_expression
+          all:
+            - has:
+                field: left
+                regex: '^\(\s*apply_func(_args?)?_t\s*\)$'
+            - has:
+                field: operator
+                regex: '^&$'
 metadata:
-  todo_cases:
-    - 'void f(HashTable *h) { zend_hash_apply_with_argument(h, (apply_func_arg_t) cb); }'
-    - 'void g(HashTable *h) { zend_hash_apply_with_argument(h, (apply_func_arg_t)&cb, 0); }'
-    - 'void k(HashTable *h) { zend_hash_apply(h, (apply_func_t) cb); }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

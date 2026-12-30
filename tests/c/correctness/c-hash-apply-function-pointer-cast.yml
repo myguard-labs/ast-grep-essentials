@@ -19,6 +19,10 @@ valid:
     void f(HashTable *h) {
         zend_hash_apply(h, cb);
     }
+  - 'void f(HashTable *h) { zend_hash_apply(h, (other_func_t) cb); }'
+  - 'void f(HashTable *h) { zend_hash_apply(h, (other_func_t)&cb); }'
+  - 'int f(int apply_func_t) { return g((apply_func_t) == 1); }'
+  - 'void f(HashTable *h) { apply_func_t fn = (apply_func_t) cb; zend_hash_apply(h, fn); }'
 invalid:
   - |-
     static int cb(module_t *m, void *arg) { return 0; }
@@ -38,3 +42,7 @@ invalid:
     void f(zval *zv) {
         zend_hash_apply_with_argument(Z_ARRVAL_P(zv), (apply_func_arg_t) cb, ctx);
     }
+  - 'void f(HashTable *h) { zend_hash_apply_with_argument(h, (apply_func_arg_t)&cb, 0); }'
+  - 'void f(HashTable *h) { zend_hash_apply(h, (apply_func_t) cb); }'
+  - 'void f(HashTable *h) { zend_hash_apply_with_arguments(h, (apply_func_args_t) cb, 1, arg); }'
+  - 'void f(HashTable *h) { zend_hash_apply(h, (apply_func_t)&cb); }'
