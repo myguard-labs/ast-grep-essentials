@@ -2,28 +2,90 @@
 
 id: c-c89-decl-follows-statement
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Declaration with initializer follows an if statement in the same block,
-  which C89 forbids. If the initializer reads a value changed by the branch,
-  use a nested block to keep the read after the branch.
+  Deprecated rule ID; use c-c89-decl-after-statement-block. Every
+  declaration it reported after an if statement is reported there too.
 note: >-
-  Matches syntactic ordering only within one compound statement and only after
-  an if statement; it does not check which standard the build targets or macro
-  expansions.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-c89-decl-after-statement-block and do not emit this
+  rule.
 rule:
-  kind: declaration
-  has:
-    kind: init_declarator
-  inside:
-    kind: compound_statement
-  follows:
-    stopBy: end
-    kind: if_statement
+  all:
+    - any:
+        - kind: declaration
+        - kind: type_definition
+        # A type definition without a declarator is a bare specifier in the block.
+        - kind: struct_specifier
+        - kind: union_specifier
+        - kind: enum_specifier
+    - not:
+        matches: disabled
+    - follows:
+        any:
+          - matches: block-statement
+          - kind: preproc_if
+            all:
+              - has:
+                  field: condition
+                  kind: number_literal
+                  regex: '^1$'
+              - has:
+                  matches: block-statement
+        stopBy: end
+    - inside:
+        kind: compound_statement
+        stopBy: end
+utils:
+  # In the first branch of #if 0, or in any part of a conditional nested there.
+  disabled:
+    any:
+      - inside:
+          kind: preproc_if
+          has:
+            field: condition
+            regex: '^0$'
+          stopBy:
+            matches: other-branch
+      - inside:
+          matches: other-branch
+          inside:
+            matches: disabled
+            stopBy:
+              not:
+                matches: other-branch
+          stopBy: end
+  other-branch:
+    any:
+      - kind: preproc_else
+      - kind: preproc_elif
+  block-statement:
+    any:
+      - kind: expression_statement
+        not:
+          any:
+            - regex: '^((STACK|LHASH)_OF\s*[(]|d[A-Z][A-Z0-9_]+\s*;)'
+            - has:
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '^(([A-Z0-9_]+_)?(DECLARE|DEFINE)_[A-Z0-9_]+|DECL_[A-Z0-9_]+|[A-Z]*LIST_HEAD|[A-Z0-9_]+_ON_STACK)$'
+      - kind: seh_try_statement
+      - kind: seh_leave_statement
+      - kind: compound_statement
+      - kind: if_statement
+      - kind: switch_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+      - kind: goto_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - kind: return_statement
+      - kind: labeled_statement
 metadata:
-  rule_modified_at: '2026-12-29'
-  ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-29'
+  deprecated_alias_of: c-c89-decl-after-statement-block
+  rule_modified_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

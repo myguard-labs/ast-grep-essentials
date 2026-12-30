@@ -1,92 +1,512 @@
 id: c-c89-decl-follows-statement
 snapshots:
-  "int f(int x) { if (x) x++; x *= 2; int y = x; return y; }":
+  "int f(void) { int x = 0; x++; int y = 1; return x + y; }":
     labels:
-    - source: int y = x;
+    - source: int y = 1;
+      style: primary
+      start: 30
+      end: 40
+    - source: x++;
+      style: secondary
+      start: 25
+      end: 29
+    - source: "{ int x = 0; x++; int y = 1; return x + y; }"
+      style: secondary
+      start: 12
+      end: 56
+  "int g(int x); int f(int x) { g(x); int y = x + 1; return y; }":
+    labels:
+    - source: int y = x + 1;
       style: primary
       start: 35
-      end: 45
-    - source: "{ if (x) x++; x *= 2; int y = x; return y; }"
+      end: 49
+    - source: g(x);
       style: secondary
-      start: 13
-      end: 57
-    - source: y = x
+      start: 29
+      end: 34
+    - source: "{ g(x); int y = x + 1; return y; }"
       style: secondary
-      start: 39
-      end: 44
-    - source: if (x) x++;
-      style: secondary
-      start: 15
-      end: 26
-  "void f(int n) { for (int i = 0; i < n; i++) { if (i) continue; int k = i * 2; (void)k; } }":
+      start: 27
+      end: 61
+  "void example(void) {\n#if 1\n    use_bookkeeping();\n#endif\n    int late = 0;\n}":
     labels:
-    - source: int k = i * 2;
+    - source: int late = 0;
       style: primary
-      start: 63
-      end: 77
-    - source: "{ if (i) continue; int k = i * 2; (void)k; }"
+      start: 61
+      end: 74
+    - source: "1"
       style: secondary
-      start: 44
-      end: 88
-    - source: k = i * 2
+      start: 25
+      end: 26
+    - source: use_bookkeeping();
       style: secondary
-      start: 67
+      start: 31
+      end: 49
+    - source: |-
+        #if 1
+            use_bookkeeping();
+        #endif
+      style: secondary
+      start: 21
+      end: 56
+    - source: |-
+        {
+        #if 1
+            use_bookkeeping();
+        #endif
+            int late = 0;
+        }
+      style: secondary
+      start: 19
       end: 76
-    - source: if (i) continue;
-      style: secondary
-      start: 46
-      end: 62
-  "void f(int x) { if (x) x++; else x--; int y = x; (void)y; }":
+  "void f(int c) { do step(); while (c); int n = 0; use(n); }":
     labels:
-    - source: int y = x;
+    - source: int n = 0;
       style: primary
       start: 38
       end: 48
-    - source: "{ if (x) x++; else x--; int y = x; (void)y; }"
+    - source: do step(); while (c);
+      style: secondary
+      start: 16
+      end: 37
+    - source: "{ do step(); while (c); int n = 0; use(n); }"
       style: secondary
       start: 14
+      end: 58
+  "void f(int c) { switch (c) { case 1: g(); int y = 0; (void)y; } }":
+    labels:
+    - source: int y = 0;
+      style: primary
+      start: 42
+      end: 52
+    - source: g();
+      style: secondary
+      start: 37
+      end: 41
+    - source: "{ case 1: g(); int y = 0; (void)y; }"
+      style: secondary
+      start: 27
+      end: 63
+  "void f(int c) { switch (c) { default: break; } int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 47
+      end: 57
+    - source: "switch (c) { default: break; }"
+      style: secondary
+      start: 16
+      end: 46
+    - source: "{ switch (c) { default: break; } int n = 0; use(n); }"
+      style: secondary
+      start: 14
+      end: 67
+  "void f(int c) { while (c) step(); int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 34
+      end: 44
+    - source: while (c) step();
+      style: secondary
+      start: 16
+      end: 33
+    - source: "{ while (c) step(); int n = 0; use(n); }"
+      style: secondary
+      start: 14
+      end: 54
+  "void f(int c) { while (c) { continue; int n = 0; use(n); } }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 38
+      end: 48
+    - source: continue;
+      style: secondary
+      start: 28
+      end: 37
+    - source: "{ continue; int n = 0; use(n); }"
+      style: secondary
+      start: 26
+      end: 58
+  "void f(int ready) { if (ready) return; int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 39
+      end: 49
+    - source: if (ready) return;
+      style: secondary
+      start: 20
+      end: 38
+    - source: "{ if (ready) return; int n = 0; use(n); }"
+      style: secondary
+      start: 18
       end: 59
-    - source: y = x
+  "void f(int ready) { while (ready) { break; int n = 0; use(n); } }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 43
+      end: 53
+    - source: break;
+      style: secondary
+      start: 36
+      end: 42
+    - source: "{ break; int n = 0; use(n); }"
+      style: secondary
+      start: 34
+      end: 63
+  "void f(int x) { x = 1; int y = 2; (void)x; (void)y; }":
+    labels:
+    - source: int y = 2;
+      style: primary
+      start: 23
+      end: 33
+    - source: x = 1;
+      style: secondary
+      start: 16
+      end: 22
+    - source: "{ x = 1; int y = 2; (void)x; (void)y; }"
+      style: secondary
+      start: 14
+      end: 53
+  "void f(tree decl, rtx x) { SET_DECL_RTL(decl, x); int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 50
+      end: 60
+    - source: SET_DECL_RTL(decl, x);
+      style: secondary
+      start: 27
+      end: 49
+    - source: "{ SET_DECL_RTL(decl, x); int n = 0; use(n); }"
+      style: secondary
+      start: 25
+      end: 70
+  "void f(void) {\n#if 0\n    old();\n#elif FEATURE\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 62
+      end: 72
+    - source: step();
+      style: secondary
+      start: 50
+      end: 57
+    - source: |-
+        {
+        #if 0
+            old();
+        #elif FEATURE
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 93
+  "void f(void) {\n#if 0\n    old();\n#else\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 54
+      end: 64
+    - source: step();
       style: secondary
       start: 42
-      end: 47
-    - source: if (x) x++; else x--;
-      style: secondary
-      start: 16
-      end: 37
-  "void f(int x) { if (x) x++; int y = x, z = x; (void)y; (void)z; }":
-    labels:
-    - source: int y = x, z = x;
-      style: primary
-      start: 28
-      end: 45
-    - source: "{ if (x) x++; int y = x, z = x; (void)y; (void)z; }"
-      style: secondary
-      start: 14
-      end: 65
-    - source: y = x
-      style: secondary
-      start: 32
-      end: 37
-    - source: if (x) x++;
-      style: secondary
-      start: 16
-      end: 27
-  "void f(int x) { if (x) x++; int y = x; (void)y; }":
-    labels:
-    - source: int y = x;
-      style: primary
-      start: 28
-      end: 38
-    - source: "{ if (x) x++; int y = x; (void)y; }"
-      style: secondary
-      start: 14
       end: 49
-    - source: y = x
+    - source: |-
+        {
+        #if 0
+            old();
+        #else
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
       style: secondary
+      start: 13
+      end: 85
+  "void f(void) {\n#if 2\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 37
+      end: 47
+    - source: step();
+      style: secondary
+      start: 25
+      end: 32
+    - source: |-
+        {
+        #if 2
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 68
+  "void f(void) {\n#ifdef X\n  g();\n  int y;\n#endif\n}":
+    labels:
+    - source: int y;
+      style: primary
+      start: 33
+      end: 39
+    - source: g();
+      style: secondary
+      start: 26
+      end: 30
+    - source: |-
+        {
+        #ifdef X
+          g();
+          int y;
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 48
+  "void f(void) { __try { __leave; int n = 0; use(n); } __finally { cleanup(); } }":
+    labels:
+    - source: int n = 0;
+      style: primary
       start: 32
-      end: 37
-    - source: if (x) x++;
+      end: 42
+    - source: __leave;
       style: secondary
-      start: 16
-      end: 27
+      start: 23
+      end: 31
+    - source: "{ __leave; int n = 0; use(n); }"
+      style: secondary
+      start: 21
+      end: 52
+  "void f(void) { __try { step(); } __finally { cleanup(); } int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 58
+      end: 68
+    - source: __try { step(); } __finally { cleanup(); }
+      style: secondary
+      start: 15
+      end: 57
+    - source: "{ __try { step(); } __finally { cleanup(); } int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 78
+  "void f(void) { again: step(); int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 30
+      end: 40
+    - source: "again: step();"
+      style: secondary
+      start: 15
+      end: 29
+    - source: "{ again: step(); int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 50
+  "void f(void) { for (;;) step(); int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 32
+      end: 42
+    - source: for (;;) step();
+      style: secondary
+      start: 15
+      end: 31
+    - source: "{ for (;;) step(); int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 52
+  "void f(void) { g(); typedef int number; number x = 1; use(x); }":
+    labels:
+    - source: typedef int number;
+      style: primary
+      start: 20
+      end: 39
+    - source: g();
+      style: secondary
+      start: 15
+      end: 19
+    - source: "{ g(); typedef int number; number x = 1; use(x); }"
+      style: secondary
+      start: 13
+      end: 63
+  "void f(void) { goto done; int n = 0; done: use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 26
+      end: 36
+    - source: goto done;
+      style: secondary
+      start: 15
+      end: 25
+    - source: "{ goto done; int n = 0; done: use(n); }"
+      style: secondary
+      start: 13
+      end: 52
+  "void f(void) { int a = 0; a++; int b = 1; (void)b; }":
+    labels:
+    - source: int b = 1;
+      style: primary
+      start: 31
+      end: 41
+    - source: a++;
+      style: secondary
+      start: 26
+      end: 30
+    - source: "{ int a = 0; a++; int b = 1; (void)b; }"
+      style: secondary
+      start: 13
+      end: 52
+  "void f(void) { int a; a = 1; int b; b = a; }":
+    labels:
+    - source: int b;
+      style: primary
+      start: 29
+      end: 35
+    - source: a = 1;
+      style: secondary
+      start: 22
+      end: 28
+    - source: "{ int a; a = 1; int b; b = a; }"
+      style: secondary
+      start: 13
+      end: 44
+  "void f(void) { int a; a = 1; int b; int c = 2; }":
+    labels:
+    - source: int b;
+      style: primary
+      start: 29
+      end: 35
+    - source: a = 1;
+      style: secondary
+      start: 22
+      end: 28
+    - source: "{ int a; a = 1; int b; int c = 2; }"
+      style: secondary
+      start: 13
+      end: 48
+  "void f(void) { return; int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 23
+      end: 33
+    - source: return;
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ return; int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 43
+  "void f(void) { step(); DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }":
+    labels:
+    - source: int cpu = 0;
+      style: primary
+      start: 49
+      end: 61
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }"
+      style: secondary
+      start: 13
+      end: 79
+  "void f(void) { step(); enum { LIMIT = 3 }; use(LIMIT); }":
+    labels:
+    - source: enum { LIMIT = 3 }
+      style: primary
+      start: 23
+      end: 41
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); enum { LIMIT = 3 }; use(LIMIT); }"
+      style: secondary
+      start: 13
+      end: 56
+  "void f(void) { step(); struct point { int x; }; use(sizeof(struct point)); }":
+    labels:
+    - source: struct point { int x; }
+      style: primary
+      start: 23
+      end: 46
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); struct point { int x; }; use(sizeof(struct point)); }"
+      style: secondary
+      start: 13
+      end: 76
+  "void f(void) { step(); union word { int i; }; use(sizeof(union word)); }":
+    labels:
+    - source: union word { int i; }
+      style: primary
+      start: 23
+      end: 44
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); union word { int i; }; use(sizeof(union word)); }"
+      style: secondary
+      start: 13
+      end: 72
+  "void f(void) { x = 1; int y = 0; }":
+    labels:
+    - source: int y = 0;
+      style: primary
+      start: 22
+      end: 32
+    - source: x = 1;
+      style: secondary
+      start: 15
+      end: 21
+    - source: "{ x = 1; int y = 0; }"
+      style: secondary
+      start: 13
+      end: 34
+  "void f(void) { { step(); } int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 27
+      end: 37
+    - source: "{ step(); }"
+      style: secondary
+      start: 15
+      end: 26
+    - source: "{ { step(); } int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 47
+  "void mark(tree decl) { DECL_ARTIFICIAL(decl) = 1; tree type = TREE_TYPE(decl); use(type); }":
+    labels:
+    - source: tree type = TREE_TYPE(decl);
+      style: primary
+      start: 50
+      end: 78
+    - source: DECL_ARTIFICIAL(decl) = 1;
+      style: secondary
+      start: 23
+      end: 49
+    - source: "{ DECL_ARTIFICIAL(decl) = 1; tree type = TREE_TYPE(decl); use(type); }"
+      style: secondary
+      start: 21
+      end: 91
