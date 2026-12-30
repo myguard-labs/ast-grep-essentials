@@ -17,16 +17,9 @@ valid:
   - 'void f(void) { asm volatile("" : : "r"("rate " "100%=done")); }'
   - 'void f(void) { asm volatile("# literal %%=" : : ); }'
   - 'void f(void) { asm volatile("nop\n" "# literal %%=" : : ); }'
-invalid:
-  - 'void f(void) { __asm__ volatile(".LL0%=:\n\tjmp .LL0%=\n"); }'
   - |-
     void f(int *p) {
         __asm__ __volatile__(".Lx%=: decl %0\n\tjnz .Lx%=" : "+m"(*p));
-    }
-  - |-
-    void f(void) {
-        asm("jmp 1f\n"
-            "1%=:\n");
     }
   - |-
     void f(int in) {
@@ -35,3 +28,11 @@ invalid:
   - 'void f(void) { asm volatile("# unique number %=" : : ); }'
   - 'void f(void) { asm volatile("# percent then number %%%=" : : ); }'
   - 'void f(void) { asm volatile("%=:" : : ); }'
+invalid:
+  - 'void f(void) { __asm__ volatile(".LL0%=:\n\tjmp .LL0%=\n"); }'
+  - |-
+    void f(void) {
+        asm("jmp 1f\n"
+            "1%=:\n");
+    }
+  - 'asm(".Lentry%=:");'

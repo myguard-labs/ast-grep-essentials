@@ -4,29 +4,36 @@ id: c-inline-asm-percent-equals-local-label
 language: c
 severity: warning
 message: >-
-  Inline asm template contains %=. For local labels, consider numeric labels
-  with forward (Nf) or backward (Nb) references where supported.
-note: |-
-  Matches %= in the assembly template, including adjacent string literals,
-  when the percent sign is not escaped by a preceding %. In extended asm, %%
-  emits a literal percent sign, so %%= is not reported, while %%%= is. The
-  rule does not verify label usage or distinguish basic asm from extended
-  asm. GCC expands %= to a unique number in extended asm and passes basic
-  asm text through unchanged.
+  This basic asm statement passes %= to the assembler unchanged, so it
+  cannot make a label unique and usually does not assemble. Only extended
+  asm turns %= into a unique number. Use a numeric label such as 1: with 1b
+  or 1f, or extended asm.
+note: >-
+  Basic asm is an asm statement without a colon after the template. In
+  extended asm %= is valid and is not reported. Extended asm needs %% before
+  a register name, and older compilers accept it only inside a function.
+  Adjacent string literals are covered. Text such as %= in an .asciz string
+  is reported too.
+utils:
+  basic-asm:
+    kind: gnu_asm_expression
+    not:
+      has:
+        kind: gnu_asm_output_operand_list
 rule:
   kind: string_literal
-  regex: '(^|[^%])(%%)*%='
+  regex: '%='
   any:
     - inside:
-        kind: gnu_asm_expression
+        matches: basic-asm
     - inside:
         kind: concatenated_string
         inside:
-          kind: gnu_asm_expression
+          matches: basic-asm
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
