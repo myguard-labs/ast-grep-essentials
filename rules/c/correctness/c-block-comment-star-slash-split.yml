@@ -4,18 +4,32 @@ id: c-block-comment-star-slash-split
 language: c
 severity: warning
 message: >-
-  Block comment has a line containing only `* /`, which does not close the
-  comment.
+  This block comment has a line ending in `* /`, which does not close the
+  comment. Code after it can be commented out.
 note: >-
-  Matches comment text syntactically by regex; it cannot tell whether the
-  split closer was intentional.
+  Matches a line that holds only `* /`, and a line ending in `* /` when the
+  same comment contains a later `/*`. Comments that open another `/*` before
+  the `* /` are skipped, because writers split the closer on purpose inside
+  an example. So are examples that also split the opener as `/ *`, and lists
+  where another line has a star followed by an absolute path or by an
+  operator.
 rule:
   kind: comment
-  regex: '(?m)\A/\*(?s:.)*^[ \t]*\*[ \t]+/[ \t]*\r?$'
+  not:
+    any:
+      # A bullet list of paths can contain the root path. Text after a later /* is another comment.
+      - regex: '(?m)\A/\*(?:[^/]|/[^*])*^[ \t]*\*[ \t]+/[^\s/]'
+      # A list of operators can contain the slash.
+      - regex: '(?m)\A/\*(?:[^/]|/[^*])*^[ \t]*\*[ \t]+(?:[-+*%&|^<>=]|&&|\|\|)[ \t]*\r?$'
+      # An example with both delimiters split.
+      - regex: '(?m)^[ \t]*/[ \t]+\*(?s:.)*\*[ \t]+/[ \t]*\r?$'
+  any:
+    - regex: '(?m)\A/\*(?:[^/]|/[^*])*^[ \t]*\*[ \t]+/[ \t]*\r?$'
+    - regex: '(?m)\A/\*(?:[^/]|/[^*])*\*[ \t]+/[ \t]*\r?$(?s:.)*/\*'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
