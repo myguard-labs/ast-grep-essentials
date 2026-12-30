@@ -5,7 +5,43 @@ valid:
   - "int f(const char *a) { char c = a[0]; return c == 0x30; }"
   - "int f(const char *a) { int c = a[0]; return c < 0x30; }"
   - "int f(const char *a, int n) { char c = a[0]; return n < 4 && c == 0; }"
+  - "int f(const char *a) { char c = a[0]; return c >= 0x30 && c <= 0x39; }"
+  - 'int f(const char *s, const char *end) { const char *p = s; char *q = 0; while (p < end) p++; return p > q; }'
+  - 'int f(int n, int m) { char buf[8]; char *e = buf + n; return n < m && e != buf; }'
+  - |-
+    int f(char c) { return (c >= 'a' && c <= 'z') || ('A' <= c && 'Z' >= c); }
+  - |-
+    int f(char c) { return c > '/' && c < ':'; }
+  - |-
+    int f(char c) { return '/' < c && ':' > c; }
+  - |-
+    int f(char c) { return c < '0' || c > '9'; }
+  - |-
+    int f(char c, int hex) { return c < '0' || (c > '9' && !hex) || c > 'f'; }
+  - |-
+    int f(char c, int on) { return on && (c >= '\0') && c < 127; }
+  - 'int f(char c) { return (unsigned char)c < 0x20; }'
+  - |-
+    int f(char c) { return c > '\x1f' && c < '\177'; }
+  - 'int f(const char *p) { char buf[8]; return p >= buf; }'
+  - '/* char c; c < 0x20 */ int f(int c) { return c < 0x20; }'
 invalid:
   - 'int f(const char *a) { char ca = a[0]; return ca < ''a''; }'
-  - "int f(const char *a) { char c = a[0]; return c >= 0x30 && c <= 0x39; }"
   - "int f(const char *a) { char c = a[0]; return 0x7f > c; }"
+  - 'int f(char c) { return c < 0x30; }'
+  - |-
+    int f(char c) { return c > '\037' && c < '\377'; }
+  - 'int f(const char *a) { char c = a[0]; return c >= 0x80 && c <= 0xbf; }'
+  - |-
+    int f(char c) { return c > '\x1f' && c < '\xff'; }
+  - |-
+    int f(char c, char d) { return c >= '0' && d <= '9'; }
+  - |-
+    int f(char c) { return c > ' ' || c == 9 && c < 5; }
+  - |-
+    int f(char c, int lim) { return c >= '0' && c <= lim; }
+  - 'int f(char *p) { char *q = p, c; for (c = *q; c > 0; c = *++q) use(c); return 0; }'
+  - 'int f(int n, char c) { return n < c; }'
+  - 'int f(p, c) char *p; char c; { return c < 32; }'
+  - |-
+    static char next(const char c) { return c <= ' ' ? 0 : c; }
