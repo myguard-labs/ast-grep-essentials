@@ -4,25 +4,37 @@ id: c-ifdef-guards-own-define
 language: c
 severity: warning
 message: >-
-  #ifdef tests a macro and then defines that same macro; the define only runs
-  if it is already defined. Likely meant #ifndef.
+  This #ifdef block defines the macro that it tests, so the define only runs
+  when the macro already exists. #ifndef was probably meant.
 note: >-
-  Matches the literal directive shape only; it does not check other macro
-  definitions, includes, or the build configuration.
+  Matches a #define of the tested macro directly in the #ifdef branch.
+  Skipped when an #undef comes before it in the same branch. The #else
+  branch and nested conditionals are not checked.
 rule:
-  pattern: |
-    #ifdef $NAME
-    #define $NAME $VAL
-    #endif
+  all:
+    - kind: preproc_ifdef
+    - regex: '^#[ \t]*ifdef\b'
+    - has:
+        field: name
+        pattern: $NAME
+    - has:
+        any:
+          - kind: preproc_def
+          - kind: preproc_function_def
+        all:
+          - has:
+              field: name
+              pattern: $NAME
+          - not:
+              follows:
+                stopBy: end
+                kind: preproc_call
+                regex: '^#[ \t]*undef\b'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "#ifdef LEN\n#define LEN\n#endif"
-    - "#ifdef LEN\n#define LEN(x) (x)\n#endif"
-    - "#ifdef LEN\n#define LEN 1\n#else\n#define OTHER 2\n#endif"
