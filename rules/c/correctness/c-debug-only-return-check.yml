@@ -7,9 +7,12 @@ message: >-
   This error-returning if block is inside a preprocessor guard that release
   builds may compile out.
 note: >-
-  Matches an if statement containing return FAILURE; in the primary branch of
-  an exact #if ZEND_DEBUG guard. It does not resolve macro definitions or
-  determine which branches a release build includes.
+  Matches an if statement containing return FAILURE; in the primary branch
+  of an #if on ZEND_DEBUG, alone, compared with a number or combined with
+  other conditions by &&. Guards that also hold in release builds, such as
+  !ZEND_DEBUG, are not matched. #ifdef ZEND_DEBUG is not matched either,
+  because PHP defines the macro in every build. It does not resolve macro
+  definitions or determine which branches a release build includes.
 rule:
   all:
     - kind: if_statement
@@ -26,26 +29,41 @@ rule:
             - inside:
                 matches: debug-guard
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - |-
-      #if ZEND_DEBUG > 1
-      int f(void) { if (g()) { return FAILURE; } return SUCCESS; }
-      #endif
   cwe: 'CWE-754'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/754.html'
   taxonomy_source_ids: 'CWE-754'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A10:2025'
 utils:
+  debug-test:
+    any:
+      - kind: identifier
+        regex: '^ZEND_DEBUG$'
+      - kind: binary_expression
+        regex: '^\(?ZEND_DEBUG\)?\s*(>\s*[0-9]+|>=\s*[1-9][0-9]*|!=\s*0|==\s*[1-9][0-9]*)$'
   debug-guard:
     kind: preproc_if
     has:
       field: condition
-      regex: '^ZEND_DEBUG$'
+      any:
+        - matches: debug-test
+        - matches: and-part
+          has:
+            matches: debug-test
+            stopBy:
+              not:
+                matches: and-part
+  and-part:
+    any:
+      - kind: parenthesized_expression
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^&&$'
