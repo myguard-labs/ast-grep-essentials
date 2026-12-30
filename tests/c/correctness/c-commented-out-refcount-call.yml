@@ -26,6 +26,8 @@ valid:
     void f(zval *z) {
       // my_zval_add_ref(z);
     }
+  - 'void f(zval *z) { /* Z_ADDREF_P() is done by the caller */ use(z); }'
+  - 'void f(zval *z) { Z_TRY_ADDREF_P(z); /* MY_Z_ADDREF(z) */ }'
 invalid:
   - |-
     void f(zval *z) {
@@ -48,4 +50,15 @@ invalid:
   - |-
     void f(zval *z) {
       // zval_add_ref(&z[0]);
+    }
+  - |-
+    void f(zval *z) { // Z_ADDREF_P(z);
+    }
+  - 'void f(zval z) { /* Z_DELREF(z); */ }'
+  - 'void f(zval *z) { /* zval_addref_p(z); */ }'
+  - 'void f(zend_array *h) { /* GC_TRY_ADDREF(h); */ }'
+  - 'void f(zval *z) { /* Z_TRY_ADDREF_P(z); */ }'
+  - 'void f(zend_string *s) { /* GC_ADDREF(s); */ }'
+  - |-
+    void f(zval **z) { // Z_DELREF_PP(z);
     }
