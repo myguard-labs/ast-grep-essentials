@@ -3,17 +3,64 @@
 id: c-cpp-reference-param-in-c
 language: c
 severity: warning
-message: 'C++ reference parameter syntax (&) used in a C parameter list.'
+message: >-
+  A C++ reference parameter (type &name) in a C function does not compile as
+  C. Use a pointer, or build the file as C++.
 note: >-
-  Textual match on a type followed by & and a name inside a parameter list;
-  does not check whether the code is conditionally compiled or C++-only.
+  Matches a parameter whose type is followed by & and a name, which the C
+  grammar cannot parse. A reference to a pointer (type *&name) counts too;
+  one without a name does not. Files that contain C++ keywords such as
+  class, namespace or template, a :: qualifier, or a __cplusplus test are
+  skipped, because C++ headers often use the .h suffix.
+utils:
+  in-cpp-file:
+    inside:
+      stopBy: end
+      any:
+        - kind: translation_unit
+        - kind: ERROR
+      has:
+        stopBy: end
+        any:
+          - kind: ERROR
+            regex: '::'
+          - kind: identifier
+            regex: '^__cplusplus$'
+          - any:
+              - kind: type_identifier
+              - kind: statement_identifier
+            regex: '^(class|namespace|template|typename|using|public|private|protected|virtual|friend)$'
+          - kind: binary_expression
+            regex: '^template\s*<'
 rule:
-  kind: parameter_list
-  regex: '[A-Za-z_][\w\s\*]*&\s*[A-Za-z_]\w*\s*[,)\[]'
+  all:
+    - kind: parameter_list
+    - has:
+        kind: parameter_declaration
+        all:
+          - has:
+              kind: ERROR
+              regex: '^&$'
+              stopBy:
+                not:
+                  kind: pointer_declarator
+              precedes:
+                stopBy: end
+                any:
+                  - kind: identifier
+                  - kind: array_declarator
+          - has:
+              field: type
+              regex: '.'
+    - not:
+        follows:
+          regex: '^(if|while|switch)$'
+    - not:
+        matches: in-cpp-file
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

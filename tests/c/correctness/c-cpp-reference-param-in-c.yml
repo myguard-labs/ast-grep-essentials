@@ -4,8 +4,39 @@ valid:
   - "void f(int (*cb)(int *, int *), int n) { return; }"
   - "void f(const char *name, size_t len) { return; }"
   - "void f(int mask) { int x = mask & 1; return; }"
+  - 'class Buf; void f(const Buf &b);'
+  - 'namespace n { } void f(int &c) { return; }'
+  - 'int g(std::string &s, int &n) { return n; }'
+  - |-
+    #ifdef __cplusplus
+    void f(int &c);
+    #endif
+  - |-
+    template <typename T> int z(T a);
+    void f(int &c);
+  - |-
+    struct A { private: int a; };
+    void f(int &c);
+  - 'int f(int a[(X & Y)]) { return a[0]; }'
+  - '/* class */ char *s = "class"; int f(int a) { return a; }'
+  - |-
+    void f(int a) {
+    #ifdef X
+      if (a) { g(); }
+    #ifdef Y
+      else if (a & MASK) { h(); }
+    #endif
+    #endif
+    }
+  - 'class A { void f(int &c);'
+  - 'int f(int a, int b) { return g((a & b), 1); } /* int &c */'
 invalid:
   - 'void win32_utf8argv(int &argc, char **argv[]) { return; }'
   - "void f(char &c) { return; }"
   - "void f(const struct foo &p, int n) { return; }"
   - "int g(int n, unsigned long &out) { return n; }"
+  - 'void f(char &buf[10]) { return; }'
+  - '/* class */ void f(int &a) { return; }'
+  - 'void f(char *&p) { return; }'
+  - 'int f(struct s *d, int &n) { return d->private + n; }'
+  - 'const char *k = "class"; void f(int &n) { return; }'
