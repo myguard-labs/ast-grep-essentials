@@ -4,20 +4,98 @@ id: c-byte-shift-by-one-length-decode
 language: c
 severity: warning
 message: >-
-  Length assigned from a dereferenced byte shifted left by 1; check for a
-  byte-order slip (expected shift of 8 for the high byte).
+  A length is decoded from a byte shifted left by 1. The high byte of a
+  two-byte big-endian length needs a shift of 8; a shift of 1 fits a length
+  counted in two-byte units or a 9-bit field.
 note: >-
-  Purely syntactic match on an assignment to a variable named len whose right
-  side is a dereference shifted left by literal 1. It does not resolve types,
-  dataflow, or whether the byte is actually a high-order length byte.
+  Matches an assignment to, or an initializer of, a variable named len. The
+  value is a dereference shifted left by the literal 1, or that shift
+  combined through | or + with another dereferenced or indexed byte.
+  Parentheses and a cast around the byte are accepted. An indexed byte as
+  the shifted operand is not matched. Types and the wire format are not
+  checked.
+utils:
+  deref:
+    kind: pointer_expression
+    has:
+      field: operator
+      regex: '^[*]$'
+  # A dereference, also inside parentheses or a cast.
+  byte:
+    any:
+      - matches: deref
+      - kind: parenthesized_expression
+        has:
+          matches: byte
+      - kind: cast_expression
+        has:
+          field: value
+          matches: byte
+  low-byte:
+    any:
+      - matches: byte
+      - kind: subscript_expression
+      - kind: parenthesized_expression
+        has:
+          kind: subscript_expression
+  shift:
+    kind: binary_expression
+    all:
+      - has:
+          field: left
+          matches: byte
+      - has:
+          field: operator
+          regex: '^<<$'
+      - has:
+          field: right
+          regex: '^1$'
+  shift-operand:
+    any:
+      - matches: shift
+      - kind: parenthesized_expression
+        has:
+          matches: shift
+  decoded:
+    any:
+      - matches: shift-operand
+      - kind: parenthesized_expression
+        has:
+          matches: decoded
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|+]$'
+          - has:
+              matches: shift-operand
+          - has:
+              matches: low-byte
 rule:
   any:
-    - pattern: 'len = (*$P << 1)'
-    - pattern: 'len = *$P << 1'
+    - kind: assignment_expression
+      all:
+        - has:
+            field: left
+            regex: '^len$'
+        - has:
+            field: operator
+            regex: '^=$'
+        - has:
+            field: right
+            matches: decoded
+    - kind: init_declarator
+      all:
+        - has:
+            field: declarator
+            regex: '^len$'
+        - has:
+            field: value
+            matches: decoded
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
