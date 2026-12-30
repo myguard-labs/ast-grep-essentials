@@ -4,25 +4,45 @@ id: c-defined-predefined-macro-missing-underscores
 language: c
 severity: warning
 message: >-
-  defined() tests a predefined macro name missing its trailing double
-  underscores, so it is never defined.
+  This condition tests a predefined macro name without its trailing double
+  underscores. No compiler defines that name, so the test never sees the
+  real macro.
 note: >-
-  Matches only the literal identifier spelling from a fixed list of standard
-  predefined macros; it does not check whether the project defines such a
-  macro itself.
+  Matches names from a fixed list of standard predefined macros in
+  defined(), #ifdef, #ifndef, #elifdef, #elifndef and the expression of an
+  #if or #elif. An #ifndef block with an object-like #define of the name
+  directly in it, such as an include guard, is skipped; the #if !defined
+  form is not. It does not check whether the project defines such a macro
+  elsewhere.
 rule:
   kind: identifier
-  regex: >-
-    ^__(STDC_VERSION|STDC_HOSTED|STDC|FILE|LINE|DATE|TIME|STDC_UTF_16|STDC_UTF_32|STDC_IEC_559)$
-  inside:
-    kind: preproc_defined
+  pattern: $M
+  regex: '^__(STDC|STDC_(VERSION|HOSTED|UTF_16|UTF_32|IEC_559(_COMPLEX)?|IEC_60559_(BFP|DFP|COMPLEX|TYPES)|ISO_10646|ANALYZABLE|MB_MIGHT_NEQ_WC|LIB_EXT1|NO_(ATOMICS|COMPLEX|THREADS|VLA))|FILE|LINE|DATE|TIME)$'
+  any:
+    - inside:
+        field: name
+        any:
+          - kind: preproc_elifdef
+          - kind: preproc_ifdef
+            not:
+              all:
+                - regex: '^#[ 	]*ifndef'
+                - has:
+                    kind: preproc_def
+                    has:
+                      field: name
+                      pattern: $M
+    - inside:
+        stopBy: end
+        field: condition
+        any:
+          - kind: preproc_if
+          - kind: preproc_elif
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "#ifdef __STDC_VERSION\nint a;\n#endif"
