@@ -7,30 +7,54 @@ message: >-
   When this is a macro call, a comma outside parentheses in the brace list
   can split the macro arguments.
 note: >-
-  Checks brace-shaped call arguments for comma tokens outside parentheses.
-  Comments and quoted literals are ignored. A semicolon outside parentheses
-  excludes statement-like blocks.
+  Checks brace-shaped arguments of calls by plain name for comma tokens
+  outside parentheses. Comments and quoted literals are ignored. A semicolon
+  outside parentheses excludes statement-like blocks. Calls to a macro that
+  the same file defines with ... are skipped; variadic macros from headers
+  are still reported.
 rule:
   kind: call_expression
-  has:
-    field: arguments
-    has:
-      kind: compound_statement
-      all:
-        - has:
-            regex: '^,$'
-            stopBy:
-              matches: parenthesized-or-quoted-content
-        - not:
-            has:
-              regex: '^;$'
-              stopBy:
-                matches: parenthesized-or-quoted-content
+  all:
+    # A member call is never a macro call.
+    - has:
+        field: function
+        kind: identifier
+        pattern: '$MACRO'
+    - has:
+        field: arguments
+        has:
+          kind: compound_statement
+          all:
+            - has:
+                regex: '^,$'
+                stopBy:
+                  matches: parenthesized-or-quoted-content
+            - not:
+                has:
+                  regex: '^;$'
+                  stopBy:
+                    matches: parenthesized-or-quoted-content
+    # __VA_ARGS__ puts the commas back.
+    - not:
+        inside:
+          kind: translation_unit
+          stopBy: end
+          has:
+            kind: preproc_function_def
+            all:
+              - has:
+                  field: name
+                  pattern: '$MACRO'
+              - has:
+                  field: parameters
+                  regex: '[.]{3}'
+            stopBy: end
 utils:
   parenthesized-or-quoted-content:
     any:
       - kind: argument_list
       - kind: generic_expression
+      - kind: offsetof_expression
       - kind: parenthesized_expression
       - kind: parenthesized_declarator
       - kind: parameter_list
@@ -38,9 +62,9 @@ utils:
       - kind: string_literal
       - kind: char_literal
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard

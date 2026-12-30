@@ -20,6 +20,17 @@ valid:
   - 'void f(void) { FILL(x, { _Generic(1, int: 2) }); }'
   - 'void f(void) { FILL(x, { "," }); }'
   - "void f(void) { FILL(x, { ',' }); }"
+  - 'void f(void) { FILL(x, { offsetof(struct s, m) }); }'
+  - |-
+    #define INTS(name, ...) int name[] = __VA_ARGS__
+    void f(void) { INTS(v, { 1, 2, 3 }); }
+  - |-
+    #ifndef INTS
+    #define INTS(name, ...) int name[] = __VA_ARGS__
+    #endif
+    void f(void) { INTS(v, { 1, 2, 3 }); }
+  - 'void f(void) { list.push_back({ a, b }); }'
+  - 'void f(void) { FILL(x, { (int (*)(int, int)) callback }); }'
 invalid:
   - 'void f(void) { FILL(x, { ";", "x" }); }'
   - "void f(void) { FILL(x, { ';', 'x' }); }"
@@ -32,3 +43,8 @@ invalid:
   - 'void f(void) { FILL(x, { 1, 2 }); }'
   - 'void f(void) { FILL(x, { pair(1, 2), 3 }); }'
   - 'void f(void) { FILL(x, { { 1, 2 } }); }'
+  - |-
+    #define FILL(name, init) int name[] = init
+    #define LOG(...) printf(__VA_ARGS__)
+    void f(void) { FILL(v, { 1, 2, 3 }); }
+  - 'void f(void) { DECLARE_PT(p, { .x = 1, .y = 2 }); }'
