@@ -8,6 +8,11 @@ valid:
   - 'struct s { int count; }; int f(struct s *x, int *p) { if (&x->count == p) return 1; return 0; }'
   - 'struct s { int count; }; int f(struct s *x) { return &x->count != 0; }'
   - 'struct s { int count; }; int f(struct s *x) { return &x->count ? 1 : 0; }'
+  - 'int f(struct s *x) { return -(&x->count - base); }'
+  - 'int f(struct s *x) { return !(*x->count); }'
+  - 'int f(int *p) { return !&p[0]; }'
+  - 'int f(struct s *x) { return !check(&x->count); }'
+  - 'int f(struct s *x) { return !(&x->count == p); }'
 invalid:
   - >-
     struct s { int count; }; int f(struct s *x) { if (!&x->count) return 1;
@@ -15,3 +20,8 @@ invalid:
   - 'struct s { int count; }; int f(struct s *x) { while (!&x->count) { x++; } return 0; }'
   - 'struct s { int count; }; int f(struct s *x) { return !&x->count; }'
   - 'struct s { int count; }; int f(struct s *x) { int ok = !&x->count; return ok; }'
+  - 'int f(struct s *x) { if (!(&x->count)) return 1; return 0; }'
+  - 'int f(struct s *x) { return !&(x->count); }'
+  - 'int f(struct s *x) { return !&x->stats.count; }'
+  - 'int f(void) { return !&state.count; }'
+  - 'int f(struct s *x) { return !&(*x).count; }'
