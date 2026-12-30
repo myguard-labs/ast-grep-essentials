@@ -31,11 +31,17 @@ valid:
   - 'int next(void); void f(int *a) { a[next()] = 1; a[next()] = 2; }'
   - 'void f(int *a, int i) { a[i += 1] = 1; a[i += 1] = 2; }'
   - 'void f(int **rows) { (*rows++)[0] = 1; (*rows++)[0] = 2; }'
+  - |-
+    void f(int *a, int i) { a[i] = 1; a[i] = a[i] + 1; }
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = sum(&a[0], 3 + a[i]); }'
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = sum(a + 1); }'
+  - 'void f(unsigned *a, unsigned char *p) { a[0] = p[1]; a[0] = (a[0] << 8) | p[0]; }'
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = sum(a, i); }'
+  - 'void f(volatile int *a, int i) { a[i] = 1; a[i] = a[i]; }'
+  - 'void f(int *a, int i) { a[i] = 1; use(); a[i] = 2; }'
 invalid:
   - |-
     void f(volatile int *a, int i) { a[i] = 1; a[i] = 2; }
-  - |-
-    void f(int *a, int i) { a[i] = 1; a[i] = a[i] + 1; }
   - |-
     e[n] = ';';
     e[n] = '\0';
@@ -57,3 +63,7 @@ invalid:
       out[0] = 3;
     }
   - 'void f(int *a, int i) { a[i + 1] = 1; a[i + 1] = 2; }'
+  - 'void f(int *a, int i) { a[i] = 1; /* default */ a[i] = 2; }'
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = a[i + 1]; }'
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = pick(i); }'
+  - 'void f(int *a, int i) { a[i] = 1; a[i] = abs(a[i + 1]); }'

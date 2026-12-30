@@ -4,26 +4,44 @@ id: c-consecutive-store-same-index-overwrites
 language: c
 severity: warning
 message: >-
-  Consecutive assignments use the same array element expression. Before
-  removing the first store, check for a read by the second assignment or
-  for an observable write such as a volatile access.
-note: |-
-  Syntactic adjacent-statement check only. The later of two consecutive plain
-  assignments with the same receiver and index text is reported. Pairs whose
-  receiver or index contains an increment, decrement, assignment or call are
-  skipped because the two statements may address different elements. The check
-  does not prove the index is unchanged, detect aliasing through pointers, or
-  confirm that no read occurs between the two stores.
+  The second of two consecutive assignments replaces the array element that
+  the first one just stored. Before removing the first statement, check
+  whether the write itself matters, as with a volatile register, or whether
+  its value has a side effect, and whether a call in the second one reads
+  the element.
+note: >-
+  Syntactic adjacent-statement check only; comments between the statements
+  are ignored. The later of two consecutive plain assignments with the same
+  receiver and index text is reported. Pairs are skipped when the second
+  value reads the same element, or calls a function that gets the array, and
+  when the receiver or index contains an increment, decrement, assignment or
+  call, because the two statements may then address different elements. The
+  check does not prove that the index is unchanged or detect a read in
+  another spelling, such as *a for a[0], a call that gets the struct around
+  the array, or another pointer.
 rule:
   kind: expression_statement
   pattern: '$A[$I] = $V1;'
   follows:
     kind: expression_statement
     pattern: '$A[$I] = $V2;'
+    stopBy:
+      not:
+        kind: comment
+  not:
+    has:
+      kind: assignment_expression
+      has:
+        field: right
+        any:
+          - matches: reads-element
+          - has:
+              matches: reads-element
+              stopBy: end
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-14'
   source: MyGuard
   modified_by: MyGuard
@@ -34,6 +52,14 @@ utils:
       - kind: update_expression
       - kind: assignment_expression
       - kind: call_expression
+  reads-element:
+    any:
+      - pattern: '$A[$I]'
+      - kind: argument_list
+        has:
+          pattern: $A
+          stopBy:
+            kind: subscript_expression
 constraints:
   A:
     not:
