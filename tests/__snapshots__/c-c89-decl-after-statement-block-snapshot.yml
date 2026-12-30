@@ -171,6 +171,87 @@ snapshots:
       style: secondary
       start: 14
       end: 53
+  "void f(tree decl, rtx x) { SET_DECL_RTL(decl, x); int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 50
+      end: 60
+    - source: SET_DECL_RTL(decl, x);
+      style: secondary
+      start: 27
+      end: 49
+    - source: "{ SET_DECL_RTL(decl, x); int n = 0; use(n); }"
+      style: secondary
+      start: 25
+      end: 70
+  "void f(void) {\n#if 0\n    old();\n#elif FEATURE\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 62
+      end: 72
+    - source: step();
+      style: secondary
+      start: 50
+      end: 57
+    - source: |-
+        {
+        #if 0
+            old();
+        #elif FEATURE
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 93
+  "void f(void) {\n#if 0\n    old();\n#else\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 54
+      end: 64
+    - source: step();
+      style: secondary
+      start: 42
+      end: 49
+    - source: |-
+        {
+        #if 0
+            old();
+        #else
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 85
+  "void f(void) {\n#if 2\n    step();\n    int n = 0;\n    use(n);\n#endif\n}":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 37
+      end: 47
+    - source: step();
+      style: secondary
+      start: 25
+      end: 32
+    - source: |-
+        {
+        #if 2
+            step();
+            int n = 0;
+            use(n);
+        #endif
+        }
+      style: secondary
+      start: 13
+      end: 68
   "void f(void) {\n#ifdef X\n  g();\n  int y;\n#endif\n}":
     labels:
     - source: int y;
@@ -191,6 +272,34 @@ snapshots:
       style: secondary
       start: 13
       end: 48
+  "void f(void) { __try { __leave; int n = 0; use(n); } __finally { cleanup(); } }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 32
+      end: 42
+    - source: __leave;
+      style: secondary
+      start: 23
+      end: 31
+    - source: "{ __leave; int n = 0; use(n); }"
+      style: secondary
+      start: 21
+      end: 52
+  "void f(void) { __try { step(); } __finally { cleanup(); } int n = 0; use(n); }":
+    labels:
+    - source: int n = 0;
+      style: primary
+      start: 58
+      end: 68
+    - source: __try { step(); } __finally { cleanup(); }
+      style: secondary
+      start: 15
+      end: 57
+    - source: "{ __try { step(); } __finally { cleanup(); } int n = 0; use(n); }"
+      style: secondary
+      start: 13
+      end: 78
   "void f(void) { again: step(); int n = 0; use(n); }":
     labels:
     - source: int n = 0;
@@ -303,6 +412,62 @@ snapshots:
       style: secondary
       start: 13
       end: 43
+  "void f(void) { step(); DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }":
+    labels:
+    - source: int cpu = 0;
+      style: primary
+      start: 49
+      end: 61
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }"
+      style: secondary
+      start: 13
+      end: 79
+  "void f(void) { step(); enum { LIMIT = 3 }; use(LIMIT); }":
+    labels:
+    - source: enum { LIMIT = 3 }
+      style: primary
+      start: 23
+      end: 41
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); enum { LIMIT = 3 }; use(LIMIT); }"
+      style: secondary
+      start: 13
+      end: 56
+  "void f(void) { step(); struct point { int x; }; use(sizeof(struct point)); }":
+    labels:
+    - source: struct point { int x; }
+      style: primary
+      start: 23
+      end: 46
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); struct point { int x; }; use(sizeof(struct point)); }"
+      style: secondary
+      start: 13
+      end: 76
+  "void f(void) { step(); union word { int i; }; use(sizeof(union word)); }":
+    labels:
+    - source: union word { int i; }
+      style: primary
+      start: 23
+      end: 44
+    - source: step();
+      style: secondary
+      start: 15
+      end: 22
+    - source: "{ step(); union word { int i; }; use(sizeof(union word)); }"
+      style: secondary
+      start: 13
+      end: 72
   "void f(void) { x = 1; int y = 0; }":
     labels:
     - source: int y = 0;
@@ -331,3 +496,17 @@ snapshots:
       style: secondary
       start: 13
       end: 47
+  "void mark(tree decl) { DECL_ARTIFICIAL(decl) = 1; tree type = TREE_TYPE(decl); use(type); }":
+    labels:
+    - source: tree type = TREE_TYPE(decl);
+      style: primary
+      start: 50
+      end: 78
+    - source: DECL_ARTIFICIAL(decl) = 1;
+      style: secondary
+      start: 23
+      end: 49
+    - source: "{ DECL_ARTIFICIAL(decl) = 1; tree type = TREE_TYPE(decl); use(type); }"
+      style: secondary
+      start: 21
+      end: 91

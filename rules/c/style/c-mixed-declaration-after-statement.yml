@@ -15,6 +15,12 @@ rule:
     - any:
         - kind: declaration
         - kind: type_definition
+        # A type definition without a declarator is a bare specifier in the block.
+        - kind: struct_specifier
+        - kind: union_specifier
+        - kind: enum_specifier
+    - not:
+        matches: disabled
     - follows:
         any:
           - matches: block-statement
@@ -31,9 +37,41 @@ rule:
         kind: compound_statement
         stopBy: end
 utils:
+  # In the first branch of #if 0, or in any part of a conditional nested there.
+  disabled:
+    any:
+      - inside:
+          kind: preproc_if
+          has:
+            field: condition
+            regex: '^0$'
+          stopBy:
+            matches: other-branch
+      - inside:
+          matches: other-branch
+          inside:
+            matches: disabled
+            stopBy:
+              not:
+                matches: other-branch
+          stopBy: end
+  other-branch:
+    any:
+      - kind: preproc_else
+      - kind: preproc_elif
   block-statement:
     any:
       - kind: expression_statement
+        not:
+          any:
+            - regex: '^((STACK|LHASH)_OF\s*[(]|d[A-Z][A-Z0-9_]+\s*;)'
+            - has:
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '^(([A-Z0-9_]+_)?(DECLARE|DEFINE)_[A-Z0-9_]+|DECL_[A-Z0-9_]+|[A-Z]*LIST_HEAD|[A-Z0-9_]+_ON_STACK)$'
+      - kind: seh_try_statement
+      - kind: seh_leave_statement
       - kind: compound_statement
       - kind: if_statement
       - kind: switch_statement

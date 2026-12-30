@@ -1,6 +1,14 @@
 id: c-c89-local-decl-after-stmt-block
 valid:
-  - 'void f(void) { typedef int number; g(); }'
+  - |-
+    void f(void) { typedef int number; number x = 1; use(x); }
+  - |-
+    void f(void) {
+      g();
+    #ifdef FEATURE
+      int x = 0;
+    #endif
+    }
   - 'void f(void) { int a; int b; a = 1; b = a; }'
   - 'void f(void) { int y = 0; x = y; }'
   - 'int f(void) { int x = 0; int y = 1; x++; return x + y; }'
@@ -28,6 +36,36 @@ valid:
     #endif
         int second = 0;
     }
+  - 'void scan(void) { DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }'
+  - 'void scan(void) { LIST_HEAD(queue); int cpu = 0; use(&queue, cpu); }'
+  - 'void scan(void) { STACK_OF(X509) *chain; int n = 0; use(chain, n); }'
+  - 'void f(CV *cv) { dXSI32; int n = 0; use(ix, n); }'
+  - 'void f(void) { LHASH_OF(CONF_VALUE) *conf; int n = 0; use(conf, n); }'
+  - 'void scan(void) { dMY_CXT; int n = 0; use(n); }'
+  - 'int digest(struct crypto_shash *tfm) { SHASH_DESC_ON_STACK(desc, tfm); int err = init(desc); return err; }'
+  - |-
+    void f(void) {
+    #if 0
+    #ifdef TRACE
+        trace_start();
+    #else
+        step();
+        int old = 1;
+        use(old);
+    #endif
+    #endif
+    }
+  - |-
+    void f(void) {
+        int n = 0;
+    #if 0
+        trace_start();
+        int old = 1;
+        use(old);
+    #endif
+        use(n);
+    }
+  - 'void f(void) { enum { LIMIT = 3 }; struct point { int x; }; union word { int i; }; use(LIMIT); }'
 invalid:
   - |-
     void example(void) {
@@ -36,7 +74,8 @@ invalid:
     #endif
         int late = 0;
     }
-  - 'void f(void) { g(); typedef int number; }'
+  - |-
+    void f(void) { g(); typedef int number; number x = 1; use(x); }
   - 'void f(void) { int a; a = 1; int b; b = a; }'
   - 'void f(void) { x = 1; int y = 0; }'
   - 'int f(void) { int x = 0; x++; int y = 1; return x + y; }'
@@ -63,3 +102,39 @@ invalid:
   - 'void f(void) { for (;;) step(); int n = 0; use(n); }'
   - 'void f(int c) { while (c) { continue; int n = 0; use(n); } }'
   - 'void f(void) { again: step(); int n = 0; use(n); }'
+  - 'void f(tree decl, rtx x) { SET_DECL_RTL(decl, x); int n = 0; use(n); }'
+  - 'void mark(tree decl) { DECL_ARTIFICIAL(decl) = 1; tree type = TREE_TYPE(decl); use(type); }'
+  - 'void f(void) { __try { __leave; int n = 0; use(n); } __finally { cleanup(); } }'
+  - |-
+    void f(void) {
+    #if 0
+        old();
+    #else
+        step();
+        int n = 0;
+        use(n);
+    #endif
+    }
+  - |-
+    void f(void) {
+    #if 0
+        old();
+    #elif FEATURE
+        step();
+        int n = 0;
+        use(n);
+    #endif
+    }
+  - |-
+    void f(void) {
+    #if 2
+        step();
+        int n = 0;
+        use(n);
+    #endif
+    }
+  - 'void f(void) { step(); DECLARE_BITMAP(mask, 64); int cpu = 0; use(mask, cpu); }'
+  - 'void f(void) { step(); enum { LIMIT = 3 }; use(LIMIT); }'
+  - 'void f(void) { step(); struct point { int x; }; use(sizeof(struct point)); }'
+  - 'void f(void) { step(); union word { int i; }; use(sizeof(union word)); }'
+  - 'void f(void) { __try { step(); } __finally { cleanup(); } int n = 0; use(n); }'
