@@ -4,24 +4,147 @@ id: c-bucket-read-status-only-no-length-check
 language: c
 severity: warning
 message: >-
-  The first check after apr_bucket_read() only tests its status. Check the
-  returned length before assuming the bucket contains data.
+  The check after apr_bucket_read() tests only its status, and the length is
+  not tested afterwards. A successful read can return zero bytes; check the
+  length before using the data.
 note: >-
-  Matches an if directly after an assignment from apr_bucket_read() when its
-  sole condition tests the assigned status expression with
-  !APR_STATUS_IS_SUCCESS(...). It does not inspect later length tests.
+  Matches an if directly after an assignment or declaration that stores the
+  result of apr_bucket_read(), when its whole condition is
+  !APR_STATUS_IS_SUCCESS(...) on that result. It is skipped when a later
+  statement of the block uses the length in a condition or comparison,
+  assigns it, passes data and length to the same call or adds them, or when
+  the else branch uses the length. It does not check whether the data is
+  used at all. Comparisons with APR_SUCCESS are not matched.
+utils:
+  read-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^apr_bucket_read$'
+      - has:
+          field: arguments
+          all:
+            - has:
+                nthChild: 2
+                any:
+                  - pattern: '&$DATA'
+                  - kind: cast_expression
+                    has:
+                      field: value
+                      pattern: '&$DATA'
+                  - pattern: '$DATA'
+            - has:
+                nthChild: 3
+                any:
+                  - pattern: '&$LEN'
+                  - pattern: '$LEN'
+  mentions-length:
+    any:
+      - pattern: '$LEN'
+      # d[n - 1] reads past the start when n is 0.
+      - has:
+          pattern: '$LEN'
+          stopBy:
+            kind: subscript_expression
+  handles-length:
+    any:
+      - has:
+          field: condition
+          matches: mentions-length
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^([<>]=?|[!=]=)$'
+          - has:
+              pattern: '$LEN'
+      # The caller gets the length.
+      - kind: assignment_expression
+        all:
+          - has:
+              field: operator
+              regex: '^=$'
+          - has:
+              field: right
+              pattern: '$LEN'
+      # The length travels with the data: f(data, len) or data + len.
+      - any:
+          - kind: argument_list
+            not:
+              follows:
+                regex: '^apr_bucket_read$'
+          - kind: binary_expression
+            has:
+              field: operator
+              regex: '^[+]$'
+            # data + len - 1 reads before the data when the length is 0.
+            not:
+              inside:
+                kind: binary_expression
+                has:
+                  field: operator
+                  regex: '^-$'
+        all:
+          - has:
+              pattern: '$DATA'
+              stopBy:
+                kind: subscript_expression
+          - has:
+              pattern: '$LEN'
+              stopBy:
+                kind: subscript_expression
 rule:
+  kind: if_statement
   all:
-    - pattern: 'if (!APR_STATUS_IS_SUCCESS($RV)) $BODY'
+    - has:
+        field: condition
+        has:
+          pattern:
+            context: 'int f(void) { return !APR_STATUS_IS_SUCCESS($RV); }'
+            selector: unary_expression
     - follows:
-        pattern: '$RV = apr_bucket_read($$$ARGS);'
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - kind: expression_statement
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: left
+                    pattern: '$RV'
+                - has:
+                    field: right
+                    matches: read-call
+          - kind: declaration
+            has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    pattern: '$RV'
+                - has:
+                    field: value
+                    matches: read-call
+    - not:
+        any:
+          - precedes:
+              stopBy: end
+              any:
+                - matches: handles-length
+                - has:
+                    matches: handles-length
+                    stopBy: end
+          - has:
+              kind: else_clause
+              matches: mentions-length
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(apr_bucket *b, const char **d, apr_size_t *l) { apr_status_t rv = apr_bucket_read(b, d, l, APR_BLOCK_READ); if (!APR_STATUS_IS_SUCCESS(rv)) { return; } }'

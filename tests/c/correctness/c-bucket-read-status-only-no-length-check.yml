@@ -15,6 +15,58 @@ valid:
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (rv != APR_SUCCESS || n == 0) { return 0; }\n use(n); return 1; }"
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv) || !n) { return 0; }\n use(n); return 1; }"
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv) || n < 1) { return 0; }\n use(n); return 1; }"
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     if (n == 0) return 0;
+     return d[0]; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return apr_md5_update(ctx, d, n); }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     else if (n) return d[0];
+     return 0; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     log_read(rv);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return d[0]; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return n ? d[0] : 0; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     end = d + n; while (d < end) lines += *d++ == 10;
+     return lines; }
+  - |-
+    int f(void) { rv = apr_bucket_read(b, d, l, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return apr_md5_update(ctx, *d, *l); }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     ap_assert(n > 0); return d[0]; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     *out = d; *outlen = n; return 0; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, (const char **)&d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     fwrite(d, 1, n, fp); return 0; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     if (n) return d[0]; return 0; }
+  - |-
+    int f(void) { rv = apr_file_read(e, &d, &n);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return d[0]; }
 invalid:
   - |-
     int f(void) { context->rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
@@ -29,3 +81,43 @@ invalid:
   - "int f(void) { rv = apr_bucket_read(e, &d, &n, APR_NONBLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv)) return rv;\n use(n); return 0; }"
   - "int f(void) { while (e) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(rv)) { break; }\n use(n); } return 0; }"
   - "int f(void) { status = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);\n if (!APR_STATUS_IS_SUCCESS(status)) { return status; }\n use(n); return 0; }"
+  - |-
+    void f(apr_bucket *b, const char **d, apr_size_t *l) { apr_status_t rv = apr_bucket_read(b, d, l, APR_BLOCK_READ); if (!APR_STATUS_IS_SUCCESS(rv)) { return; } }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     /* bail out */
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return d[0]; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) { return rv; } else { c = d[0]; }
+     return c; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     total += n; if (d[0]) log_text(d); return 0; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return d[n - 1] == 10; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     last = d + n - 1; return *last; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     c = d[0]; rv = apr_bucket_read(e2, &d, &n, APR_BLOCK_READ); return c; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return c == d[0]; }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     return is_newline(d[n - 1]); }
+  - |-
+    int f(void) { rv = apr_bucket_read(e, &d, &n, APR_BLOCK_READ);
+     if (!APR_STATUS_IS_SUCCESS(rv)) return rv;
+     if (d[n - 1] == 10) lines++;
+     return lines; }
