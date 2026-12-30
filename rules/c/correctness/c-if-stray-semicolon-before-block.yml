@@ -3,28 +3,45 @@
 id: c-if-stray-semicolon-before-block
 language: c
 severity: warning
-message: 'Stray semicolon after if condition; the following block always runs.'
+message: >-
+  The ';' after this if condition is the whole body, so the block after it
+  always runs. Remove the ';'.
 note: >-
-  Syntactic only; matches an if whose body is a bare ';' directly followed by
-  a sibling block, without judging intent.
+  Matches an if or else if without an else whose body is only ';' and that
+  is followed by a block. It does not check whether this is intended.
+utils:
+  before-block:
+    any:
+      - precedes:
+          stopBy:
+            not:
+              kind: comment
+          kind: compound_statement
+      - inside:
+          kind: else_clause
+          inside:
+            kind: if_statement
+            matches: before-block
 rule:
   kind: if_statement
-  has:
-    field: consequence
-    kind: expression_statement
-    regex: '^;$'
-  precedes:
-    kind: compound_statement
+  all:
+    - has:
+        field: consequence
+        kind: expression_statement
+        regex: '^;$'
+    - not:
+        has:
+          field: alternative
+          kind: else_clause
+    - matches: before-block
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(int a, int b) { if (a) { b = 1; } else if (b); { b = 2; } }'
   cwe: 'CWE-483'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/483.html'
   taxonomy_source_ids: 'CWE-483'
