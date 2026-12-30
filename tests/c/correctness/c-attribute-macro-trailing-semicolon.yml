@@ -4,12 +4,17 @@ valid:
   - '#define ZEND_COLD __attribute__((cold, noinline))'
   - '#define PACKED __attribute__((packed, aligned(4)))'
   - '#define PACKED_TAG __attribute__((section("tag;")))'
-  - |-
-    /* A continued replacement list is outside this check. */
-    #define HOT \
-      __attribute__((hot));
   - '#define DECL_UNUSED __attribute__((unused)) int v = f((0));'
   - '#define VALUE value;'
+  - '#define FALLTHROUGH __attribute__((fallthrough));'
+  - '#define FALLTHROUGH [[fallthrough]];'
+  - '#define FALLTHROUGH __attribute__((__fallthrough__));'
+  - '#define FALLTHROUGH [[gnu::fallthrough]];'
+  - '#define OMP_BARRIER [[omp::directive(barrier)]];'
+  - '#define ASSUME(x) __attribute__((assume(x)));'
+  - '#define HOT __attribute__((hot)) // was __attribute__((hot));'
+  - '#define DECL_HOT(name) __attribute__((hot)) int name(void) __attribute__((pure));'
+  - '#define UNUSED_INT(x) int x __attribute__((unused));'
 invalid:
   - '#define ZEND_HOT __attribute__((hot));'
   - '#define ZEND_ALIGNED __attribute__((aligned(16)));'
@@ -20,3 +25,18 @@ invalid:
   - '#define LINE_HOT __attribute__((hot)); // hint'
   - '#define LONG_ALIGNED __attribute__((aligned(sizeof(long))));'
   - '#define HOT_UNUSED __attribute__((hot)) __attribute__((unused));'
+  - '#define COLD_FN __attribute__((cold)); /* unlike __attribute__((fallthrough)) */'
+  - '#define FORCE_INLINE __attribute__((always_inline)) static inline;'
+  - '#define PACKED __attribute__ ( (packed) );'
+  - |-
+    #define HOT \
+      __attribute__((hot));
+  - |-
+    #define HOT_COLD __attribute__((hot, \
+      noinline));
+  - '#define FORCE_INLINE static inline __attribute__((always_inline));'
+  - '#define ZEND_HOT __attribute__((hot)) ;'
+  - '#define ALIGN(n) __attribute__((aligned(n)));'
+  - '#define HOT __attribute((hot));'
+  - '#define WARN [[deprecated("use new_api")]];'
+  - '#define HOT_PURE __attribute__((hot)) const __attribute__((pure));'
