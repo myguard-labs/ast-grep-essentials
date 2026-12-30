@@ -20,6 +20,11 @@ valid:
     void g(zend_ast *ast) {
       zend_eval_const_expr(&ast->child[1]);
     }
+  - 'int f(zend_ast *dim, int c) { if (dim->kind != ZEND_AST_ZVAL && !c) { return 0; } zend_eval_const_expr(&dim); return 1; }'
+  - 'int f(zend_ast *dim, int c) { if (dim->kind != ZEND_AST_ZVAL) { if (!c) { return 0; } } zend_eval_const_expr(&dim); return 1; }'
+  - 'void f(zend_ast *ast) { if (ast->child[1]->kind != ZEND_AST_ZVAL) return; /* zend_eval_const_expr(&ast->child[1]); */ }'
+  - 'void f(zend_ast *ast) { if (ast->child[1]->kind != ZEND_AST_ZVAL) { mark(ast); } zend_eval_const_expr(&ast->child[1]); }'
+  - 'void f(zend_ast *ast) { if (ast->child[1]->kind == ZEND_AST_ZVAL) return; zend_eval_const_expr(&ast->child[1]); }'
 invalid:
   - >-
     if (ast->child[1]->kind != ZEND_AST_ZVAL) return;
@@ -45,3 +50,5 @@ invalid:
         zend_eval_const_expr(&ast->child[1]);
       }
     }
+  - 'void f(zend_ast *ast, int n) { if (ast->child[1]->kind != ZEND_AST_ZVAL) return; if (n) n++; zend_eval_const_expr(&ast->child[1]); }'
+  - 'int f(zend_ast *dim) { if (dim->kind != ZEND_AST_ZVAL) { return 0; } zend_eval_const_expr(&dim); return 1; }'

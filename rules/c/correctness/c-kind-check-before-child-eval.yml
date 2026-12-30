@@ -4,23 +4,38 @@ id: c-kind-check-before-child-eval
 language: c
 severity: warning
 message: >-
-  The child's kind is checked, with an early return, before
-  zend_eval_const_expr folds that child. Folding may change its kind.
+  The function returns when this node is not a constant, before
+  zend_eval_const_expr could fold it. An expression such as 1 + 2 is then
+  never treated as constant. Fold the node first, then check its kind.
 note: >-
-  Matches the literal sibling order in one block only. It does not resolve
-  aliasing, control flow, or whether the child is modified in between.
+  Matches if (X->kind != ZEND_AST_ZVAL) with a return as its body, followed
+  later in the same block by zend_eval_const_expr(&X) for the same X. A
+  check that is combined with another condition is not covered, and a new
+  value of X in between is not seen.
 rule:
-  pattern: 'zend_eval_const_expr(&ast->child[1]);'
+  pattern: 'zend_eval_const_expr(&$NODE);'
   follows:
-    pattern: 'if (ast->child[1]->kind != ZEND_AST_ZVAL) return;'
+    stopBy: end
+    kind: if_statement
+    all:
+      - has:
+          field: condition
+          has:
+            pattern: '$NODE->kind != ZEND_AST_ZVAL'
+      - any:
+          - has:
+              field: consequence
+              kind: return_statement
+          - has:
+              field: consequence
+              kind: compound_statement
+              has:
+                kind: return_statement
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(zend_ast *ast, int n) { if (ast->child[1]->kind != ZEND_AST_ZVAL) return; if (n) n++; zend_eval_const_expr(&ast->child[1]); }'
-    - 'void g(zend_ast *ast) { if (ast->child[1]->kind != ZEND_AST_ZVAL) return; zend_eval_const_expr(&ast->child[0]); zend_eval_const_expr(&ast->child[1]); }'
