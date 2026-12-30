@@ -11,9 +11,22 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use c-cast-as-assignment-target and do not emit this rule.
 rule:
-  kind: cast_expression
-  has:
-    field: value
+  any:
+    - kind: cast_expression
+      has:
+        field: value
+        matches: compound
+    - matches: compound
+      has:
+        field: left
+        kind: parenthesized_expression
+        has:
+          kind: cast_expression
+          stopBy:
+            not:
+              kind: parenthesized_expression
+utils:
+  compound:
     kind: assignment_expression
     has:
       field: operator
