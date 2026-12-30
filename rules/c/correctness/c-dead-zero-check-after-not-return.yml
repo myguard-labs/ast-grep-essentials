@@ -11,13 +11,13 @@ note: >-
   Syntactic check. Reports an if statement whose condition contains x == 0
   or !x after an earlier statement of the same block, or before the else-if
   chain it belongs to, that is if (!x) or if (x == 0) with a body of only a
-  return. The pair is skipped when code between them assigns x or a part of
-  it, such as p in p->len, increments or decrements one, or takes its
-  address, and when x itself contains a call or an increment. A value that
-  is not a plain variable, such as p->len, is also skipped when a call sits
-  between the tests. Changes through other pointers, globals changed by a
-  call, macros that assign their argument, and jumps to a label between the
-  tests are not tracked.
+  return and no else. The pair is skipped when code between them assigns x
+  or a part of it, such as p in p->len, increments or decrements one, or
+  takes its address, and when x itself contains a call or an increment. A
+  value that is not a plain variable, such as p->len, is also skipped when a
+  call or a store such as *p = v sits between the tests. Other changes
+  through pointers, globals changed by a call, macros that assign their
+  argument, and jumps to a label between the tests are not tracked.
 utils:
   zero-test:
     any:
@@ -83,11 +83,18 @@ utils:
       - has:
           matches: write
           stopBy: end
-  calls:
+  call:
     any:
       - kind: call_expression
+      - kind: assignment_expression
+        has:
+          field: left
+          kind: pointer_expression
+  calls:
+    any:
+      - matches: call
       - has:
-          kind: call_expression
+          matches: call
           stopBy: end
   written-before:
     any:
@@ -105,7 +112,6 @@ utils:
       - inside:
           stopBy:
             matches: block
-          kind: else_clause
           follows:
             kind: parenthesized_expression
             matches: writes
@@ -139,7 +145,6 @@ utils:
       - inside:
           stopBy:
             matches: block
-          kind: else_clause
           follows:
             kind: parenthesized_expression
             matches: calls
@@ -174,6 +179,8 @@ rule:
               stopBy: end
               all:
                 - pattern: $B
+                - not:
+                    kind: field_identifier
                 - inside:
                     stopBy: end
                     all:
