@@ -40,6 +40,18 @@ valid:
   - 'PHP_FUNCTION(foo) { return; }'
   - 'static PHP_METHOD(Foo, bar) { return; }'
   - '__inline __cdecl void f(int a) { return; }'
+  - 'static ZEND_COLD PHP_FUNCTION(bar) { return; }'
+  - 'static FORCEINLINE PHP_FUNCTION(bar) { return; }'
+  - |-
+    void attr_a
+    	attr_b
+    f(int a) { return; }
+  - 'static FORCEINLINE VOID f(int *s) { if (!s) return; *s = 0; }'
+  - |-
+    void ATTR_NO_SANITIZE_CONVERSION
+    	ATTR_NO_SANITIZE_INTEGER
+    f(int a) { return; }
+  - 'int f(int a) { if (a) return {}; return 1; }'
 invalid:
   - 'void ((*f(void))(int)) { return; }'
   - 'void ((((*deep(void))(int)))) { return; }'
@@ -70,3 +82,9 @@ invalid:
   - 'static ngx_inline void *f(int a) { return; }'
   - 'static ngx_inline int f(int a) { return; }'
   - 'int x; int f(int a) { return; }'
+  - 'EFI_STATUS INIT_DEVICE(int id) { if (id < 0) return; return 0; }'
+  - 'static FORCEINLINE VOID *f(int a) { return; }'
+  - 'int f(int a) { return /* nothing */; }'
+  - |-
+    int limit;
+    int f(int a) { return; }

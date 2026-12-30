@@ -13,12 +13,15 @@ note: >-
   void. A definition made by a macro without a parameter list, such as
   PHP_FUNCTION(name), or with an upper-case name after another macro is not
   checked, and neither is code that the parser cannot read because of a
-  macro or #if. Other typedefs and macros that stand for void are not
+  macro or #if. Names that start with PHP_, ZEND_ or SPL_ are skipped too.
+  Other typedefs and macros that stand for void are not
   resolved. In C99 and later, returning without a value in a non-void
   function violates a language constraint even if that line is unreachable.
 rule:
   all:
     - pattern: 'return;'
+      # The parser supplies a missing semicolon for the C++ form return {}.
+      regex: ';$'
     - inside:
         kind: function_definition
         stopBy:
@@ -35,6 +38,11 @@ rule:
             - has:
                 field: type
                 regex: '^else$'
+            - has:
+                field: declarator
+                has:
+                  field: declarator
+                  regex: '^(PHP|ZEND|SPL)_[A-Z0-9_]+$'
             - all:
                 - has:
                     field: type
@@ -63,10 +71,10 @@ utils:
       # A macro in front of void takes the type position in the parse tree.
       - has:
           kind: ERROR
-          regex: '^(\w+\s+)*void(\s+\w+)*$'
+          regex: '^(\w+\s+)*(void|VOID)(\s+\w+)*$'
       - follows:
           kind: declaration
-          regex: '\svoid$'
+          regex: '(^|\s)(void|VOID)(\s+\w+)*$'
   pointer-return-declarator:
     any:
       - kind: pointer_declarator
