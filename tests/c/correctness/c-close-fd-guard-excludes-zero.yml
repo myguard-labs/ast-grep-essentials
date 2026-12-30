@@ -7,6 +7,14 @@ valid:
   - 'void release(int fd) { if (fd >= 0) close(fd); }'
   - 'void release(int fd, int other) { if (fd > 0) { close(other); } }'
   - 'void release(int fd) { if (fd > 0) { puts("open"); } else { close(fd); } }'
+  - 'int f(int fd) { if (dup2(fd, STDIN_FILENO) < 0) return -1; if (fd > 0) close(fd); return 0; }'
+  - 'void f(int fd, int keep) { dup2(fd, 0); if (!keep) { if (fd > 0) close(fd); } }'
+  - 'void f(int fd, int all) { if (fd > 0 || all) close(fd); }'
+  - 'void f(int fd, int n) { if (n) { if (n > 0) puts("x"); close(n); } }'
+  - 'void f(int fd, int n) { if (n > 0 && fd >= 0) close(fd); }'
+  - 'void f(int fd) { if (fd > 0) { dup2(fd, STDIN_FILENO); close(fd); } }'
+  - 'void f(int fd) { (void)dup2(fd, 0); dup2(fd, 1); if (fd > 0) close(fd); }'
+  - 'void f(int fd) { if (fd > 2) close(fd); }'
 invalid:
   - |-
     #include <unistd.h>
@@ -17,3 +25,11 @@ invalid:
   - 'void f(int fd) { if (fd > 0) close(fd); }'
   - 'void release(int fd) { if (fd > 0) { close(fd); fd = -1; } }'
   - 'void release(int fd) { if (fd > 0) { fsync(fd); close(fd); } }'
+  - 'void a(int fd) { dup2(fd, 0); } void b(int fd) { if (fd > 0) close(fd); }'
+  - 'void f(int fd) { dup3(fd, 1, 0); if (fd > 0) close(fd); }'
+  - 'void f(int fd, int o) { dup2(o, 0); dup2(fd, 1); if (fd > 0) close(fd); }'
+  - 'void f(int fd) { if (0 < fd) close(fd); }'
+  - 'void f(int fd, int own) { if (own > 0 && (fd > 0)) { close(fd); } }'
+  - 'void f(int a, int b) { if (b > 0) { close(a); close(b); } }'
+  - 'void f(int fd) { if (fd > 0) (void)close(fd); }'
+  - 'void f(int fd) { if (fd > 0) { (void) close(fd); fd = -1; } }'

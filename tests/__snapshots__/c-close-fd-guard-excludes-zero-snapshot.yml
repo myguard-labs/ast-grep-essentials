@@ -6,14 +6,6 @@ snapshots:
       style: primary
       start: 43
       end: 69
-    - source: fd > 0
-      style: secondary
-      start: 47
-      end: 53
-    - source: fd > 0
-      style: secondary
-      start: 47
-      end: 53
     - source: close(fd)
       style: secondary
       start: 57
@@ -26,6 +18,18 @@ snapshots:
       style: secondary
       start: 55
       end: 69
+    - source: if (fd > 0) { close(fd); }
+      style: secondary
+      start: 43
+      end: 69
+    - source: fd > 0
+      style: secondary
+      start: 47
+      end: 53
+    - source: fd > 0
+      style: secondary
+      start: 47
+      end: 53
   "static int fd;\nvoid release(void) {\n\tif (fd > 0) {\n\t\tclose(fd);\n\t}\n}":
     labels:
     - source: |-
@@ -35,14 +39,6 @@ snapshots:
       style: primary
       start: 37
       end: 66
-    - source: fd > 0
-      style: secondary
-      start: 41
-      end: 47
-    - source: fd > 0
-      style: secondary
-      start: 41
-      end: 47
     - source: close(fd)
       style: secondary
       start: 53
@@ -58,10 +54,175 @@ snapshots:
       style: secondary
       start: 49
       end: 66
+    - source: |-
+        if (fd > 0) {
+        		close(fd);
+        	}
+      style: secondary
+      start: 37
+      end: 66
+    - source: fd > 0
+      style: secondary
+      start: 41
+      end: 47
+    - source: fd > 0
+      style: secondary
+      start: 41
+      end: 47
+  "void a(int fd) { dup2(fd, 0); } void b(int fd) { if (fd > 0) close(fd); }":
+    labels:
+    - source: if (fd > 0) close(fd);
+      style: primary
+      start: 49
+      end: 71
+    - source: close(fd)
+      style: secondary
+      start: 61
+      end: 70
+    - source: close(fd);
+      style: secondary
+      start: 61
+      end: 71
+    - source: if (fd > 0) close(fd);
+      style: secondary
+      start: 49
+      end: 71
+    - source: fd > 0
+      style: secondary
+      start: 53
+      end: 59
+    - source: fd > 0
+      style: secondary
+      start: 53
+      end: 59
+  "void f(int a, int b) { if (b > 0) { close(a); close(b); } }":
+    labels:
+    - source: if (b > 0) { close(a); close(b); }
+      style: primary
+      start: 23
+      end: 57
+    - source: close(b)
+      style: secondary
+      start: 46
+      end: 54
+    - source: close(b);
+      style: secondary
+      start: 46
+      end: 55
+    - source: "{ close(a); close(b); }"
+      style: secondary
+      start: 34
+      end: 57
+    - source: if (b > 0) { close(a); close(b); }
+      style: secondary
+      start: 23
+      end: 57
+    - source: b > 0
+      style: secondary
+      start: 27
+      end: 32
+    - source: b > 0
+      style: secondary
+      start: 27
+      end: 32
+  "void f(int fd) { dup3(fd, 1, 0); if (fd > 0) close(fd); }":
+    labels:
+    - source: if (fd > 0) close(fd);
+      style: primary
+      start: 33
+      end: 55
+    - source: close(fd)
+      style: secondary
+      start: 45
+      end: 54
+    - source: close(fd);
+      style: secondary
+      start: 45
+      end: 55
+    - source: if (fd > 0) close(fd);
+      style: secondary
+      start: 33
+      end: 55
+    - source: fd > 0
+      style: secondary
+      start: 37
+      end: 43
+    - source: fd > 0
+      style: secondary
+      start: 37
+      end: 43
+  "void f(int fd) { if (0 < fd) close(fd); }":
+    labels:
+    - source: if (0 < fd) close(fd);
+      style: primary
+      start: 17
+      end: 39
+    - source: close(fd)
+      style: secondary
+      start: 29
+      end: 38
+    - source: close(fd);
+      style: secondary
+      start: 29
+      end: 39
+    - source: if (0 < fd) close(fd);
+      style: secondary
+      start: 17
+      end: 39
+    - source: 0 < fd
+      style: secondary
+      start: 21
+      end: 27
+    - source: 0 < fd
+      style: secondary
+      start: 21
+      end: 27
+  "void f(int fd) { if (fd > 0) (void)close(fd); }":
+    labels:
+    - source: if (fd > 0) (void)close(fd);
+      style: primary
+      start: 17
+      end: 45
+    - source: close(fd)
+      style: secondary
+      start: 35
+      end: 44
+    - source: (void)close(fd)
+      style: secondary
+      start: 29
+      end: 44
+    - source: (void)close(fd);
+      style: secondary
+      start: 29
+      end: 45
+    - source: if (fd > 0) (void)close(fd);
+      style: secondary
+      start: 17
+      end: 45
+    - source: fd > 0
+      style: secondary
+      start: 21
+      end: 27
+    - source: fd > 0
+      style: secondary
+      start: 21
+      end: 27
   "void f(int fd) { if (fd > 0) close(fd); }":
     labels:
     - source: if (fd > 0) close(fd);
       style: primary
+      start: 17
+      end: 39
+    - source: close(fd)
+      style: secondary
+      start: 29
+      end: 38
+    - source: close(fd);
+      style: secondary
+      start: 29
+      end: 39
+    - source: if (fd > 0) close(fd);
+      style: secondary
       start: 17
       end: 39
     - source: fd > 0
@@ -72,14 +233,96 @@ snapshots:
       style: secondary
       start: 21
       end: 27
+  "void f(int fd) { if (fd > 0) { (void) close(fd); fd = -1; } }":
+    labels:
+    - source: if (fd > 0) { (void) close(fd); fd = -1; }
+      style: primary
+      start: 17
+      end: 59
     - source: close(fd)
       style: secondary
-      start: 29
-      end: 38
-    - source: close(fd);
+      start: 38
+      end: 47
+    - source: (void) close(fd)
+      style: secondary
+      start: 31
+      end: 47
+    - source: (void) close(fd);
+      style: secondary
+      start: 31
+      end: 48
+    - source: "{ (void) close(fd); fd = -1; }"
       style: secondary
       start: 29
-      end: 39
+      end: 59
+    - source: if (fd > 0) { (void) close(fd); fd = -1; }
+      style: secondary
+      start: 17
+      end: 59
+    - source: fd > 0
+      style: secondary
+      start: 21
+      end: 27
+    - source: fd > 0
+      style: secondary
+      start: 21
+      end: 27
+  "void f(int fd, int o) { dup2(o, 0); dup2(fd, 1); if (fd > 0) close(fd); }":
+    labels:
+    - source: if (fd > 0) close(fd);
+      style: primary
+      start: 49
+      end: 71
+    - source: close(fd)
+      style: secondary
+      start: 61
+      end: 70
+    - source: close(fd);
+      style: secondary
+      start: 61
+      end: 71
+    - source: if (fd > 0) close(fd);
+      style: secondary
+      start: 49
+      end: 71
+    - source: fd > 0
+      style: secondary
+      start: 53
+      end: 59
+    - source: fd > 0
+      style: secondary
+      start: 53
+      end: 59
+  "void f(int fd, int own) { if (own > 0 && (fd > 0)) { close(fd); } }":
+    labels:
+    - source: if (own > 0 && (fd > 0)) { close(fd); }
+      style: primary
+      start: 26
+      end: 65
+    - source: close(fd)
+      style: secondary
+      start: 53
+      end: 62
+    - source: close(fd);
+      style: secondary
+      start: 53
+      end: 63
+    - source: "{ close(fd); }"
+      style: secondary
+      start: 51
+      end: 65
+    - source: if (own > 0 && (fd > 0)) { close(fd); }
+      style: secondary
+      start: 26
+      end: 65
+    - source: fd > 0
+      style: secondary
+      start: 42
+      end: 48
+    - source: fd > 0
+      style: secondary
+      start: 42
+      end: 48
   "void release(int *fds, int n) {\n\tfor (int i = 0; i < n; i++) {\n\t\tif (fds[i] > 0) {\n\t\t\tclose(fds[i]);\n\t\t}\n\t}\n}":
     labels:
     - source: |-
@@ -89,14 +332,6 @@ snapshots:
       style: primary
       start: 65
       end: 104
-    - source: fds[i] > 0
-      style: secondary
-      start: 69
-      end: 79
-    - source: fds[i] > 0
-      style: secondary
-      start: 69
-      end: 79
     - source: close(fds[i])
       style: secondary
       start: 86
@@ -112,20 +347,27 @@ snapshots:
       style: secondary
       start: 81
       end: 104
+    - source: |-
+        if (fds[i] > 0) {
+        			close(fds[i]);
+        		}
+      style: secondary
+      start: 65
+      end: 104
+    - source: fds[i] > 0
+      style: secondary
+      start: 69
+      end: 79
+    - source: fds[i] > 0
+      style: secondary
+      start: 69
+      end: 79
   "void release(int fd) { if (fd > 0) { close(fd); fd = -1; } }":
     labels:
     - source: if (fd > 0) { close(fd); fd = -1; }
       style: primary
       start: 23
       end: 58
-    - source: fd > 0
-      style: secondary
-      start: 27
-      end: 33
-    - source: fd > 0
-      style: secondary
-      start: 27
-      end: 33
     - source: close(fd)
       style: secondary
       start: 37
@@ -138,20 +380,24 @@ snapshots:
       style: secondary
       start: 35
       end: 58
+    - source: if (fd > 0) { close(fd); fd = -1; }
+      style: secondary
+      start: 23
+      end: 58
+    - source: fd > 0
+      style: secondary
+      start: 27
+      end: 33
+    - source: fd > 0
+      style: secondary
+      start: 27
+      end: 33
   "void release(int fd) { if (fd > 0) { fsync(fd); close(fd); } }":
     labels:
     - source: if (fd > 0) { fsync(fd); close(fd); }
       style: primary
       start: 23
       end: 60
-    - source: fd > 0
-      style: secondary
-      start: 27
-      end: 33
-    - source: fd > 0
-      style: secondary
-      start: 27
-      end: 33
     - source: close(fd)
       style: secondary
       start: 48
@@ -164,20 +410,24 @@ snapshots:
       style: secondary
       start: 35
       end: 60
+    - source: if (fd > 0) { fsync(fd); close(fd); }
+      style: secondary
+      start: 23
+      end: 60
+    - source: fd > 0
+      style: secondary
+      start: 27
+      end: 33
+    - source: fd > 0
+      style: secondary
+      start: 27
+      end: 33
   "void release(struct ctx *c) { if (c->fd > 0) { close(c->fd); } }":
     labels:
     - source: if (c->fd > 0) { close(c->fd); }
       style: primary
       start: 30
       end: 62
-    - source: c->fd > 0
-      style: secondary
-      start: 34
-      end: 43
-    - source: c->fd > 0
-      style: secondary
-      start: 34
-      end: 43
     - source: close(c->fd)
       style: secondary
       start: 47
@@ -190,3 +440,15 @@ snapshots:
       style: secondary
       start: 45
       end: 62
+    - source: if (c->fd > 0) { close(c->fd); }
+      style: secondary
+      start: 30
+      end: 62
+    - source: c->fd > 0
+      style: secondary
+      start: 34
+      end: 43
+    - source: c->fd > 0
+      style: secondary
+      start: 34
+      end: 43

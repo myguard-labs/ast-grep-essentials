@@ -5,40 +5,98 @@ language: c
 severity: warning
 message: >-
   When the descriptor is zero, this > 0 guard skips the close() call inside it.
-note: |-
-  Syntactic only. Matches an if-statement whose whole condition is a "> 0"
-  comparison and whose braced or unbraced body directly has a close() call
-  statement on the same expression. Nested statements are not searched. It does
-  not resolve whether the expression holds a file descriptor, its type,
-  aliasing, reassignment before the call, or reachability.
+note: >-
+  Syntactic only. Matches an if statement whose condition is x > 0 or 0 < x,
+  alone or as one operand of &&, and whose braced or unbraced body directly
+  has a close(x) call statement on the same expression, with or without a
+  (void) cast. Nested statements are not searched. A guard after or around
+  dup2(x, 0) is skipped, because descriptor 0 must then stay open; a
+  descriptor that may start as STDIN_FILENO and is deliberately kept open is
+  still reported. It does not resolve whether the expression holds a file
+  descriptor, whether 0 is used as the not-open marker, aliasing,
+  reassignment before the call, or reachability.
+utils:
+  and-part:
+    any:
+      - kind: parenthesized_expression
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^&&$'
+  dup-to-zero:
+    kind: call_expression
+    regex: '^dup[23]\s*[(][^,]*,\s*(0|STDIN_FILENO)\s*[,)]'
+    has:
+      field: arguments
+      has:
+        pattern: $FD
+        nthChild: 1
+  after-dup:
+    follows:
+      stopBy: end
+      has:
+        matches: dup-to-zero
+        stopBy: end
+  closes-fd:
+    kind: expression_statement
+    any:
+      - has:
+          pattern:
+            context: 'void f(void) { close($FD); }'
+            selector: call_expression
+      - has:
+          kind: cast_expression
+          has:
+            field: value
+            pattern:
+              context: 'void f(void) { close($FD); }'
+              selector: call_expression
 rule:
   kind: if_statement
   all:
     - has:
         field: condition
         has:
-          pattern:
-            context: 'int x = $FD > 0;'
-            selector: binary_expression
-    - has:
-        field: consequence
+          any:
+            - pattern:
+                context: 'int x = $FD > 0;'
+                selector: binary_expression
+            - pattern:
+                context: 'int x = 0 < $FD;'
+                selector: binary_expression
+          stopBy:
+            not:
+              matches: and-part
+          inside:
+            kind: if_statement
+            stopBy:
+              kind: if_statement
+            has:
+              field: consequence
+              any:
+                - matches: closes-fd
+                - kind: compound_statement
+                  has:
+                    matches: closes-fd
+    # After dup2(fd, 0) the descriptor 0 is the wanted copy and must stay open.
+    - not:
         any:
-          - kind: expression_statement
-            has:
-              pattern:
-                context: 'void f(void) { close($FD); }'
-                selector: call_expression
-          - kind: compound_statement
-            has:
-              kind: expression_statement
+          - has:
+              field: consequence
               has:
-                pattern:
-                  context: 'void f(void) { close($FD); }'
-                  selector: call_expression
+                matches: dup-to-zero
+                stopBy: end
+          - matches: after-dup
+          - inside:
+              not:
+                kind: function_definition
+              matches: after-dup
+              stopBy:
+                kind: function_definition
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
