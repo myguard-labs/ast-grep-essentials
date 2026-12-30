@@ -10,8 +10,9 @@ message: >-
 note: >-
   Matches a convert_to_* call whose first argument is a plain variable that
   the same function sets from a zend_hash find function, also through a cast
-  or a ?: expression. Lookups that return a stored pointer (_ptr) are
-  skipped. It does not check the order of the two, a reassignment in
+  or as a direct result of a ?: expression. A value in parentheses and a
+  chained ?: are not followed. Lookups that return a stored pointer (_ptr)
+  are skipped. It does not check the order of the two, a reassignment in
   between, another variable of that name in a nested block, or whether the
   table is private to the function, in which case converting in place is
   fine.
@@ -23,16 +24,32 @@ utils:
       regex: '^_?zend_(hash|symtable)_(\w+_)?find\w*$'
       not:
         regex: '_ptr'
-  lookup-value:
+  slot:
     any:
       - matches: lookup
       - kind: cast_expression
         has:
           field: value
           matches: lookup
+  lookup-value:
+    any:
+      - matches: slot
       - kind: conditional_expression
-        has:
-          matches: lookup
+        any:
+          - has:
+              field: consequence
+              matches: slot
+          - has:
+              field: alternative
+              matches: slot
+          - all:
+              - not:
+                  has:
+                    field: consequence
+                    regex: '.'
+              - has:
+                  field: condition
+                  matches: slot
   body:
     any:
       - kind: function_definition
