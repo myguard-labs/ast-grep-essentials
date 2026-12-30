@@ -11,6 +11,12 @@ valid:
   - >-
     int f(char *p, int strict) { if (strict && (*p < 'A' || *p > 'Z')) return 0;
     return 1; }
+  - |-
+    int f(const char *p) { if (*p >= '0' && *p <= '9') { return *p - '0'; } else if (*p < 'A' || *p > 'Z') { return -1; } return *p - 'A' + 10; }
+  - |-
+    int f(const char *p) { if (*p < 'A' || *p > 'Z') { if (*p < '0' || *p > '9') return 0; } return 1; }
+  - |-
+    /* if (*p < 'A' || *p > 'Z') */ int x;
 invalid:
   - 'void f(char *p) { if (*p < ''A'' || *p > ''Z'') *p = ''_''; }'
   - >-
@@ -19,3 +25,5 @@ invalid:
   - >-
     int f(char *p) { if (*(p + 1) < 'A' || *(p + 1) > 'Z') { return 0; } else {
     return 1; } }
+  - |-
+    void f(char *p) { if (*p > 'Z' || *p < 'A') *p = '_'; }
