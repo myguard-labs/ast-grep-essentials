@@ -4,9 +4,43 @@ valid:
   - 'jq --arg k "$key" ''.[$k]'' file.json'
   - 'jq -r ".name" "$file"'
   - 'jq -e ''.a == $v'' --argjson v "$n" file'
+  - 'jq --arg k "$key" ".[\$k]" file.json'
+  - 'jq . "data-$id.json"'
+  - |-
+    jq --arg path "root/$name" '.[$path]' file.json
+  - |-
+    jq --rawfile body "in/$name" -n '$body'
+  - 'jq -L "lib/$name" . file.json'
+  - 'jq -rf filter.jq "data-$id.json"'
+  - 'jq --from-file filter.jq "data-$id.json"'
+  - 'jq "$filter" file.json'
+  - 'jq "$dir"/filter file.json'
+  - 'jq ".[$#]" file.json'
+  - 'jq ".items[:${#names[@]}]" data.json'
+  - |-
+    jq '.items['$(($i + 1))']' data.json
+  - 'jq -r $filter "data-$id.json"'
+  - 'jq -r ${filter} "data-$id.json"'
+  - 'jq -r $(cat filter.jq) "data-$id.json"'
+  - 'jq -fr "filters/$name.jq" data.json'
+  - 'jq --library-path "lib/$name" . data.json'
+  - 'grep "a$x" file.json'
 invalid:
   - 'jq -e "getpath($jq_array) != null" "$manifest"'
   - 'jq -r ".${field}" "$file"'
   - 'jq ".items[] | select(.id == $id)" data.json'
   - 'jq --arg a 1 ".$key" file'
   - 'echo x | jq "select(.a == ${v})"'
+  - 'jq -r ".users[] | select(.name == \"$name\")" users.json'
+  - 'jq -r ".items[$1].name" "$manifest"'
+  - 'jq ".items[] | select(.id == $(get_id))" data.json'
+  - |-
+    jq '.items[] | select(.id == "'"$id"'")' data.json
+  - |-
+    jq '.items['$index']' data.json
+  - '/usr/bin/jq ".$key" file.json'
+  - 'jq "${opts[@]}" ".$key" file.json'
+  - 'jq --indent 2 ".$key" file.json'
+  - 'jq $JQ_OPTS ".$key" file.json'
+  - 'jq --argjson n $n ".$key" file.json'
+  - 'jq ".$key" "data-$id.json"'

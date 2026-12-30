@@ -4,26 +4,78 @@ id: sh-jq-program-built-from-variable
 language: bash
 severity: warning
 message: >-
-  jq filter argument interpolates a shell variable; pass the value with --arg
-  instead.
+  The jq program contains text expanded by the shell, so a value with jq
+  syntax changes the filter. Keep the program in single quotes and pass
+  strings with --arg, or numbers, arrays and other JSON values with
+  --argjson.
 note: >-
-  Syntactic only, single file. Flags a jq command with a double-quoted
-  argument that has literal text before a shell expansion. Cannot confirm the
-  argument is the jq program or that the value is unsafe, and --arg values may
-  also match.
+  Matches the first positional argument of a direct or path-qualified jq
+  command when literal program text is mixed with a parameter expansion or
+  command substitution, in double quotes or in spliced quoting. Option
+  values, input files, escaped jq variables such as \$name and programs read
+  with -f are excluded. A program held entirely in one variable, or starting
+  with an expansion, is not reported, nor are arithmetic results and
+  lengths. An unquoted leading variable counts as the program unless its
+  name contains opt, arg or flag. It cannot confirm that the value is
+  untrusted.
+utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: number
+      - kind: string
+      - kind: raw_string
+      - kind: concatenation
+  option-value:
+    any:
+      - follows: {regex: '^(?:--arg|--argjson|--slurpfile|--rawfile|--argfile|--indent|-L|--library-path)$'}
+      - follows:
+          matches: argument-token
+          follows: {regex: '^--(?:arg|argjson|slurpfile|rawfile|argfile)$'}
+  dynamic-word:
+    any:
+      - kind: simple_expansion
+      - kind: expansion
+      - kind: command_substitution
+    not: {regex: '(?i)(?:opt|arg|flag)'}
+  positional:
+    all:
+      - any:
+          - matches: argument-token
+          - matches: dynamic-word
+      - not: {regex: '^["'']?-'}
+      - not: {regex: '^"\$\{[A-Za-z_0-9]+\[@\]\}"$'}
+      - not: {matches: option-value}
+  text-expansion:
+    any:
+      - kind: simple_expansion
+        not: {regex: '^\$[#?$!]$'}
+      - kind: expansion
+        not: {regex: '^\$\{(?:#|[?$!]\})'}
+      - kind: command_substitution
 rule:
   kind: command
   all:
     - has:
         field: name
-        regex: '^jq$'
+        regex: '^["'']?(?:[^"''\s]*/)?jq["'']?$'
+    - not:
+        has: {kind: word, regex: '^(?:-[A-Za-z]*f[A-Za-z]*|--from-file)$'}
     - has:
-        kind: string
-        regex: '^"[^"$]+\$[A-Za-z_{]'
+        any:
+          - kind: string
+            regex: '^"[^$`]'
+            has: {matches: text-expansion}
+          - kind: concatenation
+            regex: '^(?:[^$`"]|"[^$`])'
+            has: {stopBy: {kind: arithmetic_expansion}, matches: text-expansion}
+        all:
+          - matches: positional
+          - not: {follows: {stopBy: end, matches: positional}}
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-10'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -31,5 +83,3 @@ metadata:
   cwe: 'CWE-943'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/943.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - 'jq -r ".users[] | select(.name == \"$name\")" users.json'
