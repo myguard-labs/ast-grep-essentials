@@ -9,6 +9,11 @@ valid:
     #define IN_RANGE(l) ((l) > INT_MIN && (l) < INT_MAX)
   - |-
     #define OUT(l) (((l) < INT_MIN) || ((l) > INT_MAX))
+  - '/* l < INT_MIN && l > INT_MAX */'
+  - 'int f(long l) { return l < INT_MIN || l > INT_MAX; }'
+  - 'int f(long a, long b) { return a < INT_MIN && b > INT_MAX; }'
+  - 'int f(long l) { return l < limit && l > INT_MAX; }'
+  - 'int f(long l) { return l < INT_MIN && l > limit; }'
 invalid:
   - >-
     #define CHECK(l) do { if ((l) < INT_MIN && (l) > INT_MAX) { return; } }
@@ -23,3 +28,6 @@ invalid:
     #define CHK(l)    \
       if ((l) < INT_MIN && (l) > INT_MAX) \
         abort()
+  - 'int f(long l) { if (l < INT_MIN && l > INT_MAX) return 1; return 0; }'
+  - 'int f(long long l) { return l > LONG_MAX && l < LONG_MIN; }'
+  - 'int f(long l) { if ((l < INT_MIN) && (l > INT_MAX)) return 1; return 0; }'
