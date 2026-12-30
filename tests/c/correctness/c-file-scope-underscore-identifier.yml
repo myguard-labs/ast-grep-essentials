@@ -4,8 +4,69 @@ valid:
   - 'void helper(void) { }'
   - 'static int calc_total(int a) { return a; }'
   - 'void f(void) { _inner(); }'
+  - |-
+    namespace std _VISIBILITY(default)
+    {
+    }
+  - |-
+    #ifdef A
+    template <class T>
+    void _M_swap(T a) { }
+    #endif
+  - '/* void __wrap_malloc(void) { } and void _start(void) { } */ void f(void) { }'
+  - 'void _start(void) { }'
+  - 'void *__wrap_malloc(size_t n) { return __real_malloc(n); }'
+  - 'const char *__asan_default_options(void) { return "detect_leaks=0"; }'
+  - 'void __cyg_profile_func_enter(void *f, void *c) { }'
+  - 'void __stack_chk_fail(void) { abort(); }'
+  - 'static char *(*get_(void))(void) { return 0; }'
+  - 'int _write(int fd, char *p, int n) { return n; }'
+  - 'void *_sbrk_r(struct _reent *r, ptrdiff_t n) { return 0; }'
 invalid:
   - 'static void _helper(void) { }'
   - 'void _helper(void) { }'
   - 'int _calc(int a) { return a; }'
   - 'static inline int __priv(void) { return 0; }'
+  - |-
+    class A { };
+    void _helper(void) { }
+  - 'static char *_helper(void) { return 0; }'
+  - 'static char **_names(void) { return 0; }'
+  - |-
+    #ifdef A
+    static void _helper(void) { }
+    #endif
+  - |-
+    #if A > 1
+    void g(void) { }
+    #elif A
+    static void _helper(void) { }
+    #endif
+  - |-
+    #ifdef A
+    void g(void) { }
+    #else
+    static void _helper(void) { }
+    #endif
+  - |-
+    extern "C" {
+    void _helper(void) { }
+    }
+  - 'extern "C" void _helper(void) { }'
+  - 'void _started(void) { }'
+  - 'static void _init(void) { ready = 1; }'
+  - 'static void (*_lookup(int sig))(int) { return 0; }'
+  - |-
+    /*
+       Maps a device to the
+       class of driver that handles it.
+    */
+    #ifdef A
+    static int _cls(int id) { return id >> 8; }
+    #endif
+  - |-
+    #ifdef A
+    static int g(void) { return 1; }
+    #elifdef B
+    static int _g(void) { return 2; }
+    #endif

@@ -2,32 +2,81 @@
 
 id: c-file-scope-underscore-identifier
 language: c
-severity: warning
+severity: info
 message: >-
-  File-scope function name begins with an underscore, which C reserves at file
-  scope.
+  The name of this file-scope function begins with an underscore. C reserves
+  such names at file scope for the implementation.
 note: >-
-  Syntactic only; matches direct translation-unit function definitions with a
-  plain identifier declarator starting with underscore, and does not cover
-  pointer-returning declarators or macros.
+  Matches function definitions at file scope, also inside preprocessor
+  conditionals and extern "C" blocks, including functions that return a
+  pointer. Names that the linker, the C runtime or a sanitizer prescribes,
+  such as _start, __wrap_malloc and the newlib system calls _write and
+  _sbrk, are skipped unless the function is static. Declarations, variables,
+  macros and definitions inside a C++ namespace are not covered; in a file
+  with C++ templates, classes or namespaces only functions outside every
+  conditional and block are checked. It does not know whether the file
+  belongs to a C library, which may use these names.
+utils:
+  reserved-declarator:
+    any:
+      - kind: pointer_declarator
+        has:
+          field: declarator
+          matches: reserved-declarator
+      - kind: function_declarator
+        has:
+          field: declarator
+          kind: identifier
+          regex: '^_'
+      - kind: function_declarator
+        has:
+          field: declarator
+          kind: parenthesized_declarator
+          has:
+            matches: reserved-declarator
 rule:
   kind: function_definition
-  inside:
-    kind: translation_unit
-  has:
-    field: declarator
-    kind: function_declarator
-    has:
-      field: declarator
-      kind: identifier
-      regex: '^_'
+  all:
+    - has:
+        field: declarator
+        matches: reserved-declarator
+    - not:
+        all:
+          - has:
+              field: declarator
+              regex: '^[*\s]*(_start|_init|_fini|_tmain|_tWinMain|_(write|read|open|close|lseek|fstat|stat|isatty|sbrk|exit|kill|getpid|link|unlink|times|wait|fork|execve|gettimeofday)(_r)?|__wrap_\w+|__stack_chk_fail|__jit_debug_register_code|__cyg_profile_func_(enter|exit)|__([a-z]+san|sanitizer)_\w+)\s*\('
+          - not:
+              has:
+                kind: storage_class_specifier
+                regex: '^static$'
+    - not:
+        has:
+          field: type
+          regex: '^namespace$'
+    - any:
+        - inside:
+            kind: translation_unit
+        - inside:
+            kind: translation_unit
+            not:
+              regex: '(?m)^[ \t]*(template\s*<|(inline\s+)?namespace\b[^\n;=]*(\{|$)|class(\s+\w+){1,3}\s*[{:]|class\s+\w+$)'
+            stopBy:
+              not:
+                any:
+                  - kind: preproc_if
+                  - kind: preproc_ifdef
+                  - kind: preproc_else
+                  - kind: preproc_elif
+                  - kind: preproc_elifdef
+                  - kind: linkage_specification
+                  - kind: declaration_list
+                    inside:
+                      kind: linkage_specification
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static char *_helper(void) { return 0; }'
