@@ -2,23 +2,54 @@
 
 id: c-freetype-direct-include-header
 language: c
-severity: warning
+severity: info
 message: >-
-  Include ft2build.h first and then FT_FREETYPE_H instead of including
-  freetype/freetype.h directly.
+  This includes freetype/freetype.h without ft2build.h before it. Older
+  FreeType releases stop with an #error in that case; include ft2build.h
+  first.
 note: >-
-  Matches the literal preprocessor include text freetype/freetype.h in a
-  single file; it does not resolve include paths, configuration headers, or
-  build layout.
+  Matches the include of freetype/freetype.h when no include of ft2build.h
+  stands earlier in the file. Current FreeType headers include ft2build.h
+  themselves, and their documentation shows this direct include after
+  ft2build.h, so that order is accepted. Headers that use FT_BEGIN_HEADER
+  belong to FreeType and are skipped. It does not see an ft2build.h that
+  comes in through another header, or one in an earlier conditional block
+  when this include is in a conditional block too.
+utils:
+  build-header:
+    kind: preproc_include
+    has:
+      field: path
+      regex: 'ft2build\.h'
 rule:
-  kind: preproc_include
-  has:
-    field: path
-    regex: 'freetype/freetype\.h'
+  all:
+    - kind: preproc_include
+    - has:
+        field: path
+        regex: 'freetype/freetype\.h'
+    - not:
+        any:
+          - follows:
+              stopBy: end
+              any:
+                - matches: build-header
+                - has:
+                    stopBy: end
+                    matches: build-header
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                matches: build-header
+    - not:
+        inside:
+          stopBy: end
+          kind: translation_unit
+          regex: '\bFT_BEGIN_HEADER\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
