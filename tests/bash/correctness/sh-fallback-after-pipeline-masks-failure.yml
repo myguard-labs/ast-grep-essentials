@@ -35,6 +35,39 @@ valid:
   - |-
     set -o pipefail -u
     out=$(generate | sort || echo unavailable)
+  - |-
+    set -euo pipefail
+    cd /srv/app
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o errexit -o nounset -o pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail
+    if version=$(git describe | sed s/v// || git rev-parse HEAD); then echo ok; fi
+  - |-
+    set -o pipefail
+    files=($(git ls-files | grep sh || true))
+  - |-
+    set +o pipefail
+    run() {
+      set -o pipefail
+      version=$(git describe | sed s/v// || echo unknown)
+    }
+  - 'x=$(cd /srv && produce || fallback)'
+  - |-
+    set -eu && set -o pipefail
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail 2>/dev/null
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    set -o pipefail
+    if [ -n "$q" ]; then
+      set +o pipefail
+    else
+      version=$(git describe | sed s/v// || echo unknown)
+    fi
 invalid:
   - 'v=$(git describe --tags 2>/dev/null | sed ''s/^v//'' || echo "")'
   - |-
@@ -72,3 +105,32 @@ invalid:
   - |-
       x=$(! # A separate command.
       : | : || printf fallback)
+  - 'v=$(curl -s "$url" | jq -r .version 2>/dev/null || echo unknown)'
+  - 'v=$(cd "$repo" && git describe | sed s/v// || echo unknown)'
+  - 'v=$(git describe | sed s/v// || cat VERSION || echo unknown)'
+  - |-
+    set -o pipefail
+    run() {
+      set +o pipefail
+      version=$(git describe | sed s/v// || echo unknown)
+    }
+  - 'v=$(curl -s "$url" | tee out.json && echo ok || echo failed)'
+  - 'v=$(git describe | sed s/v// || echo unknown && echo done)'
+  - |-
+    if [ -n "$q" ]; then
+      set -o pipefail
+    else
+      version=$(git describe | sed s/v// || echo unknown)
+    fi
+  - |-
+    if [ -n "$q" ]; then
+      set -o pipefail
+    elif version=$(git describe | sed s/v// || echo unknown); then
+      echo ok
+    fi
+  - |-
+    set -o errexit
+    version=$(git describe | sed s/v// || echo unknown)
+  - |-
+    enable_pipefail() { set -o pipefail; }
+    n=$(ls | sort || true)
