@@ -4,26 +4,57 @@ id: c-apr-request-time-not-seconds
 language: c
 severity: warning
 message: >-
-  request_time (apr_time_t, microseconds) is returned without unit conversion.
-  If the function returns seconds as time_t, use apr_time_sec(); a (time_t)
+  request_time (apr_time_t, microseconds) is used without unit conversion.
+  Where seconds are expected, as in time_t, use apr_time_sec(); a (time_t)
   cast alone does not convert the units.
-note: |-
-  Purely syntactic match on a return statement whose value is a ->request_time
-  member access, either bare or directly under a (time_t) cast. It does not check
-  the function return type or the member's declared type, so name-based matches
-  may be false positives.
+note: >-
+  Matches a returned request_time member, bare or cast to time_t, unless the
+  function returns apr_time_t or apr_interval_time_t, and a time_t variable
+  that is initialized with it. The match uses the member name; the check
+  does not resolve its type or other return types.
+utils:
+  request-time:
+    any:
+      - pattern: $R->request_time
+      - pattern: $R.request_time
+      - kind: cast_expression
+        all:
+          - has:
+              field: type
+              regex: '^time_t$'
+          - has:
+              field: value
+              matches: request-time
+      - kind: parenthesized_expression
+        has:
+          matches: request-time
 rule:
   any:
-    - pattern: 'return $R->request_time;'
-    - pattern: 'return (time_t) $R->request_time;'
+    - kind: return_statement
+      has:
+        matches: request-time
+      not:
+        inside:
+          kind: function_definition
+          stopBy: end
+          has:
+            field: type
+            regex: '^apr_(interval_)?time_t$'
+    - kind: declaration
+      all:
+        - has:
+            field: type
+            regex: '^time_t$'
+        - has:
+            kind: init_declarator
+            has:
+              field: value
+              matches: request-time
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    static apr_time_t g(request_rec *r) { return r->request_time; } is reported
-    although the function returns microseconds as apr_time_t
