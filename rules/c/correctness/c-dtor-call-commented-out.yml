@@ -4,25 +4,28 @@ id: c-dtor-call-commented-out
 language: c
 severity: warning
 message: >-
-  A zval_ptr_dtor() call appears to be commented out; review the disabled
-  cleanup.
+  A zval_ptr_dtor() call is commented out. Check whether the value is still
+  released, or delete the comment.
 note: >-
-  Matches comment text syntactically inside a function body; it does not
-  verify the comment held real code or whether a leak exists.
+  Matches a comment inside a block that reads as code up to a zval_ptr_dtor
+  call with an argument: nothing but punctuation, a TODO mark, else, or text
+  ending in a semicolon, a brace or a closing parenthesis comes before the
+  call, and after it comes the end of the comment, or a semicolon and then a
+  closing brace, another comment or a next line that reads as code. The
+  _nogc and _str forms count too. Sentences that name the call are skipped,
+  and so are comments outside functions. It does not verify whether a leak
+  exists.
 rule:
   kind: comment
-  regex: '^//.*zval_ptr_dtor\s*\('
+  regex: '^\W*((TODO|FIXME|XXX)\b\W*)?([^\n]*[;{})][\s*]*)*(else[\s*]+)?zval_ptr_dtor(_nogc|_str)?\s*\(([^()\n]|\(([^()\n]|\([^()\n]*\))*\))+\)\s*(;[ \t]*(//|/\*|\}|\*/|$|\n[\s*]*(/|[^\n]*[;{})]\s*(\n|\*/)))|(\*/)?$)'
   inside:
-    kind: function_definition
+    kind: compound_statement
     stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-30'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-30'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(zval v) { /* zval_ptr_dtor(&v); */ }'
-    - "// zval_ptr_dtor(&v);\nint a;"

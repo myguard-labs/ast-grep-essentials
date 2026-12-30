@@ -19,6 +19,48 @@ valid:
       g(v);
       zval_ptr_dtor(v); // release
     }
+  - |-
+    void f(zval *v) {
+      // zval_ptr_dtor() is called by the caller
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      /* the caller runs zval_ptr_dtor(v) later */
+      g(v);
+    }
+  - |-
+    // zval_ptr_dtor(&v);
+    int a;
+  - |-
+    void f(zval *v) {
+      // zval_ptr_dtor(v) is done by the caller (see g)
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      /* The caller runs zval_ptr_dtor(v);
+       * we only borrow the value here. */
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      /* Ownership stays with the caller, which must run
+       * zval_ptr_dtor(v)
+       * once the table is destroyed. */
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      /* zval_ptr_dtor(v);
+       * is not needed here, the table owns the value. */
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      // my_zval_ptr_dtor(v);
+      g(v);
+    }
 invalid:
   - |-
     void f(zval *v) {
@@ -40,4 +82,66 @@ invalid:
   - |-
     void f(zval *v) {
       g(v); // zval_ptr_dtor(v);
+    }
+  - 'void f(zval v) { /* zval_ptr_dtor(&v); */ }'
+  - |-
+    void f(zval *v) {
+      /* if (own) {
+        zval_ptr_dtor(v);
+      } */
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      // zval_ptr_dtor(v)
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      // if (own) zval_ptr_dtor_nogc(v);
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      g(v);
+      // zval_ptr_dtor(v); // release
+    }
+  - |-
+    void f(zval *v) {
+      g(v);
+      // zval_ptr_dtor_str(v);
+    }
+  - |-
+    PHP_FUNCTION(foo)
+    {
+      zval tmp;
+      g(&tmp);
+      // zval_ptr_dtor(&tmp);
+    }
+  - |-
+    void f(zval *v) {
+      // zval_ptr_dtor(OBJ_PROP_NUM(Z_OBJ_P(v), 0));
+      g(v);
+    }
+  - |-
+    void f(zval *v, int own) {
+      /*
+       * if (own)
+       *   g(v);
+       * else
+       *   zval_ptr_dtor(v);
+       */
+      h(v);
+    }
+  - |-
+    void f(zval *v) {
+      // TODO: zval_ptr_dtor(Z_REFVAL_P(v));
+      g(v);
+    }
+  - |-
+    void f(zval *v) {
+      /*
+       * g(v);
+       * zval_ptr_dtor(v);
+       */
     }
