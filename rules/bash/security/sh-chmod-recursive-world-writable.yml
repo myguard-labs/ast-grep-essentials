@@ -4,18 +4,56 @@ id: sh-chmod-recursive-world-writable
 language: bash
 severity: warning
 message: >-
-  Recursive chmod sets a world-writable mode; review whether every file under
-  the tree should be writable by any account.
+  Recursive chmod sets a literal numeric mode with the world-write bit
+  enabled; review whether every target below the tree should be writable by
+  any account.
 note: >-
-  Matches only literal chmod command syntax with a -R argument and a 1777 mode
-  word as direct arguments. It does not resolve paths, symbolic modes such as
-  a+w, or runtime file contents.
+  Matches direct, path-qualified, quoted and simple sudo-prefixed chmod
+  commands with -R/--recursive, a literal octal mode whose final digit
+  enables other-write, and at least one following target. Option order,
+  combined short flags and quoted modes are covered. Symbolic modes,
+  --reference and computed modes are outside this check.
+utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+      - kind: number
+      - kind: concatenation
+  chmod-command:
+    kind: command
+    any:
+      - has:
+          field: name
+          kind: command_name
+          regex: '^["'']?(?:[^"''[:space:]]*/)?chmod["'']?$'
+      - regex: '^sudo(?:[ \t]+--)?[ \t]+["'']?(?:[^"''[:space:]]*/)?chmod["'']?(?:[ \t]|$)'
+  recursive-option:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?(?:--recursive|-[A-Za-z]*R[A-Za-z]*)["'']?$'
+  world-writable-mode:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?[0-7]{0,4}[2367]["'']?$'
+      - not:
+          follows:
+            stopBy: end
+            matches: argument-token
+            not: {regex: '^["'']?(?:-|(?:[^"''[:space:]]*/)?chmod["'']?$)'}
+      - precedes:
+          stopBy: end
+          not: {regex: '^-'}
 rule:
-  pattern: 'chmod -R 1777 $$$ARGS'
+  all:
+    - matches: chmod-command
+    - has: {matches: recursive-option}
+    - has: {matches: world-writable-mode}
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-29'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -24,6 +62,3 @@ metadata:
   owasp: 'A01:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/732.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - 'sudo chmod -R 1777 /tmp'
-    - 'chmod 1777 -R /tmp'
