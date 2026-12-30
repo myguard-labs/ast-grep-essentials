@@ -1,21 +1,85 @@
 id: sh-blocking-http-curl-no-timeout
 language: bash
 severity: warning
-message: curl is run without a -m/--max-time bound, so it can hang indefinitely on an unresponsive server.
-note: Matches any curl command lacking a standalone -m or --max-time word; it does not check the option value (so -m 0, which disables the limit, counts as a bound) and cannot see --connect-timeout, a
-  timeout wrapper, options in a curlrc or -K config file, combined short flags such as -sm10, or whether the call is
-  in a service or status check.
+message: >-
+  curl performs a network transfer without a positive -m/--max-time bound,
+  so an unresponsive peer can hold the process indefinitely.
+note: >-
+  Matches direct and path-qualified curl transfer commands when any transfer
+  segment lacks a max-time option. Quoted and concatenated options, combined
+  short flags and literal zero timeouts are handled; --next starts a
+  separately checked segment. Version and help commands are excluded. It
+  cannot see a timeout wrapper, curlrc or -K config, and does not validate a
+  dynamic timeout value.
+utils:
+  argument-token:
+    any:
+      - kind: word
+      - kind: string
+      - kind: raw_string
+      - kind: number
+      - kind: concatenation
+  curl-value-option:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?(?:-[sSfLvikN]*(?:A|b|c|C|d|D|e|E|F|H|K|o|P|Q|r|t|T|u|U|w|x|X|y|Y|z)|--(?:header|user-agent|referer|cookie|cookie-jar|data|data-raw|data-binary|data-urlencode|form|form-string|url|request|user|proxy|proxy-user|output|output-dir|config|cacert|capath|cert|key|resolve|connect-to|upload-file|write-out|dump-header|connect-timeout))["'']?$'
+  zero-timeout-value:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?(?:0+(?:\.0*)?|\.0+)["'']?$'
+  max-time-option:
+    all:
+      - matches: argument-token
+      - not:
+          follows: {stopBy: neighbor, matches: curl-value-option}
+      - any:
+          - all:
+              - regex: '^["'']?(?:-[sSfLvikNgGIjlOJRq#046]*m|--max-time)["'']?$'
+              - not:
+                  precedes: {stopBy: neighbor, matches: zero-timeout-value}
+          - all:
+              - regex: '^["'']?(?:--max-time=|-[sSfLvikNgGIjlOJRq#046]*m)[^"''].*$'
+              - not:
+                  regex: '^["'']?(?:--max-time=|-[A-Za-z#046]*m)(?:0+(?:\.0*)?|\.0+)["'']?$'
+          - kind: concatenation
+            regex: '^(?:--max-time=|-[sSfLvikNgGIjlOJRq#046]*m)["'']'
+  next-transfer:
+    all:
+      - matches: argument-token
+      - regex: '^["'']?(?:--next|-:)["'']?$'
+  unbounded-before-next:
+    all:
+      - matches: next-transfer
+      - not:
+          follows:
+            stopBy: {matches: next-transfer}
+            matches: max-time-option
+  unbounded-after-next:
+    all:
+      - matches: next-transfer
+      - not:
+          precedes:
+            stopBy: {matches: next-transfer}
+            matches: max-time-option
 rule:
   kind: command
   all:
     - has:
         field: name
-        regex: '^curl$'
+        kind: command_name
+        regex: '^["'']?(?:[^"''[:space:]]*/)?curl["'']?$'
     - not:
         has:
-          kind: word
-          regex: '^(-m|-m\S+|--max-time|--max-time=\S+)$'
+          matches: argument-token
+          regex: '^["'']?(?:--version|-V|--help|-h)["'']?$'
+    - any:
+        - not: {has: {matches: max-time-option}}
+        - has: {matches: unbounded-before-next}
+        - has: {matches: unbounded-after-next}
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-29'
+  rule_modified_at: '2026-12-29'
   cwe: 'CWE-400'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/400.html'
   taxonomy_cited_keys: 'cwe'
