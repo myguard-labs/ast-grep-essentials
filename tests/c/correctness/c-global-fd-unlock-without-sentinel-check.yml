@@ -33,6 +33,32 @@ valid:
             lock_file = -1;
         }
     }
+  - |-
+    static int lock_fd = -1;
+    void f(int lock_fd) { fcntl(lock_fd, F_SETFD, FD_CLOEXEC); }
+  - |-
+    static int lock_fd = -1;
+    void f(void) { int lock_fd = get_fd(); fcntl(lock_fd, F_SETFD, FD_CLOEXEC); }
+  - 'void f(int fd) { fcntl(fd, F_SETFD, FD_CLOEXEC); }'
+  - |-
+    static int lock_fd;
+    /* fcntl(lock_fd, F_SETLK, &fl); */
+    void f(void) { use("fcntl(lock_fd, F_SETLK, &fl)"); }
+  - |-
+    struct s { int fd; };
+    void f(void) { fcntl(fd, F_SETFD, FD_CLOEXEC); }
+  - |-
+    void g(void) { int fd = 1; use(fd); }
+    void f(void) { fcntl(fd, F_SETFD, FD_CLOEXEC); }
+  - |-
+    static int lock_fd;
+    void f(void) { if (lock_fd) { fcntl(lock_fd, F_SETFD, FD_CLOEXEC); } }
+  - |-
+    static int lock_fd;
+    void f(void) { if (!lock_fd) { return; } fcntl(lock_fd, F_SETFD, FD_CLOEXEC); }
+  - |-
+    static int lock_fd;
+    void f(void) { if ((lock_fd = open("/run/x", O_RDWR)) < 0) { return; } fcntl(lock_fd, F_SETFD, FD_CLOEXEC); }
 invalid:
   - |-
     static int lock_file;
@@ -65,3 +91,11 @@ invalid:
             break;
         }
     }
+  - |-
+    static int lock_fd = -1;
+    void f(void) { if (fcntl(lock_fd, F_SETLKW, &unlock_it) < 0) { exit(1); } }
+  - |-
+    #ifdef USE_LOCK
+    static int lock_fd;
+    void f(void) { fcntl(lock_fd, F_SETLKW, &unlock_it); }
+    #endif

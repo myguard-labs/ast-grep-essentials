@@ -1,11 +1,57 @@
 id: c-global-fd-unlock-without-sentinel-check
 snapshots:
+  "#ifdef USE_LOCK\nstatic int lock_fd;\nvoid f(void) { fcntl(lock_fd, F_SETLKW, &unlock_it); }\n#endif":
+    labels:
+    - source: fcntl(lock_fd, F_SETLKW, &unlock_it)
+      style: primary
+      start: 51
+      end: 87
+    - source: lock_fd
+      style: secondary
+      start: 27
+      end: 34
+    - source: static int lock_fd;
+      style: secondary
+      start: 16
+      end: 35
+    - source: |-
+        #ifdef USE_LOCK
+        static int lock_fd;
+        void f(void) { fcntl(lock_fd, F_SETLKW, &unlock_it); }
+        #endif
+      style: secondary
+      start: 0
+      end: 97
+    - source: void f(void) { fcntl(lock_fd, F_SETLKW, &unlock_it); }
+      style: secondary
+      start: 36
+      end: 90
   "int lock_file;\nstatic void unlock_all(void) {\n    struct flock fl;\n    while (1) {\n        fcntl(lock_file, F_SETLKW, &fl);\n        break;\n    }\n}":
     labels:
     - source: fcntl(lock_file, F_SETLKW, &fl)
       style: primary
       start: 91
       end: 122
+    - source: lock_file
+      style: secondary
+      start: 4
+      end: 13
+    - source: int lock_file;
+      style: secondary
+      start: 0
+      end: 14
+    - source: |-
+        int lock_file;
+        static void unlock_all(void) {
+            struct flock fl;
+            while (1) {
+                fcntl(lock_file, F_SETLKW, &fl);
+                break;
+            }
+        }
+      style: secondary
+      start: 0
+      end: 146
     - source: |-
         static void unlock_all(void) {
             struct flock fl;
@@ -17,12 +63,59 @@ snapshots:
       style: secondary
       start: 15
       end: 146
+  "static int lock_fd = -1;\nvoid f(void) { if (fcntl(lock_fd, F_SETLKW, &unlock_it) < 0) { exit(1); } }":
+    labels:
+    - source: fcntl(lock_fd, F_SETLKW, &unlock_it)
+      style: primary
+      start: 44
+      end: 80
+    - source: lock_fd
+      style: secondary
+      start: 11
+      end: 18
+    - source: lock_fd = -1
+      style: secondary
+      start: 11
+      end: 23
+    - source: static int lock_fd = -1;
+      style: secondary
+      start: 0
+      end: 24
+    - source: |-
+        static int lock_fd = -1;
+        void f(void) { if (fcntl(lock_fd, F_SETLKW, &unlock_it) < 0) { exit(1); } }
+      style: secondary
+      start: 0
+      end: 100
+    - source: void f(void) { if (fcntl(lock_fd, F_SETLKW, &unlock_it) < 0) { exit(1); } }
+      style: secondary
+      start: 25
+      end: 100
   "static int lock_fd;\nstatic int other_fd;\nstatic void unlock_all(void) {\n    struct flock fl;\n    if (other_fd == -1) return;\n    fcntl(lock_fd, F_SETLK, &fl);\n}":
     labels:
     - source: fcntl(lock_fd, F_SETLK, &fl)
       style: primary
       start: 129
       end: 157
+    - source: lock_fd
+      style: secondary
+      start: 11
+      end: 18
+    - source: static int lock_fd;
+      style: secondary
+      start: 0
+      end: 19
+    - source: |-
+        static int lock_fd;
+        static int other_fd;
+        static void unlock_all(void) {
+            struct flock fl;
+            if (other_fd == -1) return;
+            fcntl(lock_fd, F_SETLK, &fl);
+        }
+      style: secondary
+      start: 0
+      end: 160
     - source: |-
         static void unlock_all(void) {
             struct flock fl;
@@ -38,6 +131,23 @@ snapshots:
       style: primary
       start: 78
       end: 108
+    - source: lock_file
+      style: secondary
+      start: 11
+      end: 20
+    - source: static int lock_file;
+      style: secondary
+      start: 0
+      end: 21
+    - source: |-
+        static int lock_file;
+        static void unlock_all(void) {
+            struct flock fl;
+            fcntl(lock_file, F_SETLK, &fl);
+        }
+      style: secondary
+      start: 0
+      end: 111
     - source: |-
         static void unlock_all(void) {
             struct flock fl;
@@ -52,6 +162,25 @@ snapshots:
       style: primary
       start: 103
       end: 133
+    - source: lock_file
+      style: secondary
+      start: 11
+      end: 20
+    - source: static int lock_file;
+      style: secondary
+      start: 0
+      end: 21
+    - source: |-
+        static int lock_file;
+        static void unlock_all(void) {
+            struct flock fl;
+            fl.l_type = F_UNLCK;
+            fcntl(lock_file, F_SETLK, &fl);
+            close(lock_file);
+        }
+      style: secondary
+      start: 0
+      end: 158
     - source: |-
         static void unlock_all(void) {
             struct flock fl;
