@@ -9,12 +9,15 @@ message: >-
   where failure is checked), or convert a copy.
 note: >-
   Matches convert_to_string, or its try_ form, on a variable that an
-  enclosing ZEND_HASH_FOREACH macro, or one before it in the same block,
-  takes as an argument. Whether the array is private to the function, so
-  that converting it is intended, is not checked. Conversions of a copy such
-  as &tmp are not reported, also not after the variable was pointed at one
-  inside the loop. A conversion after the end of the loop is matched as
-  well.
+  enclosing ZEND_HASH_FOREACH macro, or one before it in the same block or
+  an enclosing one, takes as an argument. Whether the array is private to
+  the function, so that converting it is intended, is not checked.
+  Conversions of a copy such as &tmp are not reported, also not after the
+  variable was pointed at a variable or an array element of its own inside
+  or after the loop, or was assigned another plain variable, even if only an
+  earlier if statement does so. A foreach loop between that assignment and
+  the conversion ends the exemption, whatever it iterates over. A conversion
+  after the end of the loop is matched as well.
 utils:
   body:
     any:
@@ -31,6 +34,29 @@ utils:
                   - kind: compound_statement
             - follows:
                 regex: '^ZEND_HASH_'
+  foreach:
+    kind: expression_statement
+    regex: '^ZEND_HASH_(\w+_)?FOREACH_[A-DF-Z]'
+  points-elsewhere:
+    kind: assignment_expression
+    all:
+      - has:
+          field: left
+          pattern: $E
+      - has:
+          field: right
+          any:
+            - kind: identifier
+            - kind: pointer_expression
+              has:
+                field: argument
+                any:
+                  - kind: identifier
+                  - kind: subscript_expression
+                    not:
+                      has:
+                        stopBy: end
+                        pattern: $E
 rule:
   kind: call_expression
   all:
@@ -42,29 +68,6 @@ rule:
         has:
           kind: identifier
           pattern: $E
-    - not:
-        inside:
-          stopBy:
-            matches: body
-          follows:
-            stopBy: end
-            kind: expression_statement
-            not:
-              precedes:
-                stopBy: end
-                regex: '^ZEND_HASH_(\w+_)?FOREACH_[A-DF-Z]'
-            has:
-              kind: assignment_expression
-              all:
-                - has:
-                    field: left
-                    pattern: $E
-                - has:
-                    field: right
-                    kind: pointer_expression
-                    has:
-                      field: argument
-                      kind: identifier
     - inside:
         stopBy:
           matches: body
@@ -72,9 +75,9 @@ rule:
           matches: body
         follows:
           stopBy: end
+          kind: expression_statement
           has:
             kind: call_expression
-            stopBy: end
             all:
               - has:
                   field: function
@@ -83,6 +86,24 @@ rule:
                   field: arguments
                   has:
                     pattern: $E
+    - not:
+        inside:
+          stopBy:
+            follows:
+              stopBy: end
+              matches: foreach
+          follows:
+            stopBy:
+              matches: foreach
+            has:
+              stopBy: end
+              matches: points-elsewhere
+            not:
+              any:
+                - kind: case_statement
+                - inside:
+                    kind: if_statement
+                    field: consequence
 metadata:
   rule_modified_at: '2026-12-30'
   ast_grep_tested_version: 0.51.4
