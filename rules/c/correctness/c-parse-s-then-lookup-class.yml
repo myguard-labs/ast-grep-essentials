@@ -2,25 +2,63 @@
 
 id: c-parse-s-then-lookup-class
 language: c
-severity: warning
+severity: info
 message: >-
-  Class name parsed with the s specifier and then looked up by hand; consider
-  the C specifier.
+  This class name is read as a string and then looked up by hand. The C
+  specifier of zend_parse_parameters does both, and reports a missing class
+  to the caller. Set the class pointer to NULL before the call, because C
+  reads it as a required parent class.
 note: >-
-  Syntactic only; matches a preceding sibling zend_parse_parameters text with
-  an "s" specifier and does not verify the variables are linked.
+  Matches zend_lookup_class or zend_lookup_class_ex on a variable that was
+  an argument of an earlier zend_parse_parameters call with an s or S
+  specifier in the same block. The position of the specifier is not compared
+  with that of the variable. Keep the lookup by hand when a missing class
+  must not be an error, or when the name is changed first. A lookup without
+  autoload is skipped, because C always loads. PHP before 7.4 took a plain 0
+  in the last flag for no autoload; that is still reported.
+utils:
+  after-parse:
+    not:
+      kind: else_clause
+    # A statement of its own or part of a body, not a whole function.
+    any:
+      - kind: expression_statement
+      - inside:
+          stopBy: end
+          kind: compound_statement
+    follows:
+      stopBy: end
+      any:
+        - matches: parses-name
+        - has:
+            stopBy: end
+            matches: parses-name
+  # By text, because TSRMLS_CC breaks up the call in the tree.
+  parses-name:
+    all:
+      - regex: '^zend_parse_parameters(_ex)?\s*\([^";]*"[^"]*[sS]'
+      - has:
+          stopBy: end
+          pattern: $NAME
 rule:
-  pattern: 'zend_lookup_class($$$ARGS);'
-  follows:
-    stopBy: end
-    regex: '^zend_parse_parameters\([^;]*"s"'
+  any:
+    - pattern: zend_lookup_class($NAME, $$$ARGS)
+    - pattern:
+        context: 'zend_lookup_class($NAME);'
+        selector: call_expression
+    - all:
+        - pattern: zend_lookup_class_ex($NAME, $$$ARGS)
+        - not:
+            regex: NO_AUTOLOAD
+  inside:
+    stopBy:
+      kind: function_definition
+    matches: after-parse
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(void) { char *name; size_t len; zend_class_entry *pce; zend_parse_parameters(ZEND_NUM_ARGS(), "ss", &name, &len); zend_lookup_class(name, len, &pce); }'

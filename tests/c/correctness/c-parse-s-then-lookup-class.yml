@@ -11,6 +11,24 @@ valid:
       zend_parse_parameters(ZEND_NUM_ARGS(), "l", &idx);
       zend_lookup_class(names[idx], name_lens[idx], &pce);
     }
+  - |-
+    static void a(void) { zend_parse_parameters(1, "S", &name); }
+    #ifdef X
+    static void b(zend_string *name) { ce = zend_lookup_class(name); }
+    #endif
+  - |-
+    PHP_METHOD(R, add) { zend_parse_parameters(ZEND_NUM_ARGS(), "S", &name); }
+    PHP_METHOD(R, make) { ce = zend_lookup_class(name); }
+  - 'static void f(int n) { if (n) { zend_parse_parameters(n, "S", &name); } else { ce = zend_lookup_class(name); } }'
+  - 'static void f(void) { zend_parse_parameters(1, "S", &name); ce = zend_lookup_class_ex(name, NULL, ZEND_FETCH_CLASS_NO_AUTOLOAD); }'
+  - |-
+    static void g(void) { zend_parse_parameters(ZEND_NUM_ARGS(), "s", &name, &len); }
+    static void f(char *name, int len) { zend_lookup_class(name, len, &pce); }
+  - |-
+    /* zend_parse_parameters(ZEND_NUM_ARGS(), "s", &name, &len); zend_lookup_class(name, len, &pce); */
+    int x;
+  - 'static void f(INTERNAL_FUNCTION_PARAMETERS) { zend_parse_parameters(ZEND_NUM_ARGS(), "s", &name, &len); zend_lookup_class(known, known_len, &pce); }'
+  - 'static void f(INTERNAL_FUNCTION_PARAMETERS) { zend_parse_parameters(ZEND_NUM_ARGS(), "l", &name); zend_lookup_class(name, 3, &pce); }'
 invalid:
   - |-
     zend_parse_parameters(ZEND_NUM_ARGS() TSRMLS_CC, "s", &class_name, &class_name_len);
@@ -26,3 +44,9 @@ invalid:
       if (!len) RETURN_FALSE;
       zend_lookup_class(name, len, &pce);
     }
+  - |-
+    void f(void) { char *name; size_t len; zend_class_entry *pce; zend_parse_parameters(ZEND_NUM_ARGS(), "ss", &name, &len); zend_lookup_class(name, len, &pce); }
+  - |-
+    PHP_FUNCTION(mk) { zend_string *name; zend_class_entry *ce; if (zend_parse_parameters(ZEND_NUM_ARGS(), "S", &name) == FAILURE) { return; } ce = zend_lookup_class(name); if (!ce) { return; } }
+  - |-
+    PHP_FUNCTION(mk) { zend_string *name; if (zend_parse_parameters(ZEND_NUM_ARGS(), "S|l", &name, &n) == FAILURE) { return; } if (n) { ce = zend_lookup_class_ex(name, NULL, 0); } }
