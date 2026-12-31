@@ -2,13 +2,17 @@
 
 id: c-loop-body-trailing-unconditional-break
 language: c
-severity: warning
-message: 'Loop body ends with an unconditional break, so it runs at most once.'
-note: |-
-  Purely syntactic; intentional run-once loops are not distinguished, and only
-  braced while bodies are checked (for and do loops are not covered). Bodies
-  with a continue that targets the loop are skipped, since it can start another
-  iteration. Control flow through goto is not analyzed.
+severity: info
+message: >-
+  This while loop ends with a break that always runs, so its body runs at
+  most once. If that is meant and the body has no other break, an if says it
+  more clearly. If not, the break probably belongs in an if.
+note: >-
+  Matches the syntax only. A loop used once on purpose, so that an earlier
+  break can leave it, is reported too. Only while loops with braces are
+  checked, not for and do loops, because a for loop with a break is a common
+  way to take the first element. Bodies with a continue for this loop are
+  skipped, and goto is not followed.
 rule:
   kind: break_statement
   nthChild:
@@ -26,9 +30,9 @@ rule:
       field: body
       kind: while_statement
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
