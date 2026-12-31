@@ -4,42 +4,144 @@ id: c-header-global-definition-without-static
 language: c
 severity: warning
 message: >-
-  File-scope object definition without static or extern. If this declaration
-  appears in a shared header, it can cause multiple definitions.
+  This header defines a file-scope object, so every file that includes it
+  defines the object again. Declare it extern here and define it in one
+  source file.
 note: >-
-  This syntactic check matches selected file-scope object declarations with
-  primitive or sized types and no storage-class specifier, including tentative
-  definitions. It does not verify header context or linkage across translation
-  units. For a shared object, declare it extern in the header and define it in
-  one translation unit. Use static only when each translation unit should have
-  its own object.
-rule:
-  kind: translation_unit
-  has:
-    kind: declaration
+  Matches a file-scope variable of a built-in type without a storage class
+  in a header, with or without an initializer. An include guard is #ifndef
+  or #if !defined followed by a #define without a value or with the value 1;
+  a header without a guard or #pragma once is not recognized. Code under a
+  switch such as #ifdef X_IMPLEMENTATION or X_DEFINE_GLOBALS, which one
+  source file sets, is skipped; a switch with a name that does not say so,
+  such as #ifdef TELOPTS, is reported. Variables of struct, enum and typedef
+  types are not covered. Use static only when each source file should have
+  its own object. A C++ header, and everything after a declaration that the
+  parser cannot read, such as a macro without a semicolon, is skipped. A
+  definition marked __attribute__((weak)) or __declspec(selectany), and one
+  in the #else of an #ifndef switch, are reported although they are safe.
+utils:
+  guard-define:
+    kind: preproc_def
     all:
       - has:
-          field: type
-          any:
-            - kind: primitive_type
-            - kind: sized_type_specifier
-      - has:
-          field: declarator
-          any:
-            - kind: identifier
-            - kind: init_declarator
-            - kind: array_declarator
-            - kind: pointer_declarator
-              has:
-                field: declarator
-                kind: identifier
-    not:
-      has:
-        kind: storage_class_specifier
+          field: name
+          pattern: $GUARD
+      - not:
+          has:
+            field: value
+            kind: preproc_arg
+            not:
+              regex: '^\s*1\s*$'
+  in-header:
+    any:
+      - inside:
+          stopBy: end
+          all:
+            - kind: preproc_ifdef
+            - regex: '^#[ \t]*ifndef\b'
+            - has:
+                field: name
+                pattern: $GUARD
+            - has:
+                matches: guard-define
+      - inside:
+          stopBy: end
+          all:
+            - kind: preproc_if
+            - has:
+                field: condition
+                kind: unary_expression
+                regex: '^!'
+                has:
+                  kind: preproc_defined
+                  has:
+                    pattern: $GUARD
+            - has:
+                matches: guard-define
+      - inside:
+          stopBy: end
+          kind: translation_unit
+          has:
+            kind: preproc_call
+            regex: '^#[ \t]*pragma[ \t]+once'
+  opt-in:
+    inside:
+      stopBy: end
+      regex: '^#[ \t]*if(def[ \t]+|[ \t]+defined[ \t]*\(?[ \t]*)(\w*_)?(IMPL|IMPLEMENTATION|DEFINE|DEFINE_\w+|GLOBALS|INSTANTIATE\w*|MAIN)\b'
+      not:
+        kind: translation_unit
+  misread:
+    any:
+      - kind: ERROR
+      - kind: declaration
+        any: &misread-text
+          - regex: '[^;]$'
+          - has:
+              kind: ERROR
+      - kind: type_definition
+        any: *misread-text
+rule:
+  kind: declaration
+  inside:
+    kind: translation_unit
+    stopBy:
+      not:
+        any:
+          - kind: preproc_if
+          - kind: preproc_ifdef
+          - kind: preproc_else
+          - kind: preproc_elif
+          - kind: linkage_specification
+          - kind: declaration_list
+  all:
+    - matches: in-header
+    - regex: ';$'
+    - has:
+        field: type
+        any:
+          - kind: primitive_type
+          - kind: sized_type_specifier
+    - has:
+        field: declarator
+        any:
+          - kind: identifier
+          - kind: init_declarator
+          - kind: array_declarator
+          - kind: pointer_declarator
+            has:
+              stopBy:
+                not:
+                  kind: pointer_declarator
+              any:
+                - kind: identifier
+                - kind: array_declarator
+    - not:
+        any:
+          - has:
+              kind: storage_class_specifier
+          - has:
+              kind: type_qualifier
+              regex: '^constexpr$'
+          - inside:
+              kind: linkage_specification
+          - matches: opt-in
+          - follows:
+              stopBy: end
+              matches: misread
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                matches: misread
+          - inside:
+              stopBy: end
+              kind: translation_unit
+              regex: '(?m)^[ \t]*(template[ \t]*<|namespace\b|using[ \t]|public:|class[ \t]+[A-Za-z_][^;()]*\{)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
