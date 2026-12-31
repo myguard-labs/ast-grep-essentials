@@ -4,24 +4,88 @@ id: c-php-major-version-equality-guard
 language: c
 severity: warning
 message: >-
-  PHP_MAJOR_VERSION is compared with ==. Check whether the surrounding
-  condition should also accept later major versions.
+  This is true for one major PHP version only, and nothing here handles a
+  later one. Use >= if the code is also meant for later versions.
 note: >-
-  Matches C equality expressions with PHP_MAJOR_VERSION on the left, including
-  expressions outside preprocessor directives. The right operand need not be a
-  constant. The rule does not resolve macros or determine whether other
-  comparisons already cover later major versions.
+  Matches PHP_MAJOR_VERSION == x on either side, in #if and in C code. It
+  is skipped when || joins it to a test of PHP_MAJOR_VERSION or
+  PHP_VERSION_ID for > or >=, when an if, #if or #elif around it makes
+  such a test, when it is negated, and when an else, #else or #elif
+  follows. Inside the #if of an older version, such as #if
+  PHP_MAJOR_VERSION < 8, the #else of that #if is not looked at. Whether
+  the code fits later versions is not checked. Next to a PHP_MINOR_VERSION
+  test, compare PHP_VERSION_ID instead of writing >= for the major
+  version. A separate #if block for later versions is not seen, and such a
+  block makes the report wrong.
+utils:
+  later:
+    kind: binary_expression
+    regex: '^PHP_(MAJOR_VERSION|VERSION_ID)\s*>|<=?\s*PHP_(MAJOR_VERSION|VERSION_ID)$'
 rule:
-  pattern: 'PHP_MAJOR_VERSION == $VER'
+  all:
+    - any:
+        - pattern: PHP_MAJOR_VERSION == $VER
+        - pattern: $VER == PHP_MAJOR_VERSION
+    - not:
+        inside:
+          stopBy: end
+          any:
+            # PHP_MAJOR_VERSION == 5 || PHP_MAJOR_VERSION >= 7
+            - kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^\|\|$'
+                - has: &later
+                    stopBy: end
+                    matches: later
+            # An #if, #elif or if around this one, not the one with this test
+            - any:
+                - kind: preproc_if
+                - kind: preproc_elif
+                - kind: if_statement
+              has:
+                field: condition
+                not:
+                  regex: 'PHP_MAJOR_VERSION\s*==|==\s*PHP_MAJOR_VERSION'
+                any:
+                  - matches: later
+                  - has: *later
+    # !(PHP_MAJOR_VERSION == 5) holds for later versions.
+    - not:
+        inside:
+          stopBy: end
+          kind: unary_expression
+          regex: '^!'
+    # if (PHP_MAJOR_VERSION == 7) ... else ..., and the same with ?:
+    - not:
+        inside:
+          field: condition
+          stopBy: end
+          any:
+            - kind: if_statement
+              has:
+                field: alternative
+                kind: else_clause
+            - kind: conditional_expression
+    # The #if or #elif with this test goes on with #elif or #else.
+    - not:
+        inside:
+          field: condition
+          stopBy: end
+          any:
+            - kind: preproc_if
+            - kind: preproc_elif
+          has:
+            field: alternative
+            any:
+              - kind: preproc_elif
+              - kind: preproc_else
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    `PHP_MAJOR_VERSION > 5 || (PHP_MAJOR_VERSION == 5 && PHP_MINOR_VERSION >=
-    3)` in a preprocessor condition is reported although the > 5 branch already
-    covers later major versions
