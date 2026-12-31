@@ -10,7 +10,111 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use c-additive-bounds-check-overflow and do not emit this rule.
 rule:
-  pattern: '$A + $B > $LEN'
+  all:
+    - kind: binary_expression
+    - any:
+        - all:
+            - has:
+                field: operator
+                regex: '^>$'
+            - has:
+                field: left
+                matches: sum
+        - all:
+            - has:
+                field: operator
+                regex: '^>=$'
+            - has:
+                field: left
+                kind: parenthesized_expression
+                matches: sum
+        - all:
+            - has:
+                field: operator
+                regex: '^<=?$'
+            - has:
+                field: left
+                matches: sum
+            - inside:
+                kind: if_statement
+                stopBy:
+                  not:
+                    any:
+                      - kind: binary_expression
+                      - kind: parenthesized_expression
+                has:
+                  field: consequence
+                  has:
+                    stopBy: end
+                    kind: call_expression
+                    all:
+                      - has:
+                          field: function
+                          regex: '(?i)(cpy|copy|move|memset|read|recv|strcat|append)'
+                      - has:
+                          field: arguments
+                          has:
+                            stopBy: end
+                            any:
+                              - pattern: $A
+                              - pattern: $B
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+          has:
+            stopBy: end
+            any:
+              - pattern: $A + $B < $A
+              - pattern: $A + $B < $B
+              - pattern: ($A + $B) < $A
+              - pattern: ($A + $B) < $B
+utils:
+  plus:
+    all:
+      - kind: binary_expression
+      - has:
+          field: operator
+          regex: '^\+$'
+      - has:
+          field: left
+          pattern: $A
+      - has:
+          field: right
+          pattern: $B
+      - not:
+          has:
+            stopBy:
+              not:
+                kind: binary_expression
+            any:
+              - kind: cast_expression
+                has:
+                  field: type
+                  regex: '^(u?int64_t|_*[us]64|(unsigned )?long long( int)?|float|double)$'
+              - kind: number_literal
+                regex: '^[0-9]*[.eE]'
+      - not:
+          all:
+            - has:
+                field: left
+                matches: size-cast
+            - has:
+                field: right
+                any:
+                  - matches: size-cast
+                  - kind: number_literal
+  size-cast:
+    kind: cast_expression
+    has:
+      field: type
+      regex: '^size_t$'
+  sum:
+    any:
+      - matches: plus
+      - kind: parenthesized_expression
+        has:
+          matches: plus
 metadata:
   deprecated_alias_of: c-additive-bounds-check-overflow
   rule_modified_at: '2026-11-16'

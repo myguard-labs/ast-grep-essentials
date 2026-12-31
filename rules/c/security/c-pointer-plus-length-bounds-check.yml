@@ -2,39 +2,124 @@
 
 id: c-pointer-plus-length-bounds-check
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Pointer-plus-length bounds check can overflow; compare the remaining space
-  (end - p) against the length instead.
+  Deprecated rule ID; use c-additive-bounds-check-overflow. A bounds check
+  adds first and compares afterwards.
 note: >-
-  Matches the syntax of a binary addition compared with >= or > only; it does
-  not verify types, pointer-ness, or that the length is signed.
-rule:
-  kind: binary_expression
-  all:
-    - has:
-        field: operator
-        regex: '^(>=|>)$'
-    - has:
-        field: left
-        kind: parenthesized_expression
-        has:
-          kind: binary_expression
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-additive-bounds-check-overflow and do not emit this
+  rule.
+utils:
+  plus:
+    all:
+      - kind: binary_expression
+      - has:
+          field: operator
+          regex: '^\+$'
+      - has:
+          field: left
+          pattern: $A
+      - has:
+          field: right
+          pattern: $B
+      - not:
           has:
-            field: operator
-            regex: '^\+$'
+            stopBy:
+              not:
+                kind: binary_expression
+            any:
+              - kind: cast_expression
+                has:
+                  field: type
+                  regex: '^(u?int64_t|_*[us]64|(unsigned )?long long( int)?|float|double)$'
+              - kind: number_literal
+                regex: '^[0-9]*[.eE]'
+      - not:
+          all:
+            - has:
+                field: left
+                matches: size-cast
+            - has:
+                field: right
+                any:
+                  - matches: size-cast
+                  - kind: number_literal
+  size-cast:
+    kind: cast_expression
+    has:
+      field: type
+      regex: '^size_t$'
+  sum:
+    any:
+      - matches: plus
+      - kind: parenthesized_expression
+        has:
+          matches: plus
+rule:
+  all:
+    - kind: binary_expression
+    - any:
+        - all:
+            - has:
+                field: operator
+                regex: '^>$'
+            - has:
+                field: left
+                matches: sum
+        - all:
+            - has:
+                field: operator
+                regex: '^>=$'
+            - has:
+                field: left
+                kind: parenthesized_expression
+                matches: sum
+        - all:
+            - has:
+                field: operator
+                regex: '^<=?$'
+            - has:
+                field: left
+                matches: sum
+            - inside:
+                kind: if_statement
+                stopBy:
+                  not:
+                    any:
+                      - kind: binary_expression
+                      - kind: parenthesized_expression
+                has:
+                  field: consequence
+                  has:
+                    stopBy: end
+                    kind: call_expression
+                    all:
+                      - has:
+                          field: function
+                          regex: '(?i)(cpy|copy|move|memset|read|recv|strcat|append)'
+                      - has:
+                          field: arguments
+                          has:
+                            stopBy: end
+                            any:
+                              - pattern: $A
+                              - pattern: $B
+    - not:
+        inside:
+          kind: function_definition
+          stopBy: end
+          has:
+            stopBy: end
+            any:
+              - pattern: $A + $B < $A
+              - pattern: $A + $B < $B
+              - pattern: ($A + $B) < $A
+              - pattern: ($A + $B) < $B
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-additive-bounds-check-overflow
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-190'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
-  taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'the same match applies to non-pointer integer sums such as ''(a + b) > lim'''
-  todo_cases:
-    - "int f(char *p, char *end, long n) { if (p + n > end) return 0; return 1; }"
-    - "int f(char *p, char *end, long n) { if ((p + n) < end) return 0; return 1; }"
