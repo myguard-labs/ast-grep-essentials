@@ -3,33 +3,147 @@
 id: c-nonvoid-function-empty-body
 language: c
 severity: warning
-message: Non-void function has an empty body and no return statement.
+message: >-
+  This function returns a value, but its body is empty. A caller that uses
+  the result reads an undefined value.
 note: >-
-  Syntactic check only. Matches a function_definition with a non-void declared
-  type and an empty compound body; does not resolve types, reachability, or
-  callers.
+  Matches the syntax only: an empty body, or one with only comments. main is
+  skipped, because it returns 0 by itself. Typedefs and macros that stand
+  for void are not resolved, and a function whose result nobody uses is
+  reported too. A definition with a parameter that is one bare name is taken
+  for a macro such as TEST_BEGIN(name) and skipped, also when that name is a
+  type. The last function of an extern "C" block is not seen.
 rule:
   kind: function_definition
   all:
+    # C++ initializers such as Marker m{} are read as a function too.
+    - has:
+        field: declarator
+        any:
+          - kind: function_declarator
+          - has:
+              stopBy: end
+              kind: function_declarator
     - has:
         field: body
         kind: compound_statement
-        regex: '^\{\s*\}$'
+        not:
+          has:
+            nthChild: 1
+            not:
+              kind: comment
     - not:
         has:
-          kind: primitive_type
-          regex: '^void$'
+          field: body
+          has:
+            nthChild:
+              position: 1
+              ofRule:
+                not:
+                  kind: comment
+    # A function of type void, also behind macros such as API void f( or API(void) f(, but not void *f( .
+    - not:
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              field: declarator
+              kind: function_declarator
+              # void (*f(int))(int) returns a pointer.
+              not:
+                has:
+                  field: declarator
+                  kind: parenthesized_declarator
+                  has:
+                    kind: pointer_declarator
+    - not:
+        follows:
+          kind: declaration
+          regex: '\bvoid(\s+\w+)*$'
+    - not:
+        regex: '^([^({;]*\bvoid\s+(\w+\s+)*\w+\s*\(|(\w+\s+)*[A-Z_][A-Z0-9_]*\(\s*void\s*\)\s*_?[A-Za-z]\w*\s*\()'
+    - not:
+        has:
+          field: type
+          regex: '^(explicit\b|virtual\b|class\b|namespace\b|struct\b[^{]*\{|enum\b[^{]*\{|union\b[^{]*\{)'
+    # A head that the parser could not read. An ERROR in the body, as after va_arg(ap, struct item *), does no harm.
+    - not:
+        has:
+          stopBy:
+            kind: compound_statement
+          kind: ERROR
+          not:
+            any:
+              # One word, as in static __always_inline int f(, does no harm.
+              - regex: '^\w+$'
+                inside:
+                  any:
+                    - kind: function_definition
+                    # PHP: int f(int a TSRMLS_DC) {
+                    - kind: parameter_declaration
+              # The macro in int f(void) __acquires(&lock) {
+              - inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+                    inside:
+                      kind: function_declarator
+    - not:
+        has:
+          field: declarator
+          regex: '^main\b'
+    # The parser ended the function too early, for example where #if and #else each open the same brace.
+    - not:
+        precedes:
+          stopBy:
+            kind: function_definition
+          regex: '^(\}|(#\s*if[^\n]*\n\s*)?(if|else|return)\b)'
+    # Not a function head: else if (x) { after an #endif, or a test macro such as TEST_BEGIN(name) { .
+    - not:
+        regex: '^(else\b|\w+\s*\(\s*\w+\s*\)\s*\{)'
+    # static ZEND_FUNCTION(name) { , but not static DWORD GET_IT(void) { .
+    - not:
+        all:
+          - regex: '^((static|extern|inline|[A-Z_][A-Z0-9_]*)\s+)+[A-Z_][A-Z0-9_]*\s*\(\s*\w+\s*\)\s*\{'
+          - not:
+              regex: '^[^(]*\(\s*void\s*\)'
+    - not:
+        has:
+          field: declarator
+          has:
+            stopBy: end
+            kind: parameter_declaration
+            not:
+              any:
+                - has:
+                    field: declarator
+                    regex: '.'
+                # A lone name in TEST(name) reads as a type; int, char * and struct x are real types.
+                - has:
+                    field: type
+                    not:
+                      kind: type_identifier
+                - inside:
+                    kind: parameter_list
+                    inside:
+                      kind: function_declarator
+                      has:
+                        field: declarator
+                        kind: parenthesized_declarator
+                # The name in int f(void *UNUSED(ctx)) {
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    kind: parameter_declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static int noop_stub(void) { /* comment */ }'
-    - 'static void *mem(void) { }'
   cwe: 'CWE-393'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/393.html'
   taxonomy_source_ids: 'CWE-393'
