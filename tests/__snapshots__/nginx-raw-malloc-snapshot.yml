@@ -1,32 +1,97 @@
 id: nginx-raw-malloc
 snapshots:
-  void f(void) { free(ptr); }:
+  "#include <nginx.h>\nvoid *copy_buffer(size_t n) { return malloc(n); }":
     labels:
-    - source: free(ptr)
+    - source: malloc(n)
       style: primary
-      start: 15
-      end: 24
-    - source: free
-      style: secondary
-      start: 15
-      end: 19
-  void f(void) { malloc(size); }:
-    labels:
-    - source: malloc(size)
-      style: primary
-      start: 15
-      end: 27
+      start: 56
+      end: 65
     - source: malloc
       style: secondary
-      start: 15
-      end: 21
-  void f(void) { strndup(text, length); }:
+      start: 56
+      end: 62
+    - source: |-
+        #include <nginx.h>
+        void *copy_buffer(size_t n) { return malloc(n); }
+      style: secondary
+      start: 0
+      end: 68
+  "#include <ngx_core.h>\nvoid *f(size_t n) { return malloc(n); }":
     labels:
-    - source: strndup(text, length)
+    - source: malloc(n)
       style: primary
-      start: 15
-      end: 36
+      start: 49
+      end: 58
+    - source: malloc
+      style: secondary
+      start: 49
+      end: 55
+    - source: |-
+        #include <ngx_core.h>
+        void *f(size_t n) { return malloc(n); }
+      style: secondary
+      start: 0
+      end: 61
+  "#include <ngx_http.h>\nchar *f(const char *s, size_t n) { return strndup(s, n); }":
+    labels:
+    - source: strndup(s, n)
+      style: primary
+      start: 64
+      end: 77
     - source: strndup
       style: secondary
-      start: 15
-      end: 22
+      start: 64
+      end: 71
+    - source: |-
+        #include <ngx_http.h>
+        char *f(const char *s, size_t n) { return strndup(s, n); }
+      style: secondary
+      start: 0
+      end: 80
+  "ngx_int_t f(char *p) { free(p); return NGX_OK; }":
+    labels:
+    - source: free(p)
+      style: primary
+      start: 23
+      end: 30
+    - source: free
+      style: secondary
+      start: 23
+      end: 27
+    - source: ngx_int_t f(char *p) { free(p); return NGX_OK; }
+      style: secondary
+      start: 0
+      end: 48
+  "ngx_int_t f(my_t *m) { m->a = calloc(4, 8); m->b = realloc(m->b, 64); m->c = strdup(\"x\"); return NGX_OK; }":
+    labels:
+    - source: calloc(4, 8)
+      style: primary
+      start: 30
+      end: 42
+    - source: calloc
+      style: secondary
+      start: 30
+      end: 36
+    - source: >-
+        ngx_int_t f(my_t *m) { m->a = calloc(4, 8); m->b = realloc(m->b, 64); m->c =
+        strdup("x"); return NGX_OK; }
+      style: secondary
+      start: 0
+      end: 106
+  "}\n#include <ngx_core.h>\nvoid f(void) {{ free(p); }":
+    labels:
+    - source: free(p)
+      style: primary
+      start: 40
+      end: 47
+    - source: free
+      style: secondary
+      start: 40
+      end: 44
+    - source: |-
+        }
+        #include <ngx_core.h>
+        void f(void) {{ free(p); }
+      style: secondary
+      start: 0
+      end: 50

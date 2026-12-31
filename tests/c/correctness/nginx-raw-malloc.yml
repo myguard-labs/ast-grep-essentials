@@ -3,7 +3,30 @@ valid:
 - void f(void) { ngx_palloc(pool, size); }
 - /* void f(void) { malloc(size); } */
 - void f(void) { const char *text = "void f(void) { malloc(size); }"; }
-invalid:
 - void f(void) { malloc(size); }
 - void f(void) { free(ptr); }
 - void f(void) { strndup(text, length); }
+- |-
+  /* unlike ngx_alloc.c this is a plain tool */
+  int main(void) { char *p = malloc(10); free(p); return 0; }
+- 'ngx_int_t f(ngx_pool_t *pool) { return ngx_pfree(pool, 0); }'
+- |-
+  #include <ngx_core.h>
+  /* void g(void) { malloc(size); } */
+  void f(void) { const char *text = "malloc(size)"; }
+invalid:
+  - |-
+    #include <ngx_core.h>
+    void *f(size_t n) { return malloc(n); }
+  - 'ngx_int_t f(char *p) { free(p); return NGX_OK; }'
+  - |-
+    #include <ngx_http.h>
+    char *f(const char *s, size_t n) { return strndup(s, n); }
+  - 'ngx_int_t f(my_t *m) { m->a = calloc(4, 8); m->b = realloc(m->b, 64); m->c = strdup("x"); return NGX_OK; }'
+  - |-
+    }
+    #include <ngx_core.h>
+    void f(void) {{ free(p); }
+  - |-
+    #include <nginx.h>
+    void *copy_buffer(size_t n) { return malloc(n); }

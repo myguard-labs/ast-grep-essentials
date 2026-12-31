@@ -9,14 +9,27 @@ message: >-
   appropriate nginx pool. For free, verify the pointer came from a compatible
   heap allocator; do not free pool memory or remove required heap cleanup.
 note: >-
-  Legitimate for long-lived global state or where an explicit ngx_pool_cleanup is
-  registered. Confirm lifetime before dismissing.
+  Legitimate for long-lived global state, for memory that a library
+  allocated or will free, and where an ngx_pool_cleanup handler is
+  registered. Confirm lifetime before dismissing. Only files that include an
+  nginx, Angie or freenginx header or contain a name like ngx_..._t are
+  checked; a mention in a comment counts too.
 rule:
-  kind: call_expression
-  has:
-    field: function
-    regex: ^(malloc|calloc|realloc|free|strdup|strndup)$
+  all:
+    - kind: call_expression
+      has:
+        field: function
+        regex: ^(malloc|calloc|realloc|free|strdup|strndup)$
+    - inside:
+        stopBy: end
+        not:
+          inside:
+            regex: '^'
+        regex: '(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^<>"\n]*/)?(ngx_[^<>"\n]*|nginx|angie|freenginx|nchan_module)\.h[>"]|\bngx_[a-z0-9_]+_t\b'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: 'MyGuard'
   modified_by: 'MyGuard'
