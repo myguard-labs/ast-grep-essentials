@@ -7,7 +7,6 @@ valid:
   - 'void f(int s) { switch (s) { case 0: case 1: s++; break; } }'
   - 'void f(int s) { switch (s) { case 0: default: s++; } }'
   - 'void f(int s) { switch (s) { case 0: case 1: case 2: s++; break; } }'
-  - 'void f(void) { done: }'
   - 'void f(int s) { switch (s) { case 0: int value = 1; break; } }'
   - 'void f(int s) { switch (s) { default: int value = 1; } }'
   - |-
@@ -30,6 +29,29 @@ valid:
         break;
       }
     }
+  - 'void f(int n) { switch (n) { case 0: g(); break; default: puts("see https://example.com/help"); } }'
+  - '/* private: ends a class, done: ends a block */ int n; const char *s = "public: }";'
+  - 'void f(int n) { if (n) goto done; n++; done: ; }'
+  - 'int f(int n) { if (n) goto done; n++; done: return n; }'
+  - 'void f(int n) { retry: { if (n) goto retry; } }'
+  - |-
+    void f(int n) {
+        if (n) goto done;
+        n++;
+    done:
+    #ifdef A
+        n--;
+    #endif
+    }
+  - |-
+    class Pass {
+      int n;
+    private:
+    };
+  - 'void f(int n) { switch (n) { case 0: if (g(n)) goto out; h(n); break; out: ; } }'
+  - 'void f(int n) { switch (n) { case 0: g(n); again: case 1: h(n); } }'
+  - |-
+    void f(int c) { switch (c) { case ';': g(c); } }
 invalid:
   - 'void f(int s) { switch (s) { case 0: } }'
   - 'void f(int s) { switch (s) { default: } }'
@@ -50,3 +72,35 @@ invalid:
     void f(int s) { switch (s) { case 0: switch (s) { case 1: case 2: s++; }
     break; case 3: } }
   - 'void f(int s) { switch (s) { case 0: /* done */ } }'
+  - |-
+    void f(int n) { if (n) goto done; n++; done:
+      /*
+       * Nothing to free. **/
+    }
+  - |-
+    void f(int n) { switch (n) { case 0: n++; break; case 'a': // see https://example.com
+     } }
+  - 'void f(int n) { if (n) goto done; n++; done: }'
+  - 'void f(int n) { if (n) { goto next; } n++; next: /* nothing to do */ }'
+  - 'void f(int n) { while (n--) { if (n == 3) goto next; g(n); next: } }'
+  - |-
+    void f(int n) {
+      switch (n) {
+      case 0:
+        if (g(n)) goto out;
+        h(n);
+        break;
+      out:
+      }
+    }
+  - |-
+    void f(int c) {
+      switch (c) {
+      case ',':
+        g(c);
+        break;
+      case ';':
+      }
+    }
+  - |-
+    void f(int c) { switch (c) { case 1: g(c); break; case '\'': } }

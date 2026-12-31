@@ -4,22 +4,37 @@ id: c-label-before-closing-brace
 language: c
 severity: warning
 message: >-
-  A case or default label at the end of a block requires a following statement
-  in C before C23. Add a semicolon after the colon to supply an empty
-  statement.
-note: |-
-  Matches a case or default label that ends at its colon and is the last item
-  of a braced block, ignoring comments. It does not check the C standard
-  version in use. Earlier empty labels of a stacked group are skipped. Labels
-  placed directly inside a preprocessor conditional, or followed by a
-  preprocessor line before the closing brace, are not reported because the
-  code that remains after preprocessing is not known. Goto labels are not
-  matched.
+  A label at the end of a block needs a statement after it in C before C23.
+  Add a semicolon after the colon.
+note: >-
+  Matches a case, default or goto label that is the last item of a braced
+  block, ignoring comments. Recent gcc accepts this and complains only with
+  -pedantic, clang warns by default, and older compilers stop with an error.
+  Of a group of case labels only the last one is reported. Two goto labels
+  in a row at the end of a block are not found. Labels directly inside a
+  preprocessor conditional, or followed by a preprocessor line before the
+  brace, are not reported, because the code that remains after preprocessing
+  is not known.
 rule:
-  kind: case_statement
-  regex: ':\s*$'
+  any:
+    - kind: case_statement
+    - kind: labeled_statement
+      not:
+        regex: '^(public|private|protected)\b|^[^:]*:\s*(:|(public|private|protected)\b)'
+  regex: '^(default|case\b([^:;{}"'']|''(\\.|[^''\\])+'')*|\w+)\s*:\s*(/\*([^*]|\*+[^*/])*\*+/\s*|//[^\n]*\s*)*$'
   inside:
-    kind: compound_statement
+    any:
+      - kind: compound_statement
+      # A goto label after a case body belongs to that case in the parse tree.
+      - kind: case_statement
+        inside:
+          kind: compound_statement
+        nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              kind: comment
   nthChild:
     position: 1
     reverse: true
@@ -27,9 +42,9 @@ rule:
       not:
         kind: comment
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
