@@ -2,36 +2,52 @@
 
 id: c-default-falls-through-into-case
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  This default group has statements but no break, so it falls into the next
-  case.
+  Deprecated rule ID; use c-missing-break-before-next-case. Both report a
+  default group that runs on into the next case.
 note: >-
-  Syntactic only; it checks direct children of the default group for a break
-  and cannot tell intentional fallthrough, return/goto terminators, or nested
-  terminators.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-missing-break-before-next-case and do not emit this
+  rule.
+utils:
+  fallthrough-expression:
+    kind: expression_statement
+    not:
+      regex: '^\s*;$'
+  fallthrough-tail:
+    any:
+      - matches: fallthrough-expression
+      - kind: if_statement
+      - kind: compound_statement
+        has:
+          any:
+            - matches: fallthrough-expression
+            - kind: if_statement
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule:
+              not:
+                kind: comment
 rule:
+  kind: case_statement
   all:
-    - kind: case_statement
-    - regex: '^default'
     - has:
-        kind: expression_statement
+        matches: fallthrough-tail
+        nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              kind: comment
     - precedes:
         kind: case_statement
-        stopBy: neighbor
-    - not:
-        has:
-          kind: break_statement
+        stopBy: end
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-missing-break-before-next-case
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-484'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/484.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
-  known_false_positives: 'switch (t) { default: n = 0; goto out; case 1: n = 1; break; } is flagged although goto leaves the group'
