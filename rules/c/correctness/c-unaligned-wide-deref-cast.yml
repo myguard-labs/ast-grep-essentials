@@ -4,21 +4,71 @@ id: c-unaligned-wide-deref-cast
 language: c
 severity: warning
 message: >-
-  Check alignment and effective type before accessing an object through this
-  fixed-width integer pointer cast. Use memcpy when copying from byte storage.
+  This reads or writes an object through a cast to an integer pointer. That
+  is undefined when the address is not aligned or the object has another
+  type. Copy the bytes with memcpy() instead.
 note: >-
-  Matches direct dereferences of the parenthesized casts to uint16_t,
-  uint32_t and uint64_t pointers in both read and write positions. The
-  original object's alignment, type and provenance require separate review.
+  Matches the forms *((T *) p) and *((const T *) p) with the outer
+  parentheses, where T is uint16_t, uint32_t, uint64_t or unsigned short.
+  Not reported is a name that the function declares as void *, because the
+  object behind it often has the type of the cast, as in a qsort()
+  comparator; that name counts in the whole function. The same cast with
+  another pair of parentheses around p, or inside sizeof, is reported. The
+  real type and the alignment of the object are not looked up, so an offset
+  to a field of the right type, such as (char *) msg + offset, is reported
+  too. c-type-punned-deref-cast covers *(T *) p.
+utils:
+  void-name:
+    any:
+      - kind: parameter_declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $P
+      - kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - any:
+              - has:
+                  kind: pointer_declarator
+                  has:
+                    field: declarator
+                    pattern: $P
+              - has:
+                  kind: init_declarator
+                  has:
+                    kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: $P
 rule:
-  any:
-    - pattern: '*((uint16_t *) $P)'
-    - pattern: '*((uint32_t *) $P)'
-    - pattern: '*((uint64_t *) $P)'
+  all:
+    - any:
+        - pattern: '*(($T *) $P)'
+        - pattern: '*((const $T *) $P)'
+    # void visit(void *arg) { n = *((uint32_t *) arg); }
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: void-name
+constraints:
+  T:
+    regex: '^(uint16_t|uint32_t|uint64_t|unsigned short)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

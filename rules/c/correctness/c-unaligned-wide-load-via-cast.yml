@@ -2,25 +2,65 @@
 
 id: c-unaligned-wide-load-via-cast
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Dereferencing a wider integer pointer cast of a byte-array element address
-  may be an unaligned or aliasing-violating load.
+  Deprecated rule ID; use c-unaligned-wide-deref-cast. It covers every
+  operand and the fixed-width types too.
 note: >-
-  Matches the literal syntax of a dereferenced cast of an address-of subscript
-  to an unsigned short pointer. Does not resolve types, alignment, or aliasing
-  at runtime; wider casts of other shapes are not matched.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-unaligned-wide-deref-cast and do not emit this rule.
+utils:
+  void-name:
+    any:
+      - kind: parameter_declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $P
+      - kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - any:
+              - has:
+                  kind: pointer_declarator
+                  has:
+                    field: declarator
+                    pattern: $P
+              - has:
+                  kind: init_declarator
+                  has:
+                    kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: $P
 rule:
-  pattern: '*((unsigned short *)&$A[$I])'
+  all:
+    - any:
+        - pattern: '*(($T *) $P)'
+        - pattern: '*((const $T *) $P)'
+    # void visit(void *arg) { n = *((uint32_t *) arg); }
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: void-name
+constraints:
+  T:
+    regex: '^(uint16_t|uint32_t|uint64_t|unsigned short)$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: c-unaligned-wide-deref-cast
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_source_ids: 'CWE-704'
-  taxonomy_cited_keys: 'cwe'

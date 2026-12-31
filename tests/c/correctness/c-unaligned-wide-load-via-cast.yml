@@ -1,19 +1,44 @@
 id: c-unaligned-wide-load-via-cast
 valid:
-  - 'unsigned char w = *((unsigned char *)&p[i]);'
+  - 'uint8_t v = *((uint8_t *) buf);'
   - |-
-    unsigned short f(const unsigned char *p, int i) { return (unsigned short)((p[i] << 8) | p[i + 1]); }
-  - |-
+    #include <stdint.h>
     #include <string.h>
-    unsigned short f(const unsigned char *p, int i) { unsigned short w; memcpy(&w, &p[i], sizeof w); return w; }
+    void f(const unsigned char *buf, uint32_t *out) { uint32_t v; memcpy(&v, buf, sizeof v); *out = v; }
   - |-
-    unsigned short f(const unsigned short *p, int i) { return *(&p[i]); }
+    #include <stdint.h>
+    uint32_t f(const unsigned char *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
+  - |-
+    #include <stdint.h>
+    uint32_t f(const uint32_t *words, int i) { return words[i]; }
+  - |-
+    #include <stdint.h>
+    const char *description(void) { return "*((uint32_t *) p)"; }
+  - 'void visit(void *arg) { total += *((uint32_t *) arg); }'
+  - 'int cmp(const void *a, const void *b) { return *((const uint16_t *) a) - *((const uint16_t *) b); }'
+  - 'uint32_t get(struct list *l) { void *item = pop(l); return *((uint32_t *) item); }'
+  - 'uint32_t get(struct list *l) { void *item; item = pop(l); return *((uint32_t *) item); }'
 invalid:
-  - 'unsigned short w = *((unsigned short *)&p[i]);'
   - |-
-    unsigned short f(const unsigned char *buf, int i) { return *((unsigned short *)&buf[i + 1]); }
+    #include <stdint.h>
+    uint16_t f(unsigned char *p) { return *((uint16_t *) p); }
   - |-
-    unsigned short f(const unsigned char *p) { return *((unsigned short *)&p[0]); }
+    #include <stdint.h>
+    uint64_t g(unsigned char *p) { return *((uint64_t *) p); }
   - |-
-    struct hdr { unsigned char raw[8]; };
-    int f(const struct hdr *h, unsigned short want) { return *((unsigned short *)&h->raw[2]) == want; }
+    #include <stdint.h>
+    void store(unsigned char *p, uint32_t value) { *((uint32_t *) p) = value; }
+  - 'uint32_t v = *((uint32_t *) buf);'
+  - |-
+    #include <stdint.h>
+    uint32_t f(const unsigned char *buf, int off) { return *((uint32_t *)(buf + off)); }
+  - |-
+    #include <stdint.h>
+    int f(const unsigned char *p, uint32_t magic) { if (*((uint32_t *) p) == magic) return 1; return 0; }
+  - |-
+    #include <stdint.h>
+    uint32_t f(const unsigned char *p, int n) { uint32_t sum = 0; while (n >= 4) { sum += *((uint32_t *) p); p += 4; n -= 4; } return sum; }
+  - 'uint64_t load(const uint8_t *in) { return *((const uint64_t *)(in + 7)); }'
+  - 'unsigned short load(const unsigned char *p) { return *((unsigned short *) p); }'
+  - 'uint32_t load(void) { return *((uint32_t *) &pkt->raw[4]); }'
+  - 'void put(void *ctx, char *out) { *((uint32_t *) out) = 1; }'
