@@ -3,15 +3,22 @@
 id: nginx-exit-check-missing-exiting
 language: c
 severity: warning
-message: This exit check tests ngx_terminate and ngx_quit but not ngx_exiting.
-note: |-
+message: >-
+  This exit check tests ngx_terminate and ngx_quit but not ngx_exiting. A
+  worker that shuts down gracefully clears ngx_quit and sets ngx_exiting, so
+  the check no longer sees the shutdown.
+note: >-
   Matches ngx_terminate and ngx_quit as neighboring operands of a logical OR
   chain, in either order and at any position, including in initializers. The
   finding is suppressed when earlier operands of that chain mention
-  ngx_exiting, or an enclosing logical OR has ngx_exiting as a direct operand.
-  Checks that separate the two flags with another operand are not matched. The
-  rule does not resolve types, values, or whether the expression is in a worker
-  loop.
+  ngx_exiting, or an enclosing logical OR has ngx_exiting as a direct
+  operand. Checks that separate the two flags with another operand are not
+  matched. The master, single, cache manager and cache loader functions of
+  nginx are skipped by name, because only the worker cycle sets ngx_exiting.
+  Some ngx_http_file_cache_* functions also run in workers and are skipped
+  as well. For other code the rule does not know in which process it runs.
+  An ngx_exiting test joined with &&, or in an earlier return, does not
+  suppress the finding.
 rule:
   any:
     - pattern: 'ngx_terminate || ngx_quit'
@@ -20,6 +27,12 @@ rule:
     - pattern: '$PREV || ngx_quit || ngx_terminate'
   not:
     any:
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: declarator
+            regex: '\bngx_((master|single|cache_(manager|loader))_process_\w+|http_file_cache_\w+)\s*\('
       - has:
           stopBy: end
           kind: identifier
@@ -38,9 +51,9 @@ metadata:
     - >-
       void g(void) { while (!ngx_terminate && !ngx_quit) { ngx_process_events(); }
       }
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
