@@ -4,18 +4,38 @@ id: c-equals-plus-typo
 language: c
 severity: warning
 message: >-
-  Possible typo for += here; this assignment overwrites the left operand with
-  a unary plus of the right operand.
+  =+ is written as one operator here, but C reads it as = followed by a
+  sign. The old value is overwritten, not added to. Write += (or -= for =-).
+  If the sign is meant, put a space between = and the sign.
 note: >-
-  Single-file syntactic match on the literal =+ token sequence in an
-  assignment whose right operand is a unary plus. It does not resolve types,
-  aliasing, or whether the author intended plain assignment.
+  Reports an assignment whose = is directly followed by +, also when more
+  operands follow, as in total =+ price * qty. For =- a blank must follow
+  the minus, because x =-1 is a common way to write a negative value. The
+  tight form d=+1 with a number is not reported, and neither is an
+  initializer in a declaration.
 rule:
-  pattern: '$LHS =+ $RHS'
+  kind: assignment_expression
+  all:
+    - has:
+        field: operator
+        regex: '^=$'
+    - any:
+        - all:
+            - regex: '^(?:[^=]|[=!<>]=)*=[+]'
+            - has:
+                field: right
+                regex: '^[+]([^+]|$)'
+            - not:
+                regex: '^(?:[^=]|[=!<>]=)*[^=\s]=[+][0-9.]'
+        - all:
+            - regex: '^(?:[^=]|[=!<>]=)*=-\s'
+            - has:
+                field: right
+                regex: '^-\s'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
