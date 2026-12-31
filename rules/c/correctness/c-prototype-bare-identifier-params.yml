@@ -3,32 +3,93 @@
 id: c-prototype-bare-identifier-params
 language: c
 severity: warning
-message: Prototype parameter is a bare identifier with no type specifier.
+message: >-
+  This parameter of a prototype has a name but no type. Write the type in
+  front of it, as in size_t len.
 note: >-
-  Syntactic only; a lone typedef name parameter such as size_t in a valid
-  prototype looks the same and is not resolved.
+  A name on its own in a prototype is read as a type. Reported are names
+  that start in lower case and do not look like a type: names that end in _t
+  or _type, names of the usual integer types, and names that the same file
+  uses as a type or typedef are skipped. The return type must be a built-in
+  type, FILE, a struct, union or enum, or a name that ends in _t. The names
+  size and ssize and short names with a number, such as s1, are skipped too,
+  and so are old-style definitions, macro names in capitals, calls inside a
+  function and files with C++ code. A comment line that starts like C++, as
+  in "using a buffer", also hides the file. A type from another header with
+  another kind of name, such as handle, is still reported.
+utils:
+  # typedef ... name;   name x;   name *x;
+  used-as-type:
+    any:
+      - kind: type_definition
+        has:
+          field: declarator
+          stopBy: end
+          pattern: $N
+      - any:
+          - kind: declaration
+          - kind: parameter_declaration
+          - kind: field_declaration
+          - kind: function_definition
+        all:
+          - has:
+              field: type
+              pattern: $N
+          - has:
+              field: declarator
+              regex: '.'
 rule:
-  kind: parameter_declaration
-  has:
-    field: type
-    kind: type_identifier
-  not:
-    has:
-      field: declarator
-      regex: '.'
-  inside:
-    kind: parameter_list
-    inside:
-      kind: function_declarator
-      inside:
-        kind: declaration
-        stopBy:
+  all:
+    - kind: parameter_declaration
+    - has:
+        field: type
+        kind: type_identifier
+        pattern: $N
+    - not:
+        has:
+          field: declarator
+          regex: '.'
+    - regex: '^[a-z_][A-Za-z0-9_]*$'
+    - not:
+        regex: '(_t|_type|_ptr|_e|_fn|_func|_cb)$|^(__)?[us]?(int|u|s|i|f)\d+$|^(u|s|un)?(char|short|int|uint|long|size|ssize)$|^u_\w+$|^(bool|boolean|va_list|byte|word|dword|this|true|false|nullptr)$'
+    - inside:
+        kind: parameter_list
+        inside:
+          kind: function_declarator
+          # extern int __REDIRECT (open, (int fd), open64);
           not:
-            kind: pointer_declarator
+            has:
+              field: declarator
+              regex: '^_*[A-Z][A-Z0-9_]*$'
+          inside:
+            kind: declaration
+            stopBy:
+              not:
+                kind: pointer_declarator
+            regex: '\)\s*;$'
+            has:
+              field: type
+              regex: '^(void|bool|_Bool|float|double|(un)?signed|short|int|long|char|FILE|struct|union|enum)\b|_t$'
+            not:
+              inside:
+                stopBy: end
+                kind: compound_statement
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: translation_unit
+            - kind: ERROR
+          all:
+            - any:
+                - regex: '(?m)^[ \t]*(template[ \t]*<|namespace\b|class[ \t]+\w|using[ \t]+\w|public:|protected:|private:|explicit[ \t]|virtual[ \t])|^[ \t]*#[ \t]*include[ \t]*<[\w/]+>'
+                - has:
+                    stopBy: end
+                    matches: used-as-type
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
