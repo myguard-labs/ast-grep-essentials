@@ -4,21 +4,31 @@ id: c-same-identifier-in-and-out-arg
 language: c
 severity: warning
 message: >-
-  This call passes the same identifier as its first and second argument, so an
-  output buffer may alias its input.
+  Source and destination are the same here, but this function does not allow
+  them to overlap. The result is undefined. Remove the copy, use the buffer
+  that was meant, or give sxe_get_value() a result variable of its own.
 note: >-
-  Purely syntactic check for a call whose first two arguments are the same
-  plain identifier. It does not resolve types, aliasing, or whether the callee
-  actually writes to its second argument, so intentional same-name calls may
-  be flagged.
+  Matches a call of strcpy(), strcat(), memcpy(), sprintf() and their
+  relatives whose first two arguments have the same text, also with a prefix
+  as in ngx_memcpy(), and sxe_get_value() of PHP. Many other functions take
+  one value twice on purpose, as in fe_sq(t, t), nanosleep(&ts, &ts) or
+  f(NULL, NULL), and are not reported. Two different names for the same
+  buffer are not seen, and neither is an argument with a call or ++ in it.
 rule:
-  pattern: '$F($X, $X)'
+  any:
+    - pattern: '$F($X, $X)'
+    - pattern: '$F($X, $X, $$$)'
+constraints:
+  F:
+    regex: '^((\w*_)?x?(strcpy|strcat|stpcpy|wcscpy|wcscat|wcpcpy|strncpy|strncat|stpncpy|wcsncpy|wcsncat|memcpy|mempcpy|wmemcpy|strlcpy|strlcat|sprintf|vsprintf)|sxe_get_value)$'
+  X:
+    not:
+      # memcpy(next(b), next(b), n)
+      regex: '\(\s*\)|\w\(|\+\+|--'
 metadata:
-  todo_cases:
-    - 'void f(char *buf, size_t n) { memcpy(buf, buf, n); }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
