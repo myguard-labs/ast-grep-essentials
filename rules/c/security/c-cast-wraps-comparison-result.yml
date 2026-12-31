@@ -4,18 +4,144 @@ id: c-cast-wraps-comparison-result
 language: c
 severity: warning
 message: >-
-  A cast is applied to a parenthesized comparison result; check whether the
-  cast was meant to apply to the arithmetic operand.
+  The cast is around the whole comparison, so it changes only the result 0
+  or 1. The subtraction in it is still done in its own type: with an
+  unsigned size in it, a result below zero becomes a very large number and
+  the test goes wrong. Test a < b before it, or cast the difference,
+  (long)(a - b) < c, when c is signed too.
 note: >-
-  Single-file syntactic match on a cast whose operand is a parenthesized
-  relational comparison with an arithmetic left operand. It does not check
-  types, value ranges, or intent.
+  Reports (T)(a - b < c), with < <= > or >=, when T is a long, int64_t,
+  uint64_t, size_t, ssize_t or ptrdiff_t, and for any basic type when the
+  result is used directly as a condition, before ?: or with !, && or ||. A
+  cast to another type name, such as (off_t)(a - b < c), is parsed as a call
+  and not reported. The left side must be a difference; a difference only on
+  the right side is not reported. A comparison without a subtraction, a
+  borrow test such as (a - b > a), and a cast result that is added, counted,
+  shifted or negated are not reported. The rule does not know the types, so
+  the comparison can be right as it stands.
+utils:
+  difference-test:
+    kind: parenthesized_expression
+    any:
+      - has:
+          matches: difference-test
+      - has:
+          matches: less-than-test
+  less-than-test:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[<>]=?$'
+      - has:
+          field: left
+          matches: difference
+        # (uint64_t)(a - b > a) computes a borrow; (long)(len - hdr < hdr) does not.
+      - not:
+          all:
+            - has:
+                field: right
+                pattern: $C
+            - has:
+                field: left
+                matches: starts-with-c
+  # C is the minuend: a in a - b, and in a - b - c
+  starts-with-c:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^-$'
+          - has:
+              field: left
+              any:
+                - matches: starts-with-c
+                - pattern: $C
+      - kind: parenthesized_expression
+        has:
+          matches: starts-with-c
+  difference:
+    any:
+      - kind: parenthesized_expression
+        has:
+          matches: difference
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^-$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[+]$'
+          - has:
+              field: left
+              matches: difference
+  # The node, also in parentheses, is the condition of ?:
+  is-condition:
+    any:
+      - inside:
+          kind: conditional_expression
+          field: condition
+      - inside:
+          kind: parenthesized_expression
+          matches: is-condition
+  truth:
+    any:
+      - kind: if_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: for_statement
+      - kind: unary_expression
+        has:
+          field: operator
+          regex: '^!$'
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^(&&|[|][|])$'
 rule:
-  pattern: '(long)($A - $B < $C)'
+  kind: cast_expression
+  all:
+    - has:
+        field: value
+        matches: difference-test
+    # n += (size_t) (a - b > limit) counts.
+    - not:
+        inside:
+          stopBy:
+            not:
+              kind: parenthesized_expression
+          any:
+            - kind: assignment_expression
+              has:
+                field: operator
+                regex: '^[-+*|&^]=$'
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^([-+*/%|&^]|<<|>>)$'
+            # -(uint64_t)(a - b < c) is a mask.
+            - kind: unary_expression
+              has:
+                field: operator
+                regex: '^[-~]$'
+    - any:
+        - has:
+            field: type
+            regex: '^((unsigned |signed )?long( long)?( int)?|s?size_t|ptrdiff_t|u?int64_t)$'
+        # if ((int)(end - p < 4)): a cast has no use there
+        - inside:
+            stopBy:
+              not:
+                kind: parenthesized_expression
+            matches: truth
+        - matches: is-condition
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,5 +149,3 @@ metadata:
   cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int f(int a, int b, int c) { return (int)(a - b < c); }"
