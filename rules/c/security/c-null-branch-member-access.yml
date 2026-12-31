@@ -3,23 +3,184 @@
 id: c-null-branch-member-access
 language: c
 severity: warning
-message: Member access on a pointer inside the branch that tested it as NULL.
+message: >-
+  This branch runs when the pointer is NULL and still accesses a member
+  through it, which is a NULL dereference. Return, or assign the pointer
+  first.
 note: >-
-  Matches the same identifier text syntactically in the body of an if (!p),
-  if (p == NULL) or if (NULL == p) test. It does not track reassignment of p or early exits.
-rule:
-  any:
-    - pattern: 'if (!$P) $BODY'
-    - pattern: 'if ($P == NULL) $BODY'
-    - pattern: 'if (NULL == $P) $BODY'
-  has:
-    field: consequence
-    stopBy: end
+  Reports p->x in the branch of !p, p == NULL or NULL == p, also as one part
+  of a condition with && or ||. It stays silent when the same or an earlier
+  statement of the branch assigns the pointer, passes its address or passes
+  it to an upper-case macro, when the access or an enclosing statement has
+  its own test of the pointer, and in sizeof. For a member such as c->ssl it
+  also stays silent when the condition or the branch passes c to a call,
+  because that call may set the member. A call that receives a variable
+  named like the accessed member silences the rule too. A call that fills an
+  array slot such as cache[i], or a member two levels down, is not
+  recognised, so such code is reported although it can be correct.
+utils:
+  null-test:
+    any:
+      - pattern: '!$P'
+      - pattern: '$P == NULL'
+      - pattern: 'NULL == $P'
+  not-null:
+    any:
+      - pattern: '$P != NULL'
+      - pattern: 'NULL != $P'
+      - pattern: '($P)'
+      - pattern: '$P && $_'
+      - pattern: '$_ && $P'
+  sets-pointer:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $P
+      - pattern: '&$P'
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^[A-Z][A-Z0-9_]*$'
+          - has:
+              field: arguments
+              has:
+                pattern: $P
+      - kind: argument_list
+        has:
+          any:
+            - pattern: $R
+            - pattern: '&$R'
+      - kind: if_statement
+        all:
+          - has:
+              field: condition
+              has:
+                stopBy: end
+                matches: null-test
+          - has:
+              field: consequence
+              any:
+                - matches: jump
+                - has:
+                    matches: jump
+  jump:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+  access:
     pattern: '$P->$F'
+    any:
+      - pattern: '$R->$_->$_'
+      - pattern: '$R.$_->$_'
+      - has:
+          field: field
+          pattern: $R
+    not:
+      inside:
+        stopBy: end
+        any:
+          - kind: sizeof_expression
+          - kind: conditional_expression
+            has:
+              field: condition
+              any:
+                - pattern: $P
+                - matches: null-test
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    any:
+                      - matches: null-test
+                      - matches: not-null
+          - kind: binary_expression
+            has:
+              field: left
+              any:
+                - pattern: $P
+                - matches: null-test
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    any:
+                      - matches: null-test
+                      - matches: not-null
+          - kind: if_statement
+            has:
+              field: condition
+              any:
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    matches: not-null
+          - kind: else_clause
+            inside:
+              kind: if_statement
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: null-test
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      stopBy: {not: {any: [{kind: parenthesized_expression}, {kind: binary_expression, has: {field: operator, regex: '^([|][|]|&&)$'}}]}}
+      matches: null-test
+      inside:
+        stopBy:
+          kind: if_statement
+        kind: if_statement
+        all:
+          - has:
+              field: consequence
+              any:
+                - kind: compound_statement
+                  has:
+                    all:
+                      - has:
+                          stopBy: end
+                          matches: access
+                      - not:
+                          has:
+                            stopBy: end
+                            matches: sets-pointer
+                      - not:
+                          follows:
+                            stopBy: end
+                            any:
+                              - matches: sets-pointer
+                              - has:
+                                  stopBy: end
+                                  matches: sets-pointer
+                - all:
+                    - has:
+                        stopBy: end
+                        matches: access
+                    - not:
+                        has:
+                          stopBy: end
+                          matches: sets-pointer
+          - not:
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: sets-pointer
+constraints:
+  P:
+    any:
+      - kind: identifier
+      - kind: field_expression
+      - kind: subscript_expression
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

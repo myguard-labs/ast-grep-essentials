@@ -18,7 +18,30 @@ valid:
   - |-
     struct s { int id; };
     void f(struct s *p) { if (p == NULL) { g(0); } else { g(p->id); } }
-
+  - 'int f(void) { if (!p) { p = alloc(); p->k = 0; } }'
+  - 'int f(void) { if (!p) { if (!(p = alloc())) return; p->k = 0; } }'
+  - 'int f(void) { if (!p) { get(&p); p->k = 0; } }'
+  - 'int f(void) { if (!p) { ALLOC_IT(p); p->k = 0; } }'
+  - 'int f(void) { if (!p || !q) { if (p) { p->k = 0; } } }'
+  - 'int f(void) { if (!p || !q) { if (p != NULL && x) { p->k = 0; } } }'
+  - 'int f(void) { if (!p || !q) { g(p ? p->k : 0); } }'
+  - 'int f(void) { if (!p || !q) { g(p && p->k); } }'
+  - 'int f(void) { if (!p || !q) { if (!p) { g(); } else { g(p->k); } } }'
+  - 'int f(void) { if (!c->ssl) { create(c); c->ssl->k = 0; } }'
+  - 'int f(void) { if (!p) { n = sizeof(p->k); } }'
+  - 'int f(void) { if (!p) { return; } p->k = 0; }'
+  - 'int f(void) { if (c->ssl == NULL) { init(c); c->ssl->k = 1; } }'
+  - 'int f(void) { if (NULL == c->ssl) { init(c); c->ssl->k = 1; } }'
+  - 'int f(void) { puts("if (p == NULL) p->k = 1;"); /* NULL */ }'
+  - 'int f(void) { if (!p) { p = make(); p->k = 1; } }'
+  - 'int f(void) { if (!p) p = q, p->k = 1; }'
+  - 'int f(void) { if (!p && (p = make()) != NULL) { p->refs = 1; } }'
+  - 'int f(void) { if (!p || !q) { if (!p) return -1; log_len(p->len); return -2; } }'
+  - 'int f(void) { if (!p || !q) { if (!p) { goto out; } log_len(p->len); } }'
+  - 'int f(void) { while (n--) { if (!p || !q) { if (!p) continue; use(p->len); } } }'
+  - 'int f(void) { while (n--) { if (!p || !q) { if (!p) break; use(p->len); } } }'
+  - 'int f(void) { if (conn.ssl == NULL) { conn_init(&conn); conn.ssl->mode = 1; } }'
+  - 'int f(void) { if (x) { if (!p) { log_it(); } p->k = 1; } }'
 invalid:
   - |-
     struct s { int id; };
@@ -41,3 +64,31 @@ invalid:
   - |-
     struct s { int id; };
     void f(struct s *p) { if (NULL == p) { g(p->id); } }
+  - 'int f(void) { if (!p) { g(p->id); } }'
+  - 'int f(void) { if (!p) g(p->id); }'
+  - 'int f(void) { if (!p) { x = p->id; } }'
+  - 'int f(void) { if (!p) { log_it(); return p->id; } }'
+  - 'int f(void) { if (!p) { if (c) { g(p->id); } } }'
+  - 'int f(void) { if (p == NULL) { g(p->id); } }'
+  - 'int f(void) { if (NULL == p) { g(p->id); } }'
+  - 'int f(void) { if (!p) { p->key = 0; } }'
+  - 'int f(void) { if (!p) p->key = 0; }'
+  - 'int f(void) { if (!p) { p->count = 1; } else { g(); } }'
+  - 'int f(void) { if (!p1) { p1->k = 1; } }'
+  - 'int f(void) { if (!p->next) { p->next->k = 1; } }'
+  - 'int f(void) { if (!a[i]) { a[i]->k = 1; } }'
+  - 'int f(void) { if (!p) { p->k = 1; p = NULL; } }'
+  - 'int f(void) { if (!p) { return p->id; } }'
+  - 'int f(void) { if (!p) { memset(&p->x, 0, 4); } }'
+  - 'int f(void) { if (!p) { init(p); p->x = 1; } }'
+  - 'int f(void) { if (!p || !q) { p->k = 0; } }'
+  - 'int f(void) { if (!p && q) { p->k = 0; } }'
+  - 'int f(void) { if (!p && q) { g(p->k); } }'
+  - 'int f(void) { if (p == NULL || p->n == 0) { p->k = 0; } }'
+  - 'int f(void) { if ((!p) || q) { p->k = 1; } }'
+  - 'int f(void) { if (!p) { log_it(p->k); p = make(); } }'
+  - 'int f(void) { if (!ready && p == NULL) { p->count = 0; } }'
+  - 'int f(void) { if (!a || !b) { b->n = 1; } }'
+  - 'int f(void) { if (!c || !c->ssl) { conn_log(c, "no tls"); return c->err; } }'
+  - 'int f(void) { if (!p) { log_it(name); p->k = 1; } }'
+  - 'int f(void) { if (valid(a) && (!ctx->md || match(a, ctx->md))) { log_it(ctx->md->name); } }'

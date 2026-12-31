@@ -2,44 +2,176 @@
 
 id: c-null-deref-in-null-branch
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Pointer is dereferenced with -> inside the block entered when that same
-  pointer tested null.
+  Deprecated rule ID; use c-null-branch-member-access. It reports reads and
+  writes through the pointer in the branch where it is NULL.
 note: >-
-  Syntactic single-file check only. Matches a literal negated identifier test
-  in an if condition and a literal arrow dereference of the same identifier
-  inside the consequence block; it does not resolve aliasing, reassignment,
-  types, or reachability.
-rule:
-  all:
-    - kind: if_statement
-    - has:
-        kind: parenthesized_expression
-        any:
-          - has:
-              kind: unary_expression
-              pattern: '!$P'
-          - pattern: '($P == NULL)'
-          - pattern: '(NULL == $P)'
-    - has:
-        kind: compound_statement
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-null-branch-member-access and do not emit this rule.
+utils:
+  null-test:
+    any:
+      - pattern: '!$P'
+      - pattern: '$P == NULL'
+      - pattern: 'NULL == $P'
+  not-null:
+    any:
+      - pattern: '$P != NULL'
+      - pattern: 'NULL != $P'
+      - pattern: '($P)'
+      - pattern: '$P && $_'
+      - pattern: '$_ && $P'
+  sets-pointer:
+    any:
+      - kind: assignment_expression
         has:
-          kind: return_statement
-          has:
-            pattern: '$P->$F'
+          field: left
+          pattern: $P
+      - pattern: '&$P'
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^[A-Z][A-Z0-9_]*$'
+          - has:
+              field: arguments
+              has:
+                pattern: $P
+      - kind: argument_list
+        has:
+          any:
+            - pattern: $R
+            - pattern: '&$R'
+      - kind: if_statement
+        all:
+          - has:
+              field: condition
+              has:
+                stopBy: end
+                matches: null-test
+          - has:
+              field: consequence
+              any:
+                - matches: jump
+                - has:
+                    matches: jump
+  jump:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+  access:
+    pattern: '$P->$F'
+    any:
+      - pattern: '$R->$_->$_'
+      - pattern: '$R.$_->$_'
+      - has:
+          field: field
+          pattern: $R
+    not:
+      inside:
+        stopBy: end
+        any:
+          - kind: sizeof_expression
+          - kind: conditional_expression
+            has:
+              field: condition
+              any:
+                - pattern: $P
+                - matches: null-test
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    any:
+                      - matches: null-test
+                      - matches: not-null
+          - kind: binary_expression
+            has:
+              field: left
+              any:
+                - pattern: $P
+                - matches: null-test
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    any:
+                      - matches: null-test
+                      - matches: not-null
+          - kind: if_statement
+            has:
+              field: condition
+              any:
+                - matches: not-null
+                - has:
+                    stopBy: end
+                    matches: not-null
+          - kind: else_clause
+            inside:
+              kind: if_statement
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: null-test
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      stopBy: {not: {any: [{kind: parenthesized_expression}, {kind: binary_expression, has: {field: operator, regex: '^([|][|]|&&)$'}}]}}
+      matches: null-test
+      inside:
+        stopBy:
+          kind: if_statement
+        kind: if_statement
+        all:
+          - has:
+              field: consequence
+              any:
+                - kind: compound_statement
+                  has:
+                    all:
+                      - has:
+                          stopBy: end
+                          matches: access
+                      - not:
+                          has:
+                            stopBy: end
+                            matches: sets-pointer
+                      - not:
+                          follows:
+                            stopBy: end
+                            any:
+                              - matches: sets-pointer
+                              - has:
+                                  stopBy: end
+                                  matches: sets-pointer
+                - all:
+                    - has:
+                        stopBy: end
+                        matches: access
+                    - not:
+                        has:
+                          stopBy: end
+                          matches: sets-pointer
+          - not:
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: sets-pointer
+constraints:
+  P:
+    any:
+      - kind: identifier
+      - kind: field_expression
+      - kind: subscript_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-null-branch-member-access
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'
-  todo_cases:
-    - 'struct s { int id; }; int f(struct s *p) { if (!p) return p->id; return 0; }'
-    - 'struct s { int id; }; int f(struct s *p) { if (!p) { return p->id + 1; } return 0; }'
