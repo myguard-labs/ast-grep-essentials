@@ -63,8 +63,201 @@ valid:
     done:
       return 1;
     }
-invalid:
   - 'static int f(int x) { if (x) { return 0; } err: return 0; }'
+  - '/* p = malloc(8); return NULL; out: free(p); close(fd); */ int n; const char *s = "return NULL; release(p); destroy(p);";'
+  - |-
+    int f(int n) {
+        char *p;
+        if (n) return 0;
+        p = malloc(8);
+        if (!p) goto out;
+        use(p);
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (!p) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (p == NULL) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (NULL == p) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(const char *name) {
+        int fd = open(name, 0);
+        if (fd < 0) return 0;
+        if (use(fd)) goto out;
+        use2(fd);
+    out:
+        close(fd);
+        return 1;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (!p) goto out;
+        if (n) { free(p); return 0; }
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (!p) goto out;
+        if (n) { char *q = malloc(4); if (!q) { free(p); return 0; } free(q); }
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8), *q = malloc(8);
+        if (n) { free(p); free(q); return 0; }
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        free(q);
+        return n;
+    }
+  - |-
+    int f(struct obj *o, int n) {
+        char *p = malloc(8);
+        if (!p) goto err;
+        if (use(p)) goto err;
+        o->p = p;
+        return 0;
+    err:
+        free(p);
+        return -1;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (!p) goto out;
+        if (n) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        log_line(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        int p = n + 1;
+        if (n) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        release(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (n) return 0;
+        free(p);
+        if (use(n)) goto out;
+        n = 1;
+    out:
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = NULL;
+        if (n > 4) {
+            p = malloc(8);
+            if (!p) goto out;
+        } else {
+            if (n) return 0;
+            use(n);
+        }
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int g(int n) {
+        char *p;
+        p = malloc(8);
+        n = use(p);
+    out:
+        free(p);
+        return n;
+    }
+    int f(char *p, int n) {
+        if (n) return 0;
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = NULL;
+        if (n > 4) {
+            p = malloc(8);
+            goto out;
+        }
+        if (n) return 0;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    struct clk *f(struct device *dev) {
+        struct clk *c = clk_get(dev, "bus");
+        if (IS_ERR(c)) return NULL;
+        if (clk_enable(c)) goto err;
+        return c;
+    err:
+        clk_put(c);
+        return ERR_PTR(-EIO);
+    }
+  - |-
+    int f(const char *path) {
+        FILE *f;
+        int rc = -1;
+        if ((f = fopen(path, "r")) == NULL) return 0;
+        if (scan(f)) goto out;
+        rc = 1;
+    out:
+        fclose(f);
+        return rc;
+    }
+invalid:
   - |-
     char *dup_upper(const char *s, int bad) {
         char *b = malloc(strlen(s) + 1);
@@ -142,4 +335,71 @@ invalid:
             free(p);
         }
         return 1;
+    }
+  - |-
+    int f(int n) {
+        char *p, *q;
+        p = (char *) malloc(8);
+        if (!p) goto out;
+        q = malloc(8);
+        if (!q) return 0;
+        use(p, q);
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(int n) {
+        char *p = malloc(8);
+        if (!p) goto out;
+        if (n) { char *q = malloc(4); if (!q) return (0); free(q); return 0; }
+        if (use(p)) goto out;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    void *f(int n) {
+        int fd = open("/dev/null", 0);
+        if (fd == -1) goto out;
+        if (n) return NULL;
+        use(fd);
+    out:
+        ctx_release(&fd);
+        return g(n);
+    }
+  - |-
+    int f(int n) {
+        char *p = NULL;
+        while (n--) {
+            if (p == NULL) p = malloc(8);
+            if (use(p)) goto out;
+        }
+        if (n) return 0;
+        n = 1;
+    out:
+        free(p);
+        return n;
+    }
+  - |-
+    int f(const char *path, int dry) {
+        FILE *f = NULL;
+        int rc = -1;
+        if ((f = fopen(path, "r")) == NULL) goto out;
+        if (dry) return 0;
+        rc = scan(f);
+    out:
+        if (f) fclose(f);
+        return rc;
+    }
+  - |-
+    struct clk *f(struct device *dev) {
+        struct clk *c = clk_get(dev, "bus");
+        if (IS_BUSY(c)) return NULL;
+        if (clk_enable(c)) goto err;
+        return c;
+    err:
+        clk_put(c);
+        return ERR_PTR(-EIO);
     }

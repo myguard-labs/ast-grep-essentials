@@ -4,30 +4,185 @@ id: c-literal-return-bypasses-label-cleanup
 language: c
 severity: warning
 message: >-
-  Literal 0/NULL return in a function with a cleanup label may skip the
-  cleanup; consider goto.
+  This return skips the cleanup at the label further down, so a resource
+  obtained earlier in the function is not released. Release it here, or jump
+  to the label.
 note: >-
-  Purely syntactic. It does not check that the label does cleanup or that
-  resources are live at the return. A return is reported only while a
-  labelled statement still comes after it (as, or inside, a later sibling of
-  the return or of one of its enclosing blocks); a return after the last
-  label is skipped because it cannot bypass any label.
+  Reported when a variable gets the result of a call before the return, and
+  a call with a name such as free, close, release or unlock gets that
+  variable at or after a goto label. Skipped when the only such variable is
+  the one that the enclosing if found to be NULL or an error, or that was
+  released just before the return, when two earlier statements next to the
+  return release something, and when the return comes directly before the
+  label, which is the usual end of the success path. Only return 0 and
+  return NULL are covered. An assignment inside an earlier block counts too,
+  unless a goto follows it there. A release through the address, such as
+  av_frame_free(&p), or in an outer block before the return is not seen, so
+  those returns are still reported. Resources that arrive through a
+  parameter or a struct member are not tracked.
+utils:
+  call-result:
+    any:
+      - kind: call_expression
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+  release-name:
+    regex: '(?i)(free|close|release|destroy|unref|put|cleanup|delete|fini|dispose|unlock)(_\w+)?$'
+  released-at-label:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        kind: call_expression
+        all:
+          - has:
+              field: function
+              matches: release-name
+          - has:
+              field: arguments
+              has:
+                stopBy:
+                  not:
+                    kind: pointer_expression
+                pattern: $P
+          - any:
+              - inside:
+                  stopBy: end
+                  kind: labeled_statement
+              - inside:
+                  stopBy: end
+                  follows:
+                    stopBy: end
+                    kind: labeled_statement
+  obtained:
+    any:
+      - kind: declaration
+        has:
+          kind: init_declarator
+          all:
+            - has:
+                field: declarator
+                any:
+                  - kind: identifier
+                    pattern: $P
+                    not:
+                      any:
+                        - pattern: $Q
+                        - pattern: $R
+                  - has:
+                      field: declarator
+                      kind: identifier
+                      pattern: $P
+                      not:
+                        any:
+                          - pattern: $Q
+                          - pattern: $R
+            - has:
+                field: value
+                matches: call-result
+            - matches: released-at-label
+      - kind: expression_statement
+        has:
+          kind: assignment_expression
+          all:
+            - has:
+                field: left
+                kind: identifier
+                pattern: $P
+                not:
+                  any:
+                    - pattern: $Q
+                    - pattern: $R
+            - has:
+                field: right
+                matches: call-result
+            - matches: released-at-label
+      - has:
+          stopBy: end
+          kind: expression_statement
+          has:
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  kind: identifier
+                  pattern: $P
+                  not:
+                    any:
+                      - pattern: $Q
+                      - pattern: $R
+              - has:
+                  field: right
+                  matches: call-result
+              - matches: released-at-label
+          not:
+            precedes:
+              stopBy: end
+              kind: goto_statement
+      # if ((p = get()) == NULL) goto out; leaves p set for the code below.
+      - kind: if_statement
+        has:
+          field: condition
+          has:
+            stopBy: end
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  kind: identifier
+                  pattern: $P
+                  not:
+                    any:
+                      - pattern: $Q
+                      - pattern: $R
+              - has:
+                  field: right
+                  matches: call-result
+              - matches: released-at-label
+  release-before:
+    has:
+      stopBy: end
+      kind: call_expression
+      all:
+        - has:
+            field: function
+            matches: release-name
+        - has:
+            field: arguments
+            has:
+              kind: identifier
+              pattern: $R
+  any-release:
+    has:
+      stopBy: end
+      kind: call_expression
+      has:
+        field: function
+        matches: release-name
 rule:
   kind: return_statement
-  regex: '^return\s+(0|NULL)\s*;$'
+  regex: '^return\s+\(?(0|NULL)\)?\s*;$'
   all:
-    - inside:
-        kind: function_definition
-        stopBy: end
-        has:
-          kind: labeled_statement
-          stopBy: end
     - not:
         inside:
           kind: labeled_statement
           stopBy: end
+    - not:
+        all:
+          - precedes:
+              stopBy:
+                not:
+                  kind: comment
+              kind: labeled_statement
+          - not:
+              follows:
+                stopBy: end
+                kind: labeled_statement
     - any:
-        - precedes:
+        - precedes: &label
             stopBy: end
             any:
               - kind: labeled_statement
@@ -39,17 +194,63 @@ rule:
               kind: function_definition
             not:
               kind: function_definition
-            precedes:
-              stopBy: end
+            precedes: *label
+    - not:
+        follows:
+          stopBy: end
+          all:
+            - matches: any-release
+            - follows:
+                stopBy: end
+                matches: any-release
+    - any:
+        - inside:
+            stopBy:
+              kind: function_definition
+            kind: if_statement
+            has:
+              field: condition
+              has:
+                stopBy: end
+                any:
+                  - any:
+                      - pattern: '!$Q'
+                      - pattern: 'NULL == $Q'
+                      - pattern: '$Q == $BAD'
+                      - pattern: '$Q < 0'
+                    has:
+                      kind: identifier
+                      pattern: $Q
+                  - kind: argument_list
+                    has:
+                      kind: identifier
+                      pattern: $Q
+                    follows:
+                      regex: '^IS_ERR(_OR_NULL)?$'
+        - pattern: $Q
+    - any:
+        - follows:
+            stopBy: end
+            matches: release-before
+        - pattern: $R
+    - any:
+        - follows:
+            stopBy: end
+            matches: obtained
+        - inside:
+            stopBy:
+              kind: function_definition
+            not:
               any:
-                - kind: labeled_statement
-                - has:
-                    kind: labeled_statement
-                    stopBy: end
+                - kind: function_definition
+                - kind: else_clause
+            follows:
+              stopBy: end
+              matches: obtained
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

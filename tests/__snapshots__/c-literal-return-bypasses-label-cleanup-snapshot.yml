@@ -12,6 +12,44 @@ snapshots:
       style: secondary
       start: 154
       end: 173
+    - source: if (bad) { return NULL; }
+      style: secondary
+      start: 110
+      end: 135
+    - source: tmp
+      style: secondary
+      start: 89
+      end: 92
+    - source: "*tmp"
+      style: secondary
+      start: 88
+      end: 92
+    - source: malloc(8)
+      style: secondary
+      start: 95
+      end: 104
+    - source: free
+      style: secondary
+      start: 163
+      end: 167
+    - source: tmp
+      style: secondary
+      start: 168
+      end: 171
+    - source: tmp
+      style: secondary
+      start: 168
+      end: 171
+    - source: |-
+        out:
+            free(tmp);
+      style: secondary
+      start: 154
+      end: 173
+    - source: free(tmp)
+      style: secondary
+      start: 163
+      end: 172
     - source: |-
         char *dup_upper(const char *s, int bad) {
             char *b = malloc(strlen(s) + 1);
@@ -25,16 +63,94 @@ snapshots:
       style: secondary
       start: 0
       end: 189
-    - source: |-
-        out:
-            free(tmp);
+    - source: "*tmp = malloc(8)"
       style: secondary
-      start: 154
-      end: 173
+      start: 88
+      end: 104
+    - source: char *tmp = malloc(8);
+      style: secondary
+      start: 83
+      end: 105
     - source: if (bad) { return NULL; }
       style: secondary
       start: 110
       end: 135
+  "int f(const char *path, int dry) {\n    FILE *f = NULL;\n    int rc = -1;\n    if ((f = fopen(path, \"r\")) == NULL) goto out;\n    if (dry) return 0;\n    rc = scan(f);\nout:\n    if (f) fclose(f);\n    return rc;\n}":
+    labels:
+    - source: return 0;
+      style: primary
+      start: 135
+      end: 144
+    - source: |-
+        out:
+            if (f) fclose(f);
+      style: secondary
+      start: 163
+      end: 189
+    - source: if (dry) return 0;
+      style: secondary
+      start: 126
+      end: 144
+    - source: f
+      style: secondary
+      start: 81
+      end: 82
+    - source: fopen(path, "r")
+      style: secondary
+      start: 85
+      end: 101
+    - source: fclose
+      style: secondary
+      start: 179
+      end: 185
+    - source: f
+      style: secondary
+      start: 186
+      end: 187
+    - source: f
+      style: secondary
+      start: 186
+      end: 187
+    - source: |-
+        out:
+            if (f) fclose(f);
+      style: secondary
+      start: 163
+      end: 189
+    - source: fclose(f)
+      style: secondary
+      start: 179
+      end: 188
+    - source: |-
+        int f(const char *path, int dry) {
+            FILE *f = NULL;
+            int rc = -1;
+            if ((f = fopen(path, "r")) == NULL) goto out;
+            if (dry) return 0;
+            rc = scan(f);
+        out:
+            if (f) fclose(f);
+            return rc;
+        }
+      style: secondary
+      start: 0
+      end: 206
+    - source: f = fopen(path, "r")
+      style: secondary
+      start: 81
+      end: 101
+    - source: f = fopen(path, "r")
+      style: secondary
+      start: 81
+      end: 101
+    - source: if ((f = fopen(path, "r")) == NULL) goto out;
+      style: secondary
+      start: 76
+      end: 121
+    - source: if (dry) return 0;
+      style: secondary
+      start: 126
+      end: 144
   "int f(int n) {\n    char *a = malloc(8), *b = malloc(8);\n    if (!a) goto err;\n    if (n) goto out;\n    return 1;\nerr:\n    free(b);\n    return 0;\nout:\n    free(a);\n    free(b);\n    return 1;\n}":
     labels:
     - source: return 0;
@@ -42,11 +158,65 @@ snapshots:
       start: 135
       end: 144
     - source: |-
-        err:
-            free(b);
+        out:
+            free(a);
       style: secondary
-      start: 113
-      end: 130
+      start: 145
+      end: 162
+    - source: free
+      style: secondary
+      start: 122
+      end: 126
+    - source: b
+      style: secondary
+      start: 127
+      end: 128
+    - source: b
+      style: secondary
+      start: 127
+      end: 128
+    - source: free(b)
+      style: secondary
+      start: 122
+      end: 129
+    - source: free(b)
+      style: secondary
+      start: 122
+      end: 129
+    - source: a
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*a"
+      style: secondary
+      start: 24
+      end: 26
+    - source: malloc(8)
+      style: secondary
+      start: 29
+      end: 38
+    - source: free
+      style: secondary
+      start: 154
+      end: 158
+    - source: a
+      style: secondary
+      start: 159
+      end: 160
+    - source: a
+      style: secondary
+      start: 159
+      end: 160
+    - source: |-
+        out:
+            free(a);
+      style: secondary
+      start: 145
+      end: 162
+    - source: free(a)
+      style: secondary
+      start: 154
+      end: 161
     - source: |-
         int f(int n) {
             char *a = malloc(8), *b = malloc(8);
@@ -64,12 +234,96 @@ snapshots:
       style: secondary
       start: 0
       end: 191
+    - source: "*a = malloc(8)"
+      style: secondary
+      start: 24
+      end: 38
+    - source: char *a = malloc(8), *b = malloc(8);
+      style: secondary
+      start: 19
+      end: 55
+  "int f(int n) {\n    char *p = NULL;\n    while (n--) {\n        if (p == NULL) p = malloc(8);\n        if (use(p)) goto out;\n    }\n    if (n) return 0;\n    n = 1;\nout:\n    free(p);\n    return n;\n}":
+    labels:
+    - source: return 0;
+      style: primary
+      start: 138
+      end: 147
     - source: |-
         out:
-            free(a);
+            free(p);
       style: secondary
-      start: 145
-      end: 162
+      start: 159
+      end: 176
+    - source: if (n) return 0;
+      style: secondary
+      start: 131
+      end: 147
+    - source: p
+      style: secondary
+      start: 76
+      end: 77
+    - source: malloc(8)
+      style: secondary
+      start: 80
+      end: 89
+    - source: free
+      style: secondary
+      start: 168
+      end: 172
+    - source: p
+      style: secondary
+      start: 173
+      end: 174
+    - source: p
+      style: secondary
+      start: 173
+      end: 174
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 159
+      end: 176
+    - source: free(p)
+      style: secondary
+      start: 168
+      end: 175
+    - source: |-
+        int f(int n) {
+            char *p = NULL;
+            while (n--) {
+                if (p == NULL) p = malloc(8);
+                if (use(p)) goto out;
+            }
+            if (n) return 0;
+            n = 1;
+        out:
+            free(p);
+            return n;
+        }
+      style: secondary
+      start: 0
+      end: 192
+    - source: p = malloc(8)
+      style: secondary
+      start: 76
+      end: 89
+    - source: p = malloc(8);
+      style: secondary
+      start: 76
+      end: 90
+    - source: |-
+        while (n--) {
+                if (p == NULL) p = malloc(8);
+                if (use(p)) goto out;
+            }
+      style: secondary
+      start: 39
+      end: 126
+    - source: if (n) return 0;
+      style: secondary
+      start: 131
+      end: 147
   "int f(int n) {\n    char *p = malloc(8);\n    if (!p) goto cleanup;\n    use(p);\n    return 0;\n    if (n) {\n    cleanup:\n        free(p);\n    }\n    return 1;\n}":
     labels:
     - source: return 0;
@@ -82,6 +336,48 @@ snapshots:
       style: secondary
       start: 109
       end: 134
+    - source: |-
+        if (n) {
+            cleanup:
+                free(p);
+            }
+      style: secondary
+      start: 96
+      end: 140
+    - source: p
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*p"
+      style: secondary
+      start: 24
+      end: 26
+    - source: malloc(8)
+      style: secondary
+      start: 29
+      end: 38
+    - source: free
+      style: secondary
+      start: 126
+      end: 130
+    - source: p
+      style: secondary
+      start: 131
+      end: 132
+    - source: p
+      style: secondary
+      start: 131
+      end: 132
+    - source: |-
+        cleanup:
+                free(p);
+      style: secondary
+      start: 109
+      end: 134
+    - source: free(p)
+      style: secondary
+      start: 126
+      end: 133
     - source: |-
         int f(int n) {
             char *p = malloc(8);
@@ -97,20 +393,106 @@ snapshots:
       style: secondary
       start: 0
       end: 156
-    - source: |-
-        cleanup:
-                free(p);
+    - source: "*p = malloc(8)"
       style: secondary
-      start: 109
-      end: 134
+      start: 24
+      end: 38
+    - source: char *p = malloc(8);
+      style: secondary
+      start: 19
+      end: 39
+  "int f(int n) {\n    char *p = malloc(8);\n    if (!p) goto out;\n    if (n) { char *q = malloc(4); if (!q) return (0); free(q); return 0; }\n    if (use(p)) goto out;\n    n = 1;\nout:\n    free(p);\n    return n;\n}":
+    labels:
+    - source: return (0);
+      style: primary
+      start: 104
+      end: 115
     - source: |-
-        if (n) {
-            cleanup:
-                free(p);
-            }
+        out:
+            free(p);
+      style: secondary
+      start: 174
+      end: 191
+    - source: if (n) { char *q = malloc(4); if (!q) return (0); free(q); return 0; }
+      style: secondary
+      start: 66
+      end: 136
+    - source: q
+      style: secondary
+      start: 101
+      end: 102
+    - source: "!q"
+      style: secondary
+      start: 100
+      end: 102
+    - source: "!q"
+      style: secondary
+      start: 100
+      end: 102
+    - source: if (!q) return (0);
       style: secondary
       start: 96
-      end: 140
+      end: 115
+    - source: p
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*p"
+      style: secondary
+      start: 24
+      end: 26
+    - source: malloc(8)
+      style: secondary
+      start: 29
+      end: 38
+    - source: free
+      style: secondary
+      start: 183
+      end: 187
+    - source: p
+      style: secondary
+      start: 188
+      end: 189
+    - source: p
+      style: secondary
+      start: 188
+      end: 189
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 174
+      end: 191
+    - source: free(p)
+      style: secondary
+      start: 183
+      end: 190
+    - source: |-
+        int f(int n) {
+            char *p = malloc(8);
+            if (!p) goto out;
+            if (n) { char *q = malloc(4); if (!q) return (0); free(q); return 0; }
+            if (use(p)) goto out;
+            n = 1;
+        out:
+            free(p);
+            return n;
+        }
+      style: secondary
+      start: 0
+      end: 207
+    - source: "*p = malloc(8)"
+      style: secondary
+      start: 24
+      end: 38
+    - source: char *p = malloc(8);
+      style: secondary
+      start: 19
+      end: 39
+    - source: if (n) { char *q = malloc(4); if (!q) return (0); free(q); return 0; }
+      style: secondary
+      start: 66
+      end: 136
   "int f(int n) {\n    char *p = malloc(8);\n    if (n) return 0;\n    p[0] = 0;\nout:\n    free(p);\n    return 0;\n}":
     labels:
     - source: return 0;
@@ -123,6 +505,44 @@ snapshots:
       style: secondary
       start: 75
       end: 92
+    - source: if (n) return 0;
+      style: secondary
+      start: 44
+      end: 60
+    - source: p
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*p"
+      style: secondary
+      start: 24
+      end: 26
+    - source: malloc(8)
+      style: secondary
+      start: 29
+      end: 38
+    - source: free
+      style: secondary
+      start: 84
+      end: 88
+    - source: p
+      style: secondary
+      start: 89
+      end: 90
+    - source: p
+      style: secondary
+      start: 89
+      end: 90
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 75
+      end: 92
+    - source: free(p)
+      style: secondary
+      start: 84
+      end: 91
     - source: |-
         int f(int n) {
             char *p = malloc(8);
@@ -135,12 +555,14 @@ snapshots:
       style: secondary
       start: 0
       end: 108
-    - source: |-
-        out:
-            free(p);
+    - source: "*p = malloc(8)"
       style: secondary
-      start: 75
-      end: 92
+      start: 24
+      end: 38
+    - source: char *p = malloc(8);
+      style: secondary
+      start: 19
+      end: 39
     - source: if (n) return 0;
       style: secondary
       start: 44
@@ -151,26 +573,6 @@ snapshots:
       style: primary
       start: 51
       end: 60
-    - source: |-
-        out:
-                free(p);
-      style: secondary
-      start: 81
-      end: 102
-    - source: |-
-        int f(int n) {
-            char *p = malloc(8);
-            if (n) return 0;
-            while (p) {
-            out:
-                free(p);
-                break;
-            }
-            return 1;
-        }
-      style: secondary
-      start: 0
-      end: 139
     - source: |-
         out:
                 free(p);
@@ -190,6 +592,159 @@ snapshots:
       style: secondary
       start: 44
       end: 60
+    - source: p
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*p"
+      style: secondary
+      start: 24
+      end: 26
+    - source: malloc(8)
+      style: secondary
+      start: 29
+      end: 38
+    - source: free
+      style: secondary
+      start: 94
+      end: 98
+    - source: p
+      style: secondary
+      start: 99
+      end: 100
+    - source: p
+      style: secondary
+      start: 99
+      end: 100
+    - source: |-
+        out:
+                free(p);
+      style: secondary
+      start: 81
+      end: 102
+    - source: free(p)
+      style: secondary
+      start: 94
+      end: 101
+    - source: |-
+        int f(int n) {
+            char *p = malloc(8);
+            if (n) return 0;
+            while (p) {
+            out:
+                free(p);
+                break;
+            }
+            return 1;
+        }
+      style: secondary
+      start: 0
+      end: 139
+    - source: "*p = malloc(8)"
+      style: secondary
+      start: 24
+      end: 38
+    - source: char *p = malloc(8);
+      style: secondary
+      start: 19
+      end: 39
+    - source: if (n) return 0;
+      style: secondary
+      start: 44
+      end: 60
+  "int f(int n) {\n    char *p, *q;\n    p = (char *) malloc(8);\n    if (!p) goto out;\n    q = malloc(8);\n    if (!q) return 0;\n    use(p, q);\nout:\n    free(p);\n    return n;\n}":
+    labels:
+    - source: return 0;
+      style: primary
+      start: 113
+      end: 122
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 138
+      end: 155
+    - source: if (!q) return 0;
+      style: secondary
+      start: 105
+      end: 122
+    - source: q
+      style: secondary
+      start: 110
+      end: 111
+    - source: "!q"
+      style: secondary
+      start: 109
+      end: 111
+    - source: "!q"
+      style: secondary
+      start: 109
+      end: 111
+    - source: if (!q) return 0;
+      style: secondary
+      start: 105
+      end: 122
+    - source: p
+      style: secondary
+      start: 36
+      end: 37
+    - source: malloc(8)
+      style: secondary
+      start: 49
+      end: 58
+    - source: (char *) malloc(8)
+      style: secondary
+      start: 40
+      end: 58
+    - source: free
+      style: secondary
+      start: 147
+      end: 151
+    - source: p
+      style: secondary
+      start: 152
+      end: 153
+    - source: p
+      style: secondary
+      start: 152
+      end: 153
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 138
+      end: 155
+    - source: free(p)
+      style: secondary
+      start: 147
+      end: 154
+    - source: |-
+        int f(int n) {
+            char *p, *q;
+            p = (char *) malloc(8);
+            if (!p) goto out;
+            q = malloc(8);
+            if (!q) return 0;
+            use(p, q);
+        out:
+            free(p);
+            return n;
+        }
+      style: secondary
+      start: 0
+      end: 171
+    - source: p = (char *) malloc(8)
+      style: secondary
+      start: 36
+      end: 58
+    - source: p = (char *) malloc(8);
+      style: secondary
+      start: 36
+      end: 59
+    - source: if (!q) return 0;
+      style: secondary
+      start: 105
+      end: 122
   "int f(int n) {\n    char *p;\nretry:\n    p = malloc(8);\n    if (!p) goto retry;\n    if (n) return 0;\n    p[0] = 0;\nout:\n    free(p);\n    return 1;\n}":
     labels:
     - source: return 0;
@@ -197,11 +752,45 @@ snapshots:
       start: 89
       end: 98
     - source: |-
-        retry:
-            p = malloc(8);
+        out:
+            free(p);
       style: secondary
-      start: 28
-      end: 53
+      start: 113
+      end: 130
+    - source: if (n) return 0;
+      style: secondary
+      start: 82
+      end: 98
+    - source: p
+      style: secondary
+      start: 39
+      end: 40
+    - source: malloc(8)
+      style: secondary
+      start: 43
+      end: 52
+    - source: free
+      style: secondary
+      start: 122
+      end: 126
+    - source: p
+      style: secondary
+      start: 127
+      end: 128
+    - source: p
+      style: secondary
+      start: 127
+      end: 128
+    - source: |-
+        out:
+            free(p);
+      style: secondary
+      start: 113
+      end: 130
+    - source: free(p)
+      style: secondary
+      start: 122
+      end: 129
     - source: |-
         int f(int n) {
             char *p;
@@ -217,12 +806,20 @@ snapshots:
       style: secondary
       start: 0
       end: 146
-    - source: |-
-        out:
-            free(p);
+    - source: p = malloc(8)
       style: secondary
-      start: 113
-      end: 130
+      start: 39
+      end: 52
+    - source: p = malloc(8);
+      style: secondary
+      start: 39
+      end: 53
+    - source: |-
+        retry:
+            p = malloc(8);
+      style: secondary
+      start: 28
+      end: 53
     - source: if (n) return 0;
       style: secondary
       start: 82
@@ -239,6 +836,44 @@ snapshots:
       style: secondary
       start: 134
       end: 160
+    - source: if (f && fgetc(f) < 0) return 0;
+      style: secondary
+      start: 82
+      end: 114
+    - source: f
+      style: secondary
+      start: 59
+      end: 60
+    - source: "*f"
+      style: secondary
+      start: 58
+      end: 60
+    - source: fopen(p, "r")
+      style: secondary
+      start: 63
+      end: 76
+    - source: fclose
+      style: secondary
+      start: 150
+      end: 156
+    - source: f
+      style: secondary
+      start: 157
+      end: 158
+    - source: f
+      style: secondary
+      start: 157
+      end: 158
+    - source: |-
+        out:
+            if (f) fclose(f);
+      style: secondary
+      start: 134
+      end: 160
+    - source: fclose(f)
+      style: secondary
+      start: 150
+      end: 159
     - source: |-
         int read_first(const char *p) {
             int rc = -1;
@@ -252,35 +887,161 @@ snapshots:
       style: secondary
       start: 0
       end: 177
-    - source: |-
-        out:
-            if (f) fclose(f);
+    - source: "*f = fopen(p, \"r\")"
       style: secondary
-      start: 134
-      end: 160
+      start: 58
+      end: 76
+    - source: FILE *f = fopen(p, "r");
+      style: secondary
+      start: 53
+      end: 77
     - source: if (f && fgetc(f) < 0) return 0;
       style: secondary
       start: 82
       end: 114
-  "static int f(int x) { if (x) { return 0; } err: return 0; }":
+  "struct clk *f(struct device *dev) {\n    struct clk *c = clk_get(dev, \"bus\");\n    if (IS_BUSY(c)) return NULL;\n    if (clk_enable(c)) goto err;\n    return c;\nerr:\n    clk_put(c);\n    return ERR_PTR(-EIO);\n}":
     labels:
-    - source: return 0;
+    - source: return NULL;
       style: primary
-      start: 31
-      end: 40
-    - source: "err: return 0;"
+      start: 97
+      end: 109
+    - source: |-
+        err:
+            clk_put(c);
       style: secondary
-      start: 43
-      end: 57
-    - source: "static int f(int x) { if (x) { return 0; } err: return 0; }"
+      start: 157
+      end: 177
+    - source: if (IS_BUSY(c)) return NULL;
+      style: secondary
+      start: 81
+      end: 109
+    - source: c
+      style: secondary
+      start: 52
+      end: 53
+    - source: "*c"
+      style: secondary
+      start: 51
+      end: 53
+    - source: clk_get(dev, "bus")
+      style: secondary
+      start: 56
+      end: 75
+    - source: clk_put
+      style: secondary
+      start: 166
+      end: 173
+    - source: c
+      style: secondary
+      start: 174
+      end: 175
+    - source: c
+      style: secondary
+      start: 174
+      end: 175
+    - source: |-
+        err:
+            clk_put(c);
+      style: secondary
+      start: 157
+      end: 177
+    - source: clk_put(c)
+      style: secondary
+      start: 166
+      end: 176
+    - source: |-
+        struct clk *f(struct device *dev) {
+            struct clk *c = clk_get(dev, "bus");
+            if (IS_BUSY(c)) return NULL;
+            if (clk_enable(c)) goto err;
+            return c;
+        err:
+            clk_put(c);
+            return ERR_PTR(-EIO);
+        }
       style: secondary
       start: 0
-      end: 59
-    - source: "err: return 0;"
+      end: 205
+    - source: "*c = clk_get(dev, \"bus\")"
       style: secondary
-      start: 43
-      end: 57
-    - source: if (x) { return 0; }
+      start: 51
+      end: 75
+    - source: struct clk *c = clk_get(dev, "bus");
       style: secondary
-      start: 22
-      end: 42
+      start: 40
+      end: 76
+    - source: if (IS_BUSY(c)) return NULL;
+      style: secondary
+      start: 81
+      end: 109
+  "void *f(int n) {\n    int fd = open(\"/dev/null\", 0);\n    if (fd == -1) goto out;\n    if (n) return NULL;\n    use(fd);\nout:\n    ctx_release(&fd);\n    return g(n);\n}":
+    labels:
+    - source: return NULL;
+      style: primary
+      start: 91
+      end: 103
+    - source: |-
+        out:
+            ctx_release(&fd);
+      style: secondary
+      start: 117
+      end: 143
+    - source: if (n) return NULL;
+      style: secondary
+      start: 84
+      end: 103
+    - source: fd
+      style: secondary
+      start: 25
+      end: 27
+    - source: open("/dev/null", 0)
+      style: secondary
+      start: 30
+      end: 50
+    - source: ctx_release
+      style: secondary
+      start: 126
+      end: 137
+    - source: fd
+      style: secondary
+      start: 139
+      end: 141
+    - source: fd
+      style: secondary
+      start: 139
+      end: 141
+    - source: |-
+        out:
+            ctx_release(&fd);
+      style: secondary
+      start: 117
+      end: 143
+    - source: ctx_release(&fd)
+      style: secondary
+      start: 126
+      end: 142
+    - source: |-
+        void *f(int n) {
+            int fd = open("/dev/null", 0);
+            if (fd == -1) goto out;
+            if (n) return NULL;
+            use(fd);
+        out:
+            ctx_release(&fd);
+            return g(n);
+        }
+      style: secondary
+      start: 0
+      end: 162
+    - source: fd = open("/dev/null", 0)
+      style: secondary
+      start: 25
+      end: 50
+    - source: int fd = open("/dev/null", 0);
+      style: secondary
+      start: 21
+      end: 51
+    - source: if (n) return NULL;
+      style: secondary
+      start: 84
+      end: 103
