@@ -4,21 +4,156 @@ id: c-bcryptgenrandom-length-unchecked-cast
 language: c
 severity: warning
 message: >-
-  BCryptGenRandom length argument is a bare identifier; check it is not
-  silently truncated to ULONG.
+  The length passed to BCryptGenRandom is wider than the ULONG parameter. A
+  length of 4 GiB or more is cut without a warning, and only part of the
+  buffer gets random bytes. Compare it with ULONG_MAX first, or fill the
+  buffer in pieces.
 note: >-
-  Syntactic only. Matches a literal BCryptGenRandom call whose third argument
-  is a bare identifier; the cast-wrapped form is not matched. Does not check
-  identifier types, so ULONG-typed variables will also match and need manual
-  review.
+  Reports a third argument that is a plain variable or parameter declared
+  in the same function as size_t or another 64-bit type, whatever the
+  handle and the flags are. ULONG and DWORD lengths are not reported, and
+  neither are an explicit cast, a variable whose first value is a constant
+  or a sizeof, and one that the function compares with a constant of at
+  least two digits, sets to a constant or takes from a minimum. The type
+  of a struct member is not known here, so buf->len is not reported. A
+  size_t is only cut in a 64-bit build, a uint64_t in every build. A test
+  against SIZE_MAX, or a ?: that picks the larger value, also counts as a
+  limit, although it is none. Reported in spite of being correct are a
+  length set to sizeof(b) / sizeof(b[0]) and one tested with (n >> 32) !=
+  0.
+utils:
+  # n > ULONG_MAX, n <= 0xffffffff, (ULONG)n != n, or n = min(..).
+  limited:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^([<>]=?|[!=]=)$'
+          - not:
+              has:
+                regex: '^[0-9]$'
+          - any:
+              - all:
+                  - has:
+                      pattern: $LEN
+                  - has:
+                      any:
+                        - matches: constant
+                        - kind: cast_expression
+                          has:
+                            field: value
+                            any:
+                              - pattern: $LEN
+                              - matches: constant
+              # (uint64_t)n > ULONG_MAX
+              - all:
+                  - has:
+                      kind: cast_expression
+                      has:
+                        field: value
+                        pattern: $LEN
+                  - has:
+                      matches: constant
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $LEN
+          - has:
+              field: value
+              any:
+                - matches: small-value
+                - matches: constant
+      - kind: assignment_expression
+        all:
+          # Not n += 16.
+          - has:
+              field: operator
+              regex: '^=$'
+          - has:
+              field: left
+              pattern: $LEN
+          - has:
+              field: right
+              any:
+                - matches: small-value
+                - matches: constant
+  # 65536, 64 * 1024, (1u << 30), ULONG_MAX, KEY_SIZE + 8 or sizeof(buf), but not 0.
+  constant:
+    any:
+      - regex: '^[(]*([1-9][0-9A-Fa-fxX]*[uUlL]*|[A-Z][A-Z0-9_]+)( *([*/]|<<|-|[+]) *([0-9][0-9A-Fa-fxX]*[uUlL]*|[A-Z][A-Z0-9_]+))*[)]*$'
+      - kind: number_literal
+        regex: '^0x'
+      - kind: sizeof_expression
+  # n > LIMIT ? LIMIT : n, or min(n, LIMIT).
+  small-value:
+    any:
+      - kind: conditional_expression
+        has:
+          field: condition
+          any:
+            - matches: order-test
+            - kind: parenthesized_expression
+              has:
+                matches: order-test
+      - kind: call_expression
+        has:
+          field: function
+          regex: '(?i)(^|_)min([^a-z]|$)'
+  # n > LIMIT, but not n > 0.
+  order-test:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[<>]=?$'
+      - not:
+          has:
+            regex: '^[0-9]$'
+  wide-declaration:
+    any:
+      - kind: parameter_declaration
+      - kind: declaration
+    all:
+      - has:
+          field: type
+          regex: '^(s?size_t|SS?IZE_T|u?int(64|ptr|max)_t|ptrdiff_t|U?INT64|U?INT_PTR|U?LONG(64|LONG|_PTR)|DWORD(64|LONG|_PTR)|(unsigned +)?(long +long( +int)?|__int64))$'
+      - has:
+          any:
+            - kind: identifier
+              pattern: $LEN
+            - kind: init_declarator
+              has:
+                field: declarator
+                pattern: $LEN
 rule:
-  pattern: 'BCryptGenRandom(NULL, $BUF, $LEN, 0)'
-  not:
-    pattern: 'BCryptGenRandom(NULL, $BUF, ($TYPE)$X, 0)'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^BCryptGenRandom$'
+    - has:
+        field: arguments
+        has:
+          kind: identifier
+          pattern: $LEN
+          nthChild: 3
+    - inside:
+        stopBy: end
+        kind: function_definition
+        all:
+          - has:
+              stopBy: end
+              matches: wide-declaration
+          - not:
+              has:
+                stopBy: end
+                matches: limited
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -26,4 +161,3 @@ metadata:
   cwe: 'CWE-197'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/197.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'BCryptGenRandom(NULL, buffer, (ULONG)(req->len), 0); (cast of a parenthesised operand parses as a call and is reported)'
