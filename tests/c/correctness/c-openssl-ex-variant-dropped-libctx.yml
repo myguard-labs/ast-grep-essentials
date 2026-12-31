@@ -51,6 +51,40 @@ valid:
     {
         return X509_new();
     }
+  - 'X509 *f(OSSL_LIB_CTX *libctx) { return libctx ? X509_new_ex(libctx, NULL) : X509_new(); }'
+  - |-
+    X509 *f(OSSL_LIB_CTX *libctx)
+    {
+        X509 *x;
+    #ifdef OLD_OPENSSL
+        x = X509_new();
+    #else
+        x = X509_new_ex(libctx, NULL);
+    #endif
+        return x;
+    }
+  - |-
+    X509 *f(OSSL_LIB_CTX *libctx)
+    {
+    #if OPENSSL_VERSION_NUMBER >= 0x30000000L
+        return X509_new_ex(libctx, NULL);
+    #else
+        return X509_new();
+    #endif
+    }
+  - |-
+    X509 *f(OSSL_LIB_CTX *libctx)
+    {
+    #if OPENSSL_VERSION_NUMBER >= 0x30000000L
+        return X509_new_ex(libctx, NULL);
+    #elif defined(OLD_API)
+        return X509_new();
+    #endif
+    }
+  - 'int f(OSSL_LIB_CTX *libctx, unsigned char *b) { return RAND_bytes_ex(libctx, b, 16, 0); }'
+  - |-
+    /* f(libctx) { X509_new(); } */
+    int x;
 invalid:
   - >-
     struct c { void *libctx; }; void *f(struct c *k) { (void)k->libctx; return
@@ -101,3 +135,23 @@ invalid:
         (void)libctx;
         return x;
     }
+  - 'int f(OSSL_LIB_CTX *libctx, unsigned char *b) { return RAND_bytes(b, 16); }'
+  - 'SSL_CTX *f(OSSL_LIB_CTX *libctx) { return SSL_CTX_new(TLS_method()); }'
+  - |-
+    X509 *f(OSSL_LIB_CTX *libctx)
+    {
+    #ifdef TRACE
+        trace(libctx);
+    #else
+        return X509_new();
+    #endif
+    }
+  - |-
+    X509 *g(OSSL_LIB_CTX *c) { return X509_new_ex(c, NULL); }
+    X509 *f(OSSL_LIB_CTX *libctx) { return X509_new(); }
+  - |-
+    #if A
+    int a;
+    #else
+    BN_CTX *f(OSSL_LIB_CTX *libctx) { return BN_CTX_new(); }
+    #endif

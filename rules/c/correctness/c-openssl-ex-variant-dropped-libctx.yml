@@ -4,38 +4,61 @@ id: c-openssl-ex-variant-dropped-libctx
 language: c
 severity: warning
 message: >-
-  This non-_ex OpenSSL constructor is called in a function that refers to a
-  library context (libctx or OSSL_LIB_CTX); consider the _ex variant so the
-  library context is passed.
+  This function has an OpenSSL library context, but this call always uses
+  the default one, so providers and settings of the own context are ignored.
+  Call the _ex form and pass the context.
 note: >-
-  Purely syntactic single-file check. It matches the literal call name
-  X509_new with zero arguments, only when the enclosing function definition
-  contains an identifier or field name spelled libctx or a type named
-  OSSL_LIB_CTX (parameter, local, member access). It does not verify that the
-  reference is the same object, that it is in scope at the call, or any runtime
-  or type information; a library context behind a macro or another name is
-  not recognized.
+  Matches a call of X509_new, X509_REQ_new, X509_CRL_new, X509_PUBKEY_new,
+  X509_STORE_CTX_new, PKCS7_new, CMS_ContentInfo_new, TS_RESP_CTX_new,
+  SSL_CTX_new, BN_CTX_new, BN_CTX_secure_new, RAND_bytes or RAND_priv_bytes
+  in a function that names libctx or OSSL_LIB_CTX. It does not check that
+  the context is set or belongs to the object. A call under an #if inside
+  the function that also holds an _ex form is skipped, and so is one in a ?:
+  that tests libctx. The same choice written with if and else is reported,
+  and so is a function that made its context the default with
+  OSSL_LIB_CTX_set0_default().
 rule:
-  pattern: 'X509_new()'
-  inside:
-    kind: function_definition
-    stopBy: end
-    has:
-      stopBy: end
-      any:
-        - kind: identifier
-          regex: '^libctx$'
-        - kind: field_identifier
-          regex: '^libctx$'
-        - kind: type_identifier
-          regex: '^OSSL_LIB_CTX$'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: identifier
+        regex: '^((X509|X509_REQ|X509_CRL|X509_PUBKEY|X509_STORE_CTX|PKCS7|CMS_ContentInfo|TS_RESP_CTX|SSL_CTX|BN_CTX|BN_CTX_secure)_new|RAND_bytes|RAND_priv_bytes)$'
+    - inside:
+        kind: function_definition
+        stopBy: end
+        has:
+          stopBy: end
+          any:
+            - kind: identifier
+              regex: '^libctx$'
+            - kind: field_identifier
+              regex: '^libctx$'
+            - kind: type_identifier
+              regex: '^OSSL_LIB_CTX$'
+    # An #if inside the function that has the _ex form in another branch.
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          any:
+            - kind: preproc_if
+            - kind: preproc_ifdef
+          regex: '(_new|_bytes)_ex\s*\('
+    # libctx ? X509_new_ex(libctx, NULL) : X509_new()
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          kind: conditional_expression
+          has:
+            field: condition
+            regex: '\blibctx\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'X509 *f(void *LC) { return X509_new(); }'
