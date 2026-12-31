@@ -4,14 +4,18 @@ id: c-tsrmls-dc-in-call-argument
 language: c
 severity: warning
 message: >-
-  Possible use of the declaration-form macro TSRMLS_DC as a call argument. Use
-  TSRMLS_CC when passing the thread-safe context.
+  TSRMLS_DC declares a parameter and is wrong in a call. To pass the
+  thread-safe context use TSRMLS_CC behind the last argument, or TSRMLS_C
+  when there is no other argument.
 note: >-
-  Matches a macro type specifier with a TSRMLS_DC type descriptor, or a call
-  argument list containing a TSRMLS_DC identifier immediately preceded by an
-  ERROR node. The first form can occur outside calls, and the second does not
-  require the identifier to be last. Macro definitions, types, and ZTS build
-  settings are not checked.
+  Matches a call with TSRMLS_DC among its arguments, also directly after a
+  string literal. TSRMLS_DC expands to a parameter declaration in a
+  thread-safe PHP 5 build, so the call does not compile there. Without ZTS
+  it expands to nothing, so the mistake stays hidden when it stands behind
+  the last argument. A macro of your own that takes TSRMLS_DC as an argument
+  is reported too. Not found after a cast, a dereference or a sum, as in g(a
+  + b TSRMLS_DC), because the parser attaches it to that expression. Macro
+  definitions are not checked.
 rule:
   any:
     - kind: macro_type_specifier
@@ -22,15 +26,18 @@ rule:
       has:
         field: arguments
         has:
-          kind: identifier
-          regex: '^TSRMLS_DC$'
-          follows:
-            kind: ERROR
-            stopBy: neighbor
+          any:
+            - kind: identifier
+              regex: '^TSRMLS_DC$'
+            # "my code" TSRMLS_DC parses as one joined string.
+            - kind: concatenated_string
+              has:
+                kind: identifier
+                regex: '^TSRMLS_DC$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
