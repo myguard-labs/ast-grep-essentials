@@ -18,7 +18,6 @@ valid:
   - >-
     int f(void *res, int type) { return zend_list_insert(res, /* resource type
     */ type); }
-invalid:
   - >-
     int f(void *manager, int le_pspell) { int ind = zend_list_insert(manager,
     le_pspell); return ind; }
@@ -30,3 +29,27 @@ invalid:
       rsrc = zend_list_insert( ptr , le );
       return rsrc;
     }
+  - 'int f(void *ptr, int le) { return zend_list_insert(ptr, le); }'
+  - 'ZEND_API zend_resource *f(void *ptr, int type) { zval *zv; zv = zend_list_insert(ptr, type); return Z_RES_P(zv); }'
+  - |-
+    static PHP_GINIT_FUNCTION(ext) { TSRMLS_CACHE_UPDATE(); }
+    int f(void *ptr, int le) { return zend_list_insert(ptr, le); }
+  - |-
+    /* PHP 7 needs no TSRMLS_CC here */
+    int f(void *ptr, int le) { return zend_list_insert(ptr, le); }
+  - |-
+    void f(void *ptr, zval *rv TSRMLS_DC) {
+    #if PHP_VERSION_ID >= 70000
+      zval *zv = zend_list_insert(ptr, le);
+    #else
+      int id = zend_list_insert(ptr, le TSRMLS_CC);
+    #endif
+    }
+  - 'int f(void *res, int type TSRMLS_DC) { return zend_list_insert(res, type, tsrm_ls); }'
+  - 'int f(void *res, int type TSRMLS_DC) { return zend_list_insert(res, (int) type TSRMLS_CC); }'
+invalid:
+  - 'int f(void *manager, int le_pspell TSRMLS_DC) { int ind = zend_list_insert(manager, le_pspell); return ind; }'
+  - 'PHP_FUNCTION(open) { TSRMLS_FETCH(); int id; id = zend_list_insert( ptr , le ); RETURN_RESOURCE(id); }'
+  - |-
+    static void g(int n TSRMLS_DC) { h(n TSRMLS_CC); }
+    void f(void *res, int le_type) { zend_list_insert(res, le_type); }
