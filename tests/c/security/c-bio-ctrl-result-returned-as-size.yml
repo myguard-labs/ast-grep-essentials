@@ -6,11 +6,28 @@ valid:
   - 'size_t pending(BIO *bio) { return BIO_ctrl_pending(bio); }'
   - 'int ok(BIO *bio) { if (BIO_ctrl(bio, BIO_CTRL_FLUSH, 0, NULL) <= 0) return 0; return 1; }'
   - 'size_t pending(BIO *bio) { long r = BIO_ctrl(bio, BIO_CTRL_WPENDING, 0, NULL); return r > 0 ? (size_t)r : 0; }'
-
+  - 'ssize_t f(BIO *b) { return BIO_ctrl(b, 10, 0, NULL); }'
+  - 'long f(BIO *b) { return BIO_ctrl(b, BIO_CTRL_FLUSH, 0, NULL); }'
+  - 'int f(BIO *b) { return (int)BIO_ctrl(b, BIO_CTRL_FLUSH, 0, NULL); }'
+  - 'size_t f(BIO *b) { long r = BIO_ctrl(b, 10, 0, NULL); return r > 0 ? (size_t)r : 0; }'
+  - 'size_t f(BIO *b) { return BIO_ctrl_pending(b); }'
+  - 'size_t f(BIO *b) { return BIO_ctrl(b, 10, 0, NULL) > 0; }'
+  - 'unsigned char *f(BIO *b) { return BIO_ctrl(b, 1, 0, NULL); }'
+  - 'void f(void) { puts("return BIO_ctrl(b, 10, 0, NULL);"); /* size_t: return BIO_ctrl(b, 10, 0, NULL); */ }'
+  - 'size_t f(BIO *b) { return my_BIO_ctrl(b, 10, 0, NULL); }'
 invalid:
   - >-
     size_t pending(BIO *bio) { return BIO_ctrl(bio, BIO_CTRL_PENDING, 0, NULL);
     }
   - 'size_t wpending(BIO *bio) { return BIO_ctrl(bio, BIO_CTRL_WPENDING, 0, NULL); }'
-  - 'unsigned long ctl(BIO *b, int cmd, long larg, void *parg) { return BIO_ctrl(b, cmd, larg, parg); }'
   - 'unsigned int ctl32(BIO *b, int cmd) { return BIO_ctrl(b, cmd, 0, NULL); }'
+  - 'apr_size_t f(BIO *b) { return BIO_ctrl(b, 10, 0, NULL); }'
+  - 'DWORD f(BIO *b) { return (DWORD)BIO_ctrl(b, 10, 0, NULL); }'
+  - 'size_t f(BIO *b) { return BIO_ctrl(b, BIO_CTRL_PENDING, 0, NULL); }'
+  - 'unsigned long f(BIO *b, int c) { return BIO_ctrl(b, c, 0, NULL); }'
+  - 'size_t f(BIO *b) { return (size_t)BIO_ctrl(b, BIO_CTRL_PENDING, 0, NULL); }'
+  - 'static size_t f(BIO *b) { if (b) { return BIO_ctrl(b, BIO_CTRL_WPENDING, 0, NULL); } return 0; }'
+  - 'uint32_t f(BIO *b) { return (BIO_ctrl(b, 1, 0, NULL)); }'
+  - 'unsigned f(BIO *b) { return BIO_ctrl(b, 1, 0, NULL); }'
+  - 'unsigned long ctl(BIO *b, int cmd, long n, void *p) { return BIO_ctrl(b, cmd, n, p); }'
+  - 'UINT f(BIO *b) { return ((UINT)BIO_ctrl(b, 10, 0, NULL)); }'
