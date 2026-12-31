@@ -26,6 +26,7 @@ valid:
   - >-
     ngx_int_t f(ngx_http_request_t *r, ngx_int_t rc, ngx_int_t other) {
     ngx_http_finalize_request(r, rc); done: return other; }
+  - 'ngx_int_t f(ngx_http_request_t *r) { r->main->count++; ngx_http_finalize_request(r, NGX_DONE); return NGX_DONE; }'
 invalid:
   - >-
     ngx_int_t f(ngx_http_request_t *r, ngx_int_t rc) {
@@ -43,3 +44,6 @@ invalid:
   - >-
     ngx_int_t f(ngx_http_request_t *r, ngx_int_t rc) {
     ngx_http_finalize_request(r, rc); done: return (rc); }
+  - 'ngx_int_t f(ngx_http_request_t *r) { ngx_http_finalize_request(r, NGX_ERROR); return NGX_ERROR; }'
+  - |-
+    static ngx_int_t demo_send(ngx_http_request_t *r, ngx_int_t rc) { ngx_http_finalize_request(r, rc); ngx_log_debug0(NGX_LOG_DEBUG_HTTP, r->connection->log, 0, "done"); return rc; }

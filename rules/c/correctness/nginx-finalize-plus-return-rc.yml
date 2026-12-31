@@ -7,12 +7,15 @@ message: >-
   A status identifier passed to ngx_http_finalize_request is also returned
   later in the same block. Check whether the enclosing function's return value
   triggers another finalization.
-note: |-
-  This syntactic advisory matches a finalize call followed by a sibling return
-  of the same identifier, optionally wrapped in redundant parentheses. Either
-  statement may carry a single goto label. It does not establish handler
-  registration, unchanged status values, reachability, or double finalization
-  at runtime.
+note: >-
+  This syntactic advisory matches a finalize call followed by a sibling
+  return of the same identifier, optionally wrapped in redundant
+  parentheses. Either statement may carry a single goto label. NGX_DONE is
+  skipped: it drops one reference, which is the usual end of a handler that
+  took one with r->main->count++. Without that reference the request can be
+  freed too early; the rule does not check this. It does not establish
+  handler registration, unchanged status values, reachability, or double
+  finalization at runtime.
 rule:
   all:
     - any:
@@ -40,10 +43,12 @@ rule:
 constraints:
   RC:
     kind: identifier
+    not:
+      regex: '^NGX_DONE$'
 metadata:
-  rule_modified_at: '2026-09-26'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-09-26'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-09-06'
   source: MyGuard
   modified_by: MyGuard
