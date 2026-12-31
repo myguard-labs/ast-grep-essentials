@@ -9,6 +9,21 @@ valid:
   - "static int cmp(long a, long b) { return (int)(a > b) - (int)(a < b); }"
   - "static int cmp(const char *a, const char *b) { return strcmp(a, b); }"
   - "static int cmp(long a, long b) { return a == b ? 0 : (a < b ? -1 : 1); }"
+  - 'int my_icmp(const char *a, const char *b) { int c1, c2; do { c1 = tolower(*a++); c2 = tolower(*b++); } while (c1 && c1 == c2); return c1 - c2; }'
+  - 'int cmp(int a, int b) { return (a > b) - (a < b); }'
+  - 'size_t used(char *p, char *start) { return p - start; }'
+  - 'int my_strcmp(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a - *b; }'
+  - 'int my_strcmp(const char *a, const char *b) { return *(const unsigned char *)a - *(const unsigned char *)b; }'
+  - 'int icmp(const char *a, const char *b) { int c1 = tolower(*a); return tolower(*a) - tolower(*b); }'
+  - 'int left(struct buf *b) { return b->size - b->used; }'
+  - 'static int cmp(uint8_t a, uint8_t b) { return a - b; }'
+  - 'int compress(char *p, char *start) { return p - start; }'
+  - 'int cmp(const char *a, const char *b) { return a[0] - b[0]; }'
+  - 'void f(void) { puts("return a - b;"); /* int cmp(int a, int b) { return a - b; } */ }'
+  - 'ptrdiff_t cmp(char *a, char *b) { return a - b; }'
+  - 'static int by(const void *x, const void *y) { short a = *(short *)x; short b = *(short *)y; return a - b; }'
+  - 'static int copy(void *a, void *b, int n, int m) { return n - m; }'
+  - 'int cmp(int a, int b) { return a + b; }'
 invalid:
   - |-
     static int cmp_long(long a, long b)
@@ -18,3 +33,14 @@ invalid:
   - "static int cmp(int x, int y) { return x - y; }"
   - "static int cmp(int len1, int len2) { if (len1 != len2) return len1 - len2; return 0; }"
   - "static int cmp(int a, int b) { int r; return a - b; }"
+  - 'int cmp(int a, int b) { return a - b; }'
+  - 'int cmp(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }'
+  - 'static int by_id(const void *x, const void *y) { const struct s *a = x, *b = y; return a->id - b->id; }'
+  - 'int cmp_len(size_t l1, size_t l2) { return (int)(l1 - l2); }'
+  - 'static int id_compare(struct s **a, struct s **b) { return (*a)->id - (*b)->id; }'
+  - 'static int by_v(const void *x, const void *y) { int a = *(int *)x; int b = *(int *)y; return (a - b); }'
+  - 'int cmp(int c1, int c2) { return c1 - c2; }'
+  - 'static int order(const int *a, const int *b) { return (*a) - (*b); }'
+  - 'static int v_sort(int *a, int *b) { return a[0] - b[0]; }'
+  - 'int cmp(const struct S *a, const struct S *b) { return a->len - b->len; }'
+  - 'static struct s *f(void); static int by(const void *x, const void *y, void *arg) { const struct s *a = x, *b = y; return a->n - b->n; }'

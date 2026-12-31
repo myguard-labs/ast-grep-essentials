@@ -2,26 +2,139 @@
 
 id: c-compare-by-subtraction
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Comparator returns a difference of the same member from two pointers;
-  subtraction can overflow or truncate. Use explicit comparisons.
+  Deprecated rule ID; use c-comparator-subtraction-overflow. Both report a
+  comparison function that returns a difference.
 note: >-
-  Syntactic match only on a return of a->f - b->f through pointer member
-  access with the same member name; does not check types, overflow ranges, or
-  whether the function is used as a sort comparator.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-comparator-subtraction-overflow and do not emit this
+  rule.
+utils:
+  narrow-name:
+    all:
+      - kind: identifier
+      - pattern: $X
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            any:
+              - kind: parameter_declaration
+              - kind: declaration
+            all:
+              - has:
+                  field: type
+                  regex: '^((un)?signed\s+)?(char|short)(\s+int)?$|^(u?int(8|16)_t|u_?char|u_?short|u8|u16|bool|_Bool|Bytef?|zend_uchar|double|float)$'
+              - has:
+                  stopBy: end
+                  kind: identifier
+                  pattern: $X
+  # c1 = tolower(*a); c2 = tolower(*b); return c1 - c2; as a string comparison does
+  character:
+    all:
+      - kind: identifier
+      - pattern: $X
+      - regex: '^u?ch?([0-9]|a|b)?$'
+      - not:
+          inside:
+            stopBy: end
+            kind: function_definition
+            has:
+              stopBy: end
+              kind: parameter_declaration
+              has:
+                stopBy: end
+                kind: identifier
+                pattern: $X
+  # A value whose type the function does not show to be narrower than int.
+  operand:
+    all:
+      - any:
+          - kind: identifier
+          - kind: field_expression
+          - kind: subscript_expression
+          - kind: pointer_expression
+            has:
+              field: operator
+              regex: '^[*]$'
+          - kind: parenthesized_expression
+            has:
+              matches: operand
+      - not:
+          matches: narrow-name
+      - not:
+          matches: character
+      - not:
+          any:
+            - kind: pointer_expression
+            - kind: subscript_expression
+            - kind: parenthesized_expression
+          has:
+            stopBy: end
+            matches: narrow-name
+      - not:
+          regex: '\b(char|short|u?int(8|16)_t|u_?char|double|float)\b'
+  comparator-declarator:
+    kind: function_declarator
+    any:
+      - has:
+          field: declarator
+          regex: '(?i)(cmp|compar|collat|sort|(^|_)(comp|order)(_|$))'
+      # int f(const void *a, const void *b)
+      - has:
+          field: parameters
+          all:
+            - has:
+                nthChild: 1
+                regex: 'void\s*[*]'
+            - has:
+                nthChild: 2
+                regex: 'void\s*[*]'
+            - not:
+                has:
+                  nthChild: 4
+  difference:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^-$'
+          - has:
+              field: left
+              matches: operand
+          - has:
+              field: right
+              matches: operand
+      - kind: parenthesized_expression
+        has:
+          matches: difference
+      - kind: cast_expression
+        has:
+          field: value
+          matches: difference
 rule:
-  pattern: 'return $A->$F - $B->$F;'
+  kind: return_statement
+  all:
+    - has:
+        matches: difference
+    - inside:
+        stopBy: end
+        kind: function_definition
+        all:
+          - has:
+              field: declarator
+              matches: comparator-declarator
+          - not:
+              has:
+                field: type
+                regex: '^(size_t|ptrdiff_t|double|float)$'
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  deprecated_alias_of: c-comparator-subtraction-overflow
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-190'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int cmp(struct S a, struct S b) { return a.k - b.k; }"
