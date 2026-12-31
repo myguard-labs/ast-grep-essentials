@@ -2,38 +2,104 @@
 
 id: c-param-buffer-nul-write-in-place
 language: c
-severity: warning
+severity: info
 message: >-
-  NUL stored at a length-minus-one index in a function taking a writable char
-  pointer parameter; this may mutate the caller's buffer.
+  This cuts off the last character of a string that belongs to the caller.
+  If the length is 0, it writes before the start of the buffer. Check for 0
+  first, and make sure that the caller expects the change.
 note: >-
-  Syntactic only; does not verify the indexed name is the parameter itself, so
-  it can match a different pointer in the same function.
+  Matches a NUL at index N - 1 of a parameter that is a writable pointer
+  to char or unsigned char. An index named after a size or capacity, one
+  that uses sizeof, and a buffer that a call such as strncpy filled
+  earlier in the block are skipped, because that is the usual end of an
+  output buffer. Only the character literal is seen, not a plain 0.
+  Whether N is tested before is not checked. After such a call a length
+  from strlen kept in a variable, or the count that read returned, is not
+  reported either.
+utils:
+  fills:
+    kind: call_expression
+    any:
+      - all:
+          - has:
+              field: function
+              regex: '^(str[nl]?(cpy|cat)|stpncpy|mem(cpy|move|set)|v?snprintf|f?gets|fread|gethostname)$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                matches: buffer
+      - all:
+          - has:
+              field: function
+              regex: '^(p?read|recv|readlink|strerror_r)$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 2
+                matches: buffer
+  buffer:
+    any:
+      - pattern: $A
+      - kind: cast_expression
+        has:
+          field: value
+          pattern: $A
 rule:
   all:
-    - pattern: '$A[$N - 1] = ''\0'''
+    - pattern: "$A[$N - 1] = '\\0'"
+    # strncpy(s, from, n); then the NUL ends a buffer that was just filled.
+    # s[strlen(s) - 1] is the last character also after such a call.
+    - any:
+        - regex: strlen
+        - not:
+            inside:
+              stopBy:
+                kind: function_definition
+              not:
+                kind: function_definition
+              follows:
+                stopBy: end
+                has:
+                  stopBy: end
+                  matches: fills
     - inside:
         stopBy: end
         kind: function_definition
         has:
-          stopBy: end
+          stopBy:
+            kind: compound_statement
           kind: parameter_declaration
           all:
             - has:
                 field: type
-                regex: '^char$'
+                regex: '^((un)?signed\s+)?char$|^u_?char$'
             - has:
-                kind: pointer_declarator
+                field: declarator
+                any:
+                  - kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: $A
+                  - kind: array_declarator
+                    has:
+                      field: declarator
+                      pattern: $A
             - not:
                 has:
                   kind: type_qualifier
+                  regex: '^const$'
+constraints:
+  A:
+    kind: identifier
+  N:
+    not:
+      regex: '(?i)(si[z]|max|cap(acity)?\b|_sz\b|\bsz\b|buf_?len)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(unsigned char *s, int n) { s[n - 1] = ''\0''; }'

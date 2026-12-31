@@ -20,6 +20,31 @@ valid:
       t[n - 1] = '\0';
       free(t);
     }
+  - |-
+    void f(char *s, const char *t, size_t n) { strncpy(s, t, n); if (n > 0) s[n - 1] = '\0'; }
+  - |-
+    void f(unsigned char *s, const char *t, size_t n) { strncpy((char *)s, t, n); s[n - 1] = '\0'; }
+  - |-
+    void f(char *s, int fd, size_t n) { read(fd, s, n); s[n - 1] = '\0'; }
+  - |-
+    void f(char *s, size_t buflen) { fill(s); s[buflen - 1] = '\0'; }
+  - |-
+    void f(char *s, const char *t, size_t len) { strncpy(s, t, len); s[len - 1] = '\0'; }
+  - |-
+    void f(char *s, size_t capacity) { fill(s); s[capacity - 1] = '\0'; }
+  - |-
+    void f(char *s) { fill(s); s[IFNAMSIZ - 1] = '\0'; }
+  - |-
+    /* char *s: s[n - 1] = 0; */
+    int x;
+  - |-
+    static void trim(char *s, size_t n) { char t[64]; copy(t, s, n); t[n - 1] = '\0'; }
+  - |-
+    static int read_line(char *buf, size_t size) { fill(buf, size); buf[size - 1] = '\0'; return 0; }
+  - |-
+    static int read_line(char *buf, size_t buf_sz) { fill(buf, buf_sz); buf[buf_sz - 1] = '\0'; return 0; }
+  - |-
+    static void trim(char **s, size_t n) { s[n - 1] = '\0'; }
 invalid:
   - 'static void trim(char *s, size_t n) { s[n - 1] = ''\0''; }'
   - |-
@@ -31,3 +56,18 @@ invalid:
     static void lastline(char *buf, size_t len) {
       if (len > 0) buf[len - 1] = '\0';
     }
+  - |-
+    int f(char *s, int n, FILE *fp) { if (!fgets(s, n, fp)) return -1; s[strlen(s) - 1] = '\0'; return 0; }
+  - |-
+    void f(char *s, char *old, size_t n) { memcpy(old, s, n); s[n - 1] = '\0'; }
+  - |-
+    void g(char *s, const char *t, size_t n) { strncpy(s, t, n); }
+    void f(char *s, size_t n) { s[n - 1] = '\0'; }
+  - |-
+    void f(unsigned char *s, int n) { s[n - 1] = '\0'; }
+  - |-
+    void f(u_char *s, int n) { s[n - 1] = '\0'; }
+  - |-
+    void f(char s[], int n) { s[n - 1] = '\0'; }
+  - |-
+    void f(char *restrict s, int n) { s[n - 1] = '\0'; }
