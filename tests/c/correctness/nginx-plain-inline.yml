@@ -5,6 +5,28 @@ valid:
 - '/* static inline void f(void) {} */'
 - 'const char *s = "static inline void f(void) {}";'
 - '#define inline_wrapper(x) (x)'
-invalid:
 - 'static inline void f(void) {}'
 - 'inline int f(int x);'
+- |-
+  /* taken from ngx_string.c */
+  static inline int f(int c) { return c | 0x20; }
+- |-
+  #include <ngx_core.h>
+  static ngx_inline int f(int c) { return c | 0x20; }
+- |-
+  #include <ngx_core.h>
+  /* static inline void old(void) {} */
+  static const char *s = "static inline void f(void) {}";
+  static __inline int f(int c) { return c | 0x20; }
+  static __inline__ int g(int c) { return c & 0xdf; }
+invalid:
+  - |-
+    #include <ngx_core.h>
+    static inline void f(void) {}
+  - |-
+    #include "ngx_http_foo.h"
+    inline int f(int x);
+  - 'static inline ngx_int_t f(ngx_log_t *log) { return NGX_OK; }'
+  - |-
+    #include <nginx.h>
+    static inline int f(void) { return 1; }

@@ -3,15 +3,30 @@
 id: nginx-plain-inline
 language: c
 severity: info
-message: Plain inline is used where nginx requires the ngx_inline macro.
+message: >-
+  Plain inline is used where nginx code by convention uses the ngx_inline
+  macro.
 note: >-
-  This is an nginx portability and style check. It matches the literal C
-  storage-class specifier inline without deciding whether the file is part of
-  nginx; scope the C rule pack to nginx and nginx-module sources.
+  Portability and style check; the code compiles the same with a modern
+  compiler, because ngx_inline is defined as inline there. __inline and
+  __inline__ are not reported. Only files that include an nginx, Angie or
+  freenginx header or contain a name like ngx_..._t are checked; a mention
+  in a comment counts too. In a file that also builds without nginx, plain
+  inline in the other #if branch is correct but still reported.
 rule:
-  kind: storage_class_specifier
-  regex: '^inline$'
+  all:
+    - kind: storage_class_specifier
+      regex: '^inline$'
+    - inside:
+        stopBy: end
+        not:
+          inside:
+            regex: '^'
+        regex: '(?m)^[ \t]*#[ \t]*include[ \t]*[<"]([^<>"\n]*/)?(ngx_[^<>"\n]*|nginx|angie|freenginx|nchan_module)\.h[>"]|\bngx_[a-z0-9_]+_t\b'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-09'
   source: 'MyGuard'
   modified_by: 'MyGuard'
