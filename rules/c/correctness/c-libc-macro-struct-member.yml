@@ -2,23 +2,33 @@
 
 id: c-libc-macro-struct-member
 language: c
-severity: warning
+severity: info
 message: >-
-  Struct or union member name matches a libc name that is often defined as a
-  macro; feature-test macros may rewrite it.
+  This member has the name of a system call or errno, which some C libraries
+  define as a macro. The macro then also rewrites the member. Pick another
+  name, such as open_fn.
 note: >-
-  Matches member names syntactically only. It does not check whether any macro
-  is actually defined in the build.
+  In glibc and musl errno is a macro once errno.h is included, so a member
+  with that name does not compile. glibc can define open as open64 and stat
+  as stat64, and other systems and wrapper headers redefine more of these
+  names. If every file sees the same macro the member still works; the
+  trouble starts when only some files include the header, or when the macro
+  takes arguments and the member is called. Matches names only and does not
+  look for the macro. Only open, close, read, write, stat, fstat, lstat,
+  mkdir, rmdir and errno are checked.
 rule:
   kind: field_identifier
-  regex: '^(open|close|get|put|read|write|stat)$'
+  regex: '^(open|close|read|write|stat|fstat|lstat|mkdir|rmdir|errno)$'
   inside:
     kind: field_declaration
     stopBy: end
+  not:
+    inside:
+      kind: function_declarator
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

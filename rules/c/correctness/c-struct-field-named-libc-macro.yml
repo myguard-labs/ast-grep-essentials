@@ -2,23 +2,25 @@
 
 id: c-struct-field-named-libc-macro
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  A struct field is named like a libc/CRT function that may be defined as a
-  macro, so the member name can be expanded by the preprocessor.
+  Deprecated rule ID; use c-libc-macro-struct-member. This member has the
+  name of a system call or errno, which some C libraries define as a macro.
 note: >-
-  Single-file syntactic check on field declarator names only; it does not
-  verify that the platform actually defines the name as a macro, nor resolve
-  includes or macro definitions.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-libc-macro-struct-member and do not emit this rule.
 rule:
-  kind: field_declaration
-  has:
-    field: declarator
-    regex: '\b(mkdir|rmdir)\b'
+  kind: field_identifier
+  regex: '^(open|close|read|write|stat|fstat|lstat|mkdir|rmdir|errno)$'
+  inside:
+    kind: field_declaration
+    stopBy: end
+  not:
+    inside:
+      kind: function_declarator
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-libc-macro-struct-member
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
