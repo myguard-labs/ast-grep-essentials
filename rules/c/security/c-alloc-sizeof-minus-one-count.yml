@@ -4,24 +4,243 @@ id: c-alloc-sizeof-minus-one-count
 language: c
 severity: warning
 message: >-
-  Size expression multiplies sizeof by (identifier - 1), which underflows when
-  the identifier is zero.
+  The size is computed from the count minus one. If the count is 0, an
+  unsigned count wraps around and a signed one becomes negative, so the size
+  is far too large or smaller than the header it is added to. Check that the
+  count is at least 1 first.
 note: >-
-  Matches the syntactic shape only; does not determine whether the identifier
-  can be zero or whether the result is used for allocation.
+  Reports sizeof(...) multiplied by (n - 1), in either order, for a variable
+  n. It stays silent when an enclosing if, loop or ?: requires n to be
+  larger than something or not 0 in the branch that holds the expression,
+  when an earlier if that finds n too small leaves the block or sets n,
+  after an assertion or another call statement with such a test as argument,
+  and when the name is an upper-case constant. A test for too large a count,
+  such as n > 100, or one that still allows 0, such as n < 0, does not
+  silence it. A test that silences it does so even when the condition has
+  other parts, such as n == 0 && strict, although 0 can then still pass.
+  Also common for a header that ends in an array of one element, where it is
+  correct as long as n is never 0. It does not check how the size is used.
+utils:
+  count-positive:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^>$'
+          - has:
+              field: right
+              not:
+                regex: '^[(]? *-'
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^>=$'
+          - has:
+              field: right
+              not:
+                regex: '^[(]?0[uUlL]*[)]?$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^<$'
+          - has:
+              field: left
+              not:
+                regex: '^[(]? *-'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^<=$'
+          - has:
+              field: left
+              not:
+                regex: '^[(]?0[uUlL]*[)]?$'
+      - pattern: '$N != 0'
+      - pattern: '0 != $N'
+      - pattern: '$N && $_'
+      - pattern: '$_ && $N'
+      - kind: parenthesized_expression
+        pattern: ($N)
+  count-too-small:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^<$'
+          - has:
+              field: right
+              not:
+                regex: '^[(]?0[uUlL]*[)]?$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^<=$'
+          - has:
+              field: right
+              not:
+                regex: '^[(]? *-'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^>$'
+          - has:
+              field: left
+              not:
+                regex: '^[(]?0[uUlL]*[)]?$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $N
+          - has:
+              field: operator
+              regex: '^>=$'
+          - has:
+              field: left
+              not:
+                regex: '^[(]? *-'
+      - pattern: '$N == 0'
+      - pattern: '0 == $N'
+      - pattern: '!$N'
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - kind: expression_statement
+        has:
+          pattern: $N = $_
+      - kind: expression_statement
+        has:
+          kind: call_expression
+          has:
+            field: function
+            regex: '(?i)^_*(exit|abort|errx?|verrx?|die|panic|usage|fatal[a-z_]*|[a-z_]+_(exit|abort|die|panic|fatal))$'
 rule:
-  pattern: '$A * ($N - 1)'
+  any:
+    - pattern: '$A * ($N - 1)'
+    - pattern: '($N - 1) * $A'
+  not:
+    any:
+      - inside:
+          stopBy: end
+          field: consequence
+          any:
+            - kind: if_statement
+            - kind: conditional_expression
+          has:
+            field: condition
+            any:
+              - pattern: $N
+              - matches: count-positive
+              - has:
+                  stopBy: end
+                  matches: count-positive
+      - inside:
+          stopBy: end
+          field: alternative
+          any:
+            - kind: if_statement
+            - kind: conditional_expression
+          has:
+            field: condition
+            any:
+              - matches: count-too-small
+              - has:
+                  stopBy: end
+                  matches: count-too-small
+      - inside:
+          stopBy: end
+          field: body
+          any:
+            - kind: while_statement
+            - kind: for_statement
+          has:
+            field: condition
+            any:
+              - pattern: $N
+              - matches: count-positive
+              - has:
+                  stopBy: end
+                  matches: count-positive
+      - inside:
+          stopBy: end
+          field: condition
+          has:
+            field: condition
+            has:
+              stopBy: end
+              matches: count-positive
+      - inside:
+          stopBy: end
+          any:
+            - follows:
+                stopBy: end
+                kind: if_statement
+                all:
+                  - has:
+                      field: condition
+                      has:
+                        stopBy: end
+                        matches: count-too-small
+                  - has:
+                      field: consequence
+                      any:
+                        - matches: leaves
+                        - has:
+                            matches: leaves
+            - follows:
+                stopBy: end
+                kind: expression_statement
+                has:
+                  kind: call_expression
+                  has:
+                    field: arguments
+                    has:
+                      stopBy: end
+                      matches: count-positive
 constraints:
   A:
     kind: sizeof_expression
   'N':
     kind: identifier
+    not:
+      regex: '^[A-Z][A-Z0-9_]*$'
 metadata:
   todo_cases:
     - "void *f(int n) { return malloc((n - 1) * sizeof(int)); }"
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
