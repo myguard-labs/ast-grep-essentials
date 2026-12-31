@@ -4,31 +4,60 @@ id: c-normalize-carry-strict-greater
 language: c
 severity: warning
 message: >-
-  Carry normalization uses a strict > comparison; a value exactly equal to N
-  is left unnormalized. Consider >=.
+  A value that is exactly equal to the limit is not carried over here,
+  because the test uses > instead of >=. 60 seconds stay 60 seconds instead
+  of becoming one minute.
 note: >-
-  Matches only the literal syntax of one if statement whose condition and body
-  use the same lvalue text and literal text. It does not resolve types,
-  aliasing, or surrounding guards.
+  Matches an if or a while that tests X > N and subtracts the same N from
+  the same X, where N is a usual base for carrying: 10, 12, 24, 60, 100,
+  256, 360, 1000, 1024, 3600, 65536, 86400, a million or a billion. A while
+  with a power of ten, 256, 1024 or 65536 is skipped, because it mostly
+  handles blocks of that size. If X counts from 1, such as an hour from 1 to
+  12, > is correct, but it is reported too.
+utils:
+  subtracts:
+    kind: expression_statement
+    has:
+      any:
+        - pattern: '$L -= $N'
+        - pattern: '$L = $L - $N'
 rule:
-  kind: if_statement
-  all:
-    - has:
-        field: condition
-        has:
-          pattern: '$L > $N'
-    - has:
+  any:
+    - kind: if_statement
+      has:
         field: consequence
+        any:
+          - matches: subtracts
+          - kind: compound_statement
+            has:
+              matches: subtracts
+    - kind: while_statement
+      has:
+        field: body
+        any:
+          - matches: subtracts
+          - kind: compound_statement
+            has:
+              matches: subtracts
+      # Not blocks of a fixed size, as in while (left > 256) { write(256); left -= 256; }.
+      not:
         has:
-          pattern: '$L -= $N'
-          stopBy: end
+          field: condition
+          regex: '\b(10+|256|1024|65536)[uUlL]*\b'
+  has:
+    field: condition
+    has:
+      any:
+        - pattern: '$L > $N'
+        - pattern: '$N < $L'
 constraints:
   'N':
     kind: number_literal
+    regex: '^(12|24|60|256|360|1024|3600|65536|86400|10{1,3}|1000000|1000000000)[uUlL]*$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
