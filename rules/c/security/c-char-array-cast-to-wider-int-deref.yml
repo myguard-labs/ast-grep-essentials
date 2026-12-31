@@ -2,32 +2,61 @@
 
 id: c-char-array-cast-to-wider-int-deref
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  A char array is cast to a wider integer pointer and dereferenced, reading
-  its bytes as an integer.
+  Deprecated rule ID; use c-byte-pointer-cast-scalar-deref. Both report a
+  byte buffer that is read or written through a cast to a wider integer
+  pointer.
 note: >-
-  Purely syntactic check for a literal char-array identifier cast to an
-  integer pointer and dereferenced; it does not resolve declared types,
-  aliasing, alignment, or endianness.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-byte-pointer-cast-scalar-deref and do not emit this
+  rule.
 rule:
-  pattern: '*(int *) $ARR'
-  inside:
-    kind: compound_statement
-    stopBy: end
+  kind: pointer_expression
+  regex: '^[*]'
+  has:
+    field: argument
+    any:
+      - matches: scalar-pointer-cast
+      - kind: parenthesized_expression
+        has:
+          matches: scalar-pointer-cast
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+  # sizeof does not evaluate the dereference.
+  not:
+    inside:
+      kind: sizeof_expression
+      stopBy: end
+utils:
+  scalar-pointer-cast:
+    kind: cast_expression
+    # A fixed address, as in register access, is not a byte pointer.
+    not:
+      has:
+        field: value
+        regex: '^[(\s]*(\([A-Za-z_]\w*(\s+\w+)*[\s*]*\)\s*)?[(\s]*(0[xX][0-9a-fA-F]{5}|[0-9]\w*[\s)]*$)'
     has:
-      pattern: 'char $ARR[$$$DIMS];'
+      field: type
+      kind: type_descriptor
+      all:
+        - has:
+            field: type
+            regex: >-
+              ^((unsigned|signed|short|long|int)(\s+(unsigned|signed|short|long|int))*|(long\s+)?double|float|u?int(16|32|64)_t|s?size_t|u?intptr_t|ptrdiff_t)$
+        - has:
+            field: declarator
+            kind: abstract_pointer_declarator
+            not:
+              has:
+                kind: abstract_pointer_declarator
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  deprecated_alias_of: c-byte-pointer-cast-scalar-deref
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-843|CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/843.html|https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(void) { char b[4]; int n = *(long *) b; }"
-    - "void f(void) { unsigned char b[4]; int n = *(int *) b; }"
