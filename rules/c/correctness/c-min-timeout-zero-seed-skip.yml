@@ -4,19 +4,29 @@ id: c-min-timeout-zero-seed-skip
 language: c
 severity: warning
 message: >-
-  Minimum-search loop seeds the accumulator on the first iteration, then
-  updates only when nswait > 0 && nswait < wait. A zero seed is never
-  replaced.
+  This search for the smallest value takes the first one without a test and
+  later skips zeros. If the first value is 0, it is never replaced, because
+  no positive value is smaller. Treat a stored 0 as not set, or start from
+  the largest possible value and skip every 0.
 note: >-
-  Matches the literal if/else-if shape only; it does not verify the loop
-  context, types, or whether the seed can actually be zero.
+  Matches the literal shape if (i == 0) { best = n; } else if (n > 0 && n <
+  best) { best = n; }, also with the two tests swapped, with n != 0 as the
+  first test, or without braces in the written order. It does not check the
+  loop around it or whether the first value can be 0.
 rule:
-  pattern: |
-    if ($I == 0) { $W = $N; } else if ($N > 0 && $N < $W) { $W = $N; }
+  any:
+    - pattern: |
+        if ($I == 0) { $W = $N; } else if ($N > 0 && $N < $W) { $W = $N; }
+    - pattern: |
+        if ($I == 0) { $W = $N; } else if ($N < $W && $N > 0) { $W = $N; }
+    - pattern: |
+        if ($I == 0) { $W = $N; } else if ($N != 0 && $N < $W) { $W = $N; }
+    - pattern: |
+        if ($I == 0) $W = $N; else if ($N > 0 && $N < $W) $W = $N;
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
