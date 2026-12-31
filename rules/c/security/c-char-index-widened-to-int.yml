@@ -4,45 +4,114 @@ id: c-char-index-widened-to-int
 language: c
 severity: warning
 message: >-
-  Plain char pointer element is initialized into an int without an unsigned
-  char cast; bytes above 0x7f may become negative.
+  A plain char can be signed. A byte of 0x80 or higher then becomes a
+  negative int, which reads before a table when it is used as an index, and
+  is not allowed for isalpha() and the like. Convert first: int c =
+  (unsigned char)s[i].
 note: >-
-  Syntactic single-file check only. It matches a declaration whose initializer
-  is a direct subscript of an identifier with no cast; it does not verify that
-  the pointer is char-typed or that the value is used in a way that matters.
+  Reports int c = s[i] when s is declared as plain char * or char [] in the
+  function, at file level, or as a member with that name in a struct of the
+  same file. A member or array whose declaration is not in the file is not
+  reported. The rule does not check how c is used: comparing it with an
+  ASCII character is safe. int c = *s, v[i][j] with a char **v, and a later
+  assignment are not reported. It can also report an array of int that has
+  the name of a char * parameter in a prototype, or an index that itself
+  reads a char member.
+utils:
+  char-name:
+    any:
+      - all:
+          - kind: identifier
+          - pattern: $ARR
+      - kind: pointer_declarator
+        has:
+          field: declarator
+          matches: char-name
+      - kind: array_declarator
+        has:
+          field: declarator
+          matches: char-name
+      - kind: init_declarator
+        has:
+          field: declarator
+          matches: char-name
+  char-buffer:
+    any:
+      - kind: parameter_declaration
+      - kind: declaration
+    all:
+      - has:
+          field: type
+          regex: '^char$'
+      - has:
+          matches: char-name
+          not:
+            kind: identifier
+  own-name:
+    any:
+      - kind: parameter_declaration
+      - kind: declaration
+    has:
+      matches: char-name
 rule:
+  kind: declaration
   all:
     - pattern: 'int $VAR = $ARR[$IDX];'
-    - not:
-        inside:
-          stopBy: end
-          kind: function_definition
-          has:
+    - any:
+        - inside:
             stopBy: end
-            any:
-              - kind: parameter_declaration
-              - kind: declaration
-            all:
-              - has:
-                  field: type
-                  regex: 'unsigned char|uint8_t'
-              - has:
+            kind: function_definition
+            has:
+              stopBy: end
+              matches: char-buffer
+        # static char buf[N]; at file level, unless the function has a buf of its own
+        - all:
+            - inside:
+                stopBy: end
+                kind: translation_unit
+                has:
+                  stopBy:
+                    kind: function_definition
+                  matches: char-buffer
+            - not:
+                inside:
                   stopBy: end
-                  kind: identifier
-                  pattern: $ARR
-                  inside:
-                    field: declarator
-                    regex: '.'
-                    any:
-                      - kind: declaration
-                      - kind: parameter_declaration
-                      - kind: init_declarator
-                      - kind: pointer_declarator
-                      - kind: array_declarator
+                  kind: function_definition
+                  has:
+                    stopBy: end
+                    matches: own-name
+        # s->buf[i] and the file declares a member char buf[N] or char *buf
+        - all:
+            - has:
+                stopBy: end
+                kind: subscript_expression
+                has:
+                  field: argument
+                  kind: field_expression
+                  has:
+                    field: field
+                    pattern: $F
+            - inside:
+                stopBy: end
+                kind: translation_unit
+                has:
+                  stopBy: end
+                  kind: field_declaration
+                  all:
+                    - has:
+                        field: type
+                        regex: '^char$'
+                    - has:
+                        any:
+                          - kind: array_declarator
+                          - kind: pointer_declarator
+                        has:
+                          field: declarator
+                          pattern: $F
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
