@@ -14,6 +14,24 @@ valid:
   - |-
     #include <lua.h>
     void f(void) { lua_State *L = luaL_newstate(); luaopen_base(L); lua_close(L); }
+  - |-
+    #if LUA_VERSION_NUM < 502
+    void f(void) { lua_State *L = lua_open(); }
+    #endif
+  - |-
+    void f(void) {
+    #ifdef lua_open
+      lua_State *L = lua_open();
+    #else
+      lua_State *L = luaL_newstate();
+    #endif
+    }
+  - |-
+    void f(void) {
+    #if defined(lua_open)
+      lua_State *L = lua_open();
+    #endif
+    }
 invalid:
   - |-
     #include <lua.h>
@@ -31,3 +49,11 @@ invalid:
   - |-
     #include <lua.h>
     void f(void) { lua_State *L = lua_open (); (void)L; }
+  - |-
+    #if WITH_LUA
+    void f(void) { lua_State *L = lua_open(); }
+    #endif
+  - |-
+    #ifdef WITH_LUA
+    void f(void) { lua_State *L = lua_open(); }
+    #endif
