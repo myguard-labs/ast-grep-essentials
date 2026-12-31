@@ -21,6 +21,17 @@ valid:
   - 'unsigned char first(const void *p) { return *(const unsigned char *) p; }'
   - 'char peek(void *p) { return *(char *) p; }'
   - 'signed char peek_signed(void *p) { return *(signed char *) p; }'
+  - 'char *first(apr_array_header_t *a) { return *(char **) apr_array_pop(a); }'
+  - 'char *first(struct conf *c) { return *(char **) (c->list->elts); }'
+  - 'char *first(apr_array_header_t *a) { return *(char **) a->elts; }'
+  - 'int f(short *p) { return *(unsigned const char *) p; }'
+  - 'int f(uint32_t *w) { return *(uint8_t *) w + *(const u_char *) w + *(int8_t *) w; }'
+  - 'void f(void *arg) { int v = *(int *) arg; g(v); }'
+  - 'void f(struct s *s) { void *slot = s->slot; *(long *) slot = 1; }'
+  - 'void f(struct s *s) { void *slot; slot = s->slot; *(long *) slot = 1; }'
+  - 'void add(apr_array_header_t *a, char *s) { *(char **) apr_array_push(a) = s; }'
+  - 'void code(ngx_http_script_engine_t *e) { while (*(uintptr_t *) e->ip) { next(e); } }'
+  - 'int get(struct conf *conf, size_t offset) { return *(int *) ((char *) conf + offset); }'
 invalid:
   - 'void g(char *buf, int fd) { *(int *) buf = fd; }'
   - |-
@@ -45,3 +56,14 @@ invalid:
       unsigned char c = *(unsigned char *) p;
       return c + *(int *) &f;
     }
+  - 'float f(const int *p) { return *(const float *) p; }'
+  - 'uint8_t *f(long *l) { return *(uint8_t **) l; }'
+  - 'int f(void **arg) { return *(int *) arg; }'
+  - |-
+    void g(void *p);
+    int f(char *p) { return *(int *) p; }
+  - 'int f(char *p, size_t n) { return *(int *) (p + n); }'
+  - 'int f(struct buf *b) { return *(int *) b->pos; }'
+  - 'int f(char *b) { return *(int *) next(b); }'
+  - 'int f(void *a, char *b) { return *(int *) b; }'
+  - 'int f(char *p) { return *(const int *) p; }'
