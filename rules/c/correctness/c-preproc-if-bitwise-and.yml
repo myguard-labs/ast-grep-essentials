@@ -16,6 +16,19 @@ rule:
         - has:
             field: operator
             regex: '^&$'
+        # #if FLAGS & 4    #if FLAGS & (1 << 3)
+        # Not when an operand is an on or off value: HAVE_A, defined(A), !A, A == 1
+        - not:
+            all:
+              - not:
+                  regex: '\bHAVE_|\bdefined\b|[!=]|&&|[|][|]|[^<]<[^<]|[^>]>[^>]'
+              - has:
+                  stopBy:
+                    not:
+                      has:
+                        field: operator
+                        regex: '^&$'
+                  matches: number
         - inside:
             kind: preproc_if
     - all:
@@ -39,6 +52,29 @@ rule:
             any:
               - kind: preproc_if
               - kind: preproc_elif
+utils:
+  number:
+    any:
+      - kind: number_literal
+      # ~OLD
+      - kind: unary_expression
+        regex: '^[~-]'
+      # 1 << 3
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^(<<|>>)$'
+      # (1 << 2) | (1 << 5)
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[|]$'
+          - has:
+              matches: number
+      - kind: parenthesized_expression
+        has:
+          matches: number
 metadata:
   deprecated_alias_of: c-preproc-bitwise-and-in-if
   rule_modified_at: '2026-11-19'
