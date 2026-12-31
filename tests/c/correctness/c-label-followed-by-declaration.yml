@@ -9,6 +9,25 @@ valid:
     break;}}
   - 'void f(int x){switch(x){case 1: x++; /* next */ int y = x; (void)y; break;}}'
   - 'void f(int x){switch(x){case 1: ; typedef int T; T y = x; (void)y; break;}}'
+  - |-
+    class Counter : public QObject {
+      int value;
+    signals:
+      void changed(int v);
+    };
+  - 'class Init final : public Base { int n; };'
+  - 'void f(int n) { std::string s; std::vector v = g(n); }'
+  - '/* private: int x; */ int n; const char *s = "public: int y;";'
+  - 'void f(int n, va_list ap) { switch (n) { case 1: get_int_table(va_arg(ap, INT_TABLE *)); break; } }'
+  - 'void f(int n) { if (n) goto out; n++; out: ; int y = n; (void) y; }'
+  - 'void f(int n) { if (n) goto out; n++; out: { int y = n; (void) y; } }'
+  - |-
+    class Pass {
+      int n;
+    private:
+      int count;
+    };
+  - 'void f(int n) { switch (n) { case 1: n++; case 2: [[fallthrough]]; case 3: n--; } }'
 invalid:
   - 'void f(int x){switch(x){case 1: int y = 0; (void)y; break;}}'
   - 'void f(int n){switch(n){default: int y = n; (void)y; break;}}'
@@ -19,3 +38,6 @@ invalid:
     void f(int x){switch(x){default: // init
      int y = x; (void)y; break;}}
   - 'void f(int x){switch(x){case 1: typedef int T; T y = 0; (void)y; break;}}'
+  - 'void f(int n) { if (n) goto out; n++; out: int y = n; (void) y; }'
+  - 'void f(int n) { again: /* next round */ char buf[8]; if (g(buf)) goto again; }'
+  - 'void f(int n) { switch (n) { case 1: int (*fn)(int) = g; fn(n); break; } }'
