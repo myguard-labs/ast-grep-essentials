@@ -4,18 +4,146 @@ id: c-binary-search-midpoint-overflow
 language: c
 severity: warning
 message: >-
-  Midpoint computed as (a + b) / 2 can overflow before the division; prefer a
-  + (b - a) / 2.
+  The midpoint is computed as (a + b) / 2 or (a + b) >> 1. The sum can
+  overflow before it is halved. Between the ends of a search, where a <= b,
+  use a + (b - a) / 2, or a + (b - a + 1) / 2 where the midpoint is rounded
+  up.
 note: >-
-  Purely syntactic match on a division by 2 of a parenthesized addition. It
-  does not verify that operands are indices, signed, or used in a binary
-  search, and cannot rule out overflow-safe ranges or types.
+  Reports half the sum of two plain variables, also with 1 added for
+  rounding up, and also when a variable has a cast to int or int32_t. It
+  does not check the types, and it does not know whether the variables are
+  the ends of a search, so an average of two small numbers is also
+  reported. Not reported are operands with a cast to another type, such as
+  unsigned or size_t, which is a common repair, a sum with a number or an
+  upper-case constant, as in (n + 1) / 2, sums of struct members, array
+  elements or calls, which in the sampled code were averages and not
+  searches, a sum with a cast to a floating type, and variables named like
+  a coordinate, a picture size or a colour, such as x1, width or red. Half
+  the sum of three variables, as in (a + b + c) / 2, and (n + 1 + 1) / 2
+  are reported too, although neither is a midpoint. Not seen are lo + hi +
+  1 >> 1 without parentheses and a sum with parentheses of its own inside,
+  as in ((lo + hi) + 1) / 2.
+utils:
+  bound:
+    any:
+      - matches: bound-name
+      - kind: cast_expression
+        all:
+          - has:
+              field: type
+              regex: '^(int|int32_t)$'
+          - has:
+              field: value
+              matches: bound-name
+  bound-name:
+    kind: identifier
+    not:
+      any:
+        - regex: '^[A-Z_][A-Z0-9_]+$'
+        # Coordinates, sizes of a picture and colours, not positions in a table.
+        - regex: '^([a-z]*_)?([xyz]|uv|cx|cy|dx|dy|width|height|red|green|blue|alpha|luma)[0-9]*$'
+  sum:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[+]$'
+      - has:
+          field: left
+          matches: bound
+      - has:
+          field: right
+          matches: bound
+  # The first part of 1 + lo + hi or lo + 1 + hi.
+  one-and-bound:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[+]$'
+      - any:
+          - has:
+              field: left
+              regex: '^1[uU]?[lL]*$'
+          - has:
+              field: right
+              regex: '^1[uU]?[lL]*$'
+      - has:
+          matches: bound
+  sum-in-parens:
+    kind: parenthesized_expression
+    has:
+      any:
+        - matches: sum
+        # (lo + hi + 1) / 2 rounds up.
+        - kind: binary_expression
+          all:
+            - has:
+                field: operator
+                regex: '^[+]$'
+            - has:
+                field: left
+                any:
+                  - matches: sum
+                  - matches: one-and-bound
+            - has:
+                field: right
+                any:
+                  - matches: bound
+                  - regex: '^1[uU]?[lL]*$'
+  halved-sum:
+    kind: binary_expression
+    all:
+      - any:
+          - all:
+              - has:
+                  field: operator
+                  regex: '^[/]$'
+              - has:
+                  field: right
+                  regex: '^2[uU]?[lL]*$'
+          - all:
+              - has:
+                  field: operator
+                  regex: '^[>][>]$'
+              - has:
+                  field: right
+                  regex: '^1[uU]?[lL]*$'
+      - has:
+          field: left
+          any:
+            - matches: sum-in-parens
+            - kind: cast_expression
+              all:
+                - has:
+                    field: value
+                    matches: sum-in-parens
+                # An average with a fraction is no position in a table.
+                - not:
+                    has:
+                      field: type
+                      regex: '^(float|(long )?double)$'
+  # lo + hi >> 1: the plus binds first.
+  shifted-sum:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[>][>]$'
+      - has:
+          field: right
+          regex: '^1[uU]?[lL]*$'
+      - has:
+          field: left
+          matches: sum
 rule:
-  pattern: '($A + $B) / 2'
+  any:
+    - matches: halved-sum
+    - matches: shifted-sum
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,4 +151,4 @@ metadata:
   cwe: 'CWE-190'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'return (a + b) / 2; (no binary-search context; rule matches any (a + b) / 2)'
+  known_false_positives: 'int f(int first, int second) { return (first + second) / 2; } (an average, no search; any two plain variables match)'
