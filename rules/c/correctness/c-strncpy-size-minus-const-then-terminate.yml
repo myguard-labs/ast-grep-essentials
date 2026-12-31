@@ -4,11 +4,46 @@ id: c-strncpy-size-minus-const-then-terminate
 language: c
 severity: warning
 message: >-
-  strncpy length subtracts more than 1 from the destination size, but the
-  terminator is written at the last element.
+  strncpy() stops more than one byte before the end, but the terminator goes
+  into the last byte. The bytes between them keep their old content when the
+  source is long. Put the terminator where the copy ends.
 note: >-
-  Syntactic check of adjacent statements with a literal offset and the same
-  destination spelling; types and buffer sizes are not resolved.
+  Matches two statements after each other, with only comments between them,
+  a literal offset and the same spelling of the destination. Not reported
+  when the destination was set to zero before with memset(), bzero(), = {..}
+  or = "" outside of an if or loop that ended before the copy, or when a
+  second terminator name[sizeof(name) - n] at the end of the copy follows
+  directly. Zeroing at file scope does not count. Types and buffer sizes are
+  not looked up, a buffer that is filled again after the zeroing is not
+  reported, and zeroing the whole struct around the buffer is not seen.
+utils:
+  zeroed:
+    any:
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: array_declarator
+              has:
+                field: declarator
+                pattern: $DST
+          - has:
+              field: value
+              regex: '^(\{|L?"")'
+      - kind: call_expression
+        any:
+          - pattern:
+              context: 'memset($DST, 0, $_);'
+              selector: call_expression
+          - pattern:
+              context: 'memset($DST, ''\0'', $_);'
+              selector: call_expression
+          - pattern:
+              context: 'bzero($DST, $_);'
+              selector: call_expression
+          - pattern:
+              context: 'memset(&$DST, 0, $_);'
+              selector: call_expression
 rule:
   kind: expression_statement
   all:
@@ -19,6 +54,9 @@ rule:
           selector: call_expression
         regex: '-\s*[0-9]+[uUlL]*\s*\)$'
     - precedes:
+        stopBy:
+          not:
+            kind: comment
         kind: expression_statement
         has:
           kind: assignment_expression
@@ -35,14 +73,51 @@ rule:
             - has:
                 field: right
                 regex: '^(0|''\\0'')$'
+        # name[sizeof(name) - 2] = 0;
+        not:
+          precedes:
+            stopBy:
+              not:
+                kind: comment
+            kind: expression_statement
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: left
+                    pattern:
+                      context: 'void f(void) { x = $DST[sizeof($DST) - $N]; }'
+                      selector: subscript_expression
+                - has:
+                    field: right
+                    regex: '^(0|''\\0'')$'
+    # char name[16] = {0}; or memset() in front of the copy
+    - not:
+        any:
+          - follows:
+              stopBy: end
+              has:
+                matches: zeroed
+          - inside:
+              stopBy:
+                kind: function_definition
+              # an else branch does not run after the if branch
+              not:
+                any:
+                  - kind: function_definition
+                  - kind: else_clause
+              follows:
+                stopBy: end
+                has:
+                  matches: zeroed
 constraints:
   'N':
     kind: number_literal
     regex: '^([2-9]|[1-9][0-9]+)[uUlL]*$'
 metadata:
-  rule_modified_at: '2026-12-22'
+  rule_modified_at: '2026-12-31'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-22'
+  validated_at: '2026-12-31'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard

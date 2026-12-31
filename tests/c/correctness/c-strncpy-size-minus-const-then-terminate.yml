@@ -25,6 +25,18 @@ valid:
     // path[sizeof(path) - 1] = 0;
   - |
     static const char *snippet = "strncpy(path, arg, sizeof(path) - 4);\npath[sizeof(path) - 1] = 0;";
+  - |-
+    void f(char *s) { char n[16]; memset(n, '\0', sizeof(n)); strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }
+  - 'void f(const char *s) { char n[16] = {0}; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }'
+  - 'void f(const char *s) { char n[16] = ""; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }'
+  - 'void f(char *s) { char n[16]; memset(n, 0, sizeof(n)); if (s) { strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; } }'
+  - 'void f(char *s) { char n[16]; bzero(n, sizeof(n)); strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }'
+  - |-
+    void f(char *s) { char n[16]; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = '\0'; /* list */ n[sizeof(n) - 2] = '\0'; }
+  - |-
+    strncpy(n, s, sizeof(n) - 2);
+    n[sizeof(n) - 2] = 0;
+  - 'void f(const char *s) { char n[16]; memset(&n, 0, sizeof(n)); strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }'
 invalid:
   - |-
     strncpy(ip_strv4, buffer, sizeof(ip_strv4) - 2);
@@ -35,6 +47,46 @@ invalid:
   - |-
     strncpy(path, arg, sizeof(path) - 4);
     path[sizeof(path) - 1] = 0;
+  - 'void f(char *s) { char n[16]; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; use(n); memset(n, 0, sizeof(n)); }'
+  - 'void f(char *s) { char n[16]; strncpy(n, s, sizeof(n) - 4); n[sizeof(n) - 1] = 0; n[sizeof(n) - 2] = 0; }'
+  - |-
+    void a(void) { char n[16]; memset(n, 0, 16); }
+    void f(char *s) { if (s) { strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; } }
+  - |-
+    strncpy(n, s, sizeof(n) - 2);
+    /* terminate */
+    n[sizeof(n) - 1] = '\0';
+  - 'void f(char *s) { char n[16]; char m[16] = {0}; memset(m, 0, 16); strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; m[0] = 0; }'
+  - 'void f(char *s) { char n[16] = "abc"; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; }'
+  - 'void f(char *s) { char n[16]; strncpy(n, s, sizeof(n) - 2); n[sizeof(n) - 1] = 0; n[0] = 65; }'
+  - |-
+    void f(const char *s) {
+      char n[16];
+      if (s == NULL) {
+        memset(n, 0, sizeof(n));
+        use(n);
+        return;
+      }
+      strncpy(n, s, sizeof(n) - 2);
+      n[sizeof(n) - 1] = '\0';
+    }
+  - |-
+    void f(const char *s) {
+      char n[16];
+      if (s == NULL)
+        memset(n, 0, sizeof(n));
+      else {
+        strncpy(n, s, sizeof(n) - 2);
+        n[sizeof(n) - 1] = '\0';
+      }
+    }
+  - |-
+    static char b[16] = {0};
+    void f(const char *s)
+    {
+      strncpy(b, s, sizeof(b) - 2);
+      b[sizeof(b) - 1] = 0;
+    }
 near_miss:
   - |-
     strncpy(name, src, sizeof(name) - 1);
