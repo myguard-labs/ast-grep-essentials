@@ -1,21 +1,69 @@
 id: c-unaligned-wide-load-through-byte-pointer
 valid:
-  - >-
-    unsigned long long f(const unsigned char *p) { unsigned long long v;
-    memcpy(&v, p, sizeof v); return v; }
+  - 'void g(int *buf, int fd) { *buf = fd; }'
   - |-
-    unsigned long long f(const unsigned char *p) { return ((unsigned long long)p[0]) | ((unsigned long long)p[1] << 8) | ((unsigned long long)p[2] << 16) | ((unsigned long long)p[3] << 24) | ((unsigned long long)p[4] << 32) | ((unsigned long long)p[5] << 40) | ((unsigned long long)p[6] << 48) | ((unsigned long long)p[7] << 56); }
+    #include <stdint.h>
+    #include <stddef.h>
+    #include <string.h>
+    float to_float(uint32_t u) { float x; memcpy(&x, &u, sizeof x); return x; }
   - |-
-    unsigned long long f(const unsigned long long *q, int i) { return q[i]; }
+    #include <stdint.h>
+    #include <stddef.h>
+    #include <string.h>
+    float to_float(uint32_t u) {
+      union { uint32_t u; float f; } c;
+      c.u = u;
+      return c.f;
+    }
   - |-
-    unsigned char f(const unsigned char *p) { return *(unsigned char *)p; }
+    int next(int *p) { return *(p + 1); }
+  - 'void clear(void *p) { *(unsigned char *) p = 0; }'
+  - 'unsigned char first(const void *p) { return *(const unsigned char *) p; }'
+  - 'char peek(void *p) { return *(char *) p; }'
+  - 'signed char peek_signed(void *p) { return *(signed char *) p; }'
+  - 'char *first(apr_array_header_t *a) { return *(char **) apr_array_pop(a); }'
+  - 'char *first(struct conf *c) { return *(char **) (c->list->elts); }'
+  - 'char *first(apr_array_header_t *a) { return *(char **) a->elts; }'
+  - 'int f(short *p) { return *(unsigned const char *) p; }'
+  - 'int f(uint32_t *w) { return *(uint8_t *) w + *(const u_char *) w + *(int8_t *) w; }'
+  - 'void f(void *arg) { int v = *(int *) arg; g(v); }'
+  - 'void f(struct s *s) { void *slot = s->slot; *(long *) slot = 1; }'
+  - 'void f(struct s *s) { void *slot; slot = s->slot; *(long *) slot = 1; }'
+  - 'void add(apr_array_header_t *a, char *s) { *(char **) apr_array_push(a) = s; }'
+  - 'void code(ngx_http_script_engine_t *e) { while (*(uintptr_t *) e->ip) { next(e); } }'
+  - 'int get(struct conf *conf, size_t offset) { return *(int *) ((char *) conf + offset); }'
 invalid:
-  - >-
-    unsigned long long f(const unsigned char *p) { return *(unsigned long long
-    *)p; }
+  - 'void g(char *buf, int fd) { *(int *) buf = fd; }'
   - |-
-    unsigned long long f(const unsigned char *p, int off) { return *(unsigned long long *)(p + off); }
+    float to_float(unsigned u) { return *(float *) &u; }
   - |-
-    unsigned long long f(const unsigned char *p, int n) { unsigned long long x = 0; while (n >= 8) { x ^= *(unsigned long long *)p; p += 8; n -= 8; } return x; }
+    #include <stdint.h>
+    #include <stddef.h>
+    #include <string.h>
+    uint64_t load(char *buf) { return *(uint64_t *) buf; }
   - |-
-    int f(const unsigned char *p, unsigned long long key) { return *(unsigned long long *)p == key; }
+    void store(char *p) { *(short *) p = 1; }
+  - |-
+    #include <wchar.h>
+    wchar_t widen(void) { unsigned short s = 1; return *(wchar_t *) &s; }
+  - |-
+    #include <uchar.h>
+    char16_t narrow(void) { unsigned int u = 1; return *(char16_t *) &u; }
+  - 'char *as_ptr(void) { long l = 0; return *(char **) &l; }'
+  - 'unsigned bits(float x) { return *(unsigned *) &x; }'
+  - |-
+    int mixed(float f, void *p) {
+      unsigned char c = *(unsigned char *) p;
+      return c + *(int *) &f;
+    }
+  - 'float f(const int *p) { return *(const float *) p; }'
+  - 'uint8_t *f(long *l) { return *(uint8_t **) l; }'
+  - 'int f(void **arg) { return *(int *) arg; }'
+  - |-
+    void g(void *p);
+    int f(char *p) { return *(int *) p; }
+  - 'int f(char *p, size_t n) { return *(int *) (p + n); }'
+  - 'int f(struct buf *b) { return *(int *) b->pos; }'
+  - 'int f(char *b) { return *(int *) next(b); }'
+  - 'int f(void *a, char *b) { return *(int *) b; }'
+  - 'int f(char *p) { return *(const int *) p; }'
