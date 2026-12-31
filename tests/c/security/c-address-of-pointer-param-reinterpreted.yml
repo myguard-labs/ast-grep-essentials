@@ -5,7 +5,17 @@ valid:
     *)&p; }
   - 'void f(char *p) { char *q; memcpy(&q, &p, sizeof q); }'
   - 'int f(char *p) { int *ip = (int *)p; return *ip; }'
+  - 'int f(char **arg) { return *(uint32_t *)*arg; }'
+  - 'int f(char *s) { int x = 1; return *(char *)&x == 1; }'
+  - 'void f(void *h) { void (*reg)(void); *(void **)&reg = dlsym(h, "reg"); }'
+  - 'void f(char *p) { void *q = *(void **)&p; use(q); }'
+  - 'int f(char *s) { struct sockaddr addr; return *(int *)&addr; }'
+  - 'int f(char *s, int fd) { char buf[4]; read(fd, buf, sizeof buf); return *(int *)&buf; }'
 invalid:
   - 'unsigned long long f(char *p) { return *(unsigned long long *)&p; }'
   - 'unsigned long f(void *p) { return *(unsigned long *)&p; }'
   - 'int f(char **pp) { return *(int *)&pp; }'
+  - 'int f(void) { char *q = get(); return *(int *)&q; }'
+  - 'int f(const char s[]) { return *(const int *)&s; }'
+  - 'void f(char *p) { *(int *)&p = 0; }'
+  - 'uintptr_t f(char *p) { return *(uintptr_t *)&p; }'

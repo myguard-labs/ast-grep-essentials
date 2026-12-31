@@ -4,40 +4,63 @@ id: c-address-of-pointer-param-reinterpreted
 language: c
 severity: warning
 message: >-
-  Address of a pointer parameter is cast to a pointer type and dereferenced,
-  reading the pointer bits rather than the pointee.
+  This accesses the bytes of the pointer itself, not the data it points to:
+  the address of a pointer variable is cast to another pointer type and
+  dereferenced. To read or write the data, cast the pointer, as in
+  `*(uint32_t *)p`, or better use memcpy.
 note: >-
-  Syntactic only; matches a dereferenced cast of &identifier to a pointer type
-  inside a function that declares any pointer parameter. Does not verify the
-  identifier is that parameter, nor shadowing or aliasing.
+  Matches a dereferenced cast of `&name` where the function declares name as
+  a pointer or as an array parameter. A cast to a pointer to pointer, such
+  as `*(void **)&fn`, reads the pointer as a pointer and is skipped.
+  `*(uintptr_t *)&p` gives the address as intended but is still reported; to
+  read it, `(uintptr_t)p` says the same without the detour. `*(fn_t *)&sym`,
+  where fn_t is a function pointer type, is correct and still reported. A
+  non-pointer variable, a file-scope pointer a struct member, an array of
+  pointers such as `char *argv[]`, and a cast in extra parentheses are not
+  reported, and shadowing is not resolved.
 rule:
   all:
     - kind: pointer_expression
+      regex: '^\*'
     - has:
         field: argument
         kind: cast_expression
         all:
           - has:
-              kind: type_descriptor
+              field: type
               has:
                 kind: abstract_pointer_declarator
+                not:
+                  has:
+                    kind: abstract_pointer_declarator
           - has:
               field: value
               kind: pointer_expression
+              regex: '^&'
               has:
+                field: argument
                 kind: identifier
+                pattern: $P
     - inside:
         kind: function_definition
         stopBy: end
         has:
-          kind: parameter_declaration
           stopBy: end
-          has:
-            kind: pointer_declarator
+          any:
+            - kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $P
+            - kind: parameter_declaration
+              has:
+                kind: array_declarator
+                has:
+                  field: declarator
+                  pattern: $P
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
