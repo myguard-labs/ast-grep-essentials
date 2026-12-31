@@ -5,17 +5,18 @@ language: c
 severity: warning
 message: >-
   This reads or writes an object through a pointer cast to another type.
-  That is undefined when the object has a different type or the address is
-  not aligned. Copy the bytes with memcpy() instead.
+  That is undefined when the types are not compatible or the address is not
+  aligned. Copy the bytes with memcpy() instead.
 note: >-
   Matches the literal forms *(T *) expr and *(const T *) expr. Not reported
   are casts to char, signed char, unsigned char and their usual names
   uint8_t, int8_t and u_char, a name that the function declares as void *,
   the result of the push and pop functions of apr and ngx arrays and lists,
-  any member named ip or elts, and an offset from a base cast to char *, as
-  in (char *) conf + offset. The real type of the object and the type of a
-  struct member are not looked up. ((T *) p)[i] and ((T *) p)->x are not
-  matched.
+  any member named ip or elts, and an offset from a base cast to a byte
+  pointer, as in (char *) conf + offset, unless the offset is a plain
+  number. The real type of the object and the type of a struct member are
+  not looked up. ((T *) p)[i], ((T *) p)->x and *((T *) p) are not matched.
+  A read of an int as unsigned int is allowed in C but is reported.
 utils:
   void-name:
     any:
@@ -99,12 +100,18 @@ constraints:
         - kind: parenthesized_expression
           has:
             kind: binary_expression
-            has:
-              field: left
-              kind: cast_expression
-              has:
-                field: type
-                regex: '^(const\s+)?(char|u_char|uint8_t|unsigned char)\s*\*$'
+            all:
+              - has:
+                  field: left
+                  kind: cast_expression
+                  has:
+                    field: type
+                    regex: '^(const\s+)?(char|u_char|uint8_t|unsigned char)\s*\*$'
+              # A fixed number of bytes is no field offset.
+              - not:
+                  has:
+                    field: right
+                    kind: number_literal
 metadata:
   rule_modified_at: '2026-12-31'
   ast_grep_tested_version: 0.51.4
