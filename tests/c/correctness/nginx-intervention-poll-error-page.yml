@@ -9,7 +9,26 @@ valid:
   - 'void f(void) { mylib_process_intervention(r); }'
   - 'void f(void) { preprocess_intervention(r); }'
   - 'void f(void) { obj.process_intervention(r); }'
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { ret = ngx_http_coraza_process_intervention(tx, r, 0); if (r->error_page) { return NGX_DECLINED; } if (ret > 0) { return ret; } return NGX_OK; }
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { if (r->error_page) { return NGX_DECLINED; } ret = process_intervention(tx, r, 0); if (ret > 0) { return ret; } return NGX_OK; }
+  - 'ngx_int_t f(ngx_http_request_t *r) { if (r->error_page) return NGX_DECLINED; return process_intervention(tx, r, 0); }'
+  - 'ngx_int_t f(ngx_http_request_t *r) { if (!r->error_page && process_intervention(tx, r, 0) > 0) { return NGX_HTTP_FORBIDDEN; } return NGX_OK; }'
+  - 'ngx_int_t f(ngx_http_request_t *r) { ngx_int_t ret = process_intervention(tx, r, 0); if (ret > 0 && !r->error_page) { return ret; } return NGX_OK; }'
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { rc = process_intervention(tx, r, 0); if (rc > 0) { if (r->error_page) { return NGX_DECLINED; } return rc; } return NGX_OK; }
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { if (r->error_page) { return NGX_DECLINED; } if (body) { rc = process_intervention(tx, r, 0); if (rc > 0) { return rc; } } return NGX_OK; }
 invalid:
   - 'void f(void) { ngx_http_coraza_process_intervention(r); }'
   - 'void f(void) { process_intervention(ctx, r, 0); }'
   - 'void f(void) { ngx_http_example_process_intervention(ctx, r, 0); }'
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { ret = ngx_http_coraza_process_intervention(tx, r, 1); if (ret > 0) { return ret; } if (r->error_page) { return NGX_DECLINED; } return NGX_OK; }
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { if (r->error_page) { ngx_log_debug0(NGX_LOG_DEBUG_HTTP, r->connection->log, 0, "error page"); } ret = process_intervention(tx, r, 0); if (ret > 0) { return ret; } return NGX_OK; }
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { if (ctx->done) { return NGX_OK; } if (process_intervention(tx, r, 0) > 0) { return NGX_HTTP_FORBIDDEN; } return NGX_OK; }
+  - |-
+    ngx_int_t f(ngx_http_request_t *r) { if (body) { rc = process_intervention(tx, r, 0); if (rc > 0) { return rc; } } if (r->error_page) { return NGX_DECLINED; } return NGX_OK; }

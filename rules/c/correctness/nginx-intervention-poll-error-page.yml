@@ -4,28 +4,69 @@ id: nginx-intervention-poll-error-page
 language: c
 severity: info
 message: >-
-  WAF intervention poll. In a connector, every site that turns an intervention
-  into a response status must decide what to do when `r->error_page` is
-  already set: on the error_page re-entry pass the handler has to yield
-  (NGX_DECLINED) rather than return the status again, or the request is
-  finalized twice with a different response than the identical non-error_page
-  request produced.
+  This WAF intervention poll has no r->error_page test next to it. During an
+  error page pass the request already has its final status, so a handler
+  that returns the intervention status again finalizes it twice. Test
+  r->error_page after the poll and return NGX_DECLINED or call the next
+  filter.
 note: >-
-  Candidate only. The finding is NOT "this call is wrong" -- it is "the poll
-  sites in this file disagree with each other". Enumerate EVERY poll site in
-  the translation unit and compare: if some pair `ret` with an `r->error_page`
-  check and others do not, the divergence is the finding, whichever side is
-  currently in the majority. New code copying the local majority is exactly
-  how this propagates. A poll whose result is discarded, or one that provably
-  cannot run during an error_page pass, is legitimately unpaired -- say which,
-  in a comment, at the site.
+  Candidate only. Skipped are polls inside an if that also tests error_page,
+  polls whose next if in the same block mentions it, and polls behind an if
+  that tests it and returns, also in an enclosing block. The direction of
+  that test is not looked at. Still reported although correct: a poll in the
+  body of `if (!r->error_page)`, and a poll in a condition whose body tests
+  error_page. A poll whose result is discarded, or that cannot run during an
+  error page pass, needs no test; say so in a comment there. Compare the
+  poll sites of a file: when some have the test and others do not, one side
+  is wrong.
 rule:
-  kind: call_expression
-  has:
-    field: function
-    kind: identifier
-    regex: '^(ngx_http_[a-zA-Z0-9_]+_)?process_intervention$'
+  all:
+    - kind: call_expression
+      has:
+        field: function
+        kind: identifier
+        regex: '^(ngx_http_[a-zA-Z0-9_]+_)?process_intervention$'
+    - not:
+        inside:
+          stopBy:
+            kind: compound_statement
+          any:
+            - kind: if_statement
+              has:
+                field: condition
+                has: {stopBy: end, matches: error-page}
+            - precedes:
+                stopBy:
+                  kind: if_statement
+                kind: if_statement
+                has: {stopBy: end, matches: error-page}
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          follows:
+            stopBy: end
+            kind: if_statement
+            all:
+              - has:
+                  field: condition
+                  has: {stopBy: end, matches: error-page}
+              - has:
+                  field: consequence
+                  any:
+                    - kind: return_statement
+                    - has:
+                        kind: return_statement
+utils:
+  error-page:
+    kind: field_expression
+    has:
+      field: field
+      regex: '^error_page$'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: MyGuard
   modified_by: MyGuard
