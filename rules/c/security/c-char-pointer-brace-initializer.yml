@@ -4,44 +4,50 @@ id: c-char-pointer-brace-initializer
 language: c
 severity: warning
 message: >-
-  Pointer variable initialized with a brace-enclosed list; use an array
-  declaration instead.
+  This variable is a pointer, but the braces hold several values. A pointer
+  takes only the first one, as an address, and the rest is dropped. If the
+  first value is a number, reading through the pointer uses a wrong address.
+  Declare an array (static const char name[] = { 1, 2 }, or const char
+  *names[] for strings), or leave out the * when the values are the members
+  of one struct.
 note: >-
-  Matches the literal syntax of a declaration whose declarator is a pointer
-  and whose initializer is a brace list. It does not check types, aliasing, or
-  whether the pointer is used elsewhere in the file.
+  Reports T *p = { a, b } and T **p = { a, b } with two or more values. One
+  value in braces is valid C and is not reported, nor are arrays of
+  pointers, pointers to arrays or functions, and compound literals. The type
+  of the values is not checked, and a name in parentheses, *(p), is not
+  seen.
+utils:
+  plain-pointer:
+    kind: pointer_declarator
+    has:
+      field: declarator
+      any:
+        - kind: identifier
+        - matches: plain-pointer
 rule:
   kind: init_declarator
   all:
     - has:
         field: declarator
-        kind: pointer_declarator
+        matches: plain-pointer
     - has:
         field: value
         kind: initializer_list
+        # { 0 } and { "x" } hold one value, which C allows for a pointer.
+        has:
+          nthChild:
+            position: 2
+            ofRule:
+              not:
+                kind: comment
+    # C++ default arguments (T *x = nullptr) { .. }) are read as a list with an error in it.
     - not:
         has:
-          field: declarator
-          kind: pointer_declarator
-          any:
-            - has:
-                field: declarator
-                kind: array_declarator
-            - has:
-                field: declarator
-                kind: pointer_declarator
-                has:
-                  field: declarator
-                  kind: array_declarator
-    - not:
-        has:
-          field: value
-          kind: initializer_list
-          regex: '^\{\s*(0|NULL)\s*\}$'
+          kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -49,4 +55,3 @@ metadata:
   cwe: 'CWE-587'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/587.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'int *p = { 0, }; (trailing comma), { (void *)0 } and { nullptr } null initializers are still reported'
