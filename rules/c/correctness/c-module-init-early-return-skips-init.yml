@@ -4,25 +4,64 @@ id: c-module-init-early-return-skips-init
 language: c
 severity: warning
 message: >-
-  Preprocessor-guarded early return of SUCCESS precedes the initialization
-  statement.
+  A return of SUCCESS under #ifdef or #if leaves this function before the
+  statements below it, so in that build the rest of the initialization never
+  runs.
 note: >-
-  Matches syntax only. It does not check that the enclosing function is a
-  PHP_MINIT or PHP_MSHUTDOWN hook, and it does not check that the following
-  statement is the real initialization call.
+  Matches the syntax only: an #if or #ifdef block with return SUCCESS as a
+  statement of its own in one of its branches, also inside plain braces or a
+  nested #if, followed by an expression statement, such as a call or an
+  assignment, or by an if whose test calls a function. A return inside an if
+  or a switch depends on its test and is not looked at, and neither is a
+  declaration or a loop after the block. An #if 0 further out or further in
+  is not taken into account, and a return behind a label is not seen. It
+  does not check that the function is a PHP_MINIT hook or what the later
+  statements do.
+utils:
+  return-success:
+    kind: return_statement
+    regex: '^return\s*\(?\s*SUCCESS\s*\)?\s*;$'
+  branch-returns:
+    any:
+      - has:
+          matches: return-success
+      - has:
+          field: alternative
+          matches: branch-returns
+      - has:
+          any:
+            - kind: compound_statement
+            - kind: preproc_ifdef
+            - kind: preproc_if
+          matches: branch-returns
 rule:
-  kind: preproc_ifdef
-  has:
-    pattern: 'return SUCCESS;'
-    stopBy: end
-  precedes:
-    kind: expression_statement
+  any:
+    - kind: preproc_ifdef
+    # Not a block that is switched off with #if 0.
+    - kind: preproc_if
+      not:
+        has:
+          field: condition
+          regex: '^0$'
+  all:
+    # In the first branch, or in a branch after #else or #elif.
+    - matches: branch-returns
+    - precedes:
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - kind: expression_statement
+          - kind: if_statement
+            has:
+              field: condition
+              has:
+                stopBy: end
+                kind: call_expression
 metadata:
-  todo_cases:
-    - "int f(void) {\n#ifdef WIN32\nreturn SUCCESS;\n#endif\nif (FDFInitialize() != FDFErcOK) { return FAILURE; } return SUCCESS; }"
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
