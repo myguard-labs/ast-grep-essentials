@@ -1,15 +1,31 @@
 id: c-xor-equality-precedence-unparenthesized
 valid:
-  - >-
-    int f(unsigned char *d, unsigned char *m) { if ((d[0] ^ m[0]) != 0xFF)
-    return 0; return 1; }
-  - "int f(int a, int b) { return (a ^ b) == 0; }"
-  - "int f(int a, int b, int c) { return a ^ (b != c); }"
-  - "int f(int a, int b) { int x = a ^ b; return x; }"
+  - |-
+    int f(int flags) {
+      return (flags & 4) == 0;
+    }
+  - 'int f(int a, int b) { return (a | b) == 0; }'
+  - 'int f(int a, int b, int c) { return a && b == c; }'
+  - 'int f(int a, int b, int c) { return a || b != c; }'
+  - 'int f(int a, int b) { return a & (b != 0); }'
+  - 'int f(int a, int b, int c, int d) { return a == b & c == d; }'
+  - 'int f(int a, int b, int c, int d) { return (a == b) | c == d; }'
+  - 'int f(int a, int b, int m) { return a == b & m; }'
+  - 'int f(int m) { return 0 == (m & 4); }'
+  - 'int f(int a, int b, int c) { return a + b == c; }'
+  - 'int f(int a, int c, int d) { return 0 == a & (c == d); }'
+  - 'int f(int a, int c, int d) { return 0 == a & c == d; }'
 invalid:
-  - >-
-    int f(unsigned char *d, unsigned char *m) { if (d[0] ^ m[0] != 0xFF) return
-    0; return 1; }
-  - "int f(int a, int b) { return a ^ b != 0; }"
-  - "void f(int a, int b, int r) { r |= a ^ b != 0; }"
-  - "int f(int a, int b) { while (a ^ b != 0) { a++; } return 0; }"
+  - |-
+    int f(int flags) {
+      return flags & 4 == 0;
+    }
+  - 'int f(int flags) { return flags & 4 != 0; }'
+  - 'int f(int a, int b, int c) { return a & b == c; }'
+  - 'int f(int flags) { if (flags & 4 == 4) { return 1; } return 0; }'
+  - 'int f(int m) { return m | 2 != 0; }'
+  - 'int f(int m) { return m ^ 2 == 0; }'
+  - 'int f(int m) { return m & 4 > 0; }'
+  - 'int f(int m) { return 0 == m & 4; }'
+  - 'int f(int *p, int m) { return p[0] & m == 0; }'
+  - 'int f(int a, int b, int c, int d) { return a & b == c && d; }'
