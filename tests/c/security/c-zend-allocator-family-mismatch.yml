@@ -22,6 +22,52 @@ valid:
   - 'void f(void) { char *p = emalloc(10); }'
   - 'void f(void) { /* char *p = emalloc(10); free(p); */ }'
   - 'const char *s = "char *p = emalloc(10); free(p);";'
+  - |-
+    void a(void) { char *p = emalloc(10); efree(p); }
+    void b(char *p) { free(p); }
+  - |-
+    void a(void) { char *p = malloc(10); free(p); }
+    void b(char *p) { efree(p); }
+  - |-
+    void a(void) { char *p = emalloc(10); efree(p); }
+    #ifdef X
+    void b(char *p) { free(p); }
+    #endif
+  - |-
+    void a(void) { char *p = malloc(10); free(p); }
+    #ifdef X
+    void b(char *p) { efree(p); }
+    #endif
+  - |-
+    PHP_METHOD(A, a) { char *p = emalloc(10); efree(p); }
+    #ifdef X
+    PHP_METHOD(A, b) { free(p); }
+    #endif
+  - |-
+    PHP_METHOD(A, a) { char *p = malloc(10); free(p); }
+    #ifdef X
+    PHP_METHOD(A, b) { efree(p); }
+    #endif
+  - |-
+    PHP_METHOD(A, a) { char *p = malloc(10); free(p); }
+    PHP_METHOD(A, b) { efree(p); }
+  - 'void f(void) { char *p = strdup(s); free(p); spprintf(&p, 0, "%d", 1); efree(p); }'
+  - 'void f(void) { char *p = estrdup(s); efree(p); asprintf(&p, "%d", 1); free(p); }'
+  - |-
+    PHP_METHOD(A, a) { char *p = emalloc(10); efree(p); }
+    PHP_METHOD(A, b) { free(p); }
+  - |-
+    void f(size_t n, int persistent) { char *p; if (persistent) { p = malloc(n); } else { p = emalloc(n); } use(p); if (persistent) { free(p); } else { efree(p); } }
+  - 'void f(const char *s) { char *p = estrdup(s); efree(p); asprintf(&p, "%d", 1); if (p) { free(p); } }'
+  - 'void f(char *p, int t) { if (t) { p = emalloc(16); efree(p); } else { free(p); } }'
+  - 'void f(char *p, int t) { if (t) { p = malloc(16); free(p); } else { efree(p); } }'
+  - 'void f(char *o, int x) { char *p = emalloc(4); if (x) { efree(p); p = o; free(p); } }'
+  - 'void f(char *o, int x) { char *p = malloc(4); if (x) { free(p); p = o; efree(p); } }'
+  - 'void f(size_t n, int t) { char *p; if (t) { p = malloc(n); } else { p = emalloc(n); } if (t) { free(p); return; } efree(p); }'
+  - 'void f(size_t n, int t) { char *p; if (t) p = malloc(n); if (!t) p = emalloc(n); if (t) free(p); else efree(p); }'
+  - 'void f(const char *s) { char *p = estrdup(s); efree(p); p = strdup(s); free(p); }'
+  - 'void f(size_t n) { char *p = (char *)malloc(n); fill(p, n); free(p); }'
+  - 'void f(size_t n) { char *p; if ((p = malloc(n)) == NULL) { return; } else { fill(p, n); free(p); } }'
 invalid:
   - 'void f(void) { char *p = emalloc(10); free(p); }'
   - 'void f(void) { char *p = ecalloc(1, 10); free(p); }'
@@ -36,3 +82,14 @@ invalid:
   - 'void f(void) { char *p = strndup(s, 4); efree(p); }'
   - 'void f(char *o) { char *p = realloc(o, 20); efree(p); }'
   - 'void f(void) { char *p; p = malloc(10); efree(p); }'
+  - 'void f(void) { char *p = emalloc(10); if (x) { free(p); } }'
+  - 'PHP_METHOD(A, a) { char *p = emalloc(10); free(p); }'
+  - 'void f(void) { char *p = malloc(10); g(p, &q); while (x) { efree(p); } }'
+  - 'void f(size_t n) { char *p = NULL; p = emalloc(n); fill(p, n); free(p); }'
+  - 'void f(size_t n) { char *p = NULL; p = malloc(n); fill(p, n); efree(p); p = NULL; }'
+  - 'void f(size_t n, int x) { char *p = NULL; if (x) { p = emalloc(n); free(p); } }'
+  - 'int f(size_t n) { char *p = emalloc(n); if (bad(p)) { free(p); return -1; } efree(p); return 0; }'
+  - 'void f(size_t n) { char *p = (char *)malloc(n); fill(p, n); efree(p); }'
+  - 'void f(size_t n) { char *p; p = (char *)emalloc(n); fill(p, n); free(p); }'
+  - 'void f(size_t n) { char *p; if ((p = malloc(n)) == NULL) { return; } else { fill(p, n); efree(p); } }'
+  - 'void f(size_t n) { char *p; if ((p = estrndup(s, n)) == NULL) { return; } else { fill(p, n); free(p); } }'

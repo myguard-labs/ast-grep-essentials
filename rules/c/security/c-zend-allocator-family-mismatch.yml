@@ -11,32 +11,55 @@ message: >-
   corrupts the heap the releasing allocator manages (CWE-762, CWE-590). Release
   each block with the counterpart of the call that produced it.
 note: >-
-  The pairing is by identifier text inside one enclosing block: the same
-  variable must be initialized or assigned directly from a recognized allocator
-  call, then appear as a bare identifier argument of the mismatched release.
-  Allocator wrappers with other names, ownership handed to another function, and
-  a release in a different function are all outside the shape. A block that binds
-  the same name to both families — a pointer reused across an emalloc and a
-  malloc, or two sibling scopes each declaring their own p — is deliberately not
-  judged, because identifier text alone cannot say which allocation a given
-  release belongs to. A rebinding from anything that is not a recognized
-  allocator — p = NULL, p = other, p = helper(...), or an inner scope shadowing
-  the name with its own declaration — likewise ends the chain and is not judged.
-  The allocation must also appear in an earlier statement than the release: an
-  allocation made after a release does not own the block that release read. A project whose emalloc is a macro over
-  malloc, or one that deliberately transfers ownership between the two heaps, is
-  the routine dismissal.
+  The pairing is by the name of the variable inside one function. An
+  earlier statement must assign the variable directly from a known
+  allocator, the variable must be a plain argument of the release of the
+  other family, and nothing between the two may give it another value. A
+  NULL initializer before the allocation and a p = NULL after the release
+  do not matter. Not reported are a variable that gets a block of both
+  families earlier in the function, a value from p = helper(...) or from a
+  call that takes &p, an allocation in the if branch with the release in
+  the else branch, allocators and releases with other names, and a release
+  in another function. A project whose emalloc is a macro over malloc is
+  the usual reason to dismiss a finding. An allocation later in the
+  function, in an earlier branch that returns, or in an earlier case of a
+  switch can be paired with a release it does not belong to. An if that
+  sets the variable to NULL in one branch and allocates in the other is
+  not reported.
 utils:
+  # The outermost block; also the body after PHP_METHOD(..), which is no function in the tree.
+  function-body:
+    kind: compound_statement
+    not:
+      inside:
+        stopBy: end
+        kind: compound_statement
   zend-alloc-call:
-    kind: call_expression
-    has:
-      field: function
-      regex: '^(emalloc|ecalloc|erealloc|estrdup|estrndup|safe_emalloc)$'
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(emalloc|ecalloc|erealloc|estrdup|estrndup|safe_emalloc)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(emalloc|ecalloc|erealloc|estrdup|estrndup|safe_emalloc)$'
   libc-alloc-call:
-    kind: call_expression
-    has:
-      field: function
-      regex: '^(malloc|calloc|realloc|strdup|strndup)$'
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(malloc|calloc|realloc|strdup|strndup)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(malloc|calloc|realloc|strdup|strndup)$'
   bound-to-zend-alloc:
     any:
       - kind: init_declarator
@@ -66,6 +89,9 @@ utils:
           - not: {has: {field: right, matches: libc-alloc-call}}
       - kind: update_expression
         has: {field: argument, kind: identifier, pattern: $P}
+      # f(&p) can store another block in p, as spprintf(&p, ..) does.
+      - kind: argument_list
+        has: {kind: pointer_expression, pattern: '&$P'}
   bound-to-libc-alloc:
     any:
       - kind: init_declarator
@@ -85,54 +111,108 @@ rule:
         - has:
             field: arguments
             has: {kind: identifier, pattern: $P}
+        # An earlier statement assigns the allocation to the pointer.
         - inside:
-            stopBy: end
-            kind: compound_statement
-            all:
-              # Both families bound to this name in one block: the pairing is
-              # ambiguous, so decline rather than guess.
+            stopBy:
+              matches: function-body
+            any:
               - not:
+                  any:
+                    - matches: function-body
+                    - kind: else_clause
+                follows:
+                  stopBy: end
                   has:
                     stopBy: end
-                    matches: bound-to-libc-alloc
-              - not:
+                    matches: bound-to-zend-alloc
+              # if ((p = malloc(n)) == NULL) return; else ..
+              - kind: else_clause
+                inside:
+                  kind: if_statement
                   has:
-                    stopBy: end
-                    matches: rebound-from-non-allocator
-        # The allocation must precede the release; a later one does not own it.
-        - inside:
-            stopBy: end
-            follows:
-              stopBy: end
-              has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      matches: bound-to-zend-alloc
+        # Another value after that, or a block of the other family before.
+        - not:
+            inside:
+              stopBy:
+                matches: function-body
+              not:
+                matches: function-body
+              follows:
                 stopBy: end
-                matches: bound-to-zend-alloc
+                any:
+                  - has:
+                      stopBy: end
+                      matches: bound-to-libc-alloc
+                  - all:
+                      - has:
+                          stopBy: end
+                          matches: rebound-from-non-allocator
+                      - not:
+                          precedes:
+                            stopBy: end
+                            has:
+                              stopBy: end
+                              matches: bound-to-zend-alloc
     # libc-owned block released by the Zend allocator.
     - all:
         - has: {field: function, regex: '^efree$'}
         - has:
             field: arguments
             has: {kind: identifier, pattern: $P}
+        # An earlier statement assigns the allocation to the pointer.
         - inside:
-            stopBy: end
-            kind: compound_statement
-            all:
+            stopBy:
+              matches: function-body
+            any:
               - not:
+                  any:
+                    - matches: function-body
+                    - kind: else_clause
+                follows:
+                  stopBy: end
                   has:
                     stopBy: end
-                    matches: bound-to-zend-alloc
-              - not:
+                    matches: bound-to-libc-alloc
+              # if ((p = malloc(n)) == NULL) return; else ..
+              - kind: else_clause
+                inside:
+                  kind: if_statement
                   has:
-                    stopBy: end
-                    matches: rebound-from-non-allocator
-        - inside:
-            stopBy: end
-            follows:
-              stopBy: end
-              has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      matches: bound-to-libc-alloc
+        # Another value after that, or a block of the other family before.
+        - not:
+            inside:
+              stopBy:
+                matches: function-body
+              not:
+                matches: function-body
+              follows:
                 stopBy: end
-                matches: bound-to-libc-alloc
+                any:
+                  - has:
+                      stopBy: end
+                      matches: bound-to-zend-alloc
+                  - all:
+                      - has:
+                          stopBy: end
+                          matches: rebound-from-non-allocator
+                      - not:
+                          precedes:
+                            stopBy: end
+                            has:
+                              stopBy: end
+                              matches: bound-to-libc-alloc
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-07'
   source: 'MyGuard'
   modified_by: 'MyGuard'

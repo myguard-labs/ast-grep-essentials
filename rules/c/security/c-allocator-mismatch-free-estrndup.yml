@@ -2,31 +2,201 @@
 
 id: c-allocator-mismatch-free-estrndup
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Pointer allocated with a PHP emalloc-family allocator is passed to libc
-  free(); use efree().
+  Deprecated rule ID; use c-zend-allocator-family-mismatch. Both report a
+  block from the PHP request allocator that is released with free().
 note: >-
-  Syntactic same-scope check only. It does not resolve reassignment, aliasing,
-  macros, or control flow between the allocation and free.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-zend-allocator-family-mismatch and do not emit this
+  rule.
+utils:
+  # The outermost block; also the body after PHP_METHOD(..), which is no function in the tree.
+  function-body:
+    kind: compound_statement
+    not:
+      inside:
+        stopBy: end
+        kind: compound_statement
+  zend-alloc-call:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(emalloc|ecalloc|erealloc|estrdup|estrndup|safe_emalloc)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(emalloc|ecalloc|erealloc|estrdup|estrndup|safe_emalloc)$'
+  libc-alloc-call:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(malloc|calloc|realloc|strdup|strndup)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(malloc|calloc|realloc|strdup|strndup)$'
+  bound-to-zend-alloc:
+    any:
+      - kind: init_declarator
+        all:
+          - has: {field: declarator, stopBy: end, kind: identifier, pattern: $P}
+          - has: {field: value, matches: zend-alloc-call}
+      - kind: assignment_expression
+        all:
+          - has: {field: left, kind: identifier, pattern: $P}
+          - has: {field: right, matches: zend-alloc-call}
+  # A rebinding from anything that is not a recognized allocator ends the
+  # ownership chain: p = NULL, p = other, p = helper(...) all leave the block
+  # with no allocation this release can be paired against.
+  rebound-from-non-allocator:
+    any:
+      # An inner scope shadowing the name with its own declaration: identifier
+      # text can no longer say which binding a release reads.
+      - kind: init_declarator
+        all:
+          - has: {field: declarator, stopBy: end, kind: identifier, pattern: $P}
+          - not: {has: {field: value, matches: zend-alloc-call}}
+          - not: {has: {field: value, matches: libc-alloc-call}}
+      - kind: assignment_expression
+        all:
+          - has: {field: left, kind: identifier, pattern: $P}
+          - not: {has: {field: right, matches: zend-alloc-call}}
+          - not: {has: {field: right, matches: libc-alloc-call}}
+      - kind: update_expression
+        has: {field: argument, kind: identifier, pattern: $P}
+      # f(&p) can store another block in p, as spprintf(&p, ..) does.
+      - kind: argument_list
+        has: {kind: pointer_expression, pattern: '&$P'}
+  bound-to-libc-alloc:
+    any:
+      - kind: init_declarator
+        all:
+          - has: {field: declarator, stopBy: end, kind: identifier, pattern: $P}
+          - has: {field: value, matches: libc-alloc-call}
+      - kind: assignment_expression
+        all:
+          - has: {field: left, kind: identifier, pattern: $P}
+          - has: {field: right, matches: libc-alloc-call}
 rule:
-  pattern: 'free($P);'
-  follows:
-    stopBy: end
-    pattern: '$T *$P = $F($$$A);'
-constraints:
-  F:
-    regex: '^(estrndup|estrdup|emalloc|ecalloc|erealloc|safe_emalloc)$'
+  kind: call_expression
+  any:
+    # Zend-owned block released by libc free().
+    - all:
+        - has: {field: function, regex: '^free$'}
+        - has:
+            field: arguments
+            has: {kind: identifier, pattern: $P}
+        # An earlier statement assigns the allocation to the pointer.
+        - inside:
+            stopBy:
+              matches: function-body
+            any:
+              - not:
+                  any:
+                    - matches: function-body
+                    - kind: else_clause
+                follows:
+                  stopBy: end
+                  has:
+                    stopBy: end
+                    matches: bound-to-zend-alloc
+              # if ((p = malloc(n)) == NULL) return; else ..
+              - kind: else_clause
+                inside:
+                  kind: if_statement
+                  has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      matches: bound-to-zend-alloc
+        # Another value after that, or a block of the other family before.
+        - not:
+            inside:
+              stopBy:
+                matches: function-body
+              not:
+                matches: function-body
+              follows:
+                stopBy: end
+                any:
+                  - has:
+                      stopBy: end
+                      matches: bound-to-libc-alloc
+                  - all:
+                      - has:
+                          stopBy: end
+                          matches: rebound-from-non-allocator
+                      - not:
+                          precedes:
+                            stopBy: end
+                            has:
+                              stopBy: end
+                              matches: bound-to-zend-alloc
+    # libc-owned block released by the Zend allocator.
+    - all:
+        - has: {field: function, regex: '^efree$'}
+        - has:
+            field: arguments
+            has: {kind: identifier, pattern: $P}
+        # An earlier statement assigns the allocation to the pointer.
+        - inside:
+            stopBy:
+              matches: function-body
+            any:
+              - not:
+                  any:
+                    - matches: function-body
+                    - kind: else_clause
+                follows:
+                  stopBy: end
+                  has:
+                    stopBy: end
+                    matches: bound-to-libc-alloc
+              # if ((p = malloc(n)) == NULL) return; else ..
+              - kind: else_clause
+                inside:
+                  kind: if_statement
+                  has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      matches: bound-to-libc-alloc
+        # Another value after that, or a block of the other family before.
+        - not:
+            inside:
+              stopBy:
+                matches: function-body
+              not:
+                matches: function-body
+              follows:
+                stopBy: end
+                any:
+                  - has:
+                      stopBy: end
+                      matches: bound-to-zend-alloc
+                  - all:
+                      - has:
+                          stopBy: end
+                          matches: rebound-from-non-allocator
+                      - not:
+                          precedes:
+                            stopBy: end
+                            has:
+                              stopBy: end
+                              matches: bound-to-libc-alloc
 metadata:
-  todo_cases:
-    - "void f(char *s) { char *p = estrndup(s, 3); if (x) { free(p); } }"
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-zend-allocator-family-mismatch
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-762'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/762.html'
-  taxonomy_cited_keys: 'cwe'
