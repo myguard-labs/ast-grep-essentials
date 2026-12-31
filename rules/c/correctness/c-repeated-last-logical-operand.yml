@@ -2,26 +2,62 @@
 
 id: c-repeated-last-logical-operand
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  The last two operands of this && chain are identical; one operand may be a
-  mistyped copy.
+  Deprecated rule ID; use c-duplicate-boolean-clause. It reports equal
+  neighbouring operands of && and || chains and skips calls and ++.
 note: >-
-  Matches syntactically only when the final && operand is textually identical
-  to the operand before it within a flat chain. It does not resolve semantics,
-  side effects, or aliasing, and it cannot tell whether the repetition is
-  intentional.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-duplicate-boolean-clause and do not emit this rule.
+utils:
+  call-free:
+    not:
+      any:
+        - kind: call_expression
+        - kind: update_expression
+        - has:
+            kind: call_expression
+            stopBy: end
+        - has:
+            kind: update_expression
+            stopBy: end
 rule:
-  pattern: '$A && $B && $B'
+  kind: binary_expression
+  not:
+    inside:
+      any:
+        - kind: preproc_if
+        - kind: preproc_elif
+        - kind: ERROR
+      stopBy: end
+  all:
+    - not:
+        has:
+          kind: ERROR
+          stopBy: end
+    - not:
+        precedes:
+          kind: ERROR
+  any:
+    - pattern: $A || $A
+    - pattern: $A && $A
+    - all:
+        - pattern: $L || $A
+        - has:
+            field: left
+            pattern: $M || $A
+    - all:
+        - pattern: $L && $A
+        - has:
+            field: left
+            pattern: $M && $A
+constraints:
+  A:
+    matches: call-free
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-duplicate-boolean-clause
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-570'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/570.html'
-  taxonomy_source_ids: 'CWE-570'
-  taxonomy_cited_keys: 'cwe'

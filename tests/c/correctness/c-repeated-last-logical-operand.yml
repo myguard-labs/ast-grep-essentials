@@ -1,41 +1,59 @@
 id: c-repeated-last-logical-operand
 valid:
-  - >-
-    int f(const int *s) { if (s[0] < 0 && s[1] > 0 && s[2] > 0) return 1; return
-    0; }
-  - |-
-    int f(int x, int y, int z) {
-      if (x > 0 && y > 0 && z > 0) return 1;
-      return 0;
-    }
-  - |-
-    int f(const int *p, int max) {
-      if (p && p[0] > 0 && p[0] < max) return 1;
-      return 0;
-    }
-  - |-
-    int f(int a, int b, int c, int d) {
-      if (a < 0 && b < 0 && c < 0 && d < 0) return 1;
-      return 0;
-    }
+- |
+  #ifdef FOO
+  #elif BAR || BAR
+  int x;
+  #endif
+- "void f(void) { int value = (x && x) gibberish }"
+- void f(void) { if (a || b) { x(); } }
+- void f(void) { if (a && b || a) { x(); } }
+- void f(void) { if (a || b || c || a) { x(); } }
+- void f(void) { if (a && b && a) { x(); } }
+- void f(void) { if (a == 1 || a == 2) { x(); } }
+- void f(void) { if (a | a) { x(); } }
+- void f(void) { if (g(&rp, end) == NGX_OK && g(&rp, end) == NGX_OK) { x(); } }
+- void f(void) { if (*cp++ == '/' && *cp++ == '/') { x(); } }
+- void f(void) { if (n-- && n--) { x(); } }
+- void f(void) { if (a || (g() && b) || (g() && b)) { x(); } }
+- |
+  #if defined(NGX_X) \
+      && defined(NGX_X)
+  int a;
+  #endif
+- |
+  #if defined(NGX_HTTP_X_TEST) \
+      && NGX_HTTP_X_TEST
+  int a;
+  #endif
+# The malformed `gibberish` fixture above exercises the ERROR exclusion;
+# an isolated continued #if can parse cleanly and is not that control.
+- |
+  #if NGX_A && NGX_A
+  int a;
+  #endif
+- |
+  #if NGX_X && NGX_X
+  int a;
+  #endif
+- |
+  #if NGX_Z
+  int b;
+  #elif NGX_Y || NGX_Y
+  int a;
+  #endif
+- /* void f(void) { if (a || a) { x(); } } */
+- void f(void) { const char *t = "if (a || a) { x(); }"; }
+- 'int f(int n) { return n == ISD::ADD || n == ISD::SUB; }'
+- 'int f(int n) { return n == ISD || n == ISD::SUB; }'
+- 'int f(int n) { return n == ISD::ADD || n == ISD; }'
 invalid:
-  - >-
-    int f(const int *s) { if (s[0] < 0 && s[1] > 0 && s[1] > 0) return 1; return
-    0; }
-  - |-
-    int f(int x, int y) {
-      if (x > 0 && y > 0 && y > 0) return 1;
-      return 0;
-    }
-  - |-
-    int f(int a, int b, int c) {
-      if (a < 0 && b < 0 && c < 0 && c < 0) return 1;
-      return 0;
-    }
-  - |-
-    int f(const int *p, const int *q) {
-      while (p != NULL && q != NULL && q != NULL) {
-        return 1;
-      }
-      return 0;
-    }
+# Advisory: a volatile operand is re-read, so this match is a review candidate
+# rather than proven dead code. Documented in the rule note.
+- void f(void) { volatile int ready; if (ready || ready) { x(); } }
+- void f(void) { if (a || a) { x(); } }
+- void f(void) { if (a && a) { x(); } }
+- void f(void) { if (a || (b && c) || (b && c) || d) { x(); } }
+- void f(void) { if (x && conf->max != NGX_CONF_UNSET && conf->max != NGX_CONF_UNSET) { y(); } }
+- void f(void) { if (a->b == c->d || a->b == c->d) { x(); } }
+- void f(void) { r = a || b || b; }
