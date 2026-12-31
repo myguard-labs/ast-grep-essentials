@@ -2,20 +2,41 @@
 
 id: c-include-sys-errno-header
 language: c
-severity: warning
-message: 'Include <errno.h> instead of <sys/errno.h> for the portable errno header.'
+severity: info
+message: >-
+  POSIX defines <errno.h>, not <sys/errno.h>. Include <errno.h>; some
+  systems lack the sys/ header, and musl prints a warning for it.
 note: >-
-  Matches the literal preprocessor include text syntactically; it does not
-  verify platform availability or header contents.
+  Matches both the <> and the quoted form. An include inside a conditional
+  that tests for the header, such as HAVE_SYS_ERRNO_H, HAVE_ERRNO_H or
+  __has_include, is skipped, its #else branch included. A test on a
+  continued line or in #elifdef is not seen. BSD and illumos kernel code
+  uses <sys/errno.h> on purpose and can ignore this rule.
 rule:
-  pattern: '#include <sys/errno.h>'
+  kind: preproc_include
+  has:
+    field: path
+    regex: '^[<"]sys/errno\.h[>"]$'
+  not:
+    any:
+      - inside:
+          stopBy: end
+          any:
+            - kind: preproc_ifdef
+            - kind: preproc_if
+            - kind: preproc_elif
+          regex: '(?i)^#[ \t]*(el)?if[^\n]*(have_|has_include)([^\n]*[^a-z\n])?errno[._]h\b'
+      - follows:
+          stopBy:
+            kind: preproc_call
+            regex: '^#[ \t]*endif'
+          kind: ERROR
+          regex: 'has_include([^\n]*[^a-z\n])?errno\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '#include "sys/errno.h"'
