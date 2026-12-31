@@ -4,19 +4,19 @@ id: zstd-ifdef-on-enum-constant
 language: c
 severity: warning
 message: >-
-  Preprocessor test on a ZSTD_c_*, ZSTD_d_*, or ZSTD_e_* name. Stable
-  enumerators are invisible to the preprocessor: defined() and #ifdef are
-  false, #ifndef is true, and bare identifiers in #if evaluate as zero unless
-  defined as macros. Check the name's status before changing the guard.
-  Experimental parameters may be macro aliases available only under
-  ZSTD_STATIC_LINKING_ONLY; preserve that availability check rather than
-  replacing it with a version-only guard.
+  Preprocessor test on a ZSTD_c_*, ZSTD_d_*, or ZSTD_e_* name. These are
+  enumerators, which the preprocessor cannot see: defined() and #ifdef are
+  false, #ifndef is true, and a bare name in #if counts as zero.
+  Experimental parameters are macro aliases of an enumerator, available only
+  under ZSTD_STATIC_LINKING_ONLY: there defined() and #ifdef do work, and a
+  bare name in #if is still zero. Keep that availability check; for stable
+  names test ZSTD_VERSION_NUMBER.
 note: >-
-  This rule detects syntax only: #ifdef/#ifndef names, defined() operands, and
-  bare identifier conditions in #if. It does not determine whether a name is a
-  stable enumerator, an experimental macro alias, or another macro defined in
-  the build. Confirm the specific parameter's status and version availability
-  before changing its guard.
+  Matches #ifdef, #ifndef, defined() and names used as a value in the
+  condition of #if and #elif. #elifdef and #elifndef are not checked. It
+  does not determine whether a name is a stable enumerator, an experimental
+  macro alias, or another macro defined in the build. Confirm the specific
+  parameter's status and version availability before changing its guard.
 rule:
   any:
     - kind: preproc_ifdef
@@ -27,15 +27,25 @@ rule:
       has:
         kind: identifier
         regex: '^ZSTD_[cde]_'
-    - kind: preproc_if
+    - any:
+        - kind: preproc_if
+        - kind: preproc_elif
       has:
         field: condition
-        kind: identifier
-        regex: '^ZSTD_[cde]_'
+        any:
+          - kind: identifier
+            regex: '^ZSTD_[cde]_'
+          - has:
+              stopBy: end
+              kind: identifier
+              regex: '^ZSTD_[cde]_'
+              not:
+                inside:
+                  kind: preproc_defined
 metadata:
-  rule_modified_at: '2026-09-26'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-09-26'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-09-05'
   source: MyGuard
   modified_by: MyGuard

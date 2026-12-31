@@ -25,6 +25,16 @@ valid:
     int feature_enabled(void) {
       return ZSTD_c_targetCBlockSize != 0;
     }
+  - |-
+    #if defined(USE_FIXED_BLOCKS)
+    int a;
+    #elif ZSTD_VERSION_NUMBER >= 10506
+    int b;
+    #endif
+  - |-
+    #if ZSTD_VERSION_NUMBER >= 10506
+    void setup(ZSTD_CCtx *c) { ZSTD_CCtx_setParameter(c, ZSTD_c_targetCBlockSize, 4096); }
+    #endif
 invalid:
   - |
     #ifdef ZSTD_c_targetCBlockSize
@@ -49,4 +59,24 @@ invalid:
   - |
     #if ZSTD_c_targetCBlockSize
     int feature_enabled;
+    #endif
+  - |-
+    #if defined(USE_FIXED_BLOCKS)
+    int a;
+    #elif ZSTD_c_targetCBlockSize
+    int b;
+    #endif
+  - |-
+    #if ZSTD_VERSION_NUMBER >= 10506 && ZSTD_c_targetCBlockSize
+    int a;
+    #endif
+  - |-
+    #if (!ZSTD_c_targetCBlockSize)
+    int a;
+    #endif
+  - |-
+    #if defined(USE_FIXED_BLOCKS)
+    int a;
+    #elif defined(ZSTD_c_targetCBlockSize)
+    int b;
     #endif
