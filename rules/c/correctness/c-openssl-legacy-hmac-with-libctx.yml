@@ -4,35 +4,43 @@ id: c-openssl-legacy-hmac-with-libctx
 language: c
 severity: warning
 message: >-
-  Legacy HMAC API used in a function that takes an OSSL_LIB_CTX; prefer
-  EVP_Q_mac or EVP_MAC.
+  This function gets an OpenSSL library context, but the HMAC functions have
+  no parameter for it, so only a digest fetched from it is used. They are
+  deprecated since OpenSSL 3.0 or earlier. Use EVP_Q_mac() or EVP_MAC with
+  the context.
 note: >-
-  Syntactic only; matches callee names and the OSSL_LIB_CTX pointer parameter
-  spelling without resolving typedefs or whether the context is actually used.
+  Matches the HMAC_CTX_new, HMAC_Init, HMAC_Init_ex, HMAC_Update and
+  HMAC_Final calls in a function with a parameter of type OSSL_LIB_CTX
+  pointer. A pointer to such a pointer and the parameter of a callback count
+  too, although they do not hand over a context. A context in a structure or
+  behind another type name is not seen, and the one-call HMAC() is not
+  looked at.
 rule:
   kind: call_expression
   has:
     field: function
     kind: identifier
-    regex: '^(HMAC_CTX_new|HMAC_Init_ex|HMAC_Update|HMAC_Final)$'
+    regex: '^HMAC_(CTX_new|Init|Init_ex|Update|Final)$'
   inside:
     stopBy: end
     kind: function_definition
     has:
-      stopBy: end
-      kind: parameter_declaration
-      all:
-        - has:
-            field: type
-            kind: type_identifier
-            regex: '^OSSL_LIB_CTX$'
-        - has:
-            field: declarator
-            kind: pointer_declarator
+      field: declarator
+      has:
+        stopBy: end
+        kind: parameter_declaration
+        all:
+          - has:
+              field: type
+              kind: type_identifier
+              regex: '^OSSL_LIB_CTX$'
+          - has:
+              field: declarator
+              kind: pointer_declarator
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
