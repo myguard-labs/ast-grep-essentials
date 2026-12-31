@@ -9,6 +9,42 @@ valid:
 - void f(void) { const char *t = "strncat(dst, src, sizeof(dst))"; }
 - void f(void) { char src[4] = "x"; char dst[32]; strncpy(dst, src, sizeof(src)); }
 - void f(void) { strncpy(dst, src, strlen(dst)); }
+- 'void f(void) { strncpy(dst, "none", sizeof(dst)); }'
+- |-
+  void f(void) { strncpy(dst, src, sizeof(dst)); dst[sizeof(dst) - 1] = '\0'; }
+- 'void f(void) { if (ok) { strncpy(dst, src, sizeof(dst)); } dst[LEN - 1] = 0; }'
+- 'void f(void) { strncpy(dst, src, sizeof(dst)); dst[63] = 0; }'
+- 'void f(void) { strncpy(p->name, src, sizeof(p->name)); log(); p->name[(sizeof p->name) - 1] = 0; }'
+- 'void f(void) { strncpy(*err, ERR_NONE, sizeof(*err)); }'
+- 'void f(void) { char dst[64]; dst[0] = 0; strncat(dst, src, sizeof(dst) - 1); }'
+- |-
+  void f(void) { char dst[64]; dst[0] = '\0'; strncat(dst, src, sizeof(dst) - 1); }
+- 'void f(void) { char dst[64]; *dst = 0; if (src) { strncat(dst, src, sizeof(dst) - 1); } }'
+- |-
+  void f(void) { *dst = '\0'; strncat(dst, src, sizeof(dst) - 1); }
+- 'void f(void) { memset(dst, 0, sizeof(dst)); strncat(dst, src, sizeof(dst) - 1); }'
+- 'void f(void) { char dst[64] = ""; strncat(dst, src, sizeof(dst) - 1); }'
+- 'void f(void) { char dst[64] = {0}; strncat(dst, src, sizeof(dst) - 1); }'
+- |-
+  void a(int n) { char buf[64]; snprintf(buf, sizeof(buf), "%d", n); puts(buf); } void b(const char *src) { char buf[64]; buf[0] = '\0'; strncat(buf, src, sizeof(buf) - 1); puts(buf); }
+- |-
+  void f(const char *src) { char buf[64]; memset(buf, '\0', sizeof(buf)); strncat(buf, src, sizeof(buf) - 1); puts(buf); }
+- 'void f(char **p, int n) { char buf[64]; buf[0] = 0; for (int i = 0; i < n; i++) { buf[0] = 0; strncat(buf, p[i], sizeof(buf) - 1); puts(buf); } }'
+- |-
+  void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; strcpy(buf, "x"); puts(buf); buf[0] = 0; strncat(buf, b, sizeof(buf) - 1); puts(buf); }
+- 'void f(const char *a) { char buf[64]; strncpy(buf, a, sizeof(buf)); buf[64 - 1] = 0; puts(buf); }'
+- 'void f(const char *a) { char buf[BUF_LEN]; strncpy(buf, a, sizeof(buf)); buf[BUF_LEN - 1] = 0; puts(buf); }'
+- 'void f(const char *src) { struct msg m = {0}; strncat(m.name, src, sizeof(m.name) - 1); puts(m.name); }'
+- 'void f(struct msg *m, const char *src) { memset(m, 0, sizeof(*m)); strncat(m->name, src, sizeof(m->name) - 1); }'
+- |-
+  void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; if (a) { snprintf(buf, sizeof(buf), "%s", a); } else { strncat(buf, b, sizeof(buf) - 1); } puts(buf); }
+- |-
+  void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; if (a) { strcpy(buf, "x"); puts(buf); return; } strncat(buf, b, sizeof(buf) - 1); puts(buf); }
+- |-
+  void f(int k, const char *b) { char buf[64]; buf[0] = 0; switch (k) { case 1: strcpy(buf, "x"); break; case 2: strncat(buf, b, sizeof(buf) - 1); break; } puts(buf); }
+- 'void f(const char *src) { char buf[64]; memset(&buf, 0, sizeof(buf)); strncat(buf, src, sizeof(buf) - 1); puts(buf); }'
+- 'void f(const char *src) { char buf[64]; bzero(buf, sizeof(buf)); strncat(buf, src, sizeof(buf) - 1); puts(buf); }'
+- 'void f(const char *src) { char buf[64] = {0,}; strncat(buf, src, sizeof(buf) - 1); puts(buf); }'
 invalid:
 - void f(void) { strncat(dst, src, sizeof(dst)); }
 - void f(void) { strncat(dst, src, strlen(dst)); }
@@ -25,3 +61,32 @@ invalid:
 - void f(void) { strncat((dst), src, sizeof((dst))); }
 - void f(void) { strncat((dst), src, strlen((dst))); }
 - void f(void) { strncpy((dst), src, sizeof((dst))); }
+- 'void f(void) { strncat(dst, src, sizeof(dst) - 1); }'
+- 'void f(void) { strncat(dst, src, sizeof(dst) - strlen(dst)); }'
+- 'void f(void) { strncat(dst, "/", sizeof(dst)); }'
+- 'void f(void) { strncpy(dst, src, sizeof(dst)); other[sizeof(other) - 1] = 0; }'
+- 'void f(void) { strncpy(dst, src, sizeof(dst)); dst[0] = 0; }'
+- |-
+  void f(void) { strncpy(dst, src, sizeof(dst)); dst[sizeof(dst) - 1] = 'x'; }
+- 'void f(void) { strncat(dst, src, sizeof(dst)); dst[sizeof(dst) - 1] = 0; }'
+- 'void f(void) { dst[0] = 0; strncat(dst, a, sizeof(dst) - 1); strncat(dst, b, sizeof(dst) - 1); }'
+- 'void f(void) { dst[0] = 0; strcpy(dst, a); strncat(dst, b, sizeof(dst) - 1); }'
+- 'void f(void) { dst[0] = 0; strncat(dst, src, sizeof(dst)); }'
+- 'void f(void) { char dst[64] = "/tmp/"; strncat(dst, src, sizeof(dst) - 1); }'
+- 'void f(void) { other[0] = 0; strncat(dst, src, sizeof(dst) - 1); }'
+- 'void f(void) { strncat(dst, SUFFIX, sizeof(dst)); }'
+- |-
+  void f(const char *src) { char line[64]; strncpy(line, src, sizeof(line)); line[strlen(line) - 1] = '\0'; puts(line); }
+- |-
+  void join(char **parts, int n) { char out[256]; out[0] = '\0'; for (int i = 0; i < n; i++) { strncat(out, parts[i], sizeof(out) - 1); } puts(out); }
+- 'void join(char **parts, int n) { char out[256] = ""; while (n--) { strncat(out, *parts++, sizeof out - 1); } puts(out); }'
+- 'void join(char **parts, int n) { char out[256] = {0}; do { strncat(out, *parts++, sizeof(out) - 1); } while (--n); puts(out); }'
+- |-
+  void f(const char *dir, const char *name) { char path[64]; snprintf(path, sizeof path, "%s/", dir); strncat(path, name, sizeof path - strlen(path)); puts(path); }
+- 'void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; if (a) { strcpy(buf, a); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }'
+- 'void f(struct msg *m, const char *src) { strncat(m->name, src, sizeof(m->name)); }'
+- 'void f(const char *name) { char path[256] = {0}; if (!getcwd(path, sizeof(path))) return; strncat(path, name, sizeof(path) - 1); puts(path); }'
+- 'void f(int n, const char *b) { char buf[64]; buf[0] = 0; int k = snprintf(buf, sizeof(buf), "%d", n); strncat(buf, b, sizeof(buf) - 1); use(buf, k); }'
+- |-
+  void f(int n, const char *b) { char buf[64]; buf[0] = 0; for (int i = 0; i < n; i++) { strcat(buf, "."); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }
+- 'void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; { strcpy(buf, a); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }'

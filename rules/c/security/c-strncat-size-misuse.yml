@@ -4,47 +4,230 @@ id: c-strncat-size-misuse
 language: c
 severity: error
 message: >-
-  strncat/strncpy sized with the whole destination buffer. strncat's third
-  argument is the count of bytes appended, not the buffer size, so
-  sizeof(dst)/strlen(dst) overflows by the existing contents plus the NUL.
-  strncpy given sizeof(dst) leaves the result unterminated when the source is
-  that long. Pass the remaining space (sizeof(dst) - strlen(dst) - 1) and
-  terminate explicitly, or use snprintf.
+  The third argument of strncat is the number of bytes to append, not the
+  size of the buffer, and strncat adds a NUL after them. The size of the
+  destination, its length, or the size minus the length therefore allow a
+  write past the end. strncpy with the full size leaves the buffer without a
+  terminator when the source is that long. Pass sizeof(dst) - strlen(dst) -
+  1 to strncat, or use snprintf.
 note: >-
-  Fires when strncat's length is sizeof/strlen of the destination itself, or
-  when strncpy's length is sizeof of the destination. A correct remaining-space
-  computation subtracts from that and does not match.
+  Reports strncat when its count is sizeof(dst), sizeof(dst) - 1,
+  sizeof(dst) - strlen(dst) or strlen(dst), and strncpy when its count is
+  sizeof(dst). strncpy is not reported when the source is a string literal
+  or an upper-case constant, or when a later statement of the same block or
+  of an enclosing one stores 0 at sizeof(dst) - 1, a constant minus one, a
+  number or an upper-case name. sizeof(dst) - 1 is correct for strncat only
+  while the destination is still empty, so it is not reported after an
+  earlier dst[0] = 0, memset or empty initializer without a string call on
+  dst or the start of a loop in between, and never for a struct member,
+  which is often cleared together with its struct.
+utils:
+  resets:
+    any:
+      - pattern: '$DST[0] = 0;'
+      - pattern: "$DST[0] = '\\0';"
+      - pattern: '*$DST = 0;'
+      - pattern: "*$DST = '\\0';"
+      - pattern: 'memset($DST, 0, $_);'
+      - pattern: 'memset(&$DST, 0, $_);'
+      - pattern: 'bzero($DST, $_);'
+      - pattern: "memset($DST, '\\0', $_);"
+      - kind: declaration
+        has:
+          kind: init_declarator
+          all:
+            - has:
+                field: declarator
+                has:
+                  pattern: $DST
+            - has:
+                field: value
+                regex: '^("" *|[{] *((0|.\\0.)? *,?|"") *[}])$'
+  after-reset:
+    any:
+      - follows:
+          stopBy: end
+          matches: resets
+      - inside:
+          stopBy: end
+          follows:
+            stopBy: end
+            matches: resets
+  string-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(str(n|l)?(cat|cpy)|stpn?cpy|v?sn?printf|fgets|getcwd)$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 1
+            pattern: $DST
+  filled:
+    any:
+      - kind: expression_statement
+        has:
+          stopBy: end
+          matches: string-call
+      - kind: declaration
+        has:
+          stopBy: end
+          matches: string-call
+      - kind: if_statement
+        any:
+          - has:
+              field: condition
+              has:
+                stopBy: end
+                matches: string-call
+          - all:
+              - has:
+                  stopBy: end
+                  matches: string-call
+              - not:
+                  has:
+                    stopBy: end
+                    any:
+                      - kind: return_statement
+                      - kind: goto_statement
+                      - kind: break_statement
+                      - kind: continue_statement
+      - any:
+          - kind: for_statement
+          - kind: while_statement
+          - kind: do_statement
+          - kind: compound_statement
+        has:
+          stopBy: end
+          matches: string-call
 rule:
   kind: call_expression
-  any:
-    - pattern:
-        context: void f(void) { strncat($DST, $SRC, sizeof(($DST))); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncat($DST, $SRC, strlen(($DST))); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncpy($DST, $SRC, sizeof(($DST))); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncat(($DST), $SRC, strlen($DST)); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncat($DST, $SRC, sizeof($DST)); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncat($DST, $SRC, strlen($DST)); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncpy($DST, $SRC, sizeof($DST)); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncat($DST, $SRC, sizeof $DST); }
-        selector: call_expression
-    - pattern:
-        context: void f(void) { strncpy($DST, $SRC, sizeof $DST); }
-        selector: call_expression
+  all:
+    - any:
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof(($DST))); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, strlen(($DST))); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncpy($DST, $SRC, sizeof(($DST))); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat(($DST), $SRC, strlen($DST)); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof($DST)); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, strlen($DST)); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncpy($DST, $SRC, sizeof($DST)); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof $DST); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncpy($DST, $SRC, sizeof $DST); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof($DST) - 1); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof($DST) - strlen($DST)); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof $DST - 1); }
+            selector: call_expression
+        - pattern:
+            context: void f(void) { strncat($DST, $SRC, sizeof $DST - strlen($DST)); }
+            selector: call_expression
+    - not:
+        all:
+          - has:
+              field: function
+              regex: '^strncpy$'
+          - any:
+              - has:
+                  field: arguments
+                  has:
+                    nthChild: 2
+                    any:
+                      - kind: string_literal
+                      - regex: '^[A-Z][A-Z0-9_]*$'
+              - inside:
+                  stopBy: end
+                  precedes:
+                    stopBy: end
+                    kind: expression_statement
+                    has:
+                      kind: assignment_expression
+                      all:
+                        - has:
+                            field: left
+                            kind: subscript_expression
+                            all:
+                              - has:
+                                  field: argument
+                                  pattern: $DST
+                              - has:
+                                  field: index
+                                  regex: '^(.*(sizeof|[A-Z][A-Z0-9_]).*- *1|[A-Z][A-Z0-9_]*|[1-9][0-9]*( *- *1)?)$'
+                        - has:
+                            field: right
+                            regex: "^(0|0x00|'.0'|NULL)$"
+    - not:
+        all:
+          - has:
+              field: arguments
+              has:
+                nthChild: 3
+                regex: '- *1$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                kind: field_expression
+    - not:
+        all:
+          - has:
+              field: arguments
+              has:
+                nthChild: 3
+                regex: '- *1$'
+          - matches: after-reset
+          - not:
+              inside:
+                stopBy: end
+                any:
+                  - kind: for_statement
+                  - kind: while_statement
+                  - kind: do_statement
+                matches: after-reset
+                not:
+                  has:
+                    stopBy: end
+                    matches: resets
+          - not:
+              inside:
+                stopBy: end
+                not:
+                  kind: else_clause
+                follows:
+                  stopBy: end
+                  matches: after-reset
+                  not:
+                    precedes:
+                      stopBy: end
+                      matches: resets
+                  all:
+                    - matches: filled
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-05'
   source: 'MyGuard'
   modified_by: 'MyGuard'

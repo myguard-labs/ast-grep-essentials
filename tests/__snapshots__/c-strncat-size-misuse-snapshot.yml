@@ -1,92 +1,236 @@
 id: c-strncat-size-misuse
 snapshots:
-  void f(void) { strncat((dst), src, sizeof((dst))); }:
+  "void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; if (a) { strcpy(buf, a); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }":
+    labels:
+    - source: strncat(buf, b, sizeof(buf) - 1)
+      style: primary
+      start: 92
+      end: 124
+  "void f(const char *a, const char *b) { char buf[64]; buf[0] = 0; { strcpy(buf, a); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }":
+    labels:
+    - source: strncat(buf, b, sizeof(buf) - 1)
+      style: primary
+      start: 85
+      end: 117
+  "void f(const char *dir, const char *name) { char path[64]; snprintf(path, sizeof path, \"%s/\", dir); strncat(path, name, sizeof path - strlen(path)); puts(path); }":
+    labels:
+    - source: strncat(path, name, sizeof path - strlen(path))
+      style: primary
+      start: 100
+      end: 147
+  "void f(const char *name) { char path[256] = {0}; if (!getcwd(path, sizeof(path))) return; strncat(path, name, sizeof(path) - 1); puts(path); }":
+    labels:
+    - source: strncat(path, name, sizeof(path) - 1)
+      style: primary
+      start: 90
+      end: 127
+  "void f(const char *src) { char line[64]; strncpy(line, src, sizeof(line)); line[strlen(line) - 1] = '\\0'; puts(line); }":
+    labels:
+    - source: strncpy(line, src, sizeof(line))
+      style: primary
+      start: 41
+      end: 73
+  "void f(int n, const char *b) { char buf[64]; buf[0] = 0; for (int i = 0; i < n; i++) { strcat(buf, \".\"); } strncat(buf, b, sizeof(buf) - 1); puts(buf); }":
+    labels:
+    - source: strncat(buf, b, sizeof(buf) - 1)
+      style: primary
+      start: 107
+      end: 139
+  "void f(int n, const char *b) { char buf[64]; buf[0] = 0; int k = snprintf(buf, sizeof(buf), \"%d\", n); strncat(buf, b, sizeof(buf) - 1); use(buf, k); }":
+    labels:
+    - source: strncat(buf, b, sizeof(buf) - 1)
+      style: primary
+      start: 102
+      end: 134
+  "void f(struct msg *m, const char *src) { strncat(m->name, src, sizeof(m->name)); }":
+    labels:
+    - source: strncat(m->name, src, sizeof(m->name))
+      style: primary
+      start: 41
+      end: 79
+  "void f(void) { char dst[64] = \"/tmp/\"; strncat(dst, src, sizeof(dst) - 1); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst) - 1)
+      style: primary
+      start: 39
+      end: 73
+  "void f(void) { dst[0] = 0; strcpy(dst, a); strncat(dst, b, sizeof(dst) - 1); }":
+    labels:
+    - source: strncat(dst, b, sizeof(dst) - 1)
+      style: primary
+      start: 43
+      end: 75
+  "void f(void) { dst[0] = 0; strncat(dst, a, sizeof(dst) - 1); strncat(dst, b, sizeof(dst) - 1); }":
+    labels:
+    - source: strncat(dst, b, sizeof(dst) - 1)
+      style: primary
+      start: 61
+      end: 93
+  "void f(void) { dst[0] = 0; strncat(dst, src, sizeof(dst)); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst))
+      style: primary
+      start: 27
+      end: 57
+  "void f(void) { other[0] = 0; strncat(dst, src, sizeof(dst) - 1); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst) - 1)
+      style: primary
+      start: 29
+      end: 63
+  "void f(void) { strncat((dst), src, sizeof((dst))); }":
     labels:
     - source: strncat((dst), src, sizeof((dst)))
       style: primary
       start: 15
       end: 49
-  void f(void) { strncat((dst), src, sizeof(dst)); }:
+  "void f(void) { strncat((dst), src, sizeof(dst)); }":
     labels:
     - source: strncat((dst), src, sizeof(dst))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncat((dst), src, strlen((dst))); }:
+  "void f(void) { strncat((dst), src, strlen((dst))); }":
     labels:
     - source: strncat((dst), src, strlen((dst)))
       style: primary
       start: 15
       end: 49
-  void f(void) { strncat((dst), src, strlen(dst)); }:
+  "void f(void) { strncat((dst), src, strlen(dst)); }":
     labels:
     - source: strncat((dst), src, strlen(dst))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncat(ctx->buf, src, sizeof(ctx->buf)); }:
+  "void f(void) { strncat(ctx->buf, src, sizeof(ctx->buf)); }":
     labels:
     - source: strncat(ctx->buf, src, sizeof(ctx->buf))
       style: primary
       start: 15
       end: 55
-  void f(void) { strncat(dst, src, sizeof dst); }:
+  "void f(void) { strncat(dst, \"/\", sizeof(dst)); }":
+    labels:
+    - source: strncat(dst, "/", sizeof(dst))
+      style: primary
+      start: 15
+      end: 45
+  "void f(void) { strncat(dst, SUFFIX, sizeof(dst)); }":
+    labels:
+    - source: strncat(dst, SUFFIX, sizeof(dst))
+      style: primary
+      start: 15
+      end: 48
+  "void f(void) { strncat(dst, src, sizeof dst); }":
     labels:
     - source: strncat(dst, src, sizeof dst)
       style: primary
       start: 15
       end: 44
-  void f(void) { strncat(dst, src, sizeof((dst))); }:
+  "void f(void) { strncat(dst, src, sizeof((dst))); }":
     labels:
     - source: strncat(dst, src, sizeof((dst)))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncat(dst, src, sizeof(dst)); }:
+  "void f(void) { strncat(dst, src, sizeof(dst) - 1); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst) - 1)
+      style: primary
+      start: 15
+      end: 49
+  "void f(void) { strncat(dst, src, sizeof(dst) - strlen(dst)); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst) - strlen(dst))
+      style: primary
+      start: 15
+      end: 59
+  "void f(void) { strncat(dst, src, sizeof(dst)); dst[sizeof(dst) - 1] = 0; }":
     labels:
     - source: strncat(dst, src, sizeof(dst))
       style: primary
       start: 15
       end: 45
-  void f(void) { strncat(dst, src, strlen((dst))); }:
+  "void f(void) { strncat(dst, src, sizeof(dst)); }":
+    labels:
+    - source: strncat(dst, src, sizeof(dst))
+      style: primary
+      start: 15
+      end: 45
+  "void f(void) { strncat(dst, src, strlen((dst))); }":
     labels:
     - source: strncat(dst, src, strlen((dst)))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncat(dst, src, strlen(dst)); }:
+  "void f(void) { strncat(dst, src, strlen(dst)); }":
     labels:
     - source: strncat(dst, src, strlen(dst))
       style: primary
       start: 15
       end: 45
-  void f(void) { strncpy((dst), src, sizeof((dst))); }:
+  "void f(void) { strncpy((dst), src, sizeof((dst))); }":
     labels:
     - source: strncpy((dst), src, sizeof((dst)))
       style: primary
       start: 15
       end: 49
-  void f(void) { strncpy((dst), src, sizeof(dst)); }:
+  "void f(void) { strncpy((dst), src, sizeof(dst)); }":
     labels:
     - source: strncpy((dst), src, sizeof(dst))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncpy(dst, src, sizeof dst); }:
+  "void f(void) { strncpy(dst, src, sizeof dst); }":
     labels:
     - source: strncpy(dst, src, sizeof dst)
       style: primary
       start: 15
       end: 44
-  void f(void) { strncpy(dst, src, sizeof((dst))); }:
+  "void f(void) { strncpy(dst, src, sizeof((dst))); }":
     labels:
     - source: strncpy(dst, src, sizeof((dst)))
       style: primary
       start: 15
       end: 47
-  void f(void) { strncpy(dst, src, sizeof(dst)); }:
+  "void f(void) { strncpy(dst, src, sizeof(dst)); dst[0] = 0; }":
     labels:
     - source: strncpy(dst, src, sizeof(dst))
       style: primary
       start: 15
       end: 45
+  "void f(void) { strncpy(dst, src, sizeof(dst)); dst[sizeof(dst) - 1] = 'x'; }":
+    labels:
+    - source: strncpy(dst, src, sizeof(dst))
+      style: primary
+      start: 15
+      end: 45
+  "void f(void) { strncpy(dst, src, sizeof(dst)); other[sizeof(other) - 1] = 0; }":
+    labels:
+    - source: strncpy(dst, src, sizeof(dst))
+      style: primary
+      start: 15
+      end: 45
+  "void f(void) { strncpy(dst, src, sizeof(dst)); }":
+    labels:
+    - source: strncpy(dst, src, sizeof(dst))
+      style: primary
+      start: 15
+      end: 45
+  "void join(char **parts, int n) { char out[256] = \"\"; while (n--) { strncat(out, *parts++, sizeof out - 1); } puts(out); }":
+    labels:
+    - source: strncat(out, *parts++, sizeof out - 1)
+      style: primary
+      start: 67
+      end: 105
+  "void join(char **parts, int n) { char out[256] = {0}; do { strncat(out, *parts++, sizeof(out) - 1); } while (--n); puts(out); }":
+    labels:
+    - source: strncat(out, *parts++, sizeof(out) - 1)
+      style: primary
+      start: 59
+      end: 98
+  "void join(char **parts, int n) { char out[256]; out[0] = '\\0'; for (int i = 0; i < n; i++) { strncat(out, parts[i], sizeof(out) - 1); } puts(out); }":
+    labels:
+    - source: strncat(out, parts[i], sizeof(out) - 1)
+      style: primary
+      start: 93
+      end: 132
