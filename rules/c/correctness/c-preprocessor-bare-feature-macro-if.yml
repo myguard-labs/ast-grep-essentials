@@ -10,10 +10,53 @@ note: >-
   Compatibility alias for consumers that explicitly promote the former ID.
   Normal scans use c-preproc-if-bare-identifier and do not emit this rule.
 rule:
-  kind: preproc_if
-  has:
-    field: condition
-    kind: identifier
+  all:
+    - kind: preproc_if
+    - has:
+        field: condition
+        kind: identifier
+        pattern: $NAME
+    - any:
+        # #ifdef A ... #endif  #if A
+        - all:
+            - inside:
+                stopBy: end
+                kind: translation_unit
+                has:
+                  stopBy: end
+                  kind: preproc_ifdef
+                  regex: '^#[ \t]*ifdef\b'
+                  has:
+                    field: name
+                    pattern: $NAME
+                  not:
+                    has:
+                      stopBy: end
+                      kind: preproc_if
+                      has:
+                        field: condition
+                        pattern: $NAME
+            - not:
+                inside:
+                  stopBy: end
+                  kind: preproc_ifdef
+                  has:
+                    field: name
+                    pattern: $NAME
+        # #define A
+        - inside:
+            stopBy: end
+            kind: translation_unit
+            has:
+              stopBy: end
+              kind: preproc_def
+              has:
+                field: name
+                pattern: $NAME
+              not:
+                has:
+                  field: value
+                  regex: '.'
 metadata:
   deprecated_alias_of: c-preproc-if-bare-identifier
   rule_modified_at: '2026-11-15'
