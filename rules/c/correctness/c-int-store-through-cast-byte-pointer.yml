@@ -4,17 +4,56 @@ id: c-int-store-through-cast-byte-pointer
 language: c
 severity: warning
 message: >-
-  Assignment stores an int through a pointer cast, which may violate strict
-  aliasing.
+  This stores an int through a pointer to bytes. The address may not be
+  aligned for int, and the store can break the strict aliasing rule. Use
+  memcpy.
 note: >-
-  Matches the literal `*(int *) expr = value` syntax only; it does not verify
-  that the expression points into a byte buffer.
+  Matches *(int *) p, *(int *) (p + n) and *(int *) &p[n] on the left of =,
+  where n has at most two terms and p is declared in the same function as a
+  pointer to, or an array of, a character or byte type. A void pointer, a
+  struct member and the result of a call are not reported, because they
+  often point to a real int. An offset from offsetof() on one line, or an
+  offset that ends in a member such as opt->offset, is skipped, because it
+  points to a struct member. A char ** variable and a byte pointer of the
+  same name in another block count as a byte pointer too. Memory straight
+  from malloc is aligned for an int, so a store at its start is safe; the
+  rule does not look at where the pointer comes from.
 rule:
-  pattern: '*(int *) $E = $V'
+  all:
+    - any:
+        - pattern: '*(int *) ($P + $M + $N) = $V'
+        - pattern: '*(int *) ($P + $N) = $V'
+        - pattern: '*(int *) &$P[$N] = $V'
+        - pattern: '*(int *) $P = $V'
+    - inside:
+        stopBy: end
+        kind: function_definition
+        has:
+          stopBy: end
+          any:
+            - kind: parameter_declaration
+            - kind: declaration
+          all:
+            - has:
+                field: type
+                regex: '^((un)?signed[ \t]+)?char$|^(u_char|uchar|u?int8_t|u8|BYTE|byte|guint8|guchar|gchar)$'
+            - has:
+                stopBy: end
+                any:
+                  - kind: pointer_declarator
+                  - kind: array_declarator
+                has:
+                  field: declarator
+                  pattern: $P
+constraints:
+  M: &offset
+    not:
+      regex: '((->|\.)\w*off(set)?|^offsetof\(.*\))$'
+  N: *offset
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

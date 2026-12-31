@@ -4,8 +4,23 @@ valid:
   - 'static void f(u_char *p, int v) { memcpy(p + 4, &v, sizeof(v)); }'
   - |-
     static void f(char *p) { *(char *) p = 'x'; }
+  - 'void f(char *base, size_t i, int v) { *(int *) (base + offsetof(struct config, levels) + i * sizeof(int)) = v; }'
+  - 'void f(char *base, const struct opt *o, int v) { *(int *) (base + o->off) = v; }'
+  - 'void f(char *p) { log("*(int *) p = 0;", p); }'
+  - 'void f(struct config *c, const struct opt *o, int v) { char *base = (char *) c; *(int *) (base + o->offset) = v; }'
+  - 'void f(char *base, int v) { *(int *) (base + offsetof(struct config, level)) = v; }'
+  - 'void f(void *p) { *(int *) p = 0; }'
+  - 'void f(apr_array_header_t *a, int i) { *(int *) apr_array_push(a) = i; }'
+  - 'void f(struct enc *enc, int w) { *(int *) &enc->width = w; }'
+  - 'void f(int *q, char *p) { *(int *) q = 0; }'
+  - 'void f(char c, int *q) { *(int *) q = c; }'
+  - 'void f(const char *(*names)[4], int *names2) { *(int *) names2 = 0; }'
 invalid:
   - 'static void f(u_char *s) { *(int *) (s + 4) = 0; }'
   - 'static void f(u_char *p) { *(int *) p = 0; }'
   - 'static void f(u_char *s, int x) { *(int *) (s + 4) = htonl(x); }'
   - 'static void f(u_char *buf, size_t n) { *(int *) &buf[8] = n; }'
+  - 'void f(u_char *buf, size_t off, int n) { *(int *) (buf + off + 4) = n; }'
+  - 'void f(u_char *buf, size_t offset, int n) { *(int *) (buf + offset) = n; }'
+  - 'void f(int n) { char buf[16]; *(int *) (buf + 4) = n; }'
+  - 'void f(int n) { uint8_t *p = get(); *(int *) p = n; }'
