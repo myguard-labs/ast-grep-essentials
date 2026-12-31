@@ -1,89 +1,61 @@
 id: c-send-without-nosignal
 snapshots:
-  ? |
-    static int
-    batched(int fd, struct mmsghdr *msgs, unsigned int n)
-    {
-        return sendmmsg(fd, msgs, n, 0);
-    }
-  : labels:
+  "int f(int s, char *b, int n, int fl) { return send(s, b, n, MSG_DONTWAIT | (fl & ~MSG_NOSIGNAL)); }":
+    labels:
+    - source: send(s, b, n, MSG_DONTWAIT | (fl & ~MSG_NOSIGNAL))
+      style: primary
+      start: 46
+      end: 96
+  "long s(int fd, const void *b, size_t n) { return send(fd, b, n, 1 ^ MSG_NOSIGNAL); }":
+    labels:
+    - source: send(fd, b, n, 1 ^ MSG_NOSIGNAL)
+      style: primary
+      start: 49
+      end: 81
+  "long s(int fd, const void *b, size_t n, int q) { return send(fd, b, n, q ? MSG_NOSIGNAL : 0); }":
+    labels:
+    - source: "send(fd, b, n, q ? MSG_NOSIGNAL : 0)"
+      style: primary
+      start: 56
+      end: 92
+  "static int\nbatched(int fd, struct mmsghdr *msgs, unsigned int n)\n{\n    return sendmmsg(fd, msgs, n, 0);\n}\n":
+    labels:
     - source: sendmmsg(fd, msgs, n, 0)
       style: primary
       start: 78
       end: 102
-  ? |
-    static int
-    batched_nonblocking(int fd, struct mmsghdr *msgs, unsigned int n)
-    {
-        return sendmmsg(fd, msgs, n, MSG_DONTWAIT);
-    }
-  : labels:
+  "static int\nbatched_nonblocking(int fd, struct mmsghdr *msgs, unsigned int n)\n{\n    return sendmmsg(fd, msgs, n, MSG_DONTWAIT);\n}\n":
+    labels:
     - source: sendmmsg(fd, msgs, n, MSG_DONTWAIT)
       style: primary
       start: 90
       end: 125
-  ? |
-    static int
-    clears_flag(int fd, const char *buf, size_t len, int flags)
-    {
-        return (int) send(fd, buf, len, flags & ~MSG_NOSIGNAL);
-    }
-  : labels:
+  "static int\nclears_flag(int fd, const char *buf, size_t len, int flags)\n{\n    return (int) send(fd, buf, len, flags & ~MSG_NOSIGNAL);\n}\n":
+    labels:
     - source: send(fd, buf, len, flags & ~MSG_NOSIGNAL)
       style: primary
       start: 90
       end: 131
-  ? |
-    static int
-    corked(int fd, const char *buf, size_t len)
-    {
-        return (int) send(fd, buf, len, MSG_MORE | MSG_DONTWAIT);
-    }
-  : labels:
+  "static int\ncorked(int fd, const char *buf, size_t len)\n{\n    return (int) send(fd, buf, len, MSG_MORE | MSG_DONTWAIT);\n}\n":
+    labels:
     - source: send(fd, buf, len, MSG_MORE | MSG_DONTWAIT)
       style: primary
       start: 74
       end: 117
-  ? |
-    static int
-    nonblocking(int fd, const char *buf, size_t len)
-    {
-        return (int) send(fd, buf, len, MSG_DONTWAIT);
-    }
-  : labels:
+  "static int\nnonblocking(int fd, const char *buf, size_t len)\n{\n    return (int) send(fd, buf, len, MSG_DONTWAIT);\n}\n":
+    labels:
     - source: send(fd, buf, len, MSG_DONTWAIT)
       style: primary
       start: 79
       end: 111
-  ? |
-    static int
-    scattered(int fd, const struct msghdr *msg)
-    {
-        return (int) sendmsg(fd, msg, 0);
-    }
-  : labels:
+  "static int\nscattered(int fd, const struct msghdr *msg)\n{\n    return (int) sendmsg(fd, msg, 0);\n}\n":
+    labels:
     - source: sendmsg(fd, msg, 0)
       style: primary
       start: 74
       end: 93
-  ? |
-    static int
-    write_all(int fd, const char *buf, size_t len)
-    {
-        size_t off = 0;
-
-        while (off < len) {
-            ssize_t n = send(fd, buf + off, len - off, 0);
-
-            if (n <= 0) {
-                return -1;
-            }
-            off += (size_t) n;
-        }
-
-        return 0;
-    }
-  : labels:
+  "static int\nwrite_all(int fd, const char *buf, size_t len)\n{\n    size_t off = 0;\n\n    while (off < len) {\n        ssize_t n = send(fd, buf + off, len - off, 0);\n\n        if (n <= 0) {\n            return -1;\n        }\n        off += (size_t) n;\n    }\n\n    return 0;\n}\n":
+    labels:
     - source: send(fd, buf + off, len - off, 0)
       style: primary
       start: 125

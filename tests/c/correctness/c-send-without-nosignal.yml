@@ -81,6 +81,9 @@ valid:
     {
         return recvmmsg(fd, msgs, n, 0, NULL);
     }
+  - 'long s(struct c *c, const void *b, size_t n) { return send(c->fd, b, n, c->flags | MSG_NOSIGNAL); }'
+  - 'long s(int fd, const void *b, size_t n, int more) { return send(fd, b, n, (more ? MSG_MORE : 0) | MSG_NOSIGNAL); }'
+  - 'long s(int fd, const struct msghdr *m) { return sendmsg(fd, m, (MSG_NOSIGNAL)); }'
 invalid:
   - |
     static int
@@ -135,3 +138,6 @@ invalid:
     {
         return sendmmsg(fd, msgs, n, MSG_DONTWAIT);
     }
+  - 'long s(int fd, const void *b, size_t n, int q) { return send(fd, b, n, q ? MSG_NOSIGNAL : 0); }'
+  - 'long s(int fd, const void *b, size_t n) { return send(fd, b, n, 1 ^ MSG_NOSIGNAL); }'
+  - 'int f(int s, char *b, int n, int fl) { return send(s, b, n, MSG_DONTWAIT | (fl & ~MSG_NOSIGNAL)); }'

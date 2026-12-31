@@ -16,14 +16,15 @@ note: >-
   through sendto() with a NULL address is left to review. sendmmsg() is
   matched through its fourth (flags) argument. The rule reads the flags
   argument syntactically and accepts MSG_NOSIGNAL alone or an OR-only mask
-  containing it. Expressions that clear, mask, toggle or conditionally add the
-  bit still match. A program that installs signal(SIGPIPE, SIG_IGN) at startup
-  or sets SO_NOSIGPIPE on the socket is safe and still matches. Worst in code
-  whose purpose is provoking the peer into closing (active health probes, test
-  probers, fuzz drivers, protocol scanners), where the crash lands exactly on
-  the case the tool exists to exercise. Portability note: MSG_NOSIGNAL is
-  POSIX-2008 and Linux; macOS uses the SO_NOSIGPIPE sockopt instead;
-  sendmmsg() is Linux-specific.
+  containing it. Expressions that clear, mask, toggle or conditionally add
+  the bit still match. A program that installs signal(SIGPIPE, SIG_IGN) at
+  startup or sets SO_NOSIGPIPE on the socket is safe and still matches.
+  Worst in code whose purpose is provoking the peer into closing (active
+  health probes, test probers, fuzz drivers, protocol scanners), where the
+  crash lands exactly on the case the tool exists to exercise. Portability
+  note: MSG_NOSIGNAL is POSIX-2008 and Linux; macOS uses the SO_NOSIGPIPE
+  sockopt instead; sendmmsg() is not in POSIX. Sockets of type SOCK_DGRAM do
+  not raise SIGPIPE, but the type is not looked up.
 rule:
   any:
     - pattern:
@@ -41,14 +42,29 @@ constraints:
       matches: nosignal-enabled
 utils:
   nosignal-enabled:
-    all:
-      - regex: '(^|[^A-Za-z0-9_])MSG_NOSIGNAL([^A-Za-z0-9_]|$)'
-      - regex: >-
-          ^[\s()]*(?:[A-Za-z_][A-Za-z0-9_]*|(?:0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*)(?:[\s()]*\|[\s()]*(?:[A-Za-z_][A-Za-z0-9_]*|(?:0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*))*[\s()]*$
+    any:
+      - kind: identifier
+        regex: '^MSG_NOSIGNAL$'
+      - kind: parenthesized_expression
+        has:
+          matches: nosignal-enabled
+      # flags | MSG_NOSIGNAL
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^\|$'
+          - any:
+              - has:
+                  field: left
+                  matches: nosignal-enabled
+              - has:
+                  field: right
+                  matches: nosignal-enabled
 metadata:
-  rule_modified_at: '2026-09-27'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-09-27'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-09-05'
   source: MyGuard
   modified_by: MyGuard
