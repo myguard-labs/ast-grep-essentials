@@ -4,23 +4,46 @@ id: c-postincrement-target-read-in-same-assignment
 language: c
 severity: warning
 message: >-
-  The left side post-increments a pointer that the right side also reads,
-  which is an unsequenced modification.
+  The left side changes an index or pointer with ++ or --, and the right
+  side reads it. C does not say which happens first, and a program that does
+  this has undefined behavior. Move the ++ into a statement of its own.
 note: >-
-  Syntactic only; it matches the literal *x++ = ... form with the same
-  identifier text on the right and does not check aliasing or other
-  sequencing.
+  Matches *x++ = ..., *x-- = ..., a[x++] = ... and a[x--] = ... with the
+  same name on the right. A name inside sizeof is not read and does not
+  count. In C++17 and later the right side of = is evaluated first.
+utils:
+  read:
+    pattern: $S
+    not:
+      any:
+        - inside:
+            stopBy:
+              kind: assignment_expression
+            kind: sizeof_expression
+        # the s in p->s
+        - kind: field_identifier
+        # (struct s *) p
+        - kind: type_identifier
+        # 's' and "s"
+        - kind: character
+        - kind: string_content
 rule:
-  all:
+  any:
     - pattern: '*$S++ = $R'
-    - has:
-        field: right
-        stopBy: end
-        pattern: '$S'
+    - pattern: '*$S-- = $R'
+    - pattern: '$A[$S++] = $R'
+    - pattern: '$A[$S--] = $R'
+  has:
+    field: right
+    any:
+      - matches: read
+      - has:
+          stopBy: end
+          matches: read
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
