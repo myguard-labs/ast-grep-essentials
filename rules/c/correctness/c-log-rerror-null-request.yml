@@ -3,17 +3,36 @@
 id: c-log-rerror-null-request
 language: c
 severity: warning
-message: ap_log_rerror is called with a literal NULL request_rec argument.
+message: >-
+  ap_log_rerror() reads the server from the request it is given, so a NULL
+  request crashes when the message is logged. Use ap_log_error() with a
+  server_rec instead.
 note: >-
-  Matches only the literal NULL token in the fourth argument of a direct
-  ap_log_rerror call; it does not resolve whether the variable or macro
-  elsewhere is null at runtime.
+  Matches a NULL, 0 or cast NULL as the fourth argument of a direct
+  ap_log_rerror() call, which is the request when the call starts with
+  APLOG_MARK. Calls that pass file and line themselves have the request in
+  another position, so there a 0 as status is reported by mistake and a NULL
+  request is missed. A cast to struct request_rec * and a variable that is
+  NULL at run time are not found.
 rule:
-  pattern: 'ap_log_rerror($A, $B, $C, NULL, $$$ARGS)'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^ap_log_rerror$'
+    - has:
+        field: arguments
+        has:
+          regex: '^\(*\s*((const\s+)?(request_rec|void)\s*\*\s*\)\s*\(?\s*)?(NULL|0)\s*\)*$'
+          nthChild:
+            position: 4
+            ofRule:
+              not:
+                kind: comment
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
