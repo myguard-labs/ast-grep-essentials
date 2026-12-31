@@ -4,24 +4,27 @@ id: c-preprocessor-line-unclosed-block-comment
 language: c
 severity: warning
 message: >-
-  Preprocessor directive line opens a block comment that is not closed on the
-  same line.
+  The comment that starts behind this directive is never closed, or only by
+  the */ of a later comment. Everything in between is ignored by the
+  compiler. Close the comment on the line of the directive.
 note: >-
-  Textual line-based regex check; it does not model line continuations or
-  comments or strings that start earlier in the file.
+  Text match on the file. A comment behind a directive that runs over more
+  lines and is closed by its own */ is valid and not reported. Reported is
+  a comment in which a second /* starts on a later line before the first
+  */, or that has no */ at all. A path such as src/*.c in the later lines
+  of a comment is reported as well. Lines that start with # inside an
+  earlier comment count as directives. Not reported: a comment that starts
+  on a continuation line behind a backslash, or behind a single double
+  quote in a character constant.
 rule:
   kind: translation_unit
-  regex: >-
-    (?m)^[
-    \t]*#([^/\n]|/[^*\n]|/\*([^*\n]|\*+[^*/\n])*\*+/)*/\*([^*\n]|\*+[^*/\n])*\**$
+  # directive, then text, strings and closed comments; then a /* that is still
+  # open at the end of the line; then another /* before any */, or the end
+  regex: '(?m)^[ \t]*#([^/\n"]|"(?:[^"\\\n]|\\.)*"|/[^*/\n]|/\*([^*\n]|\*+[^*/\n])*\*+/)*/\*([^*\n]|\*+[^*/\n])*\**(\z|\n([^*/]|\*+[^*/]|/+[^*/])*(/+\*|\**\z|/+\z))'
 metadata:
-  known_false_positives: >-
-    `#define MSG "/*"` is reported although the `/*` is inside a string literal;
-    `#define X 1 // see /* here` is reported although the `/*` sits inside a
-    line comment
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
