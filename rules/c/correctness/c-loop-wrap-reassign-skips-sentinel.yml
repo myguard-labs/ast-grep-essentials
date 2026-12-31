@@ -2,14 +2,34 @@
 
 id: c-loop-wrap-reassign-skips-sentinel
 language: c
-severity: warning
+severity: info
 message: >-
-  Loop variable is reassigned in an if-block that falls through to a
-  dereference without re-testing the sentinel condition.
+  The loop variable gets a new value here and is then used without a new
+  test against the end of the loop. If the new value is that end, the code
+  below reads the sentinel node.
 note: >-
-  Syntactic only; does not verify aliasing, that the assigned value can equal
-  the sentinel, or control flow beyond the absence of a continue in the
-  if-block.
+  Matches a while (v != end) loop with an if that assigns v and falls
+  through to a later v->member. Skipped when the assignment is followed by
+  break, return or goto, or by an if that tests v == end, end == v or v !=
+  end, and when the if has a continue anywhere in it. Other forms of the
+  test, such as end != v or a ?: expression, and a test after an inner loop
+  are not recognized, so that code is still reported. Whether the new value
+  can be the end is not checked.
+utils:
+  leaves-or-retests:
+    any:
+      - kind: break_statement
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: if_statement
+        has:
+          field: condition
+          has:
+            stopBy: end
+            any:
+              - pattern: '$V == $S'
+              - pattern: '$S == $V'
+              - pattern: '$V != $S'
 rule:
   pattern: 'while ($V != $S) $B'
   has:
@@ -18,7 +38,21 @@ rule:
     all:
       - has:
           stopBy: end
-          pattern: '$V = $X'
+          kind: expression_statement
+          pattern: '$V = $X;'
+          not:
+            any:
+              - precedes:
+                  stopBy: end
+                  matches: leaves-or-retests
+              - inside:
+                  stopBy:
+                    kind: while_statement
+                  not:
+                    kind: while_statement
+                  precedes:
+                    stopBy: end
+                    matches: leaves-or-retests
       - not:
           has:
             stopBy: end
@@ -29,14 +63,13 @@ rule:
             stopBy: end
             pattern: '$V->$F'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a reassignment that retests the sentinel (`if (!p) { p = head; if (p == last) break; }`) or leaves the loop (`if (!p) { p = head; break; }`) is still matched'
   cwe: 'CWE-476'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
   taxonomy_source_ids: 'CWE-476'
