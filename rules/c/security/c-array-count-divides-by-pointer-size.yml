@@ -4,21 +4,86 @@ id: c-array-count-divides-by-pointer-size
 language: c
 severity: warning
 message: >-
-  Element count is computed by dividing sizeof an array by sizeof(void *);
-  this is wrong unless the element type is pointer-sized.
+  The number of array elements is computed as sizeof(array) / sizeof(void
+  *), but the elements are not pointers. The result is too small or too
+  large, so a loop over it skips elements or runs past the end. Divide by
+  sizeof(array[0]).
 note: >-
-  Purely syntactic match on a binary division whose left operand is
-  sizeof(...) and whose right operand is the literal sizeof(void *). It does
-  not resolve the array's element type or types of the operands, so it may
-  flag intentional pointer-size computations.
+  Reports sizeof a / sizeof(void *) when the file declares a as an array
+  whose elements are not written as pointers, in the same block, an
+  enclosing one or at file level, and s.a or s->a when a struct at file
+  level has such a member. Arrays of pointers are correct and are not
+  reported, and neither are arrays of uintptr_t, size_t, ptrdiff_t and of
+  type names that end like a pointer or function type, such as node_ptr or
+  handler_pt. The same endings on a struct tag, as in struct iocb, are
+  skipped too. Another type name that hides a pointer is reported wrongly,
+  and so are a byte buffer used as storage for pointers and a pointer array
+  that shares its name with another array in the file. An array the file
+  does not declare and a type such as sizeof(struct s) are not reported,
+  because the size may be a number of machine words on purpose.
+utils:
+  counted:
+    any:
+      - kind: identifier
+        pattern: $ARR
+      - kind: field_expression
+        has:
+          field: field
+          pattern: $ARR
+  named-array:
+    kind: array_declarator
+    has:
+      stopBy:
+        not:
+          kind: array_declarator
+      any:
+        - kind: identifier
+        - kind: field_identifier
+      pattern: $ARR
 rule:
-  pattern: 'sizeof($ARR) / sizeof(void *)'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^/$'
+    - has:
+        field: right
+        kind: sizeof_expression
+        regex: '^sizeof *[(] *void *[*] *[)]$'
+    - has:
+        field: left
+        kind: sizeof_expression
+        any:
+          - has:
+              matches: counted
+          - has:
+              kind: parenthesized_expression
+              has:
+                matches: counted
+    - inside:
+        stopBy: end
+        has:
+          stopBy:
+            kind: function_definition
+          any:
+            - kind: declaration
+            - kind: field_declaration
+          all:
+            - has:
+                field: type
+                not:
+                  regex: '(?i)(ptr|func|fn|cb|callback|handler|proc|hook|ref|handle|ptrdiff|size|_pt|_f|_p)(_t)?$'
+            - any:
+                - has:
+                    matches: named-array
+                - has:
+                    kind: init_declarator
+                    has:
+                      matches: named-array
 metadata:
-  todo_cases:
-    - "size_t f(void) { void *arr[4]; return sizeof arr / sizeof(void *); }"
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
