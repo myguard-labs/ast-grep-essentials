@@ -4,29 +4,98 @@ id: c-openssl-fetch-legacy-fallback-no-mark
 language: c
 severity: warning
 message: >-
-  EVP fetch failure is replaced by a legacy EVP_get_* fallback without a
-  preceding ERR_set_mark.
+  The failed fetch leaves an entry in the OpenSSL error queue although the
+  fallback works, so a later check of the queue reports an error that did no
+  harm. Call ERR_set_mark() before the fetch and ERR_pop_to_mark() after it.
 note: >-
-  Syntactic only; checks the immediately preceding statement for ERR_set_mark
-  and does not track marks set elsewhere or pop them.
+  Matches a test of the fetched pointer against NULL right after
+  EVP_..._fetch() whose body sets the same variable with EVP_get_...().
+  ERR_set_mark() as a statement anywhere earlier in the same block is
+  accepted, and so is ERR_clear_error() in the branch or later in the same
+  block; whether the mark is popped is not checked. ERR_print_errors()
+  empties the queue as well but is not known here, and neither is a mark
+  whose result is stored or one that the caller sets.
+utils:
+  fallback:
+    has:
+      any:
+        - pattern: '$V = $G($$$A)'
+        # With a cast, because the result is const.
+        - kind: assignment_expression
+          all:
+            - has:
+                field: left
+                pattern: '$V'
+            - has:
+                field: right
+                kind: cast_expression
+                has:
+                  field: value
+                  pattern:
+                    context: '$G($$$A);'
+                    selector: call_expression
 rule:
-  pattern: 'if ($V == NULL) $V = $G($$$A);'
-  follows:
-    all:
-      - pattern: '$V = $F($$$B);'
-      - not:
-          follows:
-            kind: expression_statement
-            regex: ERR_set_mark
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '$V == NULL'
+            - pattern: 'NULL == $V'
+            - pattern: '!$V'
+    - has:
+        field: consequence
+        any:
+          - kind: expression_statement
+            matches: fallback
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              matches: fallback
+    - follows:
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - pattern: '$V = $F($$$B);'
+          - kind: declaration
+            has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    has:
+                      pattern: '$V'
+                - has:
+                    field: value
+                    pattern:
+                      context: '$F($$$B);'
+                      selector: call_expression
+    - not:
+        follows:
+          stopBy: end
+          kind: expression_statement
+          regex: '^(\(void\)\s*)?ERR_set_mark\b'
+    # The queue is emptied in the branch or after it.
+    - not:
+        has:
+          field: consequence
+          regex: '\bERR_clear_error\s*\('
+    - not:
+        precedes:
+          stopBy: end
+          kind: expression_statement
+          regex: '^(\(void\)\s*)?ERR_clear_error\b'
 constraints:
   F:
     regex: '^EVP_\w+_fetch$'
   G:
     regex: '^EVP_get_\w+$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

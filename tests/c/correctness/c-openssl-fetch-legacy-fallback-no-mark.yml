@@ -18,6 +18,14 @@ valid:
     md = EVP_MD_fetch(libctx, name, propq);
     if (md == NULL)
         md = default_md(nid);
+  - 'void f(void) { md = EVP_MD_fetch(ctx, name, NULL); if (md == NULL) { ERR_clear_error(); md = EVP_get_digestbyname(name); } }'
+  - 'void f(void) { md = EVP_MD_fetch(ctx, name, NULL); if (md == NULL) md = EVP_get_digestbyname(name); ERR_clear_error(); }'
+  - 'void f(void) { EVP_MD *md; ERR_set_mark(); prepare(); md = EVP_MD_fetch(ctx, name, NULL); if (md == NULL) md = EVP_get_digestbyname(name); }'
+  - 'void f(void) { md = EVP_MD_fetch(ctx, name, NULL); if (md == NULL) return; }'
+  - 'void f(void) { md = EVP_MD_fetch(ctx, name, NULL); if (md == NULL) other = EVP_get_digestbyname(name); }'
+  - |-
+    /* md = EVP_MD_fetch(c, n, p); if (md == NULL) md = EVP_get_digestbyname(n); */
+    int x;
 invalid:
   - |-
     cipher = EVP_CIPHER_fetch(libctx, name, propq);
@@ -36,3 +44,5 @@ invalid:
     md = EVP_MD_fetch(libctx, name, propq);
     if (md == NULL)
         md = EVP_get_digestbynid(nid);
+  - 'void f(void) { md = EVP_MD_fetch(ctx, name, NULL); /* not there */ if (!md) { log_it(name); md = EVP_get_digestbyname(name); } }'
+  - 'void f(void) { EVP_MD *md = EVP_MD_fetch(ctx, name, NULL); if (NULL == md) md = (EVP_MD *) EVP_get_digestbyname(name); }'
