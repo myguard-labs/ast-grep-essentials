@@ -2,37 +2,136 @@ id: c-signed-sum-overflow-check
 language: c
 severity: warning
 message: >-
-  A signed int local is assigned the sum of two operands, then compared with <
-  against one of those operands as an overflow check.
+  This tests for overflow after a signed or pointer addition: the sum is
+  stored first and then compared with one of its operands. The overflow is
+  undefined behaviour, so the compiler may remove the check. For integers
+  use __builtin_add_overflow, or compare a non-negative operand with the
+  maximum of the type minus the other one before adding. For pointers use
+  `if (len > (size_t)(end - p))`.
 note: >-
-  Signed overflow is undefined behavior, so the compiler may delete a
-  post-addition overflow check and leave a heap overflow (CWE-190). The same
-  check recurs in size and length arithmetic. Unsigned types wrap
-  well-defined, so the near miss is safe. This is a single-file syntactic
-  match on a fixed function shape; it does not verify operand types, aliasing,
-  or reachability.
+  Looks for `S < V` or `V > S` in an if or return statement directly after
+  the statement that sets S to a sum with the operand V, where the function
+  declares S as a pointer or with a common signed type. The types of the
+  operands are not checked. If one operand may be negative, or is a named
+  constant, the test can also be a plain check for direction or a negative
+  value; and a sum stored in a short or int16_t is computed as int and does
+  not overflow. A sum in parentheses is not seen. A check that comes later,
+  or in a loop condition, is not reported, because S or V has often changed
+  by then. An unsigned sum wraps around and is not reported. The direct
+  form, `x + n < x`, belongs to c-signed-overflow-check-after-add.
+utils:
+  signed-s:
+    all:
+      - has:
+          field: type
+          regex: '^((signed|long|short|int)( (signed|long|short|int))*|ssize_t|int\d+_t|intptr_t|ptrdiff_t|off_t|zend_long|ngx_int_t)$'
+      - has:
+          any:
+            - pattern: $S
+            - kind: init_declarator
+              has:
+                field: declarator
+                pattern: $S
+  sum-of-v:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^\+$'
+      - has:
+          stopBy:
+            not:
+              kind: binary_expression
+              has:
+                field: operator
+                regex: '^\+$'
+          pattern: $V
+  after-sum:
+    follows:
+      stopBy:
+        not:
+          kind: comment
+      any:
+        - kind: declaration
+          has:
+            kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  any:
+                    - pattern: $S
+                    - kind: pointer_declarator
+                      has:
+                        field: declarator
+                        pattern: $S
+              - has:
+                  field: value
+                  matches: sum-of-v
+        - kind: expression_statement
+          has:
+            kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  pattern: $S
+              - any:
+                  - all:
+                      - has:
+                          field: operator
+                          regex: '^=$'
+                      - has:
+                          field: right
+                          matches: sum-of-v
+                  - all:
+                      - has:
+                          field: operator
+                          regex: '^\+=$'
+                      - has:
+                          field: right
+                          pattern: $V
 rule:
-  any:
-    - pattern: |
-        int check(int $V0, int $V1) {
-            int $V2 = $V0 + $V1;
-            if ($V2 < $V0) {
-                return 1;
-            }
-            return 0;
-        }
-    - pattern: |
-        int check(int $V0, int $V1) {
-            int $V2 = $V0 + $V1;
-            if ($V2 < $V1) {
-                return 1;
-            }
-            return 0;
-        }
+  all:
+    - any:
+        - pattern: $S < $V
+        - pattern: $V > $S
+    - any:
+        - inside:
+            field: condition
+            stopBy: end
+            kind: if_statement
+            matches: after-sum
+        - inside:
+            stopBy: end
+            kind: return_statement
+            matches: after-sum
+    - inside:
+        kind: function_definition
+        stopBy: end
+        any:
+          - has:
+              stopBy: end
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $S
+          - has:
+              stopBy: end
+              kind: declaration
+              matches: signed-s
+          - has:
+              stopBy: end
+              kind: parameter_declaration
+              matches: signed-s
+constraints:
+  V:
+    not:
+      kind: number_literal
+  S:
+    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-11'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-11'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   cwe: 'CWE-190'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
   taxonomy_cited_keys: 'cwe'
