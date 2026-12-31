@@ -2,30 +2,331 @@
 
 id: c-char-array-const-index-oob
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Constant index is at or beyond the declared element count of this local char
-  array.
+  Deprecated rule ID; use c-subscript-write-at-declared-size. Both report a
+  write at the index that equals the declared size.
 note: >-
-  Syntactic single-file check; matches a literal index assigned in a function
-  body against a local char array declared with a literal size in the same
-  function, without tracking reassignment, aliasing, or runtime values.
-rule:
-  all:
-    - pattern: '$BUF[4] = $VAL'
-    - inside:
-        kind: compound_statement
-        stopBy: end
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-subscript-write-at-declared-size and do not emit this
+  rule.
+utils:
+  sized-here:
+    kind: declaration
+    has:
+      stopBy: end
+      kind: array_declarator
+      all:
+        - has:
+            field: declarator
+            pattern: $S
+        - has:
+            field: size
+            all:
+              - pattern: $N
+              - not:
+                  regex: '^0$'
+    not:
+      has:
+        field: type
+        regex: '^(delete|new|throw|co_return|co_yield|co_await)$'
+  array-of-size:
+    kind: array_declarator
+    all:
+      - has:
+          field: declarator
+          pattern: $S
+      - has:
+          field: size
+          pattern: $N
+  fixed-size:
+    any:
+      - kind: number_literal
+      - regex: '^[A-Z][A-Z0-9_]*$'
+  member-array:
+    any:
+      - kind: struct_specifier
+      - kind: union_specifier
+      - kind: type_definition
+      - kind: declaration
+    has:
+      stopBy: end
+      kind: field_declaration
+      has:
+        matches: array-of-size
+  member-of-other-size:
+    any:
+      - kind: struct_specifier
+      - kind: union_specifier
+      - kind: type_definition
+      - kind: declaration
+    has:
+      stopBy: end
+      kind: field_declaration
+      any:
+        - has:
+            kind: array_declarator
+            all:
+              - has:
+                  field: declarator
+                  pattern: $S
+              - not:
+                  has:
+                    field: size
+                    pattern: $N
+        - has:
+            kind: pointer_declarator
+            has:
+              stopBy: end
+              pattern: $S
+  rows-of-size:
+    kind: declaration
+    has:
+      stopBy: end
+      kind: array_declarator
+      all:
+        - has:
+            field: declarator
+            kind: array_declarator
+            has:
+              field: declarator
+              pattern: $S
+        - has:
+            field: size
+            pattern: $N
+  smaller-array:
+    any:
+      - kind: declaration
+      - kind: parameter_declaration
+    has:
+      stopBy: end
+      kind: array_declarator
+      all:
+        - has:
+            field: declarator
+            pattern: $S
+        - has:
+            field: size
+            regex: '^([1-7]|0[xX]0*[1-8])$'
+  other-size:
+    kind: declaration
+    has:
+      stopBy: end
+      kind: array_declarator
+      all:
+        - has:
+            field: declarator
+            pattern: $S
+        - has:
+            field: size
+            not:
+              pattern: $N
+
+  changes-size:
+    any:
+      - matches: resizes
+      - kind: assignment_expression
         has:
-          pattern: 'char $BUF[4];'
+          field: left
+          pattern: $S
+  resizes:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - not:
+              has:
+                field: operator
+                regex: '^[+]=$'
+      - kind: update_expression
+        all:
+          - has:
+              field: argument
+              pattern: $N
+          - regex: '--'
+      - pattern: '&$N'
+  size-changed-since:
+    all:
+      - has:
+          stopBy: end
+          matches: changes-size
+      - not:
+          matches: sized-here
+      - not:
+          kind: if_statement
+          all:
+            - has:
+                field: consequence
+                any:
+                  - kind: return_statement
+                  - kind: goto_statement
+                  - kind: compound_statement
+                    has:
+                      any:
+                        - kind: return_statement
+                        - kind: goto_statement
+            - not:
+                has:
+                  field: alternative
+                  regex: '.'
+            - not:
+                has:
+                  field: condition
+                  has:
+                    stopBy: end
+                    matches: resizes
+      - matches: after-size
+  after-size:
+    any:
+      - follows:
+          stopBy: end
+          matches: sized-here
+      - inside:
+          stopBy: end
+          follows:
+            stopBy: end
+            matches: sized-here
+rule:
+  any:
+    - all:
+        - any:
+            - kind: assignment_expression
+              has:
+                field: left
+                pattern: '$S[$N]'
+            - kind: update_expression
+              has:
+                field: argument
+                pattern: '$S[$N]'
+        - inside:
+            stopBy: end
+            follows:
+              stopBy: end
+              matches: sized-here
+        - not:
+            inside:
+              stopBy: end
+              any:
+                - follows:
+                    stopBy: end
+                    matches: size-changed-since
+                - kind: for_statement
+                  has:
+                    field: initializer
+                    matches: changes-size
+                  matches: after-size
+        - not:
+            inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                matches: other-size
+    - all:
+        - any:
+            - kind: assignment_expression
+              has:
+                field: left
+                pattern: '$S[$N]'
+            - kind: update_expression
+              has:
+                field: argument
+                pattern: '$S[$N]'
+        - has:
+            stopBy: end
+            matches: fixed-size
+            pattern: $N
+        - inside:
+            stopBy: end
+            kind: function_definition
+            all:
+              - has:
+                  field: declarator
+                  has:
+                    stopBy: end
+                    kind: parameter_declaration
+                    has:
+                      matches: array-of-size
+              - not:
+                  has:
+                    stopBy: end
+                    matches: other-size
+    - all:
+        - any:
+            - kind: assignment_expression
+              has:
+                field: left
+                pattern: '$S[$_][$N]'
+            - kind: update_expression
+              has:
+                field: argument
+                pattern: '$S[$_][$N]'
+        - has:
+            stopBy: end
+            matches: fixed-size
+            pattern: $N
+        - inside:
+            stopBy: end
+            follows:
+              stopBy: end
+              matches: rows-of-size
+    - all:
+        - any:
+            - kind: assignment_expression
+              has:
+                field: left
+                any:
+                  - pattern: '$_->$S[$N]'
+                  - pattern: '$_.$S[$N]'
+            - kind: update_expression
+              has:
+                field: argument
+                any:
+                  - pattern: '$_->$S[$N]'
+                  - pattern: '$_.$S[$N]'
+        - has:
+            stopBy: end
+            matches: fixed-size
+            pattern: $N
+        - not:
+            has:
+              stopBy: end
+              kind: subscript_expression
+              has:
+                field: index
+                regex: '^[01]$'
+        - inside:
+            stopBy: end
+            follows:
+              stopBy: end
+              matches: member-array
+        - not:
+            inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                matches: member-of-other-size
+    - all:
+        - pattern: '$S[8] = $_'
+        - any:
+            - inside:
+                stopBy: end
+                follows:
+                  stopBy: end
+                  matches: smaller-array
+            - inside:
+                stopBy: end
+                kind: function_definition
+                has:
+                  field: declarator
+                  has:
+                    stopBy: end
+                    matches: smaller-array
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  deprecated_alias_of: c-subscript-write-at-declared-size
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-787|CWE-121'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/787.html|https://cwe.mitre.org/data/definitions/121.html'
-  taxonomy_cited_keys: 'cwe'
