@@ -2,25 +2,60 @@
 
 id: c-deref-cast-of-byte-buffer
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Dereferencing a wide scalar cast of a byte buffer can be a misaligned or
-  aliasing read; use memcpy into a local.
+  Deprecated rule ID; use c-byte-pointer-cast-scalar-deref. Both report a
+  byte buffer that is read through a cast to a wider number type.
 note: >-
-  Name-based syntactic match on the operand text; does not verify the
-  operand's real type or alignment.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-byte-pointer-cast-scalar-deref and do not emit this
+  rule.
 rule:
   kind: pointer_expression
-  regex: >-
-    ^\*\s*\(\s*(const\s+)?(unsigned\s+|signed\s+)?(float|double|short|int|long|u?int(16|32|64)_t)\b[^)]*\*\s*\)\s*(sqldata|buf|data|bytes)\s*$
+  regex: '^[*]'
+  has:
+    field: argument
+    any:
+      - matches: scalar-pointer-cast
+      - kind: parenthesized_expression
+        has:
+          matches: scalar-pointer-cast
+          stopBy:
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+  # sizeof does not evaluate the dereference.
+  not:
+    inside:
+      kind: sizeof_expression
+      stopBy: end
+utils:
+  scalar-pointer-cast:
+    kind: cast_expression
+    # A fixed address, as in register access, is not a byte pointer.
+    not:
+      has:
+        field: value
+        regex: '^[(\s]*(\([A-Za-z_]\w*(\s+\w+)*[\s*]*\)\s*)?[(\s]*(0[xX][0-9a-fA-F]{5}|[0-9]\w*[\s)]*$)'
+    has:
+      field: type
+      kind: type_descriptor
+      all:
+        - has:
+            field: type
+            regex: >-
+              ^((unsigned|signed|short|long|int)(\s+(unsigned|signed|short|long|int))*|(long\s+)?double|float|u?int(16|32|64)_t|s?size_t|u?intptr_t|ptrdiff_t)$
+        - has:
+            field: declarator
+            kind: abstract_pointer_declarator
+            not:
+              has:
+                kind: abstract_pointer_declarator
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-byte-pointer-cast-scalar-deref
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-843'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/843.html'
-  taxonomy_cited_keys: 'cwe'

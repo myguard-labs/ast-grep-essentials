@@ -1,11 +1,40 @@
 id: c-deref-cast-of-byte-buffer
 valid:
-  - 'float f(const char *sqldata) { return *(char *)sqldata; }'
-  - "unsigned char f(const char *data) { return *(unsigned char *)data; }"
-  - "uint8_t f(const uint8_t *bytes) { return *(uint8_t *)bytes; }"
-  - "char f(const char *buf) { return *buf; }"
+  - >-
+    static double f(u_char *p) { double num; memcpy(&num, p, sizeof(double));
+    return num; }
+  - 'static int f(u_char *p) { return *(unsigned char *) p; }'
+  - 'static double f(u_char *p) { return (double) *p; }'
+  - >-
+    static double f(u_char *p) { union { u_char b[8]; double d; } u; memcpy(u.b,
+    p, 8); return u.d; }
+  - 'static int f(u_char *p) { return *(const signed char *) p; }'
+  - 'static uint8_t f(u_char *p) { return *(uint8_t *) p; }'
+  - 'static double *f(u_char *p) { return *(double **) p; }'
+  - 'static u_char f(u_char *p) { return *(const u_char *) p; }'
+  - 'void f(unsigned char *p, uint32_t v) { memcpy(p, &v, sizeof(*(uint32_t *) p)); }'
+  - 'void f(void) { *(volatile uint32_t *) 0x40021000 = 1; }'
+  - 'void f(int n) { *((volatile uint32_t *) (0x40021000 + n)) = 1; }'
+  - 'int f(u_char *p) { return *((u_char *) p); }'
+  - 'void f(void) { *(volatile uint32_t *) (uintptr_t) 0x40021000 = 1; }'
+  - 'int f(void) { return *(int *) (0); }'
+  - 'void f(void) { *(volatile uint32_t *) ((uintptr_t) 0x40021000) = 1; }'
+  - 'int f(void) { return *(int *) 0x4cUL; }'
+  - 'void f(void) { *(volatile uint32_t *) (void *) 0x40021000 = 1; }'
+  - 'void f(void) { puts("*(uint32_t *) p, *(unsigned int *) p"); /* v = *(uint32_t *) p; w = *(unsigned long *) p; */ }'
 invalid:
-  - 'float f(const char *sqldata) { return *(float *)sqldata; }'
-  - "uint32_t f(const char *buf) { return *(uint32_t *)buf; }"
-  - "double f(const char *data) { return *(const double *)data; }"
-  - "unsigned short f(const char *bytes) { return *(unsigned short *) bytes; }"
+  - 'static double f(u_char *p) { double num; num = *(double *) p; return num; }'
+  - 'static double f(u_char *p) { return *(double *) (p + 4); }'
+  - 'static void f(u_char *p, double v) { *(double *) p = v; }'
+  - 'static double f(u_char *buf) { return *(double*) &buf[8]; }'
+  - 'uint32_t f(unsigned char *p) { return *(uint32_t *) p; }'
+  - 'double g(unsigned char *p) { return *(const double *) p; }'
+  - 'static unsigned long f(u_char *p) { return *(unsigned long *) p; }'
+  - 'static float f(u_char *p) { return *(float *) (p + 1); }'
+  - 'uint32_t f(const unsigned char *p) { return *((const uint32_t *) p); }'
+  - 'uint32_t f(unsigned char *p) { return sizeof(p) + *(uint32_t *) p; }'
+  - 'uint32_t f(unsigned char *p) { return *(uint32_t *) (4 + p); }'
+  - 'uint32_t f(unsigned char *p, int i) { return *((uint32_t *) p + i); }'
+  - 'uint32_t f(unsigned char *p, int i) { return *(((uint32_t *) p) + i + 1); }'
+  - 'uint32_t f(unsigned char *p, int i) { return *(i + (uint32_t *) p); }'
+  - 'uint32_t f(unsigned char *p) { return *(uint32_t *) (0x100 + p); }'
