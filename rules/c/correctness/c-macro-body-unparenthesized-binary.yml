@@ -2,31 +2,38 @@
 
 id: c-macro-body-unparenthesized-binary
 language: c
-severity: warning
+severity: info
 message: >-
-  Function-like macro body is a top-level binary expression without enclosing
-  parentheses; wrap the whole body in parentheses.
+  This macro expands to an expression without outer parentheses, so an
+  operator next to the macro call can bind to only a part of it. Put
+  parentheses around the whole body.
 note: >-
-  Textual heuristic on the raw macro body; it only recognizes a leading
-  parenthesized group (nesting up to two levels) followed by a binary
-  operator, and does not parse the expression.
+  A check of the raw macro text. Matches a body that starts with a
+  parenthesized group or a call, followed by an arithmetic, shift, bit,
+  comparison or logical operator, with groups nested up to three levels.
+  Assignments, member access and bodies with a semicolon or brace are
+  skipped. So is a group that looks like a cast: a pointer type, a built-in
+  type or a name that ends in _t. A cast to a type of two words that starts
+  with long or short, such as (long long) -(x), is reported, and so is a
+  declaration that starts with typeof(x) *. A call with a space before its
+  parenthesis is not covered.
 rule:
   kind: preproc_function_def
   has:
     field: value
     kind: preproc_arg
-    regex: '^\s*\([^()]*(\([^()]*\)[^()]*)*\)\s*(\+|-|<<|>>|\||\^|&)'
+    all:
+      - regex: '^[\s\\]*\w*\(([^()]|\(([^()]|\([^()]*\))*\))*\)[\s\\]*(\+[^+=]|-[^-=>]|[*%^][^=]|/[^=/*]|<<[^=]|>>[^=]|\|[^=]|&[^=]|[=!]=|[<>][^<>])[^;{}]*$'
+      - not:
+          regex: '^[\s\\]*(\([^()]*\*\s*\)|\(\s*((const|unsigned|signed|struct|enum|union)\b[^()]*|\w+_t|char|short|int|long|float|double|size_t|void|bool)\s*\)|(if|for|while|switch|return|__attribute__|__declspec)\b)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - '#define MUL(a, b) (a) * (b)'
-    - '#define PLUS1(x) foo(x) + 1'
   cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
   taxonomy_source_ids: 'CWE-783'
