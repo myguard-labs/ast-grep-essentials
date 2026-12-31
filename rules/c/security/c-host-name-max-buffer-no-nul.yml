@@ -4,19 +4,46 @@ id: c-host-name-max-buffer-no-nul
 language: c
 severity: warning
 message: >-
-  Buffer sized exactly HOST_NAME_MAX is used as the gethostname destination;
-  it has no room for the terminating NUL.
+  HOST_NAME_MAX does not count the terminating NUL, so this buffer is one
+  byte too small for the longest host name. gethostname may then leave the
+  name without a terminator. Declare it with HOST_NAME_MAX + 1.
 note: >-
-  Matches a local array declared with the literal size HOST_NAME_MAX whose
-  declaration is followed by an if-statement calling gethostname on the same
-  identifier. It does not verify same-function usage, buffer aliasing, or
-  runtime hostname length.
+  Reports a char array or struct member with the size HOST_NAME_MAX or
+  _POSIX_HOST_NAME_MAX. It does not check that the buffer receives a host
+  name, or that the code writes a NUL itself after the call.
+  MAXHOSTNAMELEN is not reported, because some systems count the NUL in
+  it. _POSIX_HOST_NAME_MAX is only the smallest limit a system may have,
+  so the real one can be larger still. Two-dimensional arrays, typedefs
+  and unsigned char are not reported.
+utils:
+  char-declaration:
+    any:
+      - kind: declaration
+      - kind: field_declaration
+    has:
+      field: type
+      regex: '^char$'
 rule:
-  pattern: 'char $BUF[HOST_NAME_MAX];'
+  kind: array_declarator
+  all:
+    - has:
+        field: declarator
+        any:
+          - kind: identifier
+          - kind: field_identifier
+    - has:
+        field: size
+        regex: '^(HOST_NAME_MAX|_POSIX_HOST_NAME_MAX)$'
+    - inside:
+        any:
+          - matches: char-declaration
+          - kind: init_declarator
+            inside:
+              matches: char-declaration
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -24,6 +51,3 @@ metadata:
   cwe: 'CWE-170|CWE-131'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/170.html|https://cwe.mitre.org/data/definitions/131.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(void) { static char host[HOST_NAME_MAX]; use(host); }"
-    - "void f(void) { char host[HOST_NAME_MAX] = {0}; use(host); }"
