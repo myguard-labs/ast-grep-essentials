@@ -4,20 +4,48 @@ id: c-num-args-guard-skips-argc
 language: c
 severity: warning
 message: >-
-  This else-if guard tests only !ZEND_NUM_ARGS() and does not consult the
-  parsed argc.
+  This else-if tests ZEND_NUM_ARGS() only, although the function or the file
+  also keeps a count in argc. If argc was changed or parsed differently, the
+  two do not agree. Test argc as well.
 note: >-
-  Purely syntactic; it does not verify that an argc variable exists in the
-  enclosing function or that the counts diverge.
+  Matches the syntax only: else if (!ZEND_NUM_ARGS()) or else if
+  (ZEND_NUM_ARGS() == 0) in a function that uses a variable named argc, or
+  in a file with such a variable outside its functions. A parameter named
+  argc in a prototype counts as well. It does not check whether the two
+  counts can differ.
 rule:
+  kind: if_statement
   all:
-    - pattern: 'if (!ZEND_NUM_ARGS()) $S'
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '!ZEND_NUM_ARGS()'
+            - pattern: 'ZEND_NUM_ARGS() == 0'
     - inside:
         kind: else_clause
+    - inside:
+        stopBy: end
+        any:
+          - kind: function_definition
+            has:
+              stopBy: end
+              kind: identifier
+              regex: '^argc$'
+          # A bare snippet, or a variable of the file. Not argc of another function.
+          - kind: translation_unit
+            has:
+              stopBy: end
+              kind: identifier
+              regex: '^argc$'
+              not:
+                inside:
+                  stopBy: end
+                  kind: function_definition
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
