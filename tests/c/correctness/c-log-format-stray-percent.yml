@@ -17,6 +17,13 @@ valid:
     void f(ngx_log_t *log, ngx_str_t *s) {
         ngx_log_error(NGX_LOG_ERR, log, 0, "bad value \"%V\" at %uz%%", s, (size_t) 3);
     }
+  - 'void f(void) { puts("ngx_log_error(NGX_LOG_ERR, log, 0, 50% done)"); }'
+  - |-
+    /* ngx_log_error(NGX_LOG_ERR, log, 0, "50% done"); */
+    int x;
+  - 'void f(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, 0, "%*s %.3f %uL %05d %Xd %V%Z", n, p, x, y, z, w, &s); }'
+  - 'void f(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, 0, "first %s ""second %d", a, b); }'
+  - 'void f(void) { printf("%-10s %+d %#x", a, b, c); }'
 invalid:
   - 'ngx_log_error(NGX_LOG_ERR, log, 0, "out of 100%, now");'
   - |-
@@ -35,3 +42,9 @@ invalid:
     void f(ngx_log_t *log, ngx_err_t err) {
         ngx_log_error(NGX_LOG_CRIT, log, err, "quota 5%, closing");
     }
+  - 'void f(ngx_log_t *log, int n) { ngx_log_error(NGX_LOG_ERR, log, 0, "retry %d times, 50% done", n); }'
+  - 'void g(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, 0, "name %-10s end", "x"); }'
+  - 'void g(ngx_conf_t *cf) { ngx_conf_log_error(NGX_LOG_EMERG, cf, 0, "limit is 50%"); }'
+  - 'void g(ngx_log_t *log) { ngx_log_debug1(NGX_LOG_DEBUG_HTTP, log, 0, "load %d% now", 3); }'
+  - 'void g(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, 0, "disk %s " "at 90% (full)", d); }'
+  - 'void g(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, /* errno */ 0, "at 90%\n"); }'

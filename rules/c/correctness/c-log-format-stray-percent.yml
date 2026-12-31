@@ -4,35 +4,53 @@ id: c-log-format-stray-percent
 language: c
 severity: warning
 message: >-
-  Format string passed to ngx_log_error contains a percent sign without a
-  valid conversion specifier.
+  This nginx format string has a percent sign without a valid conversion.
+  nginx drops the percent sign, and one at the very end of the format makes
+  it read past the string. Write %% for a literal percent sign.
 note: >-
-  Lexical check on the literal only. It treats a percent followed by a
-  non-alphanumeric character other than flag characters as stray. It does not
-  validate specifier names or resolve macros.
+  Checks the literal format of ngx_log_error, ngx_conf_log_error and the
+  ngx_log_debug macros against the conversions of ngx_vslprintf in nginx
+  1.31.2. The printf flags + - # and the space do not exist there, so %-10s
+  is reported too. A percent sign directly followed by a letter that happens
+  to be a conversion, as in "100%done", looks valid and is not reported.
+  Neither is %.*s, which nginx does not know either. Adjacent literals are
+  checked one by one, so a conversion that is split between them, as in "%0"
+  WIDTH "xL", is reported although it is valid. Wrappers of these functions
+  are not covered.
 rule:
+  kind: string_literal
   all:
-    - kind: string_literal
-    - nthChild: 4
-    - regex: '^"(?:[^%]|%%)*%[^-+0-9.*a-zA-Z%#]'
+    - regex: '^"([^"%\\]|\\.|%%|%[0-9umxX*]*(\.[0-9]*)?[umxX*]*[VvsOPTMzidlDLAfrpcZN])*%[0-9umxX*]*(\.[0-9]*)?[umxX*]*([^0-9umxX*.VvsOPTMzidlDLAfrpcZN%\\]|\\)'
+    - pattern: $FMT
     - inside:
-        kind: argument_list
-        inside:
-          kind: call_expression
-          has:
-            field: function
-            regex: '^ngx_log_error$'
+        stopBy:
+          kind: argument_list
+        any:
+          - kind: argument_list
+            has:
+              nthChild:
+                position: 4
+                ofRule:
+                  not:
+                    kind: comment
+              any:
+                - pattern: $FMT
+                - kind: concatenated_string
+                  has:
+                    pattern: $FMT
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                regex: '^ngx_(conf_)?log_(error|debug[0-8]?)$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(ngx_log_t *log, int n) { ngx_log_error(NGX_LOG_ERR, log, 0, "retry %d times, 50% done", n); }'
-    - 'void g(ngx_log_t *log) { ngx_log_error(NGX_LOG_ERR, log, 0, "name %-10s end", "x"); }'
   cwe: 'CWE-134'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/134.html'
   taxonomy_source_ids: 'CWE-134'
