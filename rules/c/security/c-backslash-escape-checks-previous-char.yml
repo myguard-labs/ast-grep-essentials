@@ -4,21 +4,187 @@ id: c-backslash-escape-checks-previous-char
 language: c
 severity: warning
 message: >-
-  Comparing the previous byte against a backslash to detect an escaped
-  delimiter ignores runs of escaped backslashes; review this check.
+  This check looks at one byte before a delimiter to see whether the
+  delimiter is escaped. A run of backslashes breaks that: in "a\\\\" the
+  last backslash is itself escaped, so the quote after it does end the
+  string. Count the backslashes, or scan forward and skip the character
+  after each one.
 note: >-
-  Purely syntactic match on a binary comparison of a p[-1] subscript against a
-  backslash character literal. It does not resolve pointer types, aliasing, or
-  whether the surrounding loop actually detects escapes, so it can
-  over-report.
+  Reports p[-1] != '\\' and *(p - 1) != '\\'. The == form, and an index
+  such as s[i - 1], are reported only when the same condition also
+  compares a character with a quote or another punctuation mark, except a
+  colon, a full stop or a number sign. A condition that also compares the
+  same place with '/' is left alone, because it looks for the end of a
+  directory name. Without a compared delimiter, an if that stores a
+  backslash and a loop that walks back are left alone too. The rule does
+  not see a == form whose delimiter is tested in an outer if or in a
+  switch, and it does not see a backslash on the left of the comparison. A
+  delimiter that is held in a variable is not seen when the loop also
+  counts something down or the if stores a backslash. Reported although
+  nothing is escaped there are a do loop that looks for the last
+  separator, an if that adds a separator with strcat, and a line test such
+  as *line != ';' && line[n - 1] == '\\'.
+utils:
+  previous:
+    any:
+      - kind: subscript_expression
+        has:
+          field: index
+          kind: number_literal
+          regex: '^-1$'
+      - kind: pointer_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              field: argument
+              has:
+                kind: binary_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^-$'
+                  - has:
+                      field: right
+                      regex: '^1$'
+  previous-index:
+    kind: subscript_expression
+    has:
+      field: index
+      kind: binary_expression
+      all:
+        - has:
+            field: operator
+            regex: '^-$'
+        - has:
+            field: right
+            regex: '^1$'
+  # The same condition also tests a character against a quote or delimiter.
+  with-delimiter:
+    inside:
+      stopBy:
+        not:
+          any:
+            - kind: parenthesized_expression
+            - kind: unary_expression
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^(&&|[|][|])$'
+      kind: binary_expression
+      has:
+        stopBy: end
+        kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[!=]=$'
+          # Not line[0] != '#', which looks at another place.
+          - not:
+              has:
+                field: left
+                any:
+                  - kind: subscript_expression
+                    has:
+                      field: index
+                      kind: number_literal
+                  - matches: previous
+                  - matches: previous-index
+          - has:
+              field: right
+              kind: char_literal
+              regex: "^'([^A-Za-z0-9:.#\\\\]|[\\\\][\"'])'$"
+  # p[-1] != '/' && p[-1] != '\\' looks for the end of a directory name.
+  with-slash:
+    inside:
+      stopBy:
+        not:
+          any:
+            - kind: parenthesized_expression
+            - kind: unary_expression
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^(&&|[|][|])$'
+      kind: binary_expression
+      has:
+        stopBy: end
+        kind: binary_expression
+        all:
+          - has:
+              field: left
+              any:
+                - matches: previous
+                - matches: previous-index
+          - has:
+              field: right
+              kind: char_literal
+              regex: "^'/'$"
 rule:
-  pattern: '$P[-1] != ''\\'''
+  kind: binary_expression
+  all:
+    - has:
+        field: right
+        kind: char_literal
+        regex: "^'[\\\\][\\\\]'$"
+    - not:
+        matches: with-slash
+    # if (p > buf && p[-1] != '\\') *p++ = '\\' adds a separator.
+    - any:
+        - matches: with-delimiter
+        - not:
+            inside:
+              stopBy:
+                kind: compound_statement
+              kind: if_statement
+              has:
+                field: consequence
+                has:
+                  stopBy: end
+                  kind: assignment_expression
+                  has:
+                    field: right
+                    kind: char_literal
+                    regex: "^'[\\\\][\\\\]'$"
+    # while (p > path && p[-1] != '\\') p-- looks for the last separator.
+    - any:
+        - matches: with-delimiter
+        - not:
+            inside:
+              stopBy:
+                kind: compound_statement
+              any:
+                - kind: while_statement
+                - kind: for_statement
+              has:
+                stopBy: end
+                kind: update_expression
+                has:
+                  field: operator
+                  regex: '^--$'
+    - any:
+        - all:
+            - has:
+                field: operator
+                regex: '^!=$'
+            - has:
+                field: left
+                matches: previous
+        - all:
+            - has:
+                field: operator
+                regex: '^[!=]=$'
+            - has:
+                field: left
+                any:
+                  - matches: previous
+                  - matches: previous-index
+            - matches: with-delimiter
 metadata:
-  todo_cases:
-    - "int f(char *pp) { return pp[-1] == '\\\\'; }"
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard

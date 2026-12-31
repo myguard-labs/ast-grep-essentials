@@ -3,7 +3,63 @@ valid:
   - 'int f(char *pp, char d) { return *pp == d && pp[-1] != ''x''; }'
   - 'int f(char *pp) { return pp[-1] != ''/''; }'
   - 'int f(char *pp) { return pp[0] != ''\\''; }'
+  - |-
+    int f(char *o, size_t n) { return n > 1 && o[n - 1] == '\\' && o[n - 2] == '.'; }
+  - |-
+    int f(char *o, size_t n, char *a) { return n > 0 && o[n - 1] != '\\' && a[0] != ':'; }
+  - |-
+    int f(char *pp) { return pp[-1] == '\\'; }
+  - |-
+    int f(char *p) { return p[-1] != '/' && p[-1] != '\\'; }
+  - |-
+    int f(char *p, size_t n) { if (n > 0 && p[n - 1] != '\\') add(p); return 0; }
+  - |-
+    int f(char *p) { return *p == '"' && *(p + 1) != '\\'; }
+  - |-
+    int f(char *p) { return *p == '"' && *p != '\\'; }
+  - |-
+    int f(char *p) { return *p == '"' && p[-2] != '\\'; }
+  - |-
+    int f(char *p, int i) { return p[i] != 0 && p[i - 1] == '\\'; }
+  - |-
+    int f(char *p, int i) { return p[i] != '\0' && p[i - 1] == '\\'; }
+  - |-
+    void f(char *buf, char *p) { if (p > buf && p[-1] != '\\') *p++ = '\\'; }
+  - |-
+    int f(char *line, size_t n) { return n > 0 && line[0] != '#' && line[n - 1] == '\\'; }
+  - |-
+    int f(char *p, size_t n) { return n > 0 && p[n - 1] != '"' && p[n - 1] != '\\'; }
+  - |-
+    const char *f(const char *path, const char *p) { while (p > path && p[-1] != '\\') p--; return p; }
+  - |-
+    const char *f(const char *path, const char *p) { for (; p > path && p[-1] != '\\'; p--) ; return p; }
+  - |-
+    int f(const char *line, size_t n) { return n > 0 && *line != '#' && line[n - 1] == '\\'; }
 invalid:
   - 'int f(char *pp, char d) { return *pp == d && pp[-1] != ''\\''; }'
   - 'int f(char *s) { while (*s) { if (s[-1] != ''\\'') return 1; s++; } return 0; }'
   - 'int f(buf_t *b) { return b->ptr[-1] != ''\\''; }'
+  - |-
+    int f(char *p) { return *p == '/' && p[-1] != '\\'; }
+  - |-
+    void f(char *p) { while (*p != '"' || *(p - 1) == '\\') p++; }
+  - |-
+    int f(char *p, char *b) { if (p != b && *(p - 1) != '\\') return 1; return 0; }
+  - |-
+    int f(char *s, int i) { return s[i] == '"' && s[i - 1] != '\\'; }
+  - |-
+    int f(char *s, int i) { return s[i] != '"' || (i > 0 && s[i - 1] == '\\'); }
+  - |-
+    int f(char *p) { return *p == '\'' && p[-1] == '\\'; }
+  - |-
+    int f(char *p) { return *p == ',' && p[-1] == '\\'; }
+  - |-
+    int f(char *p) { return *p == '"' && p[-1] == '\\'; }
+  - |-
+    int f(char *s, char *p) { return *p == '"' && !(p > s && p[-1] == '\\'); }
+  - |-
+    int f(char *s, int i) { return i > 0 && s[i] == '/' && s[i - 1] != '\\'; }
+  - |-
+    void f(const char *p, char *o) { for (; *p; p++) { if (*p == '"' && p[-1] != '\\') *o++ = '\\'; *o++ = *p; } }
+  - |-
+    int f(const char *s, const char *p) { while (p > s && *p != '"' && p[-1] != '\\') p--; return *p; }
