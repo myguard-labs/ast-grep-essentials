@@ -19,6 +19,11 @@ valid:
             return 0;
         return 1;
     }
+  - 'int f(EVP_PKEY_CTX *c) { if (!EVP_PKEY_sign_init(c)) { OPENSSL_PUT_ERROR(EVP, ERR_R_EVP_LIB); return 0; } return 1; }'
+  - 'int f(EVP_PKEY *k) { EVP_PKEY_CTX *c = EVP_PKEY_CTX_new(k, NULL); if (!c) return 0; return !EVP_PKEY_CTX_get0_pkey(c); }'
+  - 'int f(EVP_PKEY_CTX *c) { return !EVP_PKEY_CTX_is_a(c, "RSA"); }'
+  - 'int f(EVP_PKEY_CTX *c) { return EVP_PKEY_sign_init(c) == 1; }'
+  - 'void f(void) { puts("if (!EVP_PKEY_sign_init(c)) return 0;"); /* if (!EVP_PKEY_sign_init(c)) return 0; */ }'
 invalid:
   - |-
     #include <openssl/evp.h>
@@ -51,3 +56,6 @@ invalid:
         }
         return 1;
     }
+  - 'int f(EVP_PKEY_CTX *c) { if (!EVP_PKEY_sign_init(c) || !EVP_PKEY_CTX_set_rsa_padding(c, 6)) return 0; return 1; }'
+  - 'int f(EVP_PKEY_CTX *c, EVP_PKEY **k) { if (EVP_PKEY_keygen(c, k) == 0) return 0; return 1; }'
+  - 'int f(EVP_PKEY_CTX *c) { if (!EVP_PKEY_CTX_set1_hkdf_key(c, s, n)) return 0; return 1; }'
