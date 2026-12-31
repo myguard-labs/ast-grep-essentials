@@ -10,6 +10,57 @@ valid:
     static void *grab(unsigned long n) { return malloc(n); }
   - |-
     static int sw(int x) { switch (x) { case 1: return 1; default: return 0; } }
+  - 'static int run_all(void) { use(1); siglongjmp(env, 1); }'
+  - 'static int stop(int c) { log_it(c); fatal_error("no"); }'
+  - |-
+    static void *get_mem(struct q *q, int n) {
+      return
+    #ifdef USE_POOL
+        pool_get(q->pool, n);
+    #else
+        heap_get(n);
+    #endif
+    }
+  - 'static const char *name(int t) { switch (t) { to_str(A) to_str(B) default: return "other"; } }'
+  - 'static int pick(int x) { if (x) { throw bad(1); } use(x); }'
+  - 'VOID WINAPI show(HWND h) { draw(h); }'
+  - 'static __always_inline void put(int x) { use(x); }'
+  - 'API_EXPORT(void) put_it(int x) { use(x); }'
+  - |-
+    LIBAPI void LIBCALL
+    put_it(int x) { use(x); }
+  - 'static int never(int x) { log_it(x); abort(); }'
+  - |-
+    static int child(const char *p, int fd) {
+      if (fd < 0)
+        goto fail;
+      execl(p, p, (char *) 0);
+    fail:
+      _exit(127);
+    }
+  - 'static int size(struct widget *w) { log_type(w); g_assert_not_reached(); }'
+  - 'static int never(int x) { if (x) { exit(1); } else { log_it(x); exit(2); } }'
+  - 'static int serve(int fd) { for (;;) { if (fd) { handle(fd); } } }'
+  - 'static int serve(int fd) { while (1) { switch (fd) { case 1: break; } } }'
+  - 'static int get(struct dict *d) { DICT_VAL_RETURN(d, 0); }'
+  - |-
+    int get(struct dict *d) {
+    #define DONE(x) { free_it(d); return (x); }
+      if (d->n) DONE(1);
+      DONE(0); use(d);
+    }
+  - |-
+    static int get(int x) {
+    #error "not ported"
+      use(x);
+    }
+  - 'static inline int cpu_id(void) { __asm__("cpuid; ret"); }'
+  - 'TEST_BEGIN(test_name) { check(1); }'
+  - 'int main(int argc, char **argv) { run(argc, argv); }'
+  - 'static ZEND_FUNCTION(name) { use(1); }'
+  - 'struct list { int n; };'
+  - 'static int later(int x) { /* return x; */ goto out; }'
+  - 'static int get(void) { say("return"); fatal("no"); }'
 invalid:
   - |-
     static int get_id(int x) {
@@ -23,3 +74,37 @@ invalid:
     static int clamp(int x) { if (x > 9) { x = 9; } }
   - |-
     struct point origin(void) { int zero = 0; (void)zero; }
+  - 'static int f(int c) { if (c) goto exit; c++; exit: free_it(c); }'
+  - 'static int start(int c) { set_exit_code(c); }'
+  - 'static int start(void) { register_exit_handler(); }'
+  - 'static int get(int c) { say("throw it away"); use(c); }'
+  - 'static int child(char **v) { execv(v[0], v); }'
+  - 'static int start(const char *p) { open_log(p); atexit(close_log); }'
+  - 'static int start(int c) { set_return_code(c); }'
+  - |-
+    static unsigned long flags(void) {
+      unsigned long f;
+      __asm__ volatile("pushfq; popq %0" : "=r"(f));
+      trace(f);
+    }
+  - 'static unsigned long flags(void) { unsigned long f; __asm__("rdtsc" : "=a"(f)); }'
+  - 'static int on_event(struct ctx *c, event_t) { c->count++; }'
+  - 'void *grab(unsigned long n) { malloc(n); }'
+  - 'static __always_inline int count(int x) { x++; }'
+  - 'static int pick(int a TSRMLS_DC) { a++; }'
+  - 'static int take(void) __acquires(&lock) { lock_it(1); }'
+  - 'static int put_one(item_t *p) { step(p); }'
+  - 'static int each(int (*cb)(item_t)) { cb(one); }'
+  - 'int (*find_cb(int id))(item_t) { look_up(id); }'
+  - |-
+    extern "C" {
+    int each_one(int a) { step(a); }
+    }
+  - 'static int cb_run(void *UNUSED(ctx), int x) { use(x); }'
+  - 'static int wait_it(int n) { while (1) { if (n--) { break; } } }'
+  - 'static int one(int x) { if (x) { exit(1); } }'
+  - 'static DWORD get_it(void) { DWORD n = 1; use(n); }'
+  - 'static int all(char *) { step(); }'
+  - |-
+    static int scan_it(struct s *p) { step(p); }
+    int next_one(void) { return 1; }

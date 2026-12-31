@@ -3,31 +3,243 @@
 id: c-non-void-function-without-return
 language: c
 severity: warning
-message: This non-void function definition has no return statement in its body.
+message: >-
+  This function returns a value, but its body has no return statement at
+  all. A caller that uses the result reads an undefined value. Return a
+  value, or make the function void.
 note: >-
-  Single-file syntactic check only. It flags any non-void function definition
-  whose body contains no return statement textually; it does not analyze
-  control flow, reachability, or preprocessor-disabled code, and it cannot
-  prove the value is used.
+  Reads one file. Skipped are functions that end in a call that does not
+  come back, such as exit or a name with fatal, panic or abort in it, an
+  endless loop, a goto, or a call or name in capitals, because that macro
+  can hold the return. Also skipped are main, constructors, and heads or
+  bodies that the C parser cannot read. A return anywhere in the body,
+  also in a macro defined there, counts; whether every path reaches it is
+  not checked. A function returned through a void macro of another file,
+  such as #define API void, is still reported. A last call whose name
+  starts with asm, or ends in _exit, _trap or _throw, counts as one that
+  does not come back.
+utils:
+  last-part:
+    nthChild:
+      position: 1
+      reverse: true
+      ofRule:
+        not:
+          kind: comment
+  own-break:
+    any:
+      - kind: break_statement
+      - not:
+          any:
+            - kind: for_statement
+            - kind: while_statement
+            - kind: do_statement
+            - kind: switch_statement
+        has:
+          matches: own-break
+  never-falls-through:
+    any:
+      - kind: goto_statement
+      # fail: _exit(127);
+      - kind: labeled_statement
+        has:
+          matches: never-falls-through
+          not:
+            kind: statement_identifier
+      # { ... exit(1); }  and  if (x) { exit(1); } else { goto out; }
+      - kind: compound_statement
+        has:
+          all:
+            - matches: last-part
+            - matches: never-falls-through
+      - kind: if_statement
+        all:
+          - has:
+              field: consequence
+              matches: never-falls-through
+          - has:
+              field: alternative
+              has:
+                matches: never-falls-through
+      # A macro such as RETVAL_LONG(1); or DELEGATE(x); can hold the return.
+      - regex: '^[A-Z_][A-Z0-9_]*\s*(\([^{}]*\)\s*)?;?$'
+      # exit(1);  my_abort();  RETURN_LONG(1);  UNREACHABLE();
+      - regex: '^(\w*_|err|do|x|my|sig)?(?i:exit|abort|throw|trap|(die|panic|fatal|longjmp|unreachable|not_?reached|noreturn|bailout)(_\w*|[A-Z]\w*)?)\s*(\(|;|$)'
+        not:
+          regex: '^(on|at_quick)_exit\b'
+      - regex: '^(errx?|verrx?)\s*\('
+      # An endless loop without a break of its own.
+      - any:
+          - kind: for_statement
+            not:
+              has:
+                field: condition
+                not:
+                  regex: '^(1|!0|true|(\w+_)?TRUE)$'
+          - any:
+              - kind: while_statement
+              - kind: do_statement
+            has:
+              field: condition
+              regex: '^\(\s*(1|!0|true|(\w+_)?TRUE)\s*\)$'
+        not:
+          has:
+            field: body
+            matches: own-break
 rule:
+  kind: function_definition
   all:
-    - kind: function_definition
-    - not:
-        has:
-          kind: primitive_type
-          pattern: void
-          stopBy: neighbor
-    - not:
-        has:
-          kind: return_statement
-          stopBy: end
+    # C++ initializers such as Marker m{} are read as a function too.
     - has:
+        field: declarator
+        any:
+          - kind: function_declarator
+          - has:
+              stopBy: end
+              kind: function_declarator
+    # A function of type void, also behind macros such as API void f( or API(void) f(, but not void *f( .
+    - not:
+        all:
+          - has:
+              field: type
+              regex: '^(void|VOID)$'
+          - has:
+              field: declarator
+              kind: function_declarator
+              # void (*f(int))(int) returns a pointer.
+              not:
+                has:
+                  field: declarator
+                  kind: parenthesized_declarator
+                  has:
+                    kind: pointer_declarator
+    - not:
+        follows:
+          kind: declaration
+          regex: '\bvoid(\s+\w+)*$'
+    - not:
+        regex: '^([^({;]*\bvoid\s+(\w+\s+)*\w+\s*\(|(\w+\s+)*[A-Z_][A-Z0-9_]*\(\s*void\s*\)\s*_?[A-Za-z]\w*\s*\()'
+    - not:
+        has:
+          field: type
+          regex: '^(explicit\b|virtual\b|class\b|interface\b|namespace\b|struct\b[^{]*\{|enum\b[^{]*\{|union\b[^{]*\{)'
+    # A head that the parser could not read. An ERROR in the body, as after va_arg(ap, struct item *), does no harm.
+    - not:
+        has:
+          stopBy:
+            kind: compound_statement
+          kind: ERROR
+          not:
+            any:
+              # One word, as in static __always_inline int f(, does no harm.
+              - regex: '^\w+$'
+                inside:
+                  any:
+                    - kind: function_definition
+                    # PHP: int f(int a TSRMLS_DC) {
+                    - kind: parameter_declaration
+              # The macro in int f(void) __acquires(&lock) {
+              - inside:
+                  kind: argument_list
+                  inside:
+                    kind: call_expression
+                    inside:
+                      kind: function_declarator
+    - not:
+        has:
+          field: declarator
+          regex: '^main\b'
+    # The parser ended the function too early, for example where #if and #else each open the same brace.
+    - not:
+        # The } that closes extern "C" { is no sign of that.
+        not:
+          inside:
+            kind: declaration_list
+        precedes:
+          stopBy:
+            kind: function_definition
+          regex: '^(\}|(#\s*if[^\n]*\n\s*)?(if|else|return)\b)'
+    # Not a function head: else if (x) { after an #endif, or a test macro such as TEST_BEGIN(name) { .
+    - not:
+        regex: '^(else\b|\w+\s*\(\s*\w+\s*\)\s*\{)'
+    # static ZEND_FUNCTION(name) { , but not static DWORD GET_IT(void) { .
+    - not:
+        all:
+          - regex: '^((static|extern|inline|[A-Z_][A-Z0-9_]*)\s+)+[A-Z_][A-Z0-9_]*\s*\(\s*\w+\s*\)\s*\{'
+          - not:
+              regex: '^[^(]*\(\s*void\s*\)'
+    - not:
+        has:
+          field: declarator
+          has:
+            stopBy: end
+            kind: parameter_declaration
+            not:
+              any:
+                # A lone name in TEST(name) reads as a type; int, char * and struct x are real types.
+                - has:
+                    field: type
+                    not:
+                      kind: type_identifier
+                - inside:
+                    kind: parameter_list
+                    inside:
+                      kind: function_declarator
+                      has:
+                        field: declarator
+                        kind: parenthesized_declarator
+                # A named one, or one beside it as in int f(struct ctx *c, event_t) {
+                - inside:
+                    kind: parameter_list
+                    has:
+                      kind: parameter_declaration
+                      has:
+                        field: declarator
+                        regex: '.'
+                # The name in int f(void *UNUSED(ctx)) {
+                - inside:
+                    stopBy:
+                      kind: function_definition
+                    kind: parameter_declaration
+    - has:
+        field: body
         kind: compound_statement
-        stopBy: end
+        # A return in the text also covers one that the parser could not read.
+        not:
+          any:
+            - has:
+                stopBy: end
+                kind: return_statement
+            - has:
+                stopBy: end
+                any:
+                  - kind: ERROR
+                  - kind: preproc_call
+                  - kind: preproc_arg
+                regex: '\b(return|error)\b'
+            - has:
+                stopBy: end
+                regex: '^(throw|co_return|co_yield)\b'
+                not:
+                  kind: string_content
+            # Assembly at the end can leave the result in its register, but
+            # not when it writes to a C variable.
+            - has:
+                all:
+                  - matches: last-part
+                  - regex: '^(__asm|asm)'
+                  - not:
+                      has:
+                        stopBy: end
+                        kind: gnu_asm_output_operand
+            - has:
+                all:
+                  - matches: last-part
+                  - matches: never-falls-through
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
