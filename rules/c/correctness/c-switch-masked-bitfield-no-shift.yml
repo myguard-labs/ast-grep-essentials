@@ -4,84 +4,115 @@ id: c-switch-masked-bitfield-no-shift
 language: c
 severity: warning
 message: >-
-  Switch on a masked bitfield without a right shift; case labels are compared
-  against the field's position value.
+  A case label here has a bit that the mask clears, so it can never match.
+  Shift the masked value right first, as in (v & 0xf0) >> 4, or write the
+  label in the position of the field.
 note: >-
-  Single-file syntactic match on a switch with a compound body whose condition
-  is `A & B` (any operand shapes, either side). It is not reported when either
-  operand, after stripping parentheses and casts, is an integer literal that
-  is zero or has bit 0 set (hex, octal, decimal or binary, any u/l suffix),
-  e.g. `v & 0x3`, or when either operand is a right shift, parenthesised or
-  not, e.g. `(v >> 8) & 0xf`. Variables, macros, members and even-literal
-  masks stay reported. It does not resolve types or macro values, and it does
-  not check case label semantics beyond the operand shape.
+  Matches a switch on A & B where one operand is an even integer literal in
+  hex, decimal or binary, with or without parentheses and casts, and a case
+  label is an odd integer literal, or a number from 1 to 15 when the mask
+  ends in a zero hex digit. Masks that are macros, variables or expressions
+  are not reported, because their value is not known and labels such as
+  S_IFDIR are often in position already. Labels that are macros, characters
+  or ranges are not checked. Octal masks, and even labels under a mask such
+  as 0x38 that starts at bit 1 to 3, are not reported.
 utils:
-  low-bit-or-zero-literal:
-    all:
+  even-mask:
+    any:
       - kind: number_literal
-      - any:
-          - regex: '^(0[xX][0-9a-fA-F]*[13579bBdDfF]|0[bB][01]*1|[0-9]*[13579])[uUlL]*$'
-          - regex: '^(0[xXbB])?0*[uUlL]*$'
-  shift-right:
-    kind: binary_expression
-    has:
-      field: operator
-      regex: '^>>$'
-  low-core:
-    any:
-      - matches: low-bit-or-zero-literal
-      - matches: shift-right
-  excluded-operand:
-    any:
-      - matches: low-core
+        regex: '^(0[xX][0-9a-fA-F]*[02468aAcCeE]|0[bB][01]*0|[1-9][0-9]*[02468]|[2468])[uUlL]*$'
+        not:
+          regex: '^0[xXbB]0+[uUlL]*$'
       - any:
           - kind: parenthesized_expression
           - kind: cast_expression
         has:
-          stopBy:
-            not:
-              any:
-                - kind: parenthesized_expression
-                - kind: cast_expression
-          matches: low-core
+          matches: even-mask
+  # low four bits clear
+  high-mask:
+    any:
+      - kind: number_literal
+        regex: '^(0[xX]0*[1-9a-fA-F][0-9a-fA-F]*0|0[bB][01]*1[01]*0000|16|32|48|64|80|96|112|128|144|160|176|192|208|224|240)[uUlL]*$'
+      - any:
+          - kind: parenthesized_expression
+          - kind: cast_expression
+        has:
+          matches: high-mask
+  wrapped:
+    any:
+      - kind: parenthesized_expression
+      - kind: cast_expression
 rule:
   kind: switch_statement
-  has:
-    field: body
-    kind: compound_statement
-  all:
-    - has:
-        field: condition
-        kind: parenthesized_expression
-        has:
-          stopBy:
-            not:
-              kind: parenthesized_expression
-          kind: binary_expression
-          all:
-            - has:
-                field: operator
-                regex: '^&$'
-            - not:
-                any:
-                  - has:
-                      field: left
-                      matches: excluded-operand
-                  - has:
-                      field: right
-                      matches: excluded-operand
+  any:
+    # switch (v & 0x6) { case 1: }
+    - all:
+        - has:
+            field: condition
+            has:
+              stopBy:
+                not:
+                  matches: wrapped
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^&$'
+                - any:
+                    - has:
+                        field: left
+                        matches: even-mask
+                    - has:
+                        field: right
+                        matches: even-mask
+        - has:
+            field: body
+            has:
+              stopBy:
+                kind: switch_statement
+              kind: case_statement
+              has:
+                field: value
+                kind: number_literal
+                regex: '^(0[xX][0-9a-fA-F]*[13579bBdDfF]|0[bB][01]*1|[0-9]*[13579])[uUlL]*$'
+    # switch (v & 0xf0) { case 2: }
+    - all:
+        - has:
+            field: condition
+            has:
+              stopBy:
+                not:
+                  matches: wrapped
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^&$'
+                - any:
+                    - has:
+                        field: left
+                        matches: high-mask
+                    - has:
+                        field: right
+                        matches: high-mask
+        - has:
+            field: body
+            has:
+              stopBy:
+                kind: switch_statement
+              kind: case_statement
+              has:
+                field: value
+                kind: number_literal
+                regex: '^(0[xX]0*[1-9a-fA-F]|[1-9]|1[0-5])[uUlL]*$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    switch (v & MASK) { ... } where the macro or variable MASK has bit 0 set (or
-    is a low-bit mask) is still reported although correct; macro and variable
-    values are not resolved
   cwe: 'CWE-1025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/1025.html'
   taxonomy_source_ids: 'CWE-1025'
