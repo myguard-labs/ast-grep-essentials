@@ -45,6 +45,10 @@ valid:
   - 'void f(char *c, size_t n) { for (size_t i = 0; i < n - 1; i++) { c[i] = 42; } if (c[n] == 0) { return; } }'
   # Near miss: a non-zero character literal is not a terminator.
   - "void f(char *c, size_t n) { for (size_t i = 0; i < n - 1; i++) { c[i] = 42; } c[n] = 'x'; }"
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < n - 1; i++) { if (c[i] == 10 && c[i + 1] == 13) crlf++; } c[n] = 0; }'
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < n || i < m; i++) { c[i] = 1; } c[n] = 0; }'
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < n - 1 || more; i++) { c[i] = 1; } c[n] = 0; }'
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < (n - 1); i++) { c[i] = 1; } c[n - 1] = 0; }'
 invalid:
   # The conventional C spelling of the terminator, same defect.
   - "void f(char *c, size_t n) { for (size_t i = 0; i < n - 1; i++) { c[i] = 42; } c[n] = '\\0'; }"
@@ -54,3 +58,7 @@ invalid:
   - 'void f(char *c, size_t n) { for (size_t i = 0; i != n - 1; i++) { c[i] = 42; } c[n] = 0; }'
   # The buffer is a fixed array and the bound a macro-free constant name.
   - 'void f(size_t maxlen) { char buf[64]; for (size_t i = 0; i < maxlen - 1; i++) { buf[i] = 42; } buf[maxlen] = 0; }'
+  - 'void f(char *c, const char *s, size_t n) { size_t i; for (i = 0; i < n - 1 && s[i] != 0; i++) { c[i] = s[i]; } c[n] = 0; }'
+  - 'void f(char *c, const char *s, size_t n) { size_t i; for (i = 0; s[i] && i < n - 1; i++) c[i] = s[i]; c[n] = 0; }'
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < n - 1; i++) { c[i] = 1; } /* end */ c[n] = 0; }'
+  - 'void f(char *c, size_t n) { for (size_t i = 0; i < (n - 1); i++) { c[i] = 1; } c[n] = 0; }'
