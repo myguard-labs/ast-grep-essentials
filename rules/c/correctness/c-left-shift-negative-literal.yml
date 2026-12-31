@@ -2,23 +2,32 @@
 
 id: c-left-shift-negative-literal
 language: c
-severity: warning
+severity: info
 message: >-
-  Left shift of a negated integer literal is undefined behaviour; use an
-  unsigned constant such as ~0U.
+  The left operand of << is a negative constant, which the C standard leaves
+  undefined. Use an unsigned constant of the same width, such as ~0U for int
+  or ~0UL for long.
 note: >-
-  Matches only the literal syntax of a negated numeric literal (optionally
-  parenthesized) on the left of <<; it does not resolve macros, constants, or
-  types.
+  Matches a negated or complemented integer constant without a U suffix,
+  such as -1, ~0 or (long) -1, on the left of <<. gcc and clang still shift
+  the bits as expected, but warn with -Wshift-negative-value, and the
+  undefined behaviour sanitizer reports it. Macros, variables and types are
+  not resolved. Casts to short or signed char and hex constants above
+  0x7fffffff are not covered.
 rule:
-  pattern: '$L << $X'
-constraints:
-  L:
-    regex: '^\(*\s*-\s*[0-9][0-9a-zA-Z_.]*\s*\)*$'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^<<$'
+    - has:
+        field: left
+        regex: >-
+          ^[(\s]*(\(\s*(signed(\s+int)?|(signed\s+)?(int|long(\s+long)?(\s+int)?)|ssize_t|ptrdiff_t|int(8|16|32|64|ptr|max)_t)\s*\)[(\s]*)?(-\s*(0*[1-9][0-9]*|0[xX]0*[1-9a-fA-F][0-9a-fA-F]{0,6}|0[xX]0*[1-7][0-9a-fA-F]{7})|~\s*(0+|0[xX]0+|(0*[1-9][0-9]*|0[xX]0*[1-9a-fA-F][0-9a-fA-F]{0,6}|0[xX]0*[1-7][0-9a-fA-F]{7})))[lL]{0,2}[\s)]*$
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
