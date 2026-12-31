@@ -2,34 +2,112 @@
 
 id: c-deref-cast-address-of-member
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Dereferenced pointer cast of a member's address; possible strict-aliasing
-  violation.
+  Deprecated rule ID; use c-type-punned-deref-cast. Both report a member
+  that is read or written through a pointer cast to another type.
 note: >-
-  Matches syntax only; it does not check whether the cast type matches the
-  member type, so same-type casts may be flagged.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-type-punned-deref-cast and do not emit this rule.
+utils:
+  void-name:
+    any:
+      - kind: parameter_declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $E
+      - kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - any:
+              - has:
+                  kind: pointer_declarator
+                  has:
+                    field: declarator
+                    pattern: $E
+              - has:
+                  kind: init_declarator
+                  has:
+                    kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: $E
 rule:
-  kind: pointer_expression
-  regex: '^\*'
-  has:
-    field: argument
-    kind: cast_expression
-    has:
-      field: value
-      kind: pointer_expression
-      regex: '^&'
-      has:
-        field: argument
-        kind: field_expression
+  all:
+    - any:
+        - pattern: '*($T *) $E'
+        - pattern: '*(const $T *) $E'
+    - not:
+        has:
+          field: argument
+          kind: cast_expression
+          has:
+            field: type
+            kind: type_descriptor
+            all:
+              - has:
+                  field: declarator
+                  kind: abstract_pointer_declarator
+                  not:
+                    has:
+                      kind: abstract_pointer_declarator
+              - has:
+                  field: type
+                  regex: '^((un)?signed\s+((const|volatile)\s+)*)?char$|^(u_char|u?int8_t)$'
+    # void f(void *arg) { x = *(int *) arg; }
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: void-name
+constraints:
+  E:
+    not:
+      any:
+        # *(char **) apr_array_push(list)
+        - kind: call_expression
+          has:
+            field: function
+            regex: '^(apr|ngx)_(array|list)_(push|pop)(_n)?$'
+        # nginx script code: *(uintptr_t *) e->ip
+        - kind: field_expression
+          has:
+            field: field
+            regex: '^(ip|elts)$'
+        # *(char **) (list->elts)
+        - kind: parenthesized_expression
+          regex: '^\([\w.>-]+->elts\)$'
+        # *(int *) ((char *) conf + offset)
+        - kind: parenthesized_expression
+          has:
+            kind: binary_expression
+            all:
+              - has:
+                  field: left
+                  kind: cast_expression
+                  has:
+                    field: type
+                    regex: '^(const\s+)?(char|u_char|uint8_t|unsigned char)\s*\*$'
+              # A fixed number of bytes is no field offset.
+              - not:
+                  has:
+                    field: right
+                    kind: number_literal
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-type-punned-deref-cast
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_cited_keys: 'cwe'
