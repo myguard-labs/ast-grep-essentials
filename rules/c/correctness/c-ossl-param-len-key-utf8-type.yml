@@ -4,27 +4,30 @@ id: c-ossl-param-len-key-utf8-type
 language: c
 severity: warning
 message: >-
-  OSSL_PARAM_utf8_string is used with a key whose name ends in _LEN; use an
-  integer or size type instead.
+  A key whose name ends in _LEN holds a number, but this describes it as a
+  UTF-8 string. The provider then cannot read it as a length; use an integer
+  or size_t parameter.
 note: >-
-  Matches the key macro name syntactically by suffix; it does not resolve
-  macro definitions or the actual parameter type.
+  Matches OSSL_PARAM_utf8_string, OSSL_PARAM_construct_utf8_string and
+  OSSL_PARAM_BLD_push_utf8_string with a key constant whose name ends in
+  _LEN. The type that the provider expects is not looked up.
 rule:
-  pattern: 'OSSL_PARAM_utf8_string($KEY, $$$REST)'
+  any:
+    - pattern: OSSL_PARAM_utf8_string($KEY, $$$REST)
+    - pattern: OSSL_PARAM_construct_utf8_string($KEY, $$$REST)
+    - pattern: OSSL_PARAM_BLD_push_utf8_string($BLD, $KEY, $$$REST)
 constraints:
   KEY:
     kind: identifier
     regex: '_LEN$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(void) { OSSL_PARAM p; p = OSSL_PARAM_construct_utf8_string(OSSL_PKEY_PARAM_DH_PRIV_LEN, buf, 0); }'
   cwe: 'CWE-843'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/843.html'
   taxonomy_source_ids: 'CWE-843'
