@@ -4,26 +4,77 @@ id: c-openssl-errno-before-ssl-get-error
 language: c
 severity: warning
 message: >-
-  errno is tested before SSL_get_error() on the same TLS I/O result; a stale
-  errno may mask a fatal TLS error as a retry.
+  errno is tested here before SSL_get_error() has said what went wrong.
+  errno only counts when that returns SSL_ERROR_SYSCALL; before that it can
+  hold an old value, and a fatal TLS error is taken for a retry. Call
+  SSL_get_error() first.
 note: >-
-  Single-file syntactic match only. It flags an errno == EINTR check that
-  appears before a SSL_get_error() call in the same file; it does not prove
-  errno is stale, does not resolve types or aliasing, and does not check
-  control-flow reachability or that both calls refer to the same SSL object.
-rule:
-  all:
-    - pattern: 'if (errno == EINTR) { $$$BODY }'
-    - follows:
-        pattern: 'n = SSL_read(ssl, buf, want);'
-        stopBy: neighbor
-    - precedes:
-        pattern: 'err = SSL_get_error(ssl, (int) n);'
+  Matches the syntax only: an if whose condition tests errno == EINTR, ==
+  EAGAIN or == EWOULDBLOCK, right after a call of SSL_read, SSL_write,
+  SSL_peek, SSL_connect, SSL_accept, SSL_do_handshake, SSL_shutdown or an
+  _ex form of them, or as the first statement in the if that tests its
+  result, with SSL_get_error() later in the same block. A call inside the
+  condition of the outer if is not seen. An errno that another call in the
+  same condition set is reported by mistake. Code that sets errno to 0
+  before the call is reported too.
+utils:
+  after-io:
+    follows:
+      stopBy:
+        not:
+          kind: comment
+      any:
+        - kind: expression_statement
+        - kind: declaration
+      has:
         stopBy: end
+        kind: call_expression
+        has:
+          field: function
+          regex: '^SSL_(read|write|peek|connect|accept|do_handshake|shutdown)(_ex)?$'
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          stopBy: end
+          any:
+            - pattern: 'errno == $E'
+            - pattern: '$E == errno'
+        not:
+          has:
+            stopBy: end
+            pattern:
+              context: 'SSL_get_error($$$);'
+              selector: call_expression
+    - any:
+        - matches: after-io
+        - all:
+            - nthChild:
+                position: 1
+                ofRule:
+                  not:
+                    kind: comment
+            - inside:
+                kind: compound_statement
+                inside:
+                  kind: if_statement
+                  matches: after-io
+    - precedes:
+        stopBy: end
+        has:
+          stopBy: end
+          pattern:
+            context: 'SSL_get_error($$$);'
+            selector: call_expression
+constraints:
+  E:
+    regex: '^(EINTR|EAGAIN|EWOULDBLOCK)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

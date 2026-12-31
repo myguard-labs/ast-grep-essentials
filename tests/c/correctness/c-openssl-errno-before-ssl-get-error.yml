@@ -16,6 +16,14 @@ valid:
     n = SSL_read(ssl, buf, want);
     err = SSL_get_error(ssl, (int) n);
     if (err == SSL_ERROR_WANT_READ) { return 0; }
+  - 'void f(SSL *s) { n = SSL_read(s, buf, len); if (SSL_get_error(s, n) == SSL_ERROR_SYSCALL && errno == EINTR) { return; } err = SSL_get_error(s, n); }'
+  - 'void f(SSL *s) { n = read(fd, buf, len); if (errno == EINTR) { return; } err = SSL_get_error(s, n); }'
+  - 'void f(SSL *s) { n = SSL_read(s, buf, len); if (errno == EINTR) { return; } }'
+  - 'void f(SSL *s) { n = SSL_read(s, buf, len); if (n <= 0) { err = SSL_get_error(s, n); if (errno == EINTR) { return; } log_it(SSL_get_error(s, n)); } }'
+  - 'void f(SSL *s) { n = SSL_read(s, buf, len); if (errno == EBADF) { return; } err = SSL_get_error(s, n); }'
+  - |-
+    /* n = SSL_read(s, b, l); if (errno == EINTR) return; SSL_get_error(s, n); */
+    int x;
 invalid:
   - |-
     n = SSL_read(ssl, buf, want);
@@ -37,3 +45,7 @@ invalid:
     if (errno == EINTR) { return -1; }
     if (n > 0) { total += n; }
     err = SSL_get_error(ssl, (int) n);
+  - 'void f(SSL *s) { int n = SSL_write(s, buf, len); /* retry */ if (n < 0 && errno == EAGAIN) return; switch (SSL_get_error(s, n)) { case 1: break; } }'
+  - 'void f(SSL *s) { rc = SSL_connect(s); if (rc <= 0) { if (EINTR == errno) return; err = SSL_get_error(s, rc); } }'
+  - 'void f(SSL *s) { ok = SSL_read_ex(s, buf, len, &n); if (errno == EWOULDBLOCK) { return; } err = SSL_get_error(s, ok); }'
+  - 'void f(SSL *s) { n = SSL_read(s, buf, len); if (n <= 0) { /* old value */ if (errno == EINTR) return; err = SSL_get_error(s, n); } }'
