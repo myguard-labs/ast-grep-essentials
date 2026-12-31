@@ -4,25 +4,55 @@ id: nginx-shm-exists-reload-test
 language: c
 severity: warning
 message: >-
-  `shm.exists` tested in a zone init — it is NOT the reload signal. On
-  Linux/mmap ngx_shm_alloc never sets it; ngx_init_cycle's reuse path copies
-  shm.addr onto the new cycle's zone and calls init(zone, old_data) with
-  shm.exists still 0. A zone whose ONLY "inherited" test is shm.exists
-  re-ngx_slab_alloc()s its header on every `nginx -s reload`, orphaning the
-  rbtree/ring and losing in-flight state (tokens, counters, bans).
+  This zone init tests shm.exists, which nginx sets only on Windows. On a
+  reload under Unix it is 0, so the init callback allocates its header again
+  and loses the shared state. Test the data argument, or shpool->data,
+  first.
 note: >-
-  Candidate only. Dismiss when the same init callback ALSO adopts the old
-  cycle's `data` argument (`if (data) { ...; return NGX_OK; }`) or tests
-  `shpool->data != NULL` BEFORE reaching this branch — then the shm.exists
-  arm is dead-on-Linux but harmless. Confirmed real when shm.exists is the
-  sole guard (nginx-autocert-module, 3 zones, 2026-07-13). Idiom that always
-  works: `sh = shpool->data; if (sh != NULL) return NGX_OK;` — a fresh arena
-  is mmap'd zero-filled so NULL genuinely means "new".
+  On a reload nginx keeps the segment and calls init(zone, old_data) with
+  shm.exists still 0. Skipped are a test behind an earlier `if` in the same
+  block that checks a plain name or X->data for not NULL and returns NGX_OK,
+  an else-if directly behind any test of a plain name, and files that
+  contain the word noreuse, because zones with that flag are always new.
+  Still reported although correct: the test inside a braced else, a
+  condition that also tests the old data with ||, and a check of a longer
+  path such as ctx->shpool->data. The rule does not look at where the tested
+  name comes from. `sh = shpool->data; if (sh != NULL) return NGX_OK;`
+  always works, because a new segment is filled with zeros.
 rule:
-  kind: if_statement
-  has:
-    field: condition
-    pattern: $CONDITION
+  all:
+    - kind: if_statement
+      has:
+        field: condition
+        pattern: $CONDITION
+    - not:
+        follows:
+          stopBy: end
+          kind: if_statement
+          all:
+            - has:
+                field: condition
+                regex: '^\(\s*(NULL\s*!=\s*)?\w+(\s*->\s*data)?(\s*!=\s*NULL)?\s*\)$'
+            - has:
+                field: consequence
+                any:
+                  - pattern: return NGX_OK;
+                  - has:
+                      stopBy: end
+                      pattern: return NGX_OK;
+    - not:
+        inside:
+          kind: else_clause
+          inside:
+            kind: if_statement
+            has:
+              field: condition
+              regex: '^\(\s*(NULL\s*!=\s*)?\w+(\s*->\s*data)?(\s*!=\s*NULL)?\s*\)$'
+    - not:
+        inside:
+          stopBy: end
+          kind: translation_unit
+          regex: '\bnoreuse\b'
 constraints:
   CONDITION:
     has:
@@ -35,6 +65,9 @@ constraints:
             has: {field: field, regex: ^shm$}
       stopBy: end
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: 'MyGuard'
   modified_by: 'MyGuard'

@@ -6,6 +6,16 @@ valid:
 - void f(void) { zone->shm.exists = 1; }
 - void f(void) { report(zone->shm.exists); }
 - void f(void) { if (ready) { report(zone->shm.exists); } }
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (data) { zone->data = data; return NGX_OK; } shpool = (void *) zone->shm.addr; if (zone->shm.exists) { zone->data = shpool->data; return NGX_OK; } return NGX_OK; }
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { my_ctx_t *old = data; if (old != NULL) { if (old->n != ctx->n) { return NGX_ERROR; } ctx->sh = old->sh; return NGX_OK; } if (zone->shm.exists) { ctx->sh = shpool->data; return NGX_OK; } return NGX_OK; }
+- 'ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (shpool->data != NULL) return NGX_OK; if (zone->shm.exists) { return NGX_OK; } return NGX_OK; }'
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { my_ctx_t *old = data; if (old != NULL) { queue = old->queue; } else if (zone->shm.exists) { queue = shpool->data; } else { queue = ngx_slab_alloc(shpool, 64); } return NGX_OK; }
+- |-
+  void g(ngx_shm_zone_t *zone) { zone->noreuse = 1; }
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (zone->shm.exists) { peers = shpool->data; return NGX_OK; } return NGX_OK; }
 invalid:
 - void f(void) { if (zone->shm.exists) { return NGX_OK; } }
 - void f(void) { if (zone->shm.exists != 0) return NGX_OK; }
@@ -13,3 +23,9 @@ invalid:
 - void f(void) { if (zone -> shm . exists) initialize(); }
 - void f(void) { if (zone->shm /* existing */ .exists) initialize(); }
 - void f(void) { if ((zone)->shm.exists) initialize(); }
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (data) { ngx_log_error(NGX_LOG_NOTICE, zone->shm.log, 0, "reload"); } if (zone->shm.exists) { ctx->sh = shpool->data; return NGX_OK; } return NGX_OK; }
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (ctx->size == 0) { return NGX_OK; } if (zone->shm.exists) { ctx->sh = shpool->data; return NGX_OK; } return NGX_OK; }
+- |-
+  ngx_int_t f(ngx_shm_zone_t *zone, void *data) { if (ctx->size == 0) { ctx->size = 1; } else if (zone->shm.exists) { ctx->sh = shpool->data; } return NGX_OK; }
