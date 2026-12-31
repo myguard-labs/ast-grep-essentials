@@ -3,10 +3,16 @@
 id: c-self-assignment
 language: c
 severity: warning
-message: This assignment copies a value from the same expression it assigns to.
+message: >-
+  This assignment gives a variable its own value, so it does nothing. Check
+  which name was meant on the right side.
 note: >-
-  Matches only assignments whose right-hand side is textually identical to the
-  left-hand side; it does not resolve aliasing, types, or runtime values.
+  Matches an assignment with = whose two sides have the same text. An
+  assignment that is itself a call argument, as in the named macro argument
+  OPEN(stream = stream), and C++ code such as kind = kind::value are not
+  reported. A self-assignment that only silences an unused warning is
+  reported too; write (void) x there. Aliases and volatile registers, where
+  the read and the write have an effect, are not looked up.
 rule:
   kind: assignment_expression
   all:
@@ -19,10 +25,21 @@ rule:
     - has:
         field: right
         pattern: '$LHS'
+    - not:
+        any:
+          # value = NOT value in a comment-like text
+          - has:
+              kind: ERROR
+          # kind = kind::value
+          - precedes:
+              kind: ERROR
+          # OPEN(stream = stream, flags = flags)
+          - inside:
+              kind: argument_list
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
