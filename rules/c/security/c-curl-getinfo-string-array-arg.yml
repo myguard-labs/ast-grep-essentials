@@ -4,31 +4,118 @@ id: c-curl-getinfo-string-array-arg
 language: c
 severity: warning
 message: >-
-  curl_easy_getinfo string option receives a char array; pass the address of a
-  char pointer instead.
+  For this option curl_easy_getinfo() stores a pointer, for most options to
+  its own string, at the address in the third argument, so it needs a char
+  **. Here it gets the buffer or pointer itself. The pointer value is
+  written into the text buffer, or through a pointer that has no value yet.
+  Declare char *s and pass &s, then copy the text if you need to keep it.
+  For CURLINFO_PRIVATE the stored pointer is your own one from
+  CURLOPT_PRIVATE.
 note: >-
-  Syntactic only; matches a bare identifier declared as a char array in the
-  same function and a fixed list of string-valued CURLINFO names, without type
-  or alias resolution.
-rule:
-  all:
-    - pattern: 'curl_easy_getinfo($H, $OPT, $OUT)'
-    - inside:
-        stopBy: end
-        kind: function_definition
+  Reports a third argument that is the name of a char array or char pointer
+  declared in the same function, also with a cast, and the address of a char
+  array or of its element. Only options that give back a string are checked.
+  Buffers declared outside the function or held in a struct are not looked
+  up.
+utils:
+  string-option:
+    regex: '^CURLINFO_(EFFECTIVE_URL|CONTENT_TYPE|REDIRECT_URL|PRIVATE|PRIMARY_IP|LOCAL_IP|FTP_ENTRY_PATH|SCHEME|EFFECTIVE_METHOD|REFERER|CAINFO|CAPATH|RTSP_SESSION_ID)$'
+  array-of-char:
+    any:
+      - kind: array_declarator
         has:
-          stopBy: end
-          pattern: 'char $OUT[$SIZE];'
+          kind: identifier
+          pattern: $B
+      - kind: init_declarator
+        has:
+          kind: array_declarator
+          has:
+            kind: identifier
+            pattern: $B
+  pointer-to-char:
+    any:
+      - kind: pointer_declarator
+        has:
+          kind: identifier
+          pattern: $B
+      - kind: init_declarator
+        has:
+          kind: pointer_declarator
+          has:
+            kind: identifier
+            pattern: $B
+  char-type:
+    has:
+      field: type
+      regex: '^(unsigned |signed )?char$'
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^curl_easy_getinfo$'
+    - has:
+        field: arguments
+        has:
+          nthChild: 2
+          matches: string-option
+    - any:
+        - all:
+            - has:
+                field: arguments
+                has:
+                  nthChild: 3
+                  any:
+                    - all:
+                        - kind: identifier
+                        - pattern: $B
+                    - kind: cast_expression
+                      has:
+                        field: value
+                        kind: identifier
+                        pattern: $B
+            - inside:
+                stopBy: end
+                kind: function_definition
+                has:
+                  stopBy: end
+                  any:
+                    - kind: declaration
+                    - kind: parameter_declaration
+                  all:
+                    - matches: char-type
+                    - has:
+                        any:
+                          - matches: array-of-char
+                          - matches: pointer-to-char
+        - all:
+            - has:
+                field: arguments
+                has:
+                  nthChild: 3
+                  any:
+                    - pattern: '&$B[$_]'
+                    - pattern: '&$B'
+                    - kind: cast_expression
+                      has:
+                        field: value
+                        pattern: '&$B'
+            - inside:
+                stopBy: end
+                kind: function_definition
+                has:
+                  stopBy: end
+                  kind: declaration
+                  all:
+                    - matches: char-type
+                    - has:
+                        matches: array-of-char
 constraints:
-  OPT:
-    regex: >-
-      ^CURLINFO_(EFFECTIVE_URL|CONTENT_TYPE|REDIRECT_URL|PRIVATE|PRIMARY_IP|LOCAL_IP|FTP_ENTRY_PATH|SCHEME|EFFECTIVE_METHOD|REFERER|CAINFO|CAPATH)$
-  OUT:
-    kind: identifier
+
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -37,5 +124,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/628.html'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A06:2025'
-  todo_cases:
-    - "void f(CURL *h) { char url[250] = \"\"; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, url); }"

@@ -7,6 +7,12 @@ valid:
   - "#include <curl/curl.h>\nvoid f(CURL *h) { char buf[10]; long code; curl_easy_getinfo(h, CURLINFO_RESPONSE_CODE, &code); }"
   - "#include <curl/curl.h>\nvoid g(void) { char url[250]; }\nvoid f(CURL *h) { char *url; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &url); }"
   - "#include <curl/curl.h>\nvoid f(CURL *h) { char *ct; char tmp[8]; curl_easy_getinfo(h, CURLINFO_CONTENT_TYPE, &ct); }"
+  - 'void f(CURL *h, char **out) { curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, out); }'
+  - 'void f(CURL *h) { char *u[2]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, u); }'
+  - 'void f(CURL *h) { char *u[2]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &u[0]); }'
+  - 'void f(CURL *h) { char *u = NULL; curl_easy_getinfo(h, CURLINFO_CONTENT_TYPE, (void *)&u); }'
+  - |-
+    void f(void) { puts("char b[9]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, b);"); /* char b[9]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, b); */ }
 invalid:
   - |-
     #include <curl/curl.h>
@@ -14,3 +20,11 @@ invalid:
   - "#include <curl/curl.h>\nvoid f(CURL *h) { char ct[64]; curl_easy_getinfo(h, CURLINFO_CONTENT_TYPE, ct); }"
   - "#include <curl/curl.h>\nvoid f(CURL *h) { char loc[200]; curl_easy_getinfo(h, CURLINFO_REDIRECT_URL, loc); }"
   - "#include <curl/curl.h>\nvoid f(struct C *c) { char ip[46]; curl_easy_getinfo(c->h, CURLINFO_PRIMARY_IP, ip); }"
+  - 'void f(CURL *h) { static char u[250]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, u); }'
+  - 'void f(CURL *h) { char u[250] = ""; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, u); }'
+  - 'void f(CURL *h) { char u[250]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &u); }'
+  - 'void f(CURL *h) { char u[250]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, &u[0]); }'
+  - 'void f(CURL *h) { char *u; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, u); }'
+  - 'void f(CURL *h) { char *u = NULL; curl_easy_getinfo(h, CURLINFO_CONTENT_TYPE, (void *)u); }'
+  - 'void f(CURL *h, char *u) { curl_easy_getinfo(h, CURLINFO_REFERER, u); }'
+  - 'void f(CURL *h) { char u[250]; curl_easy_getinfo(h, CURLINFO_EFFECTIVE_URL, (char **)&u); }'
