@@ -4,32 +4,169 @@ id: c-signed-overflow-check-after-add
 language: c
 severity: warning
 message: >-
-  This relational check compares an additive expression with an integer
-  literal; signed overflow in the addition is undefined behaviour and the
-  check may be optimized away.
+  This tests for overflow after the addition. For signed integers and
+  pointers the overflow is undefined behaviour, so the compiler may assume
+  that it never happens and remove the check. Compare before adding, as in
+  `if (n > INT_MAX - x)` or `if (len > (size_t)(end - p))`.
 note: >-
-  Single-file syntactic match on a binary comparison whose left operand is a
-  binary addition with an integer literal. Does not verify that the operands
-  are signed, that overflow is possible, or that the check is a range check;
-  those need types and value analysis. Skips a match whose left addend is a
-  cast to an unsigned type (defined wraparound).
+  Reports a comparison of a sum with one of its own operands, as in `x + n <
+  x` or `p + len > p`, and a sum tested with `< 0`. That last test is also
+  reported when the sum may normally be negative, as with coordinates; there
+  the check is correct as long as the sum cannot overflow. The check is fine
+  for unsigned types, because they wrap around; a name that the function
+  declares with a known unsigned or floating type is skipped, and so are a
+  sum that starts with a cast to one and a call with len, size or count in
+  its name. Members, macros, sizeof and names of other typedefs, such as
+  `__u32` and `u_int32_t`, have no visible type here, so check them by hand;
+  the same holds for a compound left operand before `< 0`. Types narrower
+  than int, such as uint16_t, are skipped too, although their sum is
+  computed as int and the check is then always false. A comparison with any
+  other value, as in `i + 1 < count`, is not an overflow check and is not
+  reported.
+utils:
+  unsigned-type:
+    regex: '(?i)^([^*]*\bunsigned\b[^*]*|(long )?double|float|_*u_?(char|short|int|long)|_*uint\w*|u(8|16|32|64)|size_t|\w+_size_t|rsize_t|\w+_uint\w*|\w*ulong|d?word)$'
+  plus-of-a:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^\+$'
+      - has:
+          stopBy:
+            not:
+              kind: binary_expression
+              has:
+                field: operator
+                regex: '^\+$'
+          any:
+            - pattern: $A
+            - kind: cast_expression
+              all:
+                - has:
+                    field: value
+                    pattern: $A
+                - not:
+                    has:
+                      field: type
+                      matches: unsigned-type
+  sum-of-a:
+    any:
+      - matches: plus-of-a
+      - kind: parenthesized_expression
+        has:
+          matches: plus-of-a
+  cast-first:
+    kind: binary_expression
+    has:
+      field: left
+      kind: cast_expression
+      has:
+        field: type
+        matches: unsigned-type
+  plus-any:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^\+$'
+      - has:
+          field: left
+          pattern: $A
+  any-sum:
+    any:
+      - matches: plus-any
+      - kind: parenthesized_expression
+        has:
+          matches: plus-any
 rule:
   all:
-    - pattern: '$A + $LIT < $B'
+    - kind: binary_expression
+    - any:
+        - all:
+            - has:
+                field: operator
+                regex: '^[<>]=?$'
+            - any:
+                - all:
+                    - has:
+                        field: right
+                        pattern: $A
+                        not:
+                          kind: number_literal
+                    - has:
+                        field: left
+                        matches: sum-of-a
+                - all:
+                    - has:
+                        field: left
+                        pattern: $A
+                        not:
+                          kind: number_literal
+                    - has:
+                        field: right
+                        matches: sum-of-a
+        - all:
+            - has:
+                field: operator
+                regex: '^<$'
+            - any:
+                - all:
+                    - has:
+                        field: right
+                        regex: '^0$'
+                    - has:
+                        field: left
+                        matches: any-sum
+                - all:
+                    - any:
+                        - pattern: $A + $N < $N
+                        - pattern: ($A + $N) < $N
+                    - has:
+                        field: right
+                        kind: number_literal
     - not:
-        has:
-          field: left
-          kind: binary_expression
-          has:
-            field: left
-            kind: cast_expression
-            has:
-              field: type
-              regex: '^(unsigned\b|size_t$|uintptr_t$|uint\d+_t$)'
+        any:
+          - has:
+              any:
+                - matches: cast-first
+                - kind: parenthesized_expression
+                  has:
+                    matches: cast-first
+          - has:
+              pattern: $A
+              any:
+                - kind: cast_expression
+                  has:
+                    field: type
+                    matches: unsigned-type
+                - kind: call_expression
+                  has:
+                    field: function
+                    regex: '(?i)(len|size|count)'
+          - inside:
+              kind: function_definition
+              stopBy: end
+              has:
+                stopBy: end
+                any:
+                  - kind: parameter_declaration
+                  - kind: declaration
+                all:
+                  - has:
+                      field: type
+                      matches: unsigned-type
+                  - has:
+                      any:
+                        - pattern: $A
+                        - kind: init_declarator
+                          has:
+                            field: declarator
+                            pattern: $A
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -37,6 +174,3 @@ metadata:
   cwe: 'CWE-190'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'only the left addend is checked, so ''x + (size_t)n < x'' still reports; spellings that do not start with ''unsigned'' (long unsigned, const unsigned long) or aliases such as u64 are not recognised'
-  todo_cases:
-    - "int f(int x) { if (x + 100 > x) { return 1; } return 0; }"
