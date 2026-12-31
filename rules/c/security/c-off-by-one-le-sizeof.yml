@@ -4,31 +4,271 @@ id: c-off-by-one-le-sizeof
 language: c
 severity: warning
 message: >-
-  Length guard admits a length equal to the full sizeof of the buffer. A guard
-  written with <= lets the length reach the array's element count, which is one
-  past the last valid index, so any code in the guarded branch that writes a
-  terminator at that index, or reads one element beyond the copy, runs off the
-  end. Compare with < when a terminator follows, and reserve the last byte
-  explicitly.
+  The test allows a length equal to the size of the buffer, and the code it
+  guards uses the element at the index equal to that length, one past the
+  end. Use < sizeof(buf), or reject a length >= sizeof(buf).
 note: >-
-  The sizeof operand is matched as an expression, so both sizeof(buf) and the
-  unparenthesized sizeof buf spelling are covered by the same pattern.
-  This is advisory: the comparison alone is correct whenever the guarded branch
-  copies exactly that many bytes and never terminates, which is a common and
-  entirely valid shape. The matcher only reports the comparison in an if or
-  while condition and does not inspect the guarded body, so confirming that the
-  branch writes a terminator or indexes at the length is the reviewer's step.
+  Reports a length or index tested with <= sizeof(buf) when the body of that
+  if, while or for, the rest of the && condition or the first result of ?:
+  reads or writes buf[len] or buf[len++], and a test len > sizeof(buf) that
+  leaves the block when such an access follows. Copying exactly sizeof(buf)
+  bytes is correct and is not reported, and neither is the address
+  &buf[len]. It stays silent when the length is reduced or assigned in the
+  guarded code, or when the access has its own test with <, or with != or an
+  earlier == that leaves the block and names the size or, for !=, a constant
+  other than 0. A test that n is not 0 does not silence it. For an array
+  whose elements are larger than one byte sizeof counts bytes, so the limit
+  is wrong for that reason too. An access such as *(buf + len) is not seen.
+utils:
+  element-at-length:
+    kind: subscript_expression
+    any:
+      - pattern: '$BUF[$LEN]'
+      - pattern: '$BUF[$LEN++]'
+    not:
+      any:
+        - inside:
+            stopBy:
+              not:
+                kind: parenthesized_expression
+            any:
+              - kind: pointer_expression
+                regex: '^&'
+              - kind: sizeof_expression
+        - inside:
+            stopBy: end
+            any:
+              - kind: if_statement
+              - kind: while_statement
+              - kind: for_statement
+              - kind: conditional_expression
+            has:
+              field: condition
+              any:
+                - matches: length-below
+                - has:
+                    stopBy: end
+                    matches: length-below
+        - inside:
+            stopBy: end
+            follows:
+              stopBy: end
+              kind: if_statement
+              all:
+                - has:
+                    field: condition
+                    has:
+                      stopBy: end
+                      matches: length-full
+                - has:
+                    field: consequence
+                    any:
+                      - matches: leaves-block
+                      - has:
+                          matches: leaves-block
+        - inside:
+            stopBy: end
+            kind: binary_expression
+            has:
+              field: left
+              any:
+                - matches: length-below
+                - has:
+                    stopBy: end
+                    matches: length-below
+  length-below:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^<$'
+          - has:
+              field: right
+              regex: '[^0]'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^>$'
+          - has:
+              field: left
+              regex: '[^0]'
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^!=$'
+          - has:
+              field: right
+              regex: 'sizeof|^[1-9]|^[A-Z][A-Z0-9_]*'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^!=$'
+          - has:
+              field: left
+              regex: 'sizeof|^[1-9]|^[A-Z][A-Z0-9_]*'
+  length-full:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^(==|>=)$'
+          - has:
+              field: right
+              regex: 'sizeof'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $LEN
+          - has:
+              field: operator
+              regex: '^(==|<=)$'
+          - has:
+              field: left
+              regex: 'sizeof'
+  leaves-block:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: continue_statement
+      - kind: break_statement
+  length-reduced:
+    any:
+      - pattern: '$LEN--'
+      - pattern: '--$LEN'
+      - pattern: '$LEN = $_'
+      - pattern: '$LEN -= $_'
 rule:
   any:
-    - pattern: $LEN <= sizeof $BUF
-    - pattern: sizeof $BUF >= $LEN
-  inside:
-    stopBy: end
-    field: condition
-    any:
-      - kind: if_statement
-      - kind: while_statement
+    - all:
+        - any:
+            - pattern: ($T)$LEN <= sizeof($BUF)
+            - pattern: sizeof($BUF) >= ($T)$LEN
+            - pattern: ($T)$LEN <= sizeof $BUF
+            - pattern: sizeof $BUF >= ($T)$LEN
+            - pattern: $LEN <= sizeof($BUF)
+            - pattern: sizeof($BUF) >= $LEN
+            - pattern: $LEN <= sizeof $BUF
+            - pattern: sizeof $BUF >= $LEN
+        - any:
+            - inside:
+                stopBy: end
+                kind: binary_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^&&$'
+                  - has:
+                      field: right
+                      any:
+                        - matches: element-at-length
+                        - has:
+                            stopBy: end
+                            matches: element-at-length
+            - inside:
+                stopBy: end
+                field: condition
+                kind: conditional_expression
+                has:
+                  field: consequence
+                  any:
+                    - matches: element-at-length
+                    - has:
+                        stopBy: end
+                        matches: element-at-length
+            - inside:
+                stopBy: end
+                field: condition
+                any:
+                  - kind: if_statement
+                    has:
+                      field: consequence
+                      any:
+                        - has:
+                            stopBy: end
+                            matches: element-at-length
+                      not:
+                        has:
+                          stopBy: end
+                          matches: length-reduced
+                  - kind: while_statement
+                    has:
+                      field: body
+                      any:
+                        - has:
+                            stopBy: end
+                            matches: element-at-length
+                      not:
+                        has:
+                          stopBy: end
+                          matches: length-reduced
+                  - kind: for_statement
+                    has:
+                      field: body
+                      any:
+                        - has:
+                            stopBy: end
+                            matches: element-at-length
+                      not:
+                        has:
+                          stopBy: end
+                          matches: length-reduced
+    - all:
+        - any:
+            - pattern: ($T)$LEN > sizeof($BUF)
+            - pattern: sizeof($BUF) < ($T)$LEN
+            - pattern: ($T)$LEN > sizeof $BUF
+            - pattern: sizeof $BUF < ($T)$LEN
+            - pattern: $LEN > sizeof($BUF)
+            - pattern: sizeof($BUF) < $LEN
+            - pattern: $LEN > sizeof $BUF
+            - pattern: sizeof $BUF < $LEN
+        - inside:
+            stopBy: end
+            field: condition
+            kind: if_statement
+            all:
+              - has:
+                  field: consequence
+                  any:
+                    - matches: leaves-block
+                    - has:
+                        matches: leaves-block
+              - precedes:
+                  stopBy: end
+                  has:
+                    stopBy: end
+                    matches: element-at-length
+              - not:
+                  precedes:
+                    stopBy: end
+                    has:
+                      stopBy: end
+                      matches: length-reduced
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
