@@ -23,6 +23,54 @@ valid:
         }
         return c;
     }
+  - |-
+    void rm(node **pp) {
+        node *dead = *pp;
+        *pp = (*pp)->next;
+        free(dead);
+    }
+  - |-
+    void rm(node **pp) {
+        node *dead;
+        if (*pp) {
+            dead = *pp;
+            if (dead->busy == 0) {
+                *pp = (*pp)->next;
+                free(dead);
+            }
+        }
+    }
+  - |-
+    void clear(node **pp) {
+        node *dead;
+        while ((dead = *pp) != NULL) {
+            *pp = (*pp)->next;
+            free(dead);
+        }
+    }
+  - |-
+    void leave(ctx **pp, ctx *me) {
+        while (*pp && *pp != me) {
+            pp = &(*pp)->next;
+        }
+        *pp = (*pp)->next;
+    }
+  - |-
+    void leave(ctx **pp, ctx *me) {
+        if (*pp == me) {
+            *pp = (*pp)->next;
+        }
+    }
+  - |-
+    void leave(ctx **pp, ctx *me) {
+        if (me == *pp) *pp = (*pp)->next;
+    }
+  - |-
+    void leave(ctx **pp, ctx *me) {
+        while (me != *pp) pp = &(*pp)->next;
+        *pp = (*pp)->next;
+    }
+  - 'void f(node **pp) { *pp = (*pp)->child; }'
 invalid:
   - |-
     void scan(bucket **b, int key) {
@@ -49,3 +97,20 @@ invalid:
             }
         }
     }
+  - |-
+    void park(node **pp) {
+        node *kept = *pp;
+        use(kept);
+    }
+    void drop(node **pp) {
+        if (*pp) {
+            *pp = (*pp)->next;
+        }
+    }
+  - |-
+    void drop_all(node **pp) {
+        while (*pp != NULL) {
+            *pp = (*pp)->link;
+        }
+    }
+  - 'void pop(node **pp, node **other) { node *n = *other; *pp = (*pp)->next_free; use(n); }'

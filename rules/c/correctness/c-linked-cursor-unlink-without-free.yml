@@ -2,20 +2,71 @@
 
 id: c-linked-cursor-unlink-without-free
 language: c
-severity: warning
+severity: info
 message: >-
-  This assignment advances a pointer-to-pointer cursor by overwriting the list
-  link, which unlinks the node without freeing it.
+  If *p is a link of the list, this takes the node out without keeping a
+  pointer to it. A node that was allocated on its own can then no longer be
+  freed.
 note: >-
-  Purely syntactic match on the literal statement *b = (*b)->next; it does not
-  verify that the node is unused, aliased, or freed elsewhere, and does not
-  check reachability or runtime values.
+  Matches *p = (*p)->next, also with a link member such as link or
+  next_free. Skipped when the function saves *p in another variable first,
+  or compares *p with another pointer variable, because the node can then
+  still be reached; a comparison with a struct member does not count. An
+  iterator that moves the cursor of its caller has the same form and takes
+  nothing out. Nodes from a memory pool, or nodes that another list or the
+  caller still holds, need no free; the rule cannot see that.
+utils:
+  node-saved:
+    any:
+      - kind: init_declarator
+        has:
+          field: value
+          kind: pointer_expression
+          has:
+            field: argument
+            pattern: $P
+      - pattern: '$SAVED = *$P'
 rule:
-  pattern: '*$P = (*$P)->next;'
+  all:
+    - pattern: '*$P = (*$P)->$F;'
+    - not:
+        follows:
+          stopBy: end
+          has:
+            stopBy: end
+            matches: node-saved
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          not:
+            kind: function_definition
+          follows:
+            stopBy: end
+            has:
+              stopBy: end
+              matches: node-saved
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            kind: binary_expression
+            any:
+              - pattern: '*$P == $OTHER'
+              - pattern: '*$P != $OTHER'
+              - pattern: '$OTHER == *$P'
+              - pattern: '$OTHER != *$P'
+            has:
+              kind: identifier
+constraints:
+  F:
+    regex: '(?i)next|link|^nxt$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
