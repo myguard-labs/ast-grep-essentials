@@ -4,29 +4,47 @@ id: c-memset-repeats-same-target
 language: c
 severity: warning
 message: >-
-  Consecutive memset statements take the same address-of target; the second
-  may have been meant for a different object.
+  Two memset calls in a row fill the same object. The second one may have
+  been meant for a different object.
 note: >-
-  Matches the literal syntax only. It does not check types, sizeof operands,
-  or whether re-zeroing the same object is intentional.
+  Matches the syntax only: two neighboring memset statements with the same
+  &object, or with the same three arguments. Types and sizes are not
+  checked. Filling a buffer twice on purpose, for example with different
+  patterns to wipe it, is reported when the target is written as &object. A
+  target that changes between the calls, such as &ring[head++], is reported
+  too.
 rule:
-  all:
-    - kind: expression_statement
-    - has:
-        pattern: 'memset(&$T, $$$A)'
-    - follows:
-        kind: expression_statement
-        has:
-          pattern: 'memset(&$T, $$$B)'
+  kind: expression_statement
+  any:
+    - all:
+        - has:
+            pattern: 'memset(&$T, $$$A)'
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            kind: expression_statement
+            has:
+              pattern: 'memset(&$T, $$$B)'
+    - all:
+        - has:
+            pattern: 'memset($P, $V, $N)'
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            kind: expression_statement
+            has:
+              pattern: 'memset($P, $V, $N)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-682'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/682.html'
-  taxonomy_source_ids: 'CWE-682'
+  cwe: 'CWE-688'
+  taxonomy_source: 'https://cwe.mitre.org/data/definitions/688.html'
+  taxonomy_source_ids: 'CWE-688'
   taxonomy_cited_keys: 'cwe'

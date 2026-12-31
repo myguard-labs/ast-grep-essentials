@@ -25,6 +25,12 @@ valid:
         memset(&y, 0, sizeof(y));
         memset(&z, 0, sizeof(z));
     }
+  - 'void f(char *a, char *b) { memset(a, 0, 8); memset(b, 0, 8); }'
+  - 'void f(char *a) { memset(a, 0, 8); memset(a, 1, 4); }'
+  - 'void f(char *a) { memset(a, 0, 8); use(a); memset(a, 0, 8); }'
+  - |-
+    /* memset(&x, 0, 8); memset(&x, 0, 8); */
+    int x;
 invalid:
   - >-
     struct a { int x; }; struct b { int y; }; void f(void) { struct a x; struct
@@ -50,3 +56,6 @@ invalid:
         memset(&y, 0, sizeof(y));
         memset(&y, 0, sizeof(z));
     }
+  - 'void f(char *a, char *b) { memset(a, 0, 8); memset(a, 0, 8); }'
+  - 'void f(void) { memset(&x, 0, sizeof(x)); /* and y */ memset(&x, 0, sizeof(y)); }'
+  - 'void f(char *a, char *b) { memset(a, 0, 8); /* and b */ memset(a, 0, 8); }'
