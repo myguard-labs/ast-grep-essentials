@@ -6,11 +6,14 @@ severity: warning
 message: |-
   This macro declares parameter _ht but accesses a member through bare ht,
   so that access does not use the argument.
-note: |-
+note: >-
   Syntactic check only, limited to a parameter named exactly _ht (with no
-  parameter named ht) and a member access written like (ht-> or (ht)->.
-  It does not prove that an outer variable named ht exists or that the
-  macro is misused.
+  parameter named ht) and a member access written like (ht-> or (ht)->. A
+  macro that sets ht itself, such as HashTable *ht = (_ht), is skipped. It
+  does not prove that an outer variable named ht exists or that the macro is
+  misused, and it also reads comments and strings in the macro body. A macro
+  that fills its own ht through a pointer, such as copy_table(&ht, (_ht)),
+  is reported although it is correct.
 rule:
   kind: preproc_function_def
   has:
@@ -22,11 +25,14 @@ rule:
       has:
         kind: identifier
         regex: '^ht$'
-  regex: '\(\s*ht\s*(?:\)\s*)?->'
+  all:
+    - regex: '\(\s*ht\s*(?:\)\s*)?->'
+    - not:
+        regex: '[\s*;{(]ht\s*=[^=]'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
