@@ -4,21 +4,83 @@ id: c-posix-unistd-macro-redefined
 language: c
 severity: warning
 message: >-
-  This macro definition reuses a POSIX unistd.h access-mode macro name and may
-  collide with the system definition.
+  This name belongs to unistd.h, where access() uses it. A different value
+  here changes what access() checks, and with the header included the
+  compiler warns about the redefinition. Pick another name, or put it inside
+  #ifndef.
 note: >-
-  Matches the literal macro name syntactically; it does not check whether
-  unistd.h is included or guarded by an ifndef.
+  Matches the names F_OK, R_OK, W_OK and X_OK. Skipped where a surrounding
+  #if or #ifndef shows that one of the four is not defined yet, or tests for
+  Windows or that HAVE_UNISTD_H is off, as is usual where the system lacks
+  them. Whether unistd.h is included is not checked. The system headers
+  themselves are reported.
+utils:
+  guarded:
+    any:
+      - not:
+          any:
+            - kind: preproc_else
+            - kind: preproc_elif
+            - kind: preproc_elifdef
+        inside:
+          any:
+            - any:
+                - kind: preproc_if
+                - kind: preproc_elif
+              has:
+                field: condition
+                any:
+                  - matches: undefined
+                  - matches: windows
+            - kind: preproc_ifdef
+              regex: '^#\s*(ifndef\s+([FRWX]_OK|\w*HAVE_UNISTD_H)|ifdef\s+(_*WIN32_*|_WIN64|_WINDOWS|_MSC_VER))\b'
+      # #ifdef R_OK ... #else #define R_OK 4, also after an #elif in between
+      - any:
+          - kind: preproc_else
+          - kind: preproc_elif
+        inside:
+          stopBy:
+            not:
+              kind: preproc_elif
+          any:
+            - kind: preproc_ifdef
+              regex: '^#\s*(ifdef\s+([FRWX]_OK|\w*HAVE_UNISTD_H)|ifndef\s+(_*WIN32_*|_WIN64|_WINDOWS|_MSC_VER))\b'
+            - any:
+                - kind: preproc_if
+                - kind: preproc_elif
+              has:
+                field: condition
+                any:
+                  - regex: '\b([FRWX]_OK|\w*HAVE_UNISTD_H)\b'
+                    not:
+                      matches: undefined
+                  - matches: not-windows
+  # !defined(R_OK)    !(defined(R_OK) || defined(W_OK))
+  undefined:
+    regex: '![\s(]*(defined[\s(]*)?([FRWX]_OK|\w*HAVE_UNISTD_H)\b'
+  windows:
+    regex: '\b(_*WIN32_*|_WIN64|_WINDOWS|_MSC_VER)\b'
+    not:
+      matches: not-windows
+  not-windows:
+    regex: '![\s(]*(defined[\s(]*)?(_*WIN32_*|_WIN64|_WINDOWS|_MSC_VER)\b'
 rule:
   kind: preproc_def
-  has:
-    field: name
-    kind: identifier
-    regex: '^(X_OK|R_OK|W_OK|F_OK)$'
+  all:
+    - has:
+        field: name
+        kind: identifier
+        regex: '^[FRWX]_OK$'
+    - not:
+        any:
+          - matches: guarded
+          - inside:
+              stopBy: end
+              matches: guarded
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
