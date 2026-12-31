@@ -7,6 +7,36 @@ valid:
     int f(int a, int b) { if (a) { return 1; } else if (b) { return 2; } else { return 3; } }
   - |-
     void f(int x) { if (x) { x++; } }
+  - 'static ZEND_FUNCTION(name) { if (x) g(x); }'
+  - |-
+    int split(int a) {
+    #ifdef A
+      if (a) {
+    #else
+      if (!a) {
+    #endif
+        a++;
+      }
+      if (x) g(x);
+    }
+    return 1;
+    }
+  - 'static void ATTR_A ATTR_B run_it(void) { if (x) g(x); }'
+  - 'EXPORT void f(int x) { if (x) g(x); }'
+  - 'TEST_BEGIN(test_first) { if (x) g(x); }'
+  - 'TEST_END TEST_BEGIN(test_one) { if (x) g(x); }'
+  - |-
+    #ifdef A
+    #endif
+    else if (x) { if (y) g(y); }
+  - 'int main(int argc, char **argv) { if (argc > 1) puts(argv[1]); }'
+  - 'API(void) f(int x) { if (x) g(x); }'
+  - 'API void CALL f(int *x) { if (x) g(x); }'
+  - 'static API void f(int x) { if (x) g(x); }'
+  - |-
+    /* a void f(int x) { if (x) return; } */
+    int x;
+  - 'int f(int a) { if (a) { return 1; } else { if (a) g(); return 2; } }'
 invalid:
   - "int f(int x)\n{\n\tif (x) {\n\t\treturn 1;\n\t}\n}"
   - |-
@@ -15,3 +45,21 @@ invalid:
     static char *pick(char *p, int x) { x++; if (x > 2) { return p; } }
   - |-
     static int g(int a) { if (a < 0) { return -1; } if (a > 9) { return 9; } }
+  - 'int two(int, char *) { if (g()) return 1; }'
+  - 'int on_event(void *UNUSED(ctx), int UNUSED(type)) { if (x) g(x); }'
+  - 'int BOARD_INIT(void) __attribute__((weak)) { if (x) g(x); }'
+  - 'static DWORD GET_IT(void) { if (x) g(x); }'
+  - 'int g(void) { struct item *p = va_arg(ap, struct item *); if (x) g(x); }'
+  - 'static int php_take(int a TSRMLS_DC) { if (g()) return 1; }'
+  - 'int level_of(item_t it) { if (g()) return 1; }'
+  - 'int (*pick_it(item_t it))(item_t) { if (g()) return 1; }'
+  - 'static __always_inline int level(void) { if (g()) return 1; }'
+  - 'static void (*handler(int id))(int sig) { if (id) return on_int; }'
+  - 'static int grab(void) __acquires(&dev_lock) { if (try_it()) return 1; }'
+  - 'static int (*pick(int id))(int) { if (id) return add_one; }'
+  - 'class_id_t lookup(int x) { if (x > 0) return x; }'
+  - 'int get(void) { if (ready()) return 1; }'
+  - 'int each(int a, int (*cb)(void *, int)) { if (cb(0, a)) return 1; }'
+  - 'int f(int a, int b) { if (a) return 1; else if (b) return 2; }'
+  - 'void *f2(int a) { if (a) return 0; }'
+  - 'int f(int x) { if (x) return 1; /* never */ }'
