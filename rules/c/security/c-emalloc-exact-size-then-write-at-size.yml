@@ -4,35 +4,274 @@ id: c-emalloc-exact-size-then-write-at-size
 language: c
 severity: warning
 message: >-
-  Buffer allocated with emalloc(N) is written at index N, one byte past the
-  allocation.
+  The buffer was allocated with this size, and this statement writes at the
+  index equal to that size, one element past the end. Allocate one element
+  more, usually for the terminating NUL, or write at the size minus one.
 note: >-
-  Syntactic match on identical size and index text in sibling statements. A
-  later assignment to, or -= / -- of, the size expression between the
-  allocation and the write suppresses the match, even a growing one such as
-  n = n + 1. It does not track other control flow or aliasing.
-rule:
-  all:
-    - pattern: '$S[$N] = $V;'
-    - follows:
-        stopBy: end
-        pattern: '$T *$S = emalloc($N);'
-    - not:
-        follows:
+  Compares the text of the size and of the index. The allocation is an
+  earlier declaration, assignment or if condition in the same or an
+  enclosing block, or the condition of the if that holds the write, through
+  malloc, calloc, realloc, alloca or their common x, PHP, GLib, kernel,
+  OpenSSL, nginx and APR counterparts; n * sizeof(x) counts as n, and
+  calloc(n, m) only when the other argument is 1 or a sizeof. A later change
+  of the size, of the first operand of a size such as n + 1, or of the
+  pointer, also through &n or &p, silences the match, except n++ and n += x,
+  and except a change inside an if that leaves the block or loop round. An
+  allocation inside the body of an earlier if is not seen, and neither is a
+  size that a call changes through a pointer to its struct.
+utils:
+  size-argument:
+    any:
+      - pattern: $N
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              kind: sizeof_expression
+          - has:
+              pattern: $N
+  allocates-size:
+    kind: call_expression
+    any:
+      - all:
+          - has:
+              field: function
+              regex: '^(malloc|alloca|xmalloc|emalloc|pemalloc|kmalloc|kzalloc|g_malloc0?|OPENSSL_[mz]alloc|ngx_alloc)$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 1
+                matches: size-argument
+      - all:
+          - has:
+              field: function
+              regex: '^(realloc|xrealloc|erealloc|g_realloc|OPENSSL_realloc|ngx_p(|n|c)alloc|apr_pc?alloc)$'
+          - has:
+              field: arguments
+              has:
+                nthChild: 2
+                matches: size-argument
+      - all:
+          - has:
+              field: function
+              regex: '^[xe]?calloc$'
+          - has:
+              field: arguments
+              any:
+                - all:
+                    - has:
+                        nthChild: 1
+                        regex: '^(1|sizeof.*)$'
+                    - has:
+                        nthChild: 2
+                        matches: size-argument
+                - all:
+                    - has:
+                        nthChild: 1
+                        pattern: $N
+                    - has:
+                        nthChild: 2
+                        regex: '^(1|sizeof.*)$'
+                    - not:
+                        has:
+                          nthChild: 1
+                          regex: '^1$'
+  allocates-here:
+    any:
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              has:
+                stopBy: end
+                pattern: $S
+          - has:
+              field: value
+              any:
+                - matches: allocates-size
+                - kind: cast_expression
+                  has:
+                    field: value
+                    matches: allocates-size
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $S
+          - has:
+              field: right
+              any:
+                - matches: allocates-size
+                - kind: cast_expression
+                  has:
+                    field: value
+                    matches: allocates-size
+  sized-here:
+    any:
+      - kind: declaration
+        has:
           stopBy: end
+          matches: allocates-here
+      - kind: expression_statement
+        has:
+          stopBy: end
+          matches: allocates-here
+      - kind: if_statement
+        has:
+          field: condition
+          has:
+            stopBy: end
+            matches: allocates-here
+  changes-size:
+    any:
+      - matches: resizes
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $S
+      - pattern: '&$S'
+  resizes:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $N
+          - not:
+              has:
+                field: operator
+                regex: '^[+]=$'
+      - kind: update_expression
+        all:
+          - has:
+              field: argument
+              pattern: $N
+          - regex: '--'
+      - pattern: '&$N'
+  size-changed-since:
+    all:
+      - has:
+          stopBy: end
+          matches: changes-size
+      - not:
+          matches: sized-here
+      - not:
+          kind: parenthesized_expression
+          inside:
+            kind: if_statement
+            matches: sized-here
+      - not:
+          kind: if_statement
           all:
-            - any:
-                - pattern: '$N = $_;'
-                - pattern: '$N -= $_;'
-                - pattern: '$N--;'
-                - pattern: '--$N;'
+            - has:
+                field: consequence
+                any:
+                  - kind: return_statement
+                  - kind: goto_statement
+                  - kind: continue_statement
+                  - kind: break_statement
+                  - kind: compound_statement
+                    has:
+                      any:
+                        - kind: return_statement
+                        - kind: goto_statement
+                        - kind: continue_statement
+                        - kind: break_statement
+            - not:
+                has:
+                  field: alternative
+                  regex: '.'
+            - not:
+                has:
+                  field: condition
+                  has:
+                    stopBy: end
+                    matches: changes-size
+      - matches: after-size
+  after-size:
+    any:
+      - follows:
+          stopBy: end
+          matches: sized-here
+      - inside:
+          stopBy: end
+          any:
             - follows:
                 stopBy: end
-                pattern: '$T *$S = emalloc($N);'
+                matches: sized-here
+            - kind: if_statement
+              matches: sized-here
+  changes-operand:
+    any:
+      - pattern: '$M = $_'
+      - pattern: '$M -= $_'
+      - pattern: '$M--'
+      - pattern: '--$M'
+      - pattern: '&$M'
+rule:
+  all:
+    - any:
+        - kind: assignment_expression
+          has:
+            field: left
+            pattern: '$S[$N]'
+        - kind: update_expression
+          has:
+            field: argument
+            pattern: '$S[$N]'
+
+    - inside:
+        stopBy: end
+        any:
+          - follows:
+              stopBy: end
+              matches: sized-here
+          - kind: if_statement
+            matches: sized-here
+    - not:
+        all:
+          - any:
+              - has:
+                  field: left
+                  has:
+                    field: index
+                    has:
+                      field: left
+                      pattern: $M
+              - has:
+                  field: argument
+                  has:
+                    field: index
+                    has:
+                      field: left
+                      pattern: $M
+          - inside:
+              stopBy: end
+              follows:
+                stopBy: end
+                all:
+                  - has:
+                      stopBy: end
+                      matches: changes-operand
+                  - matches: after-size
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - follows:
+                stopBy: end
+                matches: size-changed-since
+            - kind: for_statement
+              has:
+                field: initializer
+                matches: changes-size
+              matches: after-size
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
