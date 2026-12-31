@@ -4,24 +4,35 @@ id: c-ulong-cast-over-byte-buffer
 language: c
 severity: warning
 message: >-
-  This casts a buffer to unsigned long*, whose width is platform-dependent;
-  prefer a fixed-width type such as uint32_t.
+  This casts a buffer to unsigned long*. That type has 4 or 8 bytes,
+  depending on the platform. Use uint32_t or uint64_t, whichever the data
+  needs.
 note: >-
-  Matches the literal cast syntax to unsigned long* without checking the
-  source buffer's type, the element width, or whether the pointer is ever
-  indexed; it does not resolve typedefs or aliases.
+  Matches a cast to unsigned long* in an assignment or a declaration,
+  without checking the type of the source buffer, the element width, or
+  whether the pointer is ever indexed. A call whose name contains alloc, and
+  mmap(), is not reported. A cast of NULL is reported, and a cast to const
+  unsigned long* is not. Typedefs and aliases are not resolved.
 rule:
-  pattern: '$PTR = (unsigned long*)$BUF'
+  any:
+    - pattern: '$PTR = (unsigned long*)$BUF'
+    - pattern: 'unsigned long *$PTR = (unsigned long*)$BUF;'
+constraints:
+  BUF:
+    not:
+      # p = (unsigned long *) malloc(n)
+      kind: call_expression
+      has:
+        field: function
+        regex: '(?i)alloc|^mmap(64)?$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(unsigned char *buf) { unsigned long *p = (unsigned long *) buf; }'
   cwe: 'CWE-188'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/188.html'
   taxonomy_source_ids: 'CWE-188'
