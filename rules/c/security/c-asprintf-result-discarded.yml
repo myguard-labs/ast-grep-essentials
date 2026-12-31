@@ -4,23 +4,23 @@ id: c-asprintf-result-discarded
 language: c
 severity: warning
 message: >-
-  The return value of asprintf is discarded; check it before using the output
-  pointer.
+  The return value of asprintf or vasprintf is discarded; check it before
+  using the output pointer.
 note: >-
-  Checks a bare asprintf call that forms the whole expression statement.
-  For libc asprintf, a negative return indicates failure. Check the
-  status before relying on the output pointer. Name resolution and
-  subsequent use require review.
-
-  [REFERENCES]
-      - https://www.man7.org/linux/man-pages/man3/asprintf.3.html
-      - https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/
+  Reports a call of asprintf or vasprintf that is a statement of its own.
+  Both return a negative number when they fail, and the output pointer then
+  has no defined value in many C libraries. Read the status before the
+  pointer is used or freed. A call cast to void and a call through a wrapper
+  are not reported.  [REFERENCES]     -
+  https://www.man7.org/linux/man-pages/man3/asprintf.3.html
 rule:
-  pattern: 'asprintf($$$ARGS);'
+  any:
+    - pattern: 'asprintf($$$ARGS);'
+    - pattern: 'vasprintf($$$ARGS);'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
