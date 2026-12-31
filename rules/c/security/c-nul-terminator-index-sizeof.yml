@@ -4,18 +4,44 @@ id: c-nul-terminator-index-sizeof
 language: c
 severity: warning
 message: >-
-  Subscript write uses sizeof of the same array as its index, which is one
-  element past the end.
+  The index of this write is the size of the array itself, one element past
+  the end. The last valid index is sizeof(array) - 1, or the number of
+  elements minus one.
 note: >-
-  Syntactic match only. Requires the indexed array and the sizeof operand to
-  be the same literal identifier; does not check array types, aliasing, or
-  reachability.
+  The indexed array and the operand of sizeof must have the same text. The
+  element count written as sizeof(a) / sizeof(a[0]) or sizeof(a) /
+  sizeof(*a) is covered; macros such as ARRAY_SIZE are not. If the name is a
+  pointer, sizeof gives the size of the pointer, so the index is wrong for
+  another reason. Reads at that index are not reported.
+utils:
+  element-at-size:
+    kind: subscript_expression
+    all:
+      - has:
+          field: argument
+          pattern: $ARR
+      - has:
+          field: index
+          any:
+            - pattern: 'sizeof($ARR)'
+            - pattern: 'sizeof $ARR'
+            - pattern: 'sizeof($ARR) / sizeof($ARR[0])'
+            - pattern: 'sizeof($ARR) / sizeof(*$ARR)'
+            - pattern: 'sizeof($ARR) / sizeof(char)'
 rule:
-  pattern: '$ARR[sizeof($ARR)] = $VAL'
+  any:
+    - kind: assignment_expression
+      has:
+        field: left
+        matches: element-at-size
+    - kind: update_expression
+      has:
+        field: argument
+        matches: element-at-size
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,5 +49,3 @@ metadata:
   cwe: 'CWE-193|CWE-787'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/193.html|https://cwe.mitre.org/data/definitions/787.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - 'void f(void) { char buf[16]; buf[sizeof buf] = ''\0''; }'

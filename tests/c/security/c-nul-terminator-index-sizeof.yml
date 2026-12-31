@@ -6,9 +6,22 @@ valid:
   - 'void f(void) { char buf[16]; buf[sizeof(buf) - 1] = 0; }'
   - 'void f(void) { char a[16]; char b[16]; a[sizeof(b)] = ''\0''; }'
   - 'void f(void) { char buf[16]; x = buf[sizeof(buf)]; }'
+  - 'void f(void) { int a[4]; a[sizeof(a) / sizeof(a[0]) - 1] = 1; }'
+  - 'void f(void) { int a[4], b[4]; a[sizeof(b) / sizeof(b[0])] = 1; }'
+  - 'void f(void) { end = &buf[sizeof(buf)]; }'
+  - 'void f(void) { a[i] = buf[sizeof(buf)]; }'
+  - 'void f(void) { a[i] = b[sizeof(a)]; }'
+  - 'void f(void) { int m[4][16]; m[3][sizeof(m[3]) - 1] = 0; }'
 invalid:
   - |-
     char buf[16];
     buf[sizeof(buf)] = '\0';
   - 'void f(void) { char buf[16]; buf[sizeof(buf)] = 0; }'
   - 'void f(void) { char buf[16]; buf[ sizeof( buf ) ] = ''\0''; }'
+  - 'void f(void) { char buf[16]; buf[sizeof buf] = 0; }'
+  - 'void f(void) { s->buf[sizeof(s->buf)] = 0; }'
+  - 'void f(void) { int a[4]; a[sizeof(a) / sizeof(a[0])] = 1; }'
+  - 'void f(void) { int a[4]; a[sizeof(a) / sizeof(*a)] = 1; }'
+  - 'void f(void) { char a[4]; a[sizeof(a) / sizeof(char)] = 1; }'
+  - 'void f(void) { char a[4]; a[sizeof(a)] |= 1; }'
+  - 'void f(void) { char a[4]; a[sizeof(a)]++; }'
