@@ -31,6 +31,116 @@ valid:
       }
       return total;
     }
+  - |-
+    size_t f(node *p) {
+      size_t len = 0;
+      for (int first = 1; p; p = p->next) {
+        if (first) { len = p->value.len + 2; first = 0; }
+        else len += p->value.len + 2;
+      }
+      return len;
+    }
+  - |-
+    size_t f(node *p, int key) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->key == key) {
+          len = p->value.len + 1; /* room for NUL */
+          break;
+        }
+      }
+      return len;
+    }
+  - |-
+    void f(node *p) {
+      size_t len;
+      while (p != NULL) {
+        len = p->value.len + 2;
+        send(p->value.data, len);
+        p = p->next;
+      }
+    }
+  - |-
+    size_t f(node *p) {
+      size_t len = 0;
+      while (p != NULL) {
+        if (p->value.len + 2 > len) len = p->value.len + 2;
+        p = p->next;
+      }
+      return len;
+    }
+  - |-
+    size_t f(node *p, int key) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->key == key) {
+          len = p->value.len + 2;
+          break;
+        }
+      }
+      return len;
+    }
+  - |-
+    int f(node *p) {
+      size_t len = 0;
+      while (p) {
+        if (p->last) { len = p->value.len + 2; goto done; }
+        p = p->next;
+      }
+    done:
+      return check(len);
+    }
+  - |-
+    size_t total_len;
+    void f(node *p) {
+      for (; p; p = p->next)
+        if (p->last) { total_len = p->value.len + 1; return; }
+    }
+  - |-
+    void f(node *p) {
+      size_t off = 0;
+      for (; p; p = p->next) off = p->value.len + 2;
+      use(off);
+    }
+  - |-
+    size_t f(node *p, size_t extra) {
+      size_t len = 0;
+      for (; p; p = p->next) len = p->value.len - 2;
+      return len;
+    }
+  - |-
+    size_t find(node *p, int key, const char **data) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->key == key) {
+          len = p->value.len + 1;
+          *data = p->value.data;
+          break;
+        }
+      }
+      return len;
+    }
+  - |-
+    size_t longest(node *p) {
+      size_t max = 0;
+      size_t buf_size = 1;
+      for (; p; p = p->next) {
+        if (p->value.len > max) {
+          max = p->value.len;
+          buf_size = p->value.len + 1;
+        }
+      }
+      return buf_size;
+    }
+  - |-
+    size_t f(hdr *h, const int *v, int n, int *sum) {
+      size_t len;
+      int i;
+      for (i = 0, len = h->name.len + 2; i < n; i++) {
+        *sum += v[i];
+      }
+      return len;
+    }
 invalid:
   - |-
     size_t len = 0;
@@ -64,6 +174,54 @@ invalid:
       size_t len = 0;
       while (n-- > 0) {
         len = e[n].len + 2;
+      }
+      return len;
+    }
+  - |-
+    size_t f(ngx_str_t *v, int n) {
+      size_t len = 0;
+      for (int i = 0; i < n; i++) {
+        len = v[i].len + sizeof(", ") - 1 + 0;
+        len = v[i].len + sizeof("\r\n");
+      }
+      return len;
+    }
+  - |-
+    size_t f(node *p) {
+      size_t total_size = 0;
+      do {
+        total_size = 2 + p->value.length;
+        p = p->next;
+      } while (p);
+      return total_size;
+    }
+  - |-
+    size_t f(node *p) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->value.len > 0) {
+          len = p->value.len + 2;
+        }
+      }
+      return len;
+    }
+  - |-
+    size_t f(node *p, int max) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->index < max) {
+          len = p->value.len + 2;
+        }
+      }
+      return len;
+    }
+  - |-
+    size_t f(node *p) {
+      size_t len = 0;
+      for (; p; p = p->next) {
+        if (p->value.len == want) {
+          len = p->value.len + 2;
+        }
       }
       return len;
     }

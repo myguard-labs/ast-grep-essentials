@@ -2,25 +2,102 @@
 
 id: c-length-accumulator-assigned-in-loop
 language: c
-severity: warning
+severity: info
 message: >-
-  A length variable is assigned from a list element's length inside a loop;
-  use += to accumulate the total.
+  Each round of this loop overwrites the length, so only the last value
+  counts. If the total is wanted, use += to add the lengths up.
 note: >-
-  Single-file syntactic match on an assignment with a member-access length
-  expression inside a while loop; it does not verify the variable is a size
-  accumulator, the loop advances a list, or that the value is used in an
-  allocation.
+  Matches len = item.len + N in a loop when the loop never reads the
+  variable, so all but the last value are lost. A constant or sizeof term
+  must be one of the two terms of the sum. An assignment with a later break,
+  return or goto in the same block is skipped, because the loop stops at the
+  element it found; a break that only ends a switch case counts as well. An
+  assignment in an if that compares the same length with a variable is
+  skipped, because it looks for the longest or shortest. Loops that pick out
+  one named element without a break, or stop through a flag in the loop
+  condition, are still reported. It does not check that the total is used
+  later, or that the loop moves to another element.
 rule:
   kind: assignment_expression
-  pattern: 'len = $X.len + 2'
-  inside:
-    kind: while_statement
-    stopBy: end
+  all:
+    - has:
+        field: operator
+        regex: '^=$'
+    - has:
+        field: left
+        kind: identifier
+        pattern: $LEN
+        regex: '(?i)(len|length|size|total|bytes)$'
+    - has:
+        field: right
+        kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^\+$'
+          - has:
+              kind: field_expression
+              pattern: $ITEM
+              regex: '(?i)(len|length|size)$'
+          - has:
+              any:
+                - kind: number_literal
+                - kind: sizeof_expression
+    - inside:
+        stopBy: end
+        any:
+          - kind: while_statement
+          - kind: for_statement
+          - kind: do_statement
+        not:
+          has:
+            stopBy: end
+            kind: identifier
+            pattern: $LEN
+            not:
+              inside:
+                kind: assignment_expression
+                field: left
+                has:
+                  field: operator
+                  regex: '^=$'
+    - not:
+        inside:
+          kind: expression_statement
+          precedes:
+            stopBy: end
+            any:
+              - kind: break_statement
+              - kind: return_statement
+              - kind: goto_statement
+    # The first part of a for header runs once.
+    - not:
+        inside:
+          stopBy: end
+          kind: for_statement
+          field: initializer
+    # A comparison of the same length with a variable looks for the longest or shortest.
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              stopBy: end
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^[<>]=?$'
+                - has:
+                    pattern: $ITEM
+                - has:
+                    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
