@@ -4,7 +4,31 @@ valid:
   - '#define isnan(x) _isnan(x)'
   - '#define isinf(x) __builtin_isinf(x)'
   - '#define isinf(x) isinf_impl(x)'
+  - '#define isinf(x) (isnan((double)(x)) ? 0 : !finite((double)(x)))'
+  - '#define isinf(x) (isnan(x) ? 0 : (x) == HUGE_VAL)'
+  - '#define isinf(x) (isnan(x) ? 0 : _isinf(x))'
+  - '#define isinf(x) (isnan((x) - (x)) && (x) == (x))'
+  - '#define isinf(x) isnan(x - x) ? !isnan(x) : 0'
+  - '#define isinf(x) (isnan((x) - (x)) && !isnan(x))'
+  - '#define isinf(x) isnan(x) ? 0 : isnan((x) - (x))'
+  - '#define isinf(x) (isnan(x) ? 0 : !finite(x))'
+  - '#define is_inf(x) isnan(x)'
+  - |-
+    /* #define isinf(x) isnan(x) */
+    const char *s = "#define isinf(x) isnan(x)";
 invalid:
   - '#define isinf(x) _isnan(x)'
   - '#define isinf(x) isnan(x)'
   - '#define isinf(x) isnan (x)'
+  - '#define isinf(v) isnan((v)->dval) && (v)->type == T_DOUBLE'
+  - '#define isinf(x) isnan(x) ? 0 : finite(x)'
+  - '#define isinf(x) isnan((x) - (x)) && finite(x)'
+  - '#define isinf(x) (isnan(x) && !finite(x))'
+  - '#define isinf(x) isnan(x) ? 0 : 1'
+  - '#define isinf(x) isnan(x) ? 1 : 0'
+  - '#define isinf(x) (isnan(x) && check_it)'
+  - '#define isinf(x) (isnan(x))'
+  - |-
+    #define isinf(x) \
+        __builtin_isnan(x)
+  - '#define isinf(x) isnan((x) - (x))'

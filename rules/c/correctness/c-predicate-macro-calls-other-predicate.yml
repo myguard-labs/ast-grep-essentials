@@ -3,10 +3,19 @@
 id: c-predicate-macro-calls-other-predicate
 language: c
 severity: warning
-message: 'Macro isinf expands to a call to isnan, a different predicate.'
+message: >-
+  This macro defines isinf through isnan. isnan is false for infinity and
+  true for a value that is no number, so this isinf misses infinity, or also
+  accepts a value that is no number. Use isinf, __builtin_isinf or fabs(x) >
+  DBL_MAX.
 note: >-
-  Syntactic only; matches the literal macro name and body text without
-  resolving other definitions or intent.
+  Text match on a function-like macro whose body begins with isnan, _isnan
+  or __builtin_isnan, also in parentheses. Skipped are isnan((x) - (x))
+  with a test behind it that x is a number, because that difference is no
+  number for infinity too, and isnan(x) ? 0 : with a further test.
+  isnan((x) - (x)) alone is reported, since it also accepts a value that
+  is no number. That test is taken as any ! behind &&, so isnan((x) - (x))
+  && !finite(x) is not reported.
 rule:
   kind: preproc_function_def
   all:
@@ -15,11 +24,17 @@ rule:
         regex: '^isinf$'
     - has:
         field: value
-        regex: '^\s*_?isnan\s*\('
+        regex: '^[\s\\(]*_*(builtin_)?isnan\s*\('
+        not:
+          any:
+            # isnan((x) - (x)) && !isnan(x)    ... && (x) == (x)    ... ? !isnan(x) : 0
+            - regex: '^[\s\\(]*_*(builtin_)?isnan\s*\([\s(]*\w+[\s)]*-[\s(]*\w+[\s)\\]*(&&[\s\\(]*(!|\w+[\s)]*==)|\?[\s\\(]*!)'
+            # isnan(x) ? 0 : !finite(x)
+            - regex: '^[\s\\(]*_*(builtin_)?isnan\s*\([^?&|]*\)[\s\\]*\?\s*0\s*:(?s:.)*([-!<>]|==|inf)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
