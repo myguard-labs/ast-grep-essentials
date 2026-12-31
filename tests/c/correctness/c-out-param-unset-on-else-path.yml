@@ -33,6 +33,25 @@ valid:
       *out = tmp;
       return 0;
     }
+  - 'int f(int fd, int n) { char buf[1]; char *out = buf; if (n) { *out = 1; } return put(fd, buf); }'
+  - 'int f(char **out, int n) { if (n) { if ((*out = get(n)) != NULL) return 0; } return -1; }'
+  - 'int f(char **out, int n) { if (n) { *out = get(n); if (!n) return 0; return 1; } return -1; }'
+  - 'int f(char **out, int n) { if (n) { char *t = xrealloc(*out, n); *out = t; } return 0; }'
+  - |-
+    /* if (n) { *out = v; } */
+    int x;
+  - 'int f(struct s *out, int n) { memset(out, 0, sizeof(*out)); if (n) { *out = get(n); } return 0; }'
+  - 'int f(struct s *out, int n) { reset(out); while (n--) { if (n) { *out = get(n); } } return 0; }'
+  - 'int f(char **out, int n) { *out = NULL; if (n) { *out = malloc(n); } return 0; }'
+  - 'int f(char **out, int n) { if (n) { *out = malloc(n); return 0; } return -1; }'
+  - 'int f(char **out, int n) { if (n) { *out = malloc(n); } if (!n) { *out = NULL; } return 0; }'
+  - 'int f(char **out, int n) { if (out) *out = get(n); return 0; }'
+  - 'int f(char **out, int n) { if (out != NULL) { if (n) { *out = get(n); } } return 0; }'
+  - 'int f(char **out, int n) { while (n--) { if (get(n)) { *out = get(n); break; } } return 0; }'
+  - 'int f(char **out, int n) { if (n) { *out = get(n); goto done; } n = 1; done: return n; }'
+  - 'int f(char **out, int n) { while (n--) { if (get(n)) { *out = get(n); continue; } } return 0; }'
+  - 'int f(char **out, int n) { *out = NULL; while (n--) { if (get(n)) { *out = get(n); } } return 0; }'
+  - 'int f(char **out, int n) { while (n--) { if (get(n)) { *out = get(n); } } *out = NULL; return 0; }'
 invalid:
   - 'int f(char **out, int n) { if (n) { *out = malloc(n); } return 0; }'
   - |-
@@ -60,3 +79,20 @@ invalid:
       }
       return 0;
     }
+  - 'int f(char **out, int n) { assert(out); if (n) { *out = get(n); } return 0; }'
+  - 'int f(char **out, int n) { if (n) { if ((*out = get(n)) == NULL) return -1; } return 0; }'
+  - 'int f(char **out, int n) { if (n) { if (!(*out = get(n))) return -1; } return 0; }'
+  - 'int f(int *out, const int *a, int n) { if (a) { while (n--) { if (a[n]) { *out = n; break; } } } return 0; }'
+  - 'int f(int *out, const int *a, int n) { if (a) while (n--) { if (a[n]) { *out = n; break; } } return 0; }'
+  - 'int f(int *out, const int *a, int n) { if (a) while (n--) { if (a[n]) { *out = n; continue; } go(); } return 0; }'
+  - 'int f(char **out, int n, int m) { if (m) { reset(out); } else { if (n) { *out = get(n); } } return 0; }'
+  - |-
+    int g(char **out) { reset(out); return 0; }
+    int f(char **out, int n) { if (n) { *out = get(n); } return 0; }
+  - |-
+    int g(char **out) { *out = NULL; return 0; }
+    int f(char **out, int n) { if (n) { *out = get(n); } return 0; }
+  - 'int f(int *out, int n) { if (n) { switch (n) { case 1: *out = 10; break; default: *out = 20; break; } } return 0; }'
+  - 'int f(char **out, int n, int m) { if (n) { if (m) { *out = get(m); } } else { *out = NULL; } return 0; }'
+  - 'int f(char **out, int n, int m) { if (n) { if (m) return -1; *out = get(n); } return 0; }'
+  - 'int f(char **out, int n) { if (n < 0) { log_it(); } else if (n) { *out = get(n); } return 0; }'

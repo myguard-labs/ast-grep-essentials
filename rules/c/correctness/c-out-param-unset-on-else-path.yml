@@ -3,30 +3,183 @@
 id: c-out-param-unset-on-else-path
 language: c
 severity: warning
-message: Out-parameter is assigned in an if branch with no else branch assigning it.
+message: >-
+  *out is set only when this condition holds, and no other statement of the
+  function sets it. On the other path the caller reads whatever was there
+  before.
 note: >-
-  Syntactic only; matches the literal name out and does not check earlier
-  initialization or other assignments.
+  Matches an if without else that writes *out, by that name. It is skipped
+  when a return, goto, break or continue follows the write, when the if
+  tests out itself, when *out is set elsewhere in the function, when out
+  went to a call before, or when the branch enlarges *out with a realloc
+  call. Whether the return value tells the caller about the other path is
+  not checked. This also holds for a write in an error branch that
+  returns, which can hide a real case.
+utils:
+  loop:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+  # A break in one of these ends only that loop or switch.
+  takes-break:
+    any:
+      - matches: loop
+      - kind: switch_statement
 rule:
   kind: if_statement
-  has:
-    field: consequence
-    has:
-      pattern: '*out = $VAL'
-      stopBy: end
-  not:
-    has:
-      field: alternative
-      kind: else_clause
+  all:
+    - has:
+        field: consequence
+        has:
+          pattern: '*out = $VAL'
+          stopBy: end
+    - not:
+        has:
+          field: alternative
+          kind: else_clause
+    # if (out) *out = x; for an output that the caller may leave out
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            kind: identifier
+            regex: '^out$'
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              stopBy: end
+              kind: identifier
+              regex: '^out$'
+    # A way out after the write, so the code below runs only without it.
+    - not:
+        has:
+          field: consequence
+          any:
+            - has:
+                stopBy: end
+                any:
+                  - kind: return_statement
+                  - kind: goto_statement
+                follows: &written
+                  stopBy: end
+                  # if ((*out = get(n)) == NULL) return -1; leaves without it
+                  not:
+                    kind: parenthesized_expression
+                    regex: '^\(\s*!|[)]\s*(==\s*(NULL|0|-1)|<\s*0)'
+                  has:
+                    stopBy: end
+                    pattern: '*out = $_'
+            - all:
+                - not:
+                    matches: takes-break
+                - has:
+                    stopBy:
+                      matches: takes-break
+                    kind: break_statement
+                    follows: *written
+            - all:
+                - not:
+                    matches: loop
+                - has:
+                    stopBy:
+                      matches: loop
+                    kind: continue_statement
+                    follows: *written
+    # Set before or after this if, also around a block that holds it.
+    - not:
+        any:
+          - follows: &w
+              stopBy: end
+              has:
+                stopBy: end
+                pattern: '*out = $_'
+          - precedes: *w
+          - inside:
+              stopBy:
+                kind: function_definition
+              # The branch of the same if and other functions do not count.
+              not:
+                any:
+                  - kind: else_clause
+                  - kind: function_definition
+              any:
+                - follows: *w
+                - precedes:
+                    stopBy: end
+                    not:
+                      kind: else_clause
+                    has:
+                      stopBy: end
+                      pattern: '*out = $_'
+          # memset(out, 0, sizeof(*out)); or a helper that fills it first
+          - follows: &c
+              stopBy: end
+              has:
+                stopBy: end
+                kind: call_expression
+                all:
+                  # assert(out); sets nothing
+                  - not:
+                      has:
+                        field: function
+                        regex: '(?i)assert'
+                  - has:
+                      field: arguments
+                      has:
+                        kind: identifier
+                        regex: '^out$'
+          - inside:
+              stopBy:
+                kind: function_definition
+              not:
+                any:
+                  - kind: else_clause
+                  - kind: function_definition
+              follows: *c
+    # char *out = buf; is a local pointer, not an output.
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            kind: declaration
+            has:
+              stopBy: end
+              kind: pointer_declarator
+              has:
+                field: declarator
+                regex: '^out$'
+    # realloc(*out, n) grows a buffer that the caller already has.
+    - not:
+        has:
+          field: consequence
+          has:
+            stopBy: end
+            kind: call_expression
+            all:
+              - has:
+                  field: function
+                  regex: 'realloc'
+              - has:
+                  field: arguments
+                  has:
+                    pattern: '*out'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`*out = NULL; if (n) { *out = malloc(n); }` is reported although *out was initialized before the if'
   cwe: 'CWE-457'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/457.html'
   taxonomy_source_ids: 'CWE-457'
