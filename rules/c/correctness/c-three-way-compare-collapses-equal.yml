@@ -4,23 +4,114 @@ id: c-three-way-compare-collapses-equal
 language: c
 severity: warning
 message: >-
-  This ternary returns -1 for non-positive operands, so equal operands do not
-  yield 0.
+  This comparison never returns 0, so equal items look different and qsort()
+  or a search gets a wrong order. Return (a > b) - (a < b).
 note: >-
-  Syntactic match only on a two-arm ternary whose condition is a greater-than
-  test and whose false arm is a literal -1. It does not verify operand types,
-  runtime values, or that the function is used as a comparator.
+  Matches x > y ? 1 : -1 and x < y ? -1 : 1, also with 0 for y, as the
+  result of a function whose name contains cmp, compar, sort or order. Not
+  reported when the function also tests the same two values with == or !=,
+  sets or tests the value alone in an if or before a ?, returns 0 in an if
+  (x == 0), or when an if around it compares two values with !=. A result
+  stored through a pointer is not followed. A direction factor in the
+  result, as in strcmp(a, b) * (dir > 0 ? 1 : -1), and a test such as d ==
+  0.0 or fabs(d) < eps before it, are reported by mistake. Descending order,
+  x > y ? -1 : 1, is not matched. Whether the function is used as a
+  comparator is not looked up.
 rule:
-  pattern: '$X > 0 ? 1 : -1'
+  all:
+    - any:
+        - pattern: '$X > $Y ? 1 : -1'
+        - pattern: '$X < $Y ? -1 : 1'
+        - pattern: '($X > $Y) ? 1 : -1'
+        - pattern: '($X < $Y) ? -1 : 1'
+    - any:
+        - inside:
+            stopBy: end
+            kind: return_statement
+        # r = d > 0 ? 1 : -1; return r;
+        - inside:
+            stopBy: end
+            any:
+              - kind: assignment_expression
+                has:
+                  field: left
+                  pattern: $R
+              - kind: init_declarator
+                has:
+                  field: declarator
+                  pattern: $R
+            inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                pattern: 'return $R;'
+    - inside:
+        stopBy: end
+        kind: function_definition
+        has:
+          field: declarator
+          regex: '(?i)^[^(]*(cmp|compar|sort|order)'
+        not:
+          has:
+            stopBy: end
+            any:
+              - pattern: '$X == $Y'
+              - pattern: '$X != $Y'
+              - pattern: '$Y == $X'
+              - pattern: '$Y != $X'
+              # if (delta == 0) return 0;
+              - pattern: 'if ($_ == 0) return 0;'
+              - pattern: 'if ($_ == 0) { return 0; }'
+              # if (ret)
+              - kind: if_statement
+                has:
+                  field: condition
+                  any:
+                    - pattern: '($X)'
+                    - pattern: '(!$X)'
+              # if ((ret = memcmp(a, b, n)) != 0)
+              - kind: if_statement
+                has:
+                  field: condition
+                  has:
+                    stopBy: end
+                    kind: assignment_expression
+                    has:
+                      field: left
+                      pattern: $X
+              # ret ? (ret > 0 ? 1 : -1) : 0
+              - kind: conditional_expression
+                has:
+                  field: condition
+                  pattern: $X
+    # if (*--a != *--b) return *a < *b ? -1 : 1;
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^!=$'
+                - has:
+                    field: right
+                    not:
+                      any:
+                        - kind: 'null'
+                        - kind: number_literal
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'x == 0 ? 0 : (x > 0 ? 1 : -1) is reported although the outer test already returns 0 for equal operands; (strcmp(a, b) > 0) ? 1 : -1 with a parenthesised condition is not reported'
   cwe: 'CWE-697'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/697.html'
   taxonomy_source_ids: 'CWE-697'
