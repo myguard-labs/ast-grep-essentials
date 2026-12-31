@@ -16,6 +16,11 @@ rule:
   has:
     field: operator
     regex: '^\|$'
+  # FLAGS & (A | B)    ~(A | B)
+  not:
+    matches: in-mask
+    not:
+      regex: '\bHAVE_|\bdefined\b|[!=]|&&|[|][|]|[^<]<[^<]|[^>]>[^>]'
   any:
     - inside:
         any:
@@ -27,6 +32,26 @@ rule:
         kind: ERROR
         regex: '^#[ \t]*(el)?if\b[^\n]*[^|]\|[^|]'
         stopBy: end
+utils:
+  in-mask:
+    inside:
+      any:
+        - kind: parenthesized_expression
+          any:
+            - inside:
+                any:
+                  - kind: unary_expression
+                    regex: '^~'
+                  - kind: binary_expression
+                    has:
+                      field: operator
+                      regex: '^(&|==|!=|<=?|>=?|<<|>>|\^)$'
+            - matches: in-mask
+        - kind: binary_expression
+          has:
+            field: operator
+            regex: '^\|$'
+          matches: in-mask
 metadata:
   deprecated_alias_of: c-preproc-bitwise-or-in-if
   rule_modified_at: '2026-11-18'

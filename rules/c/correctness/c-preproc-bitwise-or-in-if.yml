@@ -3,18 +3,49 @@
 id: c-preproc-bitwise-or-in-if
 language: c
 severity: warning
-message: 'Bitwise | used in a #if condition; use logical || to combine feature macros.'
+message: >-
+  This #if joins tests with |, which works on bits. It binds looser than ==
+  and !=, so A != B|C means (A != B) | C. Use || to combine tests, or put
+  parentheses around a mask.
 note: >-
-  Syntactic only: flags a binary expression containing a lone | inside the condition of a
-  #if or #elif directive, not in the directive body. An unterminated directive
-  that tree-sitter reports as an error node is matched on its first line. It
-  does not expand macros or check whether their values are 0 or 1.
+  Matches a | in the condition of an #if or #elif. Skipped is a mask in
+  parentheses, as in FLAGS & (A | B) or X == (A | B), unless the mask
+  holds a HAVE_ name, defined(), ! or a comparison, whose value is only 0
+  or 1. A mask that is passed to a macro, as in HAS(A | B), is still
+  reported. A directive that the parser cannot read to its end is matched
+  on its first line. The values of the macros are not known. Only the mask
+  is read, not the other side, so defined(A) & (B | C) is not reported.
+utils:
+  in-mask:
+    inside:
+      any:
+        - kind: parenthesized_expression
+          any:
+            - inside:
+                any:
+                  - kind: unary_expression
+                    regex: '^~'
+                  - kind: binary_expression
+                    has:
+                      field: operator
+                      regex: '^(&|==|!=|<=?|>=?|<<|>>|\^)$'
+            - matches: in-mask
+        - kind: binary_expression
+          has:
+            field: operator
+            regex: '^\|$'
+          matches: in-mask
 rule:
   kind: binary_expression
   regex: '[^|]\|[^|]'
   has:
     field: operator
     regex: '^\|$'
+  # FLAGS & (A | B)    ~(A | B)
+  not:
+    matches: in-mask
+    not:
+      regex: '\bHAVE_|\bdefined\b|[!=]|&&|[|][|]|[^<]<[^<]|[^>]>[^>]'
   any:
     - inside:
         any:
@@ -27,10 +58,9 @@ rule:
         regex: '^#[ \t]*(el)?if\b[^\n]*[^|]\|[^|]'
         stopBy: end
 metadata:
-  known_false_positives: '`#if (FLAGS & (F_A | F_B))` (intended bitwise mask test) is reported'
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
