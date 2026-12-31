@@ -4,19 +4,26 @@ id: c-int-cast-before-float-scale
 language: c
 severity: warning
 message: >-
-  An integer cast is applied to a floating-point division before the result is
-  scaled, so the value is truncated before the range multiplication.
+  The int cast applies to the quotient before the multiplication, so the
+  fraction is lost. For a quotient below 1, as with rand() / (RAND_MAX +
+  1.0), the product is always 0. Put the cast around the whole product.
 note: >-
-  Syntactic match only. It matches a return statement whose expression is an
-  integer-cast parenthesised double division multiplied by a parenthesised
-  range expression, plus an offset. It does not verify operand types, value
-  ranges, or whether truncation is intended.
+  Matches (int)(A / B) * (H - L + 1) where the text of the quotient holds a
+  cast to double or float, or a floating constant with a leading digit such
+  as 1.0 or 1e6. Other factors are not reported, because rounding a quotient
+  down before the multiplication can be intended. That is also the case when
+  H - L + 1 is the width of a row and the quotient a row number; such code
+  is reported. With RAND_MAX as the divisor the quotient can be exactly 1,
+  so divide by RAND_MAX + 1.0 as well.
 rule:
-  pattern: 'return (int)((double)$A / $B) * ($H - $L + 1) + $OFF;'
+  pattern: '(int)($A / $B) * ($H - $L + 1)'
+  has:
+    field: left
+    regex: '[^\sf]\s*\((long[ \t]+)?(double|float)\)|\b[0-9]+(\.|[eE][-+]?[0-9])'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
