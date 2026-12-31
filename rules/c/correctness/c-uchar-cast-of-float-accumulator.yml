@@ -4,24 +4,46 @@ id: c-uchar-cast-of-float-accumulator
 language: c
 severity: warning
 message: >-
-  Compound assignment accumulates a value truncated by an (unsigned char)
-  cast; review for lost precision or wraparound in weighted sums.
+  The product is cut to unsigned char before it is added or subtracted.
+  Fractions are lost, and a product that does not fit in 0 to 255 gives a
+  wrong value.
 note: >-
-  Purely syntactic match on a compound assignment whose right-hand side is an
-  (unsigned char) cast of a parenthesized product. It does not verify operand
-  types, value ranges, or whether the product is actually floating-point.
+  Matches += and -= with one product that is cast to unsigned char or
+  uint8_t. A floating-point value whose whole part does not fit in 0 to 255
+  is undefined behavior; with integers it wraps modulo 256, which is right
+  in a checksum. Add up in the wide type, limit the sum to 0 to 255 and cast
+  once at the end. Not found when the cast holds more than the product, as
+  in (uint8_t)(w * v + 0.5f), or when several casts are added on the right.
+  Operand types and value ranges are not looked up.
 rule:
-  pattern: '$ACC += (unsigned char)($A * $B)'
+  kind: assignment_expression
+  all:
+    - has:
+        field: operator
+        regex: '^[+-]=$'
+    - has:
+        field: right
+        kind: cast_expression
+        all:
+          - has:
+              field: type
+              regex: '^(unsigned\s+char|uint8_t)$'
+          - has:
+              field: value
+              kind: parenthesized_expression
+              has:
+                kind: binary_expression
+                has:
+                  field: operator
+                  regex: '^\*$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(float w, float v, unsigned char r) { r += (uint8_t)(w * v); }'
   cwe: 'CWE-197'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/197.html'
   taxonomy_source_ids: 'CWE-197'
