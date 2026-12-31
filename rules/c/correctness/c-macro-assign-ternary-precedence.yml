@@ -4,26 +4,33 @@ id: c-macro-assign-ternary-precedence
 language: c
 severity: warning
 message: >-
-  Function-like macro body mixes an assignment with a bare ?: conditional;
-  parenthesize the conditional so operands bind correctly.
+  This macro stores its argument first and only then picks a value with ?:.
+  The variable keeps the value from before the choice, and the picked one is
+  lost unless the caller uses the result of the macro. Put the assignment
+  around the whole conditional: (l) = ((d) > MAX ? MAX : (d)).
 note: >-
-  Heuristic text match on the opaque macro body; it cannot parse nesting, so
-  it only flags an assignment followed by a comparison whose right operand
-  directly precedes the ?.
+  A check of the raw macro text. Matches a body that starts with an
+  assignment of a plain or cast name to a parenthesized name, such as ((l) =
+  (d)), followed by a comparison with < or > and a ?. Storing the result of
+  a call and then testing it, such as (((fd) = open(p)) < 0 ? -1 : 0), is
+  normal and not reported. The same with a parameter, (((rc) = (expr)) < 0 ?
+  -1 : 0), is reported although it can be correct. Pointer casts and bounds
+  with nested parentheses are not covered. A macro that stores into a
+  parenthesized name and then returns that name, such as (((t) = (x)) < 0 ?
+  0 : (t)), can be correct as well but is reported.
 rule:
   kind: preproc_function_def
   has:
     kind: preproc_arg
-    regex: '[^=!<>]=[^=].*[<>]=?\s*\w+\s*\?'
+    regex: '^[\s\\]*\(+[\s\\]*\(\s*\w+\s*\)\s*=[\s\\]*(\(\s*\w+(\s+\w+)*\s*\)[\s\\]*)?(\(\s*\w+\s*\)|\w+)[\s\\]*\)[\s\\]*[<>]=?([^()?;,{}&|]|\([^()?]*\))+\)*[\s\\]*\?'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#define CLAMP_TO(l, d) (l) = ((d) > MAXV ? MAXV : (d))` is correct (conditional is parenthesized) but is reported: the regex reads `> MAXV ?` inside the parenthesized conditional'
   cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
   taxonomy_source_ids: 'CWE-783'

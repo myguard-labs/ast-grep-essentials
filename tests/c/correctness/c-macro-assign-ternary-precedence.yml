@@ -6,6 +6,16 @@ valid:
   - "#define SET_MAX(l, d) (l) = (((d) >= LIM) ? (unsigned long) (d) : (long) (d))"
   - "#define MAXV(a, b) ((a) > (b) ? (a) : (b))"
   - "#define IS_EQ(a, b) ((a) == (b) ? 1 : 0)"
+  - '#define GET_LINE(l, b) (((l) = (b)) != 0 ? (next(b), (l)) : 0)'
+  - '#define CLAMP_IN(l, d) ((l) = (d) > MAXV ? MAXV : (d))'
+  - '#define SAME(l, d) (((l) == (d)) > MAXV ? 1 : 0)'
+  - '#define STORE(l, d) ((l) = ((d) > MAXV ? MAXV : (d)))'
+  - '#define CLAMP_TO(l, d) (l) = ((d) > MAXV ? MAXV : (d))'
+  - '#define IRIGHT_SHIFT(x, cnt) ((shift_temp = (x)) < 0 ? -(-shift_temp >> (cnt)) : (shift_temp >> (cnt)))'
+  - '#define READ_IT(n, fd, buf, len) (((n) = read((fd), (buf), (len))) < 0 ? -1 : 0)'
+  - '#define OPEN_IT(fd, p) (((fd) = open(p)) < 0 ? -1 : 0)'
+  - '#define GROW(hp, sp) do { if ((sp)->index >= (sp)->limit) { int n = ((sp)->limit ? (sp)->limit * 2 : 5); } } while (0)'
+  - '#define CLAMP_LOW(l, d) (l) = (d) > MAXV ? MAXV : (d)'
 invalid:
   - >-
     #define DVAL_TO_LVAL(d, l) ((l) = (d)) > LONG_MAX ? (unsigned long) (d) :
@@ -13,3 +23,11 @@ invalid:
   - "#define DVAL_TO_LVAL(d, l) ((l) = (d)) >= LONG_MAX ? (unsigned long) (d) : (long) (d)"
   - "#define CLAMP(d, l) ((l) = (d)) < LIMIT ? (long) (l) : (long) LIMIT"
   - "#define STORE_CMP(v, r) ((r) = (v)) <= THRESH ? (v) : 0"
+  - '#define CLAMP(d, l) (((l) = (d)) > (MAXV) ? MAXV : (d))'
+  - '#define SET_LEN(l, d) ((l) = (d)) > MAX_LEN - 1 ? MAX_LEN - 1 : (d)'
+  - |-
+    #define TO_LONG(d, l) \
+      ((l) = (long int) (d)) > LONG_MAX \
+        ? LONG_MAX : (d)
+  - '#define CLAMP2(l, d) ((((l) = d) > MAXV) ? MAXV : (d))'
+  - '#define IN_BUF(l, d) (((l) = (d)) >= sizeof(buf) ? 0 : (d))'
