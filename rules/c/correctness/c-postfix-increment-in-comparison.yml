@@ -4,11 +4,34 @@ id: c-postfix-increment-in-comparison
 language: c
 severity: warning
 message: >-
-  Postfix increment or decrement used as a direct operand of a relational
-  comparison; the comparison sees the pre-update value.
+  The test compares i before the ++ or --, but a[i] uses it after that. With
+  i++ < n the loop skips a[0] and touches a[n], one past the end; with i--
+  >= 0 it touches a[-1]. Test i first and change it after the access.
 note: >-
-  Purely syntactic; intentional idioms such as while (n++ < max) will also
-  match, and no data flow is analyzed.
+  Matches i++ next to <, <=, > or >=, and i-- >= lo or i-- < lo, when
+  a[i], a[i + k] or *(a + i) stands later in the same function, or
+  anywhere in the same loop. The counter can be a member, such as s->top.
+  Skipped are the usual loop i-- > 0, the limit n - 1 in i++ < n - 1, and
+  a counter that is not used as an index. An index passed on to a function
+  or macro is not seen. Whether i starts at -1 or 0, and whether it gets a
+  new value before the access, is not checked. A list that counts from 1
+  on purpose, or a limit that already is the last index, is still
+  reported. Not seen are (*p)++ with a[*p], and i++ < n - 1 with a[i + 1].
+utils:
+  element:
+    any:
+      - pattern: $A[$I]
+      - pattern: $A[$I + $_]
+      - pattern: $A[$_ + $I]
+      - pattern: '*($A + $I)'
+  before-element:
+    precedes:
+      stopBy: end
+      any:
+        - matches: element
+        - has:
+            stopBy: end
+            matches: element
 rule:
   kind: binary_expression
   all:
@@ -18,10 +41,54 @@ rule:
     - has:
         kind: update_expression
         regex: '(\+\+|--)$'
+    - any:
+        - all:
+            - has:
+                pattern:
+                  context: x = $I++;
+                  selector: update_expression
+            # i++ < n - 1    n - 1 > i++
+            - not:
+                regex: '(<|>=)\s*([^<>=]|->)*-\s*1\s*\)*$|^([^<>=]|->)*-\s*1\s*\)*\s*(>\s*[^=\s]|<=)'
+        # i-- >= 0 ends with a[-1]; i-- > 0 and i-- >= 1 are right
+        - any:
+            - pattern: $I-- >= $L
+            - pattern: $L <= $I--
+            - pattern: $I-- < $L
+            - pattern: $L > $I--
+        - pattern: $I-- > -1
+        - pattern: -1 < $I--
+    - any:
+        - matches: before-element
+        - inside:
+            stopBy:
+              kind: function_definition
+            matches: before-element
+            not:
+              any:
+                - kind: function_definition
+                - kind: translation_unit
+                - inside:
+                    kind: translation_unit
+        # do { a[i] = 0; } while (i++ < n);
+        - inside:
+            stopBy:
+              kind: function_definition
+            any:
+              - kind: do_statement
+              - kind: while_statement
+              - kind: for_statement
+            has:
+              stopBy: end
+              matches: element
+constraints:
+  L:
+    not:
+      regex: '^[1-9]|\+\s*1\s*\)?$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard

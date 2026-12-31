@@ -6,7 +6,6 @@ valid:
   - 'static void f(int i, int n) { if (--i >= n) return; }'
   - 'static void f(int *a, int i, int n) { if (++a[i] > n) return; }'
   - 'static void f(int *a, int i, int n) { if (a[i]++ + 1 > n) return; }'
-invalid:
   - 'static void f(int i, int n) { if (i++ > n) return; }'
   - 'static void f(int i, int n) { if (i-- > n) return; }'
   - 'static void f(int i, int n) { if (n <= i++) return; }'
@@ -14,3 +13,76 @@ invalid:
   - 'static void f(int *a, int i, int n) { if (a[i]++ > n) return; }'
   - 'static void f(int *p, int n) { if (n <= (*p)--) return; }'
   - 'static void f(int n, int max) { while (n++ < max) {} }'
+  - |-
+    #if A
+    int g(int n) { while (i++ < n) { step(); } return i; }
+    int f(const int *a) { return a[i]; }
+    #endif
+  - |-
+    PHP_METHOD(A, b) { while (i++ < n) { step(); } }
+    PHP_METHOD(A, c) { return a[i]; }
+  - 'int f(const int *a, int i) { int s = 0; while (i-- >= 1) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int i, int lo) { int s = 0; while (i-- >= lo + 1) { s += a[i]; } return s; }'
+  - 'int f(const int *a, struct q *q) { int s = a[0], i = 0; while (q->n - 1 > i++) { s += a[i]; } return s; }'
+  - 'int f(const int *a, struct q *q) { int s = a[0], i = 0; while (i++ < q->n - 1) { s += a[i]; } return s; }'
+  - |-
+    int g(int n) { int i = 0; while (i++ < n) { step(); } return i; }
+    int f(const int *a, int i) { return a[i]; }
+  - 'int f(const int *a, int n) { int i = -1, s = 0; while (++i < n) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (i < n) { s += a[i++]; } return s; }'
+  - 'int f(int *a, int n) { if (tries++ > 5) return -1; a[n] = 0; return tries; }'
+  - |-
+    /* while (i++ < n) a[i] = 0; */
+    const char *s = "while (i++ < n) a[i] = 0;";
+  - 'int f(const int *a, int n) { int s = 0; while (n-- > 0) { s += a[n]; } return s; }'
+  - 'int f(const int *a, int n) { int tries = 0; while (tries++ < 5) { if (a[n]) return 1; } return 0; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (i++ < n) { s += a[i - 1]; } return s; }'
+  - 'int f(int n) { int i = 0; while (i++ < n && ready()) { step(); } return i; }'
+invalid:
+  - 'PHP_METHOD(A, b) { int i = 0; while (i++ < n) { a[i] = 0; } }'
+  - 'int f(const char *s, int n) { int i = 0; for (;;) { if (i++ >= n || s[i] == 10) break; step(); } return i; }'
+  - 'int next(const int *a, int n, int i) { return i++ < n ? a[i] : 0; }'
+  - 'int f(const int *a, int n, int i, int c) { if (c ? i++ < n : 0) { return a[i]; } return 0; }'
+  - |-
+    int push(struct stack *s, int v) {
+      if (s->top++ >= s->max)
+        return -1;
+      /* store the new element */
+      s->data[s->top] = v;
+      return 0;
+    }
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (i++ < n) { s += *(a + i); } return s; }'
+  - 'int f(const int *a, int n, int k) { int i = 0, s = 0; while (i++ < n) { s += a[i + k]; } return s; }'
+  - 'int f(const int *a, int n, int k) { int i = 0, s = 0; while (i++ < n) { s += a[k + i]; } return s; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (i++ <= n - 1) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (n - 1 >= i++) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int i, int lo) { int s = 0; while (i-- >= lo) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int i) { int s = 0; while (i-- > -1) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int i) { int s = 0; while (-1 < i--) { s += a[i]; } return s; }'
+  - 'int f(const char *a, int n) { int i = 0; while (a[i] && i++ < n) { step(); } return i; }'
+  - 'int f(const char *a, int n) { int i = 0; for (; a[i] && i++ < n;) { step(); } return i; }'
+  - 'int f(const int *a, int n, int i) { int ok = i++ < n; if (ok) return a[i]; return 0; }'
+  - 'int f(const int *a, int n) { int i = -1, s = 0; while (i++ < n) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int lo, int n) { int i = lo - 1, s = 0; while (i++ < n) { s += a[i]; } return s; }'
+  - 'int f(int *a, int n) { int i = 0; for (;;) { if (stop() || i++ >= n) break; a[i] = 0; } return 0; }'
+  - 'int push(struct stack *s, int v) { if (s->top++ >= s->max) return -1; s->data[s->top] = v; return 0; }'
+  - 'int pop(const int *st, int top) { if (top-- < 0) return -1; return st[top]; }'
+  - 'int pop(const int *st, int top) { if (0 > top--) return -1; return st[top]; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (i++ < n) { s += a[i]; } return s; }'
+  - 'int f(const int *a, int n) { int i = 0, s = 0; while (n > i++) s += a[i]; return s; }'
+  - 'void f(int *a, int n) { for (int i = 0; i++ < n;) { a[i] = 0; } }'
+  - 'void f(struct q *q, int v) { if (q->n > used++) { q->slot[used] = v; } }'
+  - 'int f(const char *s, int n) { int i = 0; while (i++ <= n && s[i] != 10) { step(); } return i; }'
+  - 'int f(const char *s, int n) { int i = 0; while (n >= i++ && ok() && s[i]) { step(); } return i; }'
+  - 'int f(const int *a, int n, int k) { int i = 0; while (i++ < n) if (a[i] == k) return i; return 0; }'
+  - 'int f(const int *a, int n, int i) { if (i++ < n) return a[i]; return 0; }'
+  - 'int f(const int *a, int n) { int i = 0; while (ok() && i++ < n) use(a[i]); return i; }'
+  - 'int f(const char *s, int n) { int i = 0; while ((i++ < n) && s[i]) { step(); } return i; }'
+  - 'int f(const int *a, int i) { int s = 0; while (i-- >= 0) { s += a[i]; } return s; }'
+  - 'int f(int *a, int n) { int i = 0; do { a[i] = 0; } while (i++ < n); return i; }'
+  - 'int f(struct q *q, int v) { if (q->used >= 0 && used++ >= q->n) return -1; q->slot[used] = v; return 0; }'
+  - 'int f(int *a, int n) { for (;;) { if ((i++ >= n) && full()) break; a[i] = 0; } return 0; }'
+  - 'int f(int *a, int n) { for (;;) { if (n < i++) { break; } a[i] = 0; } return 0; }'
+  - 'int f(int *a, int n) { for (;;) { if (i++ > n) goto out; a[i] = 0; } out: return 0; }'
+  - 'int f(int *a, int n) { for (;;) { if (n <= i++) continue; a[i] = 0; } return 0; }'
+  - 'int f(const int *a, int i) { int s = 0; while (0 <= i--) { s += a[i]; } return s; }'
