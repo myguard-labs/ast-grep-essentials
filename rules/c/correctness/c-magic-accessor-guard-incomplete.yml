@@ -4,35 +4,48 @@ id: c-magic-accessor-guard-incomplete
 language: c
 severity: warning
 message: >-
-  Guard chain excludes __get and __set but not __isset; check all magic
-  accessors.
+  This test excludes classes with __get and __set but not those with
+  __isset. If the code also decides whether a property exists, test __isset
+  as well.
 note: >-
-  Matches literal ce-> syntax in a single expression; does not resolve what ce
-  is or whether other magic accessors are checked elsewhere.
+  Matches the syntax only: !X->__get and !X->__set for the same X joined
+  with && or &, without any use of X->__isset in the expression. A !X->__set
+  that stands under || inside the && counts too. It does not see tests that
+  stand in another statement or inside a macro such as EXPECTED(), and code
+  that only reads and writes properties may not need __isset.
 rule:
-  kind: binary_expression
   all:
-    - has:
-        stopBy: end
-        pattern: '!ce->__get'
-    - has:
-        stopBy: end
-        pattern: '!ce->__set'
-    - not:
-        has:
-          stopBy: end
-          pattern: '!ce->__isset'
+    - pattern: '!$CE->__get'
+    # Joined with && or &. !X->__get || !X->__set also lets classes with only one of the two through.
+    - inside:
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - all:
+                  - kind: binary_expression
+                  - has:
+                      field: operator
+                      regex: '^&&?$'
+        kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^&&?$'
+          - has:
+              stopBy: end
+              pattern: '!$CE->__set'
     - not:
         inside:
           stopBy: end
           kind: binary_expression
           has:
             stopBy: end
-            pattern: '!ce->__isset'
+            pattern: '$CE->__isset'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
