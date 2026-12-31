@@ -30,6 +30,79 @@ valid:
       return;
     }
     RETVAL_TRUE;
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+    }
+    clean(bio);
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+      RETURN_FALSE;
+    }
+    RETVAL_TRUE;
+  - |-
+    for (;;) {
+      if (!write_out(bio)) {
+        report_error();
+        continue;
+      }
+      RETVAL_TRUE;
+    }
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+      exit(1);
+    }
+    RETVAL_TRUE;
+  - |-
+    if (!write_out(bio)) {
+      php_error_docref(NULL, E_NOTICE, "x");
+    }
+    RETVAL_TRUE;
+  - |-
+    while (g()) {
+      if (!write_out(bio)) {
+        report_error();
+        break;
+      }
+      RETVAL_TRUE;
+    }
+  - 'PHP_FUNCTION(f) { if (!write_out(bio)) { report_error(); ok = 0; } if (!ok) { RETURN_FALSE; } RETVAL_TRUE; }'
+  - |-
+    void f(struct ctx *ctx) {
+      if (!write_out(ctx->bio)) {
+        report_error();
+        longjmp(ctx->env, 1);
+      }
+      RETVAL_TRUE;
+    }
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+      RETURN_LONG(3);
+    }
+    RETVAL_TRUE;
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+    }
+    if (!ok) RETURN_FALSE;
+    RETVAL_TRUE;
+  - |-
+    void f(zval *return_value, BIO *bio, int cached) {
+      if (cached) goto ok;
+      if (!write_out(bio)) {
+        report_error();
+        RETVAL_FALSE;
+      }
+      goto out;
+    ok:
+      log_hit(bio);
+      RETVAL_TRUE;
+    out:
+      BIO_free(bio);
+    }
 invalid:
   - |-
     if (!write_out(bio)) {
@@ -53,3 +126,59 @@ invalid:
       }
       RETVAL_TRUE;
     }
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+      cleanup(bio);
+    }
+    /* done */
+    RETVAL_TRUE;
+  - |-
+    if (n < 0) {
+      zend_value_error("n must be positive");
+    }
+    RETURN_TRUE;
+  - |-
+    if (n < 0)
+      zend_throw_exception(ce, "x", 0);
+    RETVAL_TRUE;
+  - 'PHP_FUNCTION(f) { if (!write_out(bio)) { report_error(); } cleanup(bio); RETVAL_TRUE; }'
+  - |-
+    void f(void) {
+      if (!write_out(bio)) {
+        report_error();
+        RETVAL_FALSE;
+      }
+      RETVAL_TRUE;
+    }
+  - |-
+    void f(void) {
+      if (!write_out(bio)) {
+        report_error();
+      }
+      size_t len = pending(bio);
+      log_len(len);
+      RETVAL_TRUE;
+    }
+  - |-
+    void f(int abort) {
+      if (abort) {
+        report_error();
+      }
+      RETVAL_TRUE;
+    }
+  - |-
+    void f(zval *ex) {
+      if (!write_out(bio)) {
+        zend_throw_exception_object(ex);
+      }
+      RETURN_TRUE;
+    }
+  - |-
+    if (!write_out(bio)) {
+      report_error();
+    } else {
+      g();
+    }
+    RETVAL_TRUE;
+  - 'if (!w(bio)) { report_error(); } if (y) g(); RETVAL_TRUE;'

@@ -4,44 +4,72 @@ id: c-success-set-after-error-branch
 language: c
 severity: warning
 message: >-
-  An if-block reports an error without exiting, and a success assignment
-  follows it.
+  This branch reports an error but goes on, and the code behind it sets the
+  result to true. Return or jump out after the error.
 note: >-
-  Syntactic approximation only. Matches an if-block whose body calls
-  report_error() with no return, goto, or break, followed by a RETVAL_TRUE;
-  statement in the same block. Does not check types, dataflow, or
-  reachability; review each hit since log-only branches may be intentional.
+  Matches an if whose body calls report_error() or one of the Zend functions
+  that throw, such as zend_throw_exception() and zend_value_error(), when
+  RETVAL_TRUE or RETURN_TRUE follows in the same block. RETVAL_FALSE in the
+  body does not help, because it only sets the result and the later
+  RETVAL_TRUE replaces it. Not reported when the body, or a statement
+  between the two, is or contains a return, goto, break, continue, longjmp()
+  or exit() call or a RETURN_ macro. Not found when the error stands in an
+  else or else if branch or in an if inside another if, when a loop with its
+  own break or continue stands between the two, when success is set another
+  way, as in RETVAL_BOOL(1), when RETVAL_TRUE comes directly after a label,
+  or only behind the loop that holds the if. php_error_docref() is left out,
+  because it is also used for notices. A function of your own that ends the
+  request is not known.
+utils:
+  reports-error:
+    kind: call_expression
+    has: {field: function, regex: '^(report_error|zend_throw_(error|exception|exception_ex|exception_object|error_exception)|zend_(argument_)?(type|value|count)_error|zend_argument_error)$'}
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - kind: identifier
+        regex: '^RETURN_\w+$'
+      - kind: call_expression
+        has: {field: function, regex: '^(_?exit|abort|zend_bailout|longjmp|siglongjmp)$'}
 rule:
+  kind: if_statement
   all:
-    - pattern:
-        context: |
-          if ($COND) {
-            report_error();
-          }
-          RETVAL_TRUE;
-        selector: if_statement
+    - has:
+        field: consequence
+        any:
+          - has:
+              matches: reports-error
+          - has:
+              kind: expression_statement
+              has:
+                matches: reports-error
+    - precedes:
+        # if (!ok) RETURN_FALSE; in between can stop the error path.
+        stopBy:
+          any:
+            - matches: leaves
+            - has:
+                stopBy: end
+                matches: leaves
+        kind: expression_statement
+        regex: '^(RETVAL|RETURN)_TRUE\s*;$'
     - not:
         has:
-          pattern: 'return $$$ARGS'
-          stopBy: end
-    - not:
-        has:
-          pattern: 'goto $LABEL'
-          stopBy: end
-    - not:
-        has:
-          pattern: break
-          stopBy: end
+          field: consequence
+          has:
+            stopBy: end
+            matches: leaves
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'PHP_FUNCTION(f) { if (!write_out(bio)) { report_error(); cleanup(bio); } RETVAL_TRUE; }'
   cwe: 'CWE-390'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/390.html'
   taxonomy_source_ids: 'CWE-390'
