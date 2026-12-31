@@ -4,20 +4,18 @@ id: c-strtok-r-first-call-null
 language: c
 severity: warning
 message: >-
-  This strtok_r call passes NULL as the string, but the enclosing block
-  contains no call that starts tokenization with a string and the same save
-  pointer. Initializing the save pointer from the input does not establish the
-  continuation state required by strtok_r. Pass the input string to the first
-  call and NULL only to subsequent calls.
+  This strtok_r() call passes NULL, but no call in this function starts with
+  a string and the same save pointer. Setting the save pointer to the input
+  does not replace that first call. Pass the input string in the first call.
 note: >-
-  The shape requires all of it in one enclosing block: the save pointer is
-  initialized or assigned from a bare identifier, it is passed by address as
-  the third argument, the first argument is the literal NULL, and no other
-  strtok_r call in that block passes a non-NULL first argument with the same
-  save pointer. A correct first call anywhere in the block therefore
-  suppresses every continuation call, which is the intended near miss. It
-  cannot see a first call made in another function or behind a helper, so a
-  split parse loop is the routine dismissal.
+  Matches when the save pointer is set from a plain name in an enclosing
+  block, is passed as &save, and the first argument is NULL. Not reported
+  when any strtok_r() call in the function passes a string with the same
+  save pointer, or when the name that it was set from is itself used as a
+  save pointer (&name), because then it copies the state of a scan that
+  already runs. A first call in another function, or one with a comment
+  between its arguments, is not seen. Only the first plain name that the
+  save pointer is set from is looked at.
 utils:
   saveptr-from-input:
     any:
@@ -88,7 +86,59 @@ rule:
               has:
                 stopBy: end
                 matches: strtok-r-with-string
+    # the first call may stand in an outer block
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          any:
+            - has:
+                stopBy: end
+                matches: strtok-r-with-string
+            - all:
+                - has:
+                    stopBy: end
+                    any:
+                      - kind: init_declarator
+                        all:
+                          - has:
+                              field: declarator
+                              stopBy: end
+                              kind: identifier
+                              pattern: '$SAVE'
+                          - has:
+                              field: value
+                              kind: identifier
+                              pattern: '$FROM'
+                      - kind: assignment_expression
+                        all:
+                          - has:
+                              field: left
+                              kind: identifier
+                              pattern: '$SAVE'
+                          - has:
+                              field: right
+                              kind: identifier
+                              pattern: '$FROM'
+                - has:
+                    stopBy: end
+                    kind: call_expression
+                    all:
+                      - has:
+                          field: function
+                          regex: '^strtok_r$'
+                      - has:
+                          field: arguments
+                          has:
+                            kind: pointer_expression
+                            nthChild: 3
+                            has:
+                              kind: identifier
+                              pattern: '$FROM'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-07'
   source: MyGuard
   modified_by: MyGuard
