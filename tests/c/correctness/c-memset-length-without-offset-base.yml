@@ -13,6 +13,20 @@ valid:
     void clear_tail(char *buf, size_t total, size_t offset) {
         memset((char *)buf + offset, 0, total - offset);
     }
+  - 'void f(char *buf, size_t len, size_t off, size_t n) { buf += n; off += n; memset(buf, 0, len - off); }'
+  - |-
+    void f(char *out, size_t width, const char *digits, size_t pos) { memset(out, '0', width - pos); memcpy(out + (width - pos), digits, pos); }
+  - |-
+    void f(char *out, size_t width, size_t pos) { memset(out, ' ', width - pos); }
+  - 'void f(char *pos, char *end) { memset(pos, 0, end - pos); }'
+  - 'void f(byte_ptr buf, size_t len, size_t off) { byte_ptr p = buf + off; memset(p, 0, len - off); }'
+  - 'void f(char *buf, size_t len, size_t off) { buf += off; memset(buf, 0, len - off); }'
+  - 'void f(char *buf, size_t len, size_t off) { char *p = buf + off; memset(p, 0, len - off); }'
+  - 'void f(char *buf, char *p, size_t len, size_t off) { p = buf + off; if (len > off) { memset(p, 0, len - off); } }'
+  - 'void f(char *buf, char *p, size_t len, size_t off) { p = &buf[off]; memset(p, 0, len - off); }'
+  - 'void f(char *buf, size_t len, size_t off) { char *p = &buf[off]; memset(p, 0, len - off); }'
+  - 'void f(char *buf, size_t len) { memset(buf, 0, len - 1); }'
+  - 'void f(char *buf, size_t len, size_t pad) { memset(buf, 0, len - pad); }'
 invalid:
   - 'memset(buf, ''\0'', total - offset);'
   - |
@@ -27,3 +41,11 @@ invalid:
     void wipe(char *p, size_t n, size_t offset) {
         memset(p, 0xff, n - offset);
     }
+  - |-
+    void f(char *buf, size_t len, size_t offset) { memset(buf, ' ', len - offset); }
+  - |-
+    void f(char *buf, size_t len, size_t offset) { memset(buf, '0', (len - offset)); }
+  - 'void f(char *buf, size_t len, size_t off) { char *tail = buf + off; memset(buf, 0, len - off); use(tail); }'
+  - 'void f(char *buf, size_t len, size_t off) { memset(buf, 0, len - off); buf += off; }'
+  - 'void f(char *buf, size_t len, size_t off) { memset(buf, 0, (len - off)); }'
+  - 'void f(char *buf, size_t len, size_t pos) { n += pos; memset(buf, 0, sizeof(st) - pos); }'

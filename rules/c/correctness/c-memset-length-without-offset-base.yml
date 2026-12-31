@@ -4,26 +4,78 @@ id: c-memset-length-without-offset-base
 language: c
 severity: warning
 message: >-
-  memset destination is a bare identifier while its length subtracts offset;
-  verify the zeroed range starts at the intended base.
+  The length of this memset subtracts an offset, but the destination is the
+  plain buffer name. If the buffer still points at its start, the first
+  bytes are cleared instead of the rest. For a byte buffer, write buf +
+  offset.
 note: >-
-  Purely syntactic heuristic on a literal memset call shape. It does not
-  resolve types, aliasing, or whether offset is actually the intended base;
-  review each match.
+  Matches memset(name, value, total - x) where x is a variable named offset,
+  off, ofs or pos. A destination that the same block or one around it moved
+  before, such as buf += offset or p = buf + offset, is skipped; and so is a
+  cursor that is subtracted itself, as in memset(pos, 0, end - pos). A move
+  counts even if the name is set back later. Filling with spaces or '0' is
+  taken for padding on the left and skipped, unless the variable is named
+  offset; padding with binary zeros is reported. A pointer that was moved in
+  another way, or that came in already moved, is reported.
 rule:
   kind: call_expression
   all:
-    - pattern: 'memset($DEST, $VAL, $TOTAL - offset)'
+    - any:
+        - pattern: 'memset($DEST, $VAL, $TOTAL - $DELTA)'
+        - pattern: 'memset($DEST, $VAL, ($TOTAL - $DELTA))'
     - has:
         field: arguments
-        kind: argument_list
         has:
           kind: identifier
           pattern: '$DEST'
+    # memset(pos, 0, end - pos) clears from a cursor to the end.
+    - not:
+        pattern: 'memset($DELTA, $_, $_)'
+    # Padding on the left: memset(out, '0', width - pos), after which pos characters are copied behind it.
+    - not:
+        all:
+          - any:
+              - pattern: "memset($_, ' ', $_)"
+              - pattern: "memset($_, '0', $_)"
+          - not:
+              has:
+                field: arguments
+                regex: '\boffset\s*\)+$'
+    - not:
+        inside:
+          stopBy: end
+          follows:
+            stopBy: end
+            any:
+              - kind: expression_statement
+                has:
+                  any:
+                    - pattern: '$DEST += $_'
+                    - pattern: '$DEST = $_ + $_'
+                    - pattern: '$DEST = &$_[$_]'
+              - kind: declaration
+                has:
+                  kind: init_declarator
+                  all:
+                    - has:
+                        field: declarator
+                        any:
+                          - pattern: '$DEST'
+                          - has:
+                              stopBy: end
+                              pattern: '$DEST'
+                    - has:
+                        field: value
+                        any:
+                          - pattern: '$_ + $_'
+                          - pattern: '&$_[$_]'
+constraints:
+  DELTA:
+    regex: '^(offset|off|ofs|pos)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
