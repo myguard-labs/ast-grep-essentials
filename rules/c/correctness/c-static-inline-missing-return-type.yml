@@ -6,21 +6,43 @@ severity: warning
 message: >-
   This static inline function definition omits its return type. Specify the
   intended return type explicitly. C99 and later do not permit implicit int.
-note: |-
-  Matches definitions written with static inline or inline static and no type
-  specifier before the function name. Coverage is syntactic and incomplete; for
-  example, typed parameter lists such as (int a) may be missed. Macros such as
-  ELS_D are not expanded.
+note: >-
+  Matches a function definition that starts with static inline or inline
+  static and has no type in front of the name. A definition with one typed
+  parameter, such as (int a), is seen; one with two or more is not, because
+  the parser does not read it as a function. A name in capitals is taken for
+  a macro that writes the head and is not reported. Macros such as ELS_D are
+  not expanded.
 rule:
   any:
     - pattern: 'static inline $NAME($$$ARGS) { $$$BODY }'
     - pattern: 'inline static $NAME($$$ARGS) { $$$BODY }'
+    # static inline helper(int a) { .. }
+    - kind: function_definition
+      all:
+        - has:
+            kind: storage_class_specifier
+            regex: '^static$'
+        - has:
+            kind: storage_class_specifier
+            regex: '^inline$'
+        - has:
+            field: type
+            kind: macro_type_specifier
+            has:
+              field: name
+              pattern: $NAME
+        - not:
+            has:
+              field: declarator
+              regex: '.'
+constraints:
+  NAME:
+    regex: '[a-z]'
 metadata:
-  todo_cases:
-    - 'static inline helper(int a) { return a; }'
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
