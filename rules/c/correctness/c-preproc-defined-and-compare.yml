@@ -3,26 +3,77 @@
 id: c-preproc-defined-and-compare
 language: c
 severity: warning
-message: 'Condition combines !defined(X) with && and then compares the same macro X.'
+message: >-
+  This condition needs the macro to be undefined and compares it as well. An
+  undefined name counts as 0 there, so the comparison never sees a value of
+  the macro. Did you mean defined(X) && ..., or !defined(X) || ...?
 note: >-
-  Matches the literal syntax only; does not evaluate preprocessor semantics or
-  other comparison operators.
+  Matches a comparison of X that is joined by && with !defined(X), in an #if
+  or #elif, in either order, also in parentheses and with more tests joined
+  by &&.
+utils:
+  and:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^&&$'
+  beside-undefined:
+    inside:
+      stopBy:
+        not:
+          any:
+            - kind: parenthesized_expression
+            - matches: and
+      matches: and
+      has:
+        stopBy:
+          not:
+            any:
+              - kind: parenthesized_expression
+              - matches: and
+        matches: undefined
+  # !defined(X)    !(defined(X) || defined(Y)), but not !(defined(X) && defined(Y))
+  undefined:
+    kind: unary_expression
+    regex: '^![\s(]*defined\b'
+    has:
+      stopBy:
+        not:
+          any:
+            - kind: parenthesized_expression
+            - kind: binary_expression
+              has:
+                field: operator
+                regex: '^[|][|]$'
+      kind: preproc_defined
+      has:
+        kind: identifier
+        pattern: $X
 rule:
-  pattern:
-    context: |
-      #if !defined($X) && $X != $V
-      #endif
-    selector: binary_expression
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^(==|!=|<|>|<=|>=)$'
+    - any:
+        - all:
+            - has:
+                field: left
+                pattern: $X
+            - matches: beside-undefined
+        - all:
+            - has:
+                field: right
+                pattern: $X
+            - matches: beside-undefined
+constraints:
+  X:
+    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "#if !defined(ALIGNED) && ALIGNED == 1\nint a;\n#endif"
-    - "#if defined(OTHER) && !defined(ALIGNED) && ALIGNED != 1\nint a;\n#endif"
-    - "#if !defined ALIGNED && ALIGNED != 1\nint a;\n#endif"
-    - "#if (!defined(ALIGNED)) && (ALIGNED != 1)\nint a;\n#endif"
