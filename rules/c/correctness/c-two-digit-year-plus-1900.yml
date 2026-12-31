@@ -4,23 +4,39 @@ id: c-two-digit-year-plus-1900
 language: c
 severity: warning
 message: >-
-  Review this two-digit year adjustment that adds 1900 to the same variable it
-  compares against 100.
+  A year below 100 gets 1900 added, so 00 to 68 become 1900 to 1968. POSIX
+  and RFC 5322 read 00 to 68 or 00 to 49 as 20xx. Check whether this input
+  can hold such years.
 note: >-
-  Single-file syntactic match on an if statement whose condition is a
-  less-than comparison of a variable against 100 and whose body adds 1900 to
-  that same variable. It does not resolve types, data flow, or intent;
-  legitimate two-digit year parsing may match and needs human review.
+  Matches if (y < 100) y += 1900, with or without braces, where both names
+  are the same and the addition is the only statement. Not reported when the
+  same function also has y += 2000, y += 100 or y + 2000 for that value,
+  before or after this line or in another branch, because the low years are
+  then usually handled there. The rule does not check that this other code
+  covers them. It is right to add 1900 when the input can only hold years of
+  the last century, when lower years were rejected before, or when y = y +
+  100 follows. Types and the origin of the value are not looked up.
 rule:
-  pattern: 'if ($Y < 100) $Y += 1900;'
+  any:
+    - pattern: 'if ($Y < 100) $Y += 1900;'
+    - pattern: 'if ($Y < 100) { $Y += 1900; }'
+  # y += 100 or 2000 elsewhere in the function handles the low years.
+  not:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        any:
+          - pattern: '$Y += 2000'
+          - pattern: '$Y += 100'
+          - pattern: '$Y + 2000'
+          - pattern: '2000 + $Y'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'correct pivot-window code `if (y < 70) y += 2000; else if (y < 100) y += 1900;` is reported (inner if matches)'
-  todo_cases:
-    - 'void f(int y) { if (y < 100) { y += 1900; } }'
