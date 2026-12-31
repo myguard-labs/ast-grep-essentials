@@ -4,30 +4,46 @@ id: c-php-include-without-config-guard
 language: c
 severity: warning
 message: >-
-  php.h is included without an earlier HAVE_CONFIG_H guard that includes
-  config.h.
+  php.h is included without config.h before it. In an extension that is
+  built on its own, php.h then does not see the options that configure wrote
+  to config.h, and without any include of it neither does the code below.
+  Include config.h first.
 note: >-
-  Syntactic check only. It looks for an earlier sibling ifdef block containing
-  a config.h include in the same file. It does not check the macro name or
-  resolve other include paths.
+  Looks for an include of config.h, or of another header whose name ends in
+  config.h, such as php_config.h, that comes earlier in the same file, also
+  inside an #if block. It does not follow other headers, and a header file
+  that needs no options is reported too.
+utils:
+  after-config:
+    follows:
+      stopBy: end
+      any:
+        - matches: config
+        - has:
+            stopBy: end
+            matches: config
+  config:
+    kind: preproc_include
+    has:
+      field: path
+      regex: 'config([._]w(in)?32)?\.h[">]$'
 rule:
   all:
     - kind: preproc_include
-    - regex: 'php\.h'
+    - has:
+        field: path
+        regex: '["</]php\.h[">]$'
     - not:
-        follows:
-          stopBy: end
-          kind: preproc_ifdef
-          has:
-            stopBy: end
-            kind: preproc_include
-            regex: 'config\.h'
+        any:
+          - matches: after-config
+          - inside:
+              stopBy: end
+              matches: after-config
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#if HAVE_CONFIG_H` / `#include "config.h"` / `#endif` before `#include "php.h"` is reported (only preproc_ifdef guards count)'
