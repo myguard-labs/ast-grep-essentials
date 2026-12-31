@@ -8,10 +8,15 @@ message: >-
   the total. Check whether an overlong length should be clamped to the
   remaining range instead.
 note: >-
-  Matches a return statement directly in the true branch, either alone or as
-  an immediate statement in a compound block. Both comparisons must use the
-  same syntactic total expression. The rule does not resolve types, values, or
-  return semantics and may flag intentional error returns.
+  Matches a return statement directly in the true branch, alone or in a
+  block. Both comparisons must use the same total. Skipped when the second
+  name is an end position, such as end, row_end, last, stop or to, or is
+  the sum of the first name and a length, because end > total is the right
+  test for a range. Types and the meaning of the return value are not
+  checked, so an intended error return is reported. The comparisons must
+  stand in this order and without another condition beside them. A sum in
+  parentheses or with a third term, and names that start with end, such as
+  end_pos, are still reported.
 rule:
   kind: if_statement
   all:
@@ -21,6 +26,11 @@ rule:
         has:
           kind: binary_expression
           pattern: '$OFF >= $TOTAL || $LEN > $TOTAL'
+          # off >= n || off + len > n
+          not:
+            any:
+              - pattern: '$OFF >= $TOTAL || $OFF + $N > $TOTAL'
+              - pattern: '$OFF >= $TOTAL || $N + $OFF > $TOTAL'
     - has:
         field: consequence
         any:
@@ -28,10 +38,14 @@ rule:
           - kind: compound_statement
             has:
               kind: return_statement
+constraints:
+  LEN:
+    not:
+      regex: '\b(\w*_)?(end|End|last|Last|stop|Stop|to|hi)$|[a-z](End|Last|Stop)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
