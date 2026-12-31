@@ -2,16 +2,19 @@
 
 id: nginx-buf-copy-missing-last-in-chain
 language: c
-severity: warning
+severity: info
 message: >-
-  Buffer copy sets last_buf without copying last_in_chain from the same source
-  buffer.
+  Buffer copy sets last_buf without copying last_in_chain from the same
+  source buffer. In a subrequest nginx marks the end with last_in_chain
+  only, so the copy loses the end there.
 note: >-
+  Dismiss the finding in a filter that runs on the main request only, such
+  as gzip, and when last_in_chain is set in another way, for example to 1.
   Single-file syntactic check for a literal dst->last_buf = src->last_buf
   assignment inside a compound block. A matching dst->last_in_chain =
   src->last_in_chain assignment anywhere within any enclosing compound block
-  suppresses the finding, regardless of statement order or nesting. The check
-  does not resolve types, aliasing, or control flow.
+  suppresses the finding, regardless of statement order or nesting. The
+  check does not resolve types, aliasing, or control flow.
 rule:
   all:
     - pattern: '$DST->last_buf = $SRC->last_buf'
@@ -26,9 +29,9 @@ rule:
             pattern: '$DST->last_in_chain = $SRC->last_in_chain'
             stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
