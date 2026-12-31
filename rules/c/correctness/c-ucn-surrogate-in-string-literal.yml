@@ -8,18 +8,17 @@ message: >-
   escape (D800-DFFF), which is not a valid character in C.
 note: >-
   Single-file syntactic check on the literal text only. It matches string
-  literals containing a \u escape whose code point falls in D800-DFFF; it does
-  not evaluate escapes computed at runtime or verify the source encoding.
+  literals with a \u or \U escape whose code point falls in D800-DFFF. An
+  escaped backslash, as in "\\ud800" for a JSON test, is plain text and not
+  reported. Text inside a #define is not seen. It does not evaluate escapes
+  computed at runtime or verify the source encoding.
 rule:
   kind: string_literal
-  regex: '\\u[dD][89a-fA-F][0-9a-fA-F]{2}'
+  regex: '[^\\](\\\\)*\\(u|U0000)[dD][89a-fA-F][0-9a-fA-F]{2}'
 metadata:
-  known_false_positives: '`const char *s = "\\ud800";` is reported although the escaped backslash makes `ud800` plain text'
-  todo_cases:
-    - 'const char *s = "\U0000d800";'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
