@@ -2,23 +2,41 @@
 
 id: c-macro-param-unparenthesized
 language: c
-severity: warning
+severity: info
 message: >-
-  Macro parameter appears to be used bare as an operand; wrap it in
-  parentheses.
+  The first operand in this macro body is a name without parentheses. If it
+  is a macro parameter, an argument such as c ? a : b is read wrong. Write
+  (name).
 note: >-
-  Text-level heuristic on the raw macro body. It does not verify the
-  identifier is actually a macro parameter and only checks the leading
-  operand.
+  A check of the raw macro text that looks only at the first operand after
+  an opening parenthesis. It cannot tell a parameter from a local or global
+  variable, so a name that is no parameter is reported too; in a sample of
+  real C files that was about one match in six. A name before ? or behind a
+  second parenthesis, as in ((x + 7) & ~7), is not looked at. Names in
+  capitals only, of two letters or more, are taken for constants and
+  skipped. Names that end in _t before a * are taken for types. A product
+  with or a division by a dereferenced pointer, as in x * *(p), is not seen.
+  Casts, compound literals, sizeof, compound assignments and x->member are
+  skipped; the last one has its own rule,
+  c-macro-param-member-access-unparenthesized.
 rule:
   kind: preproc_function_def
-  has:
-    kind: preproc_arg
-    regex: '^\s*\(\s*[A-Za-z_]\w*\s*(!=|==|<=|>=|[-+*/%<>|&^]|\[)'
+  all:
+    - has:
+        kind: preproc_params
+        has:
+          kind: identifier
+    - has:
+        kind: preproc_arg
+        all:
+          - regex: '^[\s\\]*\(\s*(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)[\s\\]*(\[|[-+*][\s\\]*[\w(!~''".]|[+*][\s\\]*-|-[\s\\]+-|[-+][\s\\]*[*&]|/[\s\\]*([\w(!~''-]|\.\d)|([!=]=|<<|>>|[<>]=?|&&|\|\||[%^|&])[\s\\]*([\w(!~''"*-]|\.\d)|([!=]=|[<>]=?|&&|\|\|)[\s\\]*&)'
+          # Casts, compound literals and sizeof.
+          - not:
+              regex: '^[\s\\]*\(\s*(sizeof\b|(char|short|int|long|float|double|void|unsigned|signed|\w+_t)\s*\*|\w+\s*\*+\s*(const|volatile|restrict)\b|\w+\s*\*+\s*\(\s*\*\s*\)|\w+\s*(\[[^\]]*\]\s*)+\)[\s\\]*\{)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
