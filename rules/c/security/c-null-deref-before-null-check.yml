@@ -10,11 +10,12 @@ message: >-
 note: >-
   Reports a statement or declaration that reads or writes p->x when a later
   if of the same block tests p (!p, p == NULL, p != NULL, or p joined with
-  && or ||). It stays silent when p is assigned, incremented or passed by
-  address in between, when a label stands in between, when only an address
-  such as &p->x is formed, and when an earlier or enclosing test or an
-  assertion already covers p. For a member such as a->b or an element such
-  as a[i] a call or an assignment to a or i in between is not seen as a
+  &&). It stays silent when p is assigned, incremented or passed by address
+  in between, when a label stands in between, when only an address such as
+  &p->x or &p->x.y is formed, and when an earlier or enclosing test or an
+  assertion already covers p, also a test that assigns p first, such as if
+  ((p = make()) == NULL) return. For a member such as a->b or an element
+  such as a[i] a call or an assignment to a or i in between is not seen as a
   change. It does not know whether the pointer can be NULL.
 utils:
   tests-pointer:
@@ -28,6 +29,11 @@ utils:
       - pattern: '$_ && $P'
       - kind: parenthesized_expression
         pattern: '($P)'
+  assigned-null:
+    any:
+      - pattern: '!($P = $_)'
+      - pattern: '($P = $_) == NULL'
+      - pattern: 'NULL == ($P = $_)'
   sets-pointer:
     any:
       - kind: assignment_expression
@@ -54,9 +60,13 @@ utils:
         all:
           - has:
               field: condition
-              has:
-                stopBy: end
-                matches: tests-pointer
+              any:
+                - has:
+                    stopBy: end
+                    matches: tests-pointer
+                - has:
+                    stopBy: end
+                    matches: assigned-null
           - has:
               field: consequence
               any:
@@ -117,6 +127,12 @@ rule:
       - pattern: '$P->$F'
       - not:
           inside:
+            stopBy:
+              not:
+                kind: field_expression
+                has:
+                  field: operator
+                  regex: '^[.]$'
             kind: pointer_expression
             regex: '^&'
       - inside:
@@ -188,6 +204,17 @@ rule:
                     - has:
                         stopBy: end
                         matches: tests-pointer
+                    - all:
+                        - has:
+                            stopBy: end
+                            kind: assignment_expression
+                            has:
+                              field: left
+                              pattern: $P
+                        - not:
+                            has:
+                              stopBy: end
+                              matches: assigned-null
       - not:
           inside:
             stopBy: end

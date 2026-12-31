@@ -22,6 +22,11 @@ utils:
       - pattern: '$_ && $P'
       - kind: parenthesized_expression
         pattern: '($P)'
+  assigned-null:
+    any:
+      - pattern: '!($P = $_)'
+      - pattern: '($P = $_) == NULL'
+      - pattern: 'NULL == ($P = $_)'
   sets-pointer:
     any:
       - kind: assignment_expression
@@ -48,9 +53,13 @@ utils:
         all:
           - has:
               field: condition
-              has:
-                stopBy: end
-                matches: tests-pointer
+              any:
+                - has:
+                    stopBy: end
+                    matches: tests-pointer
+                - has:
+                    stopBy: end
+                    matches: assigned-null
           - has:
               field: consequence
               any:
@@ -111,6 +120,12 @@ rule:
       - pattern: '$P->$F'
       - not:
           inside:
+            stopBy:
+              not:
+                kind: field_expression
+                has:
+                  field: operator
+                  regex: '^[.]$'
             kind: pointer_expression
             regex: '^&'
       - inside:
@@ -182,6 +197,17 @@ rule:
                     - has:
                         stopBy: end
                         matches: tests-pointer
+                    - all:
+                        - has:
+                            stopBy: end
+                            kind: assignment_expression
+                            has:
+                              field: left
+                              pattern: $P
+                        - not:
+                            has:
+                              stopBy: end
+                              matches: assigned-null
       - not:
           inside:
             stopBy: end

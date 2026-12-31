@@ -68,6 +68,14 @@ valid:
   - 'int f(void) { for (; p; n++) { p->len = 1; if (p && ok) { run(); } } }'
   - 'int f(void) { p = make(); if (!ok) goto err; p->len = 1; return 0; err: log_it(); if (p != NULL) { drop(p); } return -1; }'
   - 'int f(void) { puts("p->len = 1; if (p == NULL) return;"); /* NULL */ }'
+  - 'int f(void) { if ((p = make()) == NULL) return -1; p->len = 1; if (p && ok) { run(); } }'
+  - 'int f(void) { if (NULL == (p = make())) { log_it(); goto out; } p->len = 1; if (p) { run(); } out: return 0; }'
+  - 'int f(void) { if (!(p = make())) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if (!ok || !(p = make())) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { while ((p = next()) != NULL) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { if ((p = make())) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { q = &p->hdr.list; if (!p) return -1; }'
+  - 'int f(void) { q = &p->hdr.in.list; if (!p) return -1; }'
 invalid:
   - |-
     void f(struct s *key, const char **out) {
@@ -106,3 +114,10 @@ invalid:
   - 'int f(void) { x->n = 1; if (y) { run(); } if (x == NULL || y == NULL) return -1; }'
   - 'int f(void) { if (!p) return -1; p = next(); p->len = 1; if (!p) return -1; }'
   - 'int f(void) { if (!p) { log_it(); } p->len = 1; if (!p) return -1; }'
+  - 'int f(void) { if ((p = make()) == NULL) { p->len = 1; if (p) { run(); } } }'
+  - 'int f(void) { if ((p = make()) == NULL) { log_it(); } p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if ((p = make()) != NULL) return 0; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if ((q = make()) == NULL) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { q = &p->hdr->list; if (!p) return -1; }'
+  - 'int f(void) { q = p->hdr.list; if (!p) return -1; }'
+  - 'int f(void) { while ((q = next()) != NULL) { p->len = 1; if (p && ok) { run(); } } }'
