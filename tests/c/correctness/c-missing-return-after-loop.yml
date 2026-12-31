@@ -19,6 +19,43 @@ valid:
         for (i = 0; i < n; i++) t += a[i];
         return t;
     }
+  - 'static ZEND_FUNCTION(name) { while (g()) h(); }'
+  - |-
+    int split(int a) {
+    #ifdef A
+      if (a) {
+    #else
+      if (!a) {
+    #endif
+        a++;
+      }
+      while (g()) h();
+    }
+    return 1;
+    }
+  - 'static void ATTR_A ATTR_B run_it(void) { while (g()) h(); }'
+  - 'int serve(int s) { while (!0) { if (step(s)) return 1; } }'
+  - 'int serve(int s) { for (; 1; ) { if (step(s)) return 1; } }'
+  - 'API(void) CALL_IT(int n) { while (n--) g(n); }'
+  - 'int serve(int s) { while (MY_TRUE) { if (step(s)) return 1; } }'
+  - 'TEST_BEGIN(test_first) { while (step()) { } }'
+  - 'TEST_END TEST_BEGIN(test_one) { while (step()) { } }'
+  - |-
+    #ifdef A
+    #endif
+    else if (x) { while (step()) { } }
+  - 'int serve(int s) { for ( ;; ) { if (step(s)) return 1; } }'
+  - 'int serve(int s) { while (1) { if (step(s)) return 1; } }'
+  - 'int serve(int s) { do { if (step(s)) return 1; } while (1); }'
+  - 'int serve(int s) { for ( ;; ) { switch (step(s)) { case 1: break; default: return 2; } } }'
+  - 'int serve(int s) { for ( ;; ) { while (s) { if (s == 3) break; s--; } if (step(s)) return 1; } }'
+  - 'int main(int argc, char **argv) { while (argc--) puts(argv[argc]); }'
+  - 'void drain(int *s) { do { s++; } while (*s); }'
+  - 'API(void) drain(int *s) { while (*s) s++; }'
+  - 'API void CALL drain(int *s) { while (*s) s++; }'
+  - |-
+    /* struct item { } void f() { while (x) y(); } */
+    int x;
 invalid:
   - >-
     int first_nonzero(int *s) { for (; *s; s++) { if (*s == 1) continue; return
@@ -39,3 +76,24 @@ invalid:
             if (a[i] == 0) return i;
         }
     }
+  - 'int two(int, char *) { while (g()) { h(); } }'
+  - 'int on_event(void *UNUSED(ctx), int UNUSED(type)) { while (g()) h(); }'
+  - 'int BOARD_INIT(void) __attribute__((weak)) { while (g()) h(); }'
+  - 'static DWORD GET_IT(void) { while (g()) h(); }'
+  - 'int g(void) { struct item *p = va_arg(ap, struct item *); while (g()) h(); }'
+  - 'static int php_take(int a TSRMLS_DC) { while (g()) { h(); } }'
+  - 'int level_of(item_t it) { while (g()) { h(); } }'
+  - 'int (*pick_it(item_t it))(item_t) { while (g()) { h(); } }'
+  - 'static __always_inline int find(int n) { while (n--) { if (g(n)) return n; } }'
+  - 'void (*find_it(int id))(int sig) { int i; for (i = 0; i < 4; i++) { if (h[i].id == id) return h[i].fn; } }'
+  - 'static int wait_on(void) __acquires(&lock) { while (busy()) { if (try_it()) return 1; } }'
+  - 'static int wait_it(void) __acquires(RCU) { while (busy()) { if (try_it()) return 1; } }'
+  - 'static int (*pick(int n))(int) { while (n--) { if (g(n)) return add_one; } }'
+  - 'int each(struct list *l, int (*cb)(void *, int)) { while (l) { if (cb(l->data, 1)) return 1; l = l->next; } }'
+  - 'int find(int *s) { for ( ;; ) { if (*s == 1) return 1; if (!*s) break; s++; } }'
+  - 'int find(int *s) { while (1) { if (!*s) break; s++; } }'
+  - 'int find(int *s) { do { if (*s == 1) return 1; } while (*s++); }'
+  - 'void *find(struct item *p) { while (p) { if (p->ok) return p; p = p->next; } }'
+  - 'int count(const char *s) { int n = 0; while (*s++) n++; /* done */ }'
+  - 'int find(int *s) { do { if (!*s) break; s++; } while (1); }'
+  - 'int find(void) { while (step()) { } }'
