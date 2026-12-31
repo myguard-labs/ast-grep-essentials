@@ -3,34 +3,46 @@
 id: c-nul-restore-literal-char
 language: c
 severity: warning
-message: |-
-  Element 12 is assigned a space literal after an earlier NUL write to it; if
-  this is meant to restore the original byte, save that byte and restore it.
-note: |-
-  Syntactic match limited to index 12 and the space literal. It requires an
-  earlier statement in source order, not in another function, that contains an
-  assignment of '\0' to index 12 of the same buffer expression. It does not
-  check control flow or intervening writes, or whether the original byte was
-  in fact a space.
+message: >-
+  This byte was cut off with \0 before and is now set to a fixed character.
+  If the byte was something else, the text is changed. Save the byte first
+  and put that back.
+note: >-
+  Matches buf[i] = \0 followed later in the same function by a fixed
+  character at the same index of the same buffer, where the index is a
+  number other than 0 or a name in capitals of two letters or more. Control
+  flow, writes in between and whether the byte was that character anyway are
+  not checked. A string that is built in steps, such as mode[1] = '\0'; if
+  (rw) mode[1] = '+', is therefore reported too, without a fault. Only
+  decimal indexes are read.
 rule:
+  kind: assignment_expression
   all:
-    - pattern: '$BUF[12] = '' '''
+    - pattern: '$BUF[$I] = $C'
     - inside:
-        stopBy: end
+        stopBy:
+          kind: function_definition
         not:
           kind: function_definition
         follows:
           stopBy: end
           has:
             stopBy: end
-            pattern: '$BUF[12] = ''\0'''
+            any:
+              - pattern: "$BUF[$I] = '\\0'"
+              - pattern: '$BUF[$I] = 0'
+constraints:
+  I:
+    regex: '^([1-9][0-9]*|[A-Z][A-Z0-9_]+)$'
+  C:
+    kind: char_literal
+    not:
+      regex: "^'(\\\\0+|\\\\x0+)'$"
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(char *buf) { buf[12] = ''\0''; buf[12] = ''\n''; }'

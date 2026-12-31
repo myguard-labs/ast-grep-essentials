@@ -40,6 +40,20 @@ valid:
     void f(char *buf) { buf[12] = '\0'; }
     void g(char *buf) { buf[12] = ' '; }
   - 'void g(char *buf) { buf[12] = ''\0''; buf[11] = '' ''; }'
+  - |-
+    void f(char *b, int d) { b[0] = '\0'; if (d) { b[0] = '/'; b[1] = '\0'; } }
+  - |-
+    void f(char *b) { b[12] = '\0'; }
+    #ifdef PAD
+    void g(char *b) { b[12] = ' '; }
+    #endif
+  - |-
+    void f(char *b) { b[3] = '\0'; use(b); b[3] = '\0'; }
+  - |-
+    void f(char *b, int i) { b[i] = '\0'; use(b); b[i] = ' '; }
+  - |-
+    /* b[3] = '\0'; b[3] = ' '; */
+    int x;
 invalid:
   - |-
     buf[12] = '\0';
@@ -76,3 +90,9 @@ invalid:
         lines[1][12] = ' ';
         return n;
     }
+  - |-
+    void f(char *buf) { buf[12] = '\0'; use(buf); buf[12] = '\n'; }
+  - |-
+    void f(char *b) { b[SEP_POS] = '\0'; use(b); b[SEP_POS] = ':'; }
+  - |-
+    void f(char *b) { b[4] = 0; use(b); b[4] = '-'; }
