@@ -2,28 +2,354 @@
 
 id: c-bounds-check-after-index-in-loop-condition
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Array element indexed by a variable is read before the bounds comparison on
-  that index in a while condition.
+  Deprecated rule ID; use c-deref-before-bounds-check. Both report an array
+  element that is read before the bound on its index is tested.
 note: >-
-  Purely syntactic check of the condition's && operand order; it does not
-  resolve array sizes, types, aliasing, or whether the index can actually go
-  out of range at runtime.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-deref-before-bounds-check and do not emit this rule.
+utils:
+  # A comparison that has $P on one side.
+  compares-p:
+    kind: binary_expression
+    any:
+      - all:
+          - has:
+              field: operator
+              regex: '^[<>]=?$'
+          - any:
+              - has:
+                  field: left
+                  pattern: $P
+              - has:
+                  field: right
+                  pattern: $P
+      - all:
+          - has:
+              field: operator
+              regex: '^!=$'
+          - any:
+              - all:
+                  - has:
+                      field: left
+                      pattern: $P
+                  - has:
+                      field: right
+                      regex: '(?i)(end|last|limit|lim|eob)$'
+              - all:
+                  - has:
+                      field: right
+                      pattern: $P
+                  - has:
+                      field: left
+                      regex: '(?i)(end|last|limit|lim|eob)$'
+  tests-p-first:
+    any:
+      - kind: while_statement
+      - kind: for_statement
+      - kind: if_statement
+    has:
+      field: condition
+      any:
+        - matches: compares-p
+        - has:
+            stopBy: end
+            matches: compares-p
+  # The condition of a loop, as seen from inside it.
+  loop-condition:
+    inside:
+      any:
+        - kind: while_statement
+        - kind: do_statement
+        - kind: for_statement
+      field: condition
+  # end - 1 or (n - 1): the read at that place is still inside.
+  subtraction:
+    any:
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^-$'
+      - kind: parenthesized_expression
+        has:
+          kind: binary_expression
+          has:
+            field: operator
+            regex: '^-$'
+  # The last test that a forward or backward walk over $P makes.
+  walk-bound:
+    kind: binary_expression
+    any:
+      - all:
+          - has:
+              field: left
+              any:
+                - kind: identifier
+                - kind: field_expression
+                - kind: pointer_expression
+                - kind: subscript_expression
+              pattern: $P
+          - any:
+              - has:
+                  field: operator
+                  regex: '^<=?$'
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^>=$'
+                  - not:
+                      has:
+                        field: left
+                        regex: '(?i)(end|last|limit|lim|eob)$'
+                  - not:
+                      has:
+                        field: right
+                        kind: number_literal
+                        regex: '[1-9a-fA-F]'
+          - not:
+              has:
+                field: right
+                any:
+                  - kind: char_literal
+                  - matches: subtraction
+          - has:
+              field: right
+              pattern: $E
+      - all:
+          - has:
+              field: right
+              any:
+                - kind: identifier
+                - kind: field_expression
+                - kind: pointer_expression
+                - kind: subscript_expression
+              pattern: $P
+          - any:
+              - has:
+                  field: operator
+                  regex: '^>=?$'
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^<=$'
+                  - not:
+                      has:
+                        field: left
+                        kind: number_literal
+                        regex: '[1-9a-fA-F]'
+          - not:
+              has:
+                field: left
+                any:
+                  - kind: char_literal
+                  - matches: subtraction
+          - has:
+              field: left
+              pattern: $E
+      # p != end, but not p != NULL or p != other.
+      - all:
+          - has:
+              field: operator
+              regex: '^!=$'
+          - any:
+              - all:
+                  - has:
+                      field: left
+                      any:
+                        - kind: identifier
+                        - kind: field_expression
+                        - kind: pointer_expression
+                        - kind: subscript_expression
+                      pattern: $P
+                  - has:
+                      field: right
+                      any:
+                        - kind: identifier
+                        - kind: field_expression
+                      regex: '(?i)(end|last|limit|lim|eob)$'
+                      pattern: $E
+              - all:
+                  - has:
+                      field: right
+                      any:
+                        - kind: identifier
+                        - kind: field_expression
+                        - kind: pointer_expression
+                        - kind: subscript_expression
+                      pattern: $P
+                  - has:
+                      field: left
+                      any:
+                        - kind: identifier
+                        - kind: field_expression
+                      regex: '(?i)(end|last|limit|lim|eob)$'
+                      pattern: $E
+  address-of:
+    kind: pointer_expression
+    has:
+      field: operator
+      regex: '^&$'
+  # In &tab[i].node the member step reads nothing.
+  member-step:
+    any:
+      - kind: parenthesized_expression
+      - kind: field_expression
+        has:
+          field: operator
+          regex: '^[.]$'
+  reads-p:
+    any:
+      - kind: pointer_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              field: argument
+              any:
+                - pattern: $P
+                - pattern: ($P)
+                - kind: cast_expression
+                  has:
+                    field: value
+                    pattern: $P
+      # e->used reads the entry that e points at.
+      - kind: field_expression
+        all:
+          - has:
+              field: operator
+              regex: '^->$'
+          - has:
+              field: argument
+              pattern: $P
+          - not:
+              inside:
+                stopBy:
+                  not:
+                    matches: member-step
+                matches: address-of
+          # rc >= table[rc->queue] && rc < .. tests rc itself first.
+          - not:
+              inside:
+                stopBy:
+                  kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^&&$'
+                kind: binary_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^[<>]=?$'
+                  - has:
+                      field: left
+                      pattern: $P
+      - kind: subscript_expression
+        any:
+          - has:
+              field: index
+              pattern: $P
+          - all:
+              - has:
+                  field: argument
+                  pattern: $P
+              - has:
+                  field: index
+                  regex: '^0$'
+        not:
+          inside:
+            stopBy:
+              not:
+                matches: member-step
+            matches: address-of
 rule:
-  pattern: 'while ($ARR[$IDX] != 0 && $IDX < $N) $BODY'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^&&$'
+    - has:
+        field: right
+        any:
+          - matches: walk-bound
+          - kind: parenthesized_expression
+            has:
+              stopBy:
+                not:
+                  kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^&&$'
+              matches: walk-bound
+    - has:
+        field: left
+        any:
+          - matches: reads-p
+          - has:
+              stopBy:
+                kind: sizeof_expression
+              matches: reads-p
+    - not:
+        has:
+          field: left
+          has:
+            stopBy: end
+            matches: compares-p
+    # key[i] == key[j] && i < j puts two elements in order.
+    - not:
+        has:
+          field: left
+          has:
+            stopBy: end
+            kind: subscript_expression
+            has:
+              field: index
+              pattern: $E
+    # An earlier operand of the same condition tests $P.
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          kind: binary_expression
+          field: right
+          has:
+            field: left
+            any:
+              - matches: compares-p
+              - has:
+                  stopBy: end
+                  matches: compares-p
+    # In a body or a branch that a test of $P guards. That covers one read,
+    # so it does not help a loop condition, which reads again on every turn.
+    - any:
+        - inside:
+            kind: for_statement
+            field: condition
+        - all:
+            - not:
+                inside:
+                  stopBy:
+                    matches: loop-condition
+                  field: body
+                  matches: tests-p-first
+            - not:
+                inside:
+                  stopBy:
+                    matches: loop-condition
+                  field: consequence
+                  matches: tests-p-first
+            - not:
+                inside:
+                  stopBy:
+                    matches: loop-condition
+                  kind: else_clause
+                  inside:
+                    matches: tests-p-first
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  deprecated_alias_of: c-deref-before-bounds-check
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-129'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/129.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A05:2025'
-  todo_cases:
-    - "void f(char *s, int i, int n) { while ((s[i] != 0) && i < n) { i++; } }"
-    - "void f(char *s, int i, int n) { while (s[i] != 0 && i <= n) { i++; } }"
