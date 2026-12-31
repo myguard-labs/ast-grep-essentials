@@ -18,6 +18,29 @@ valid:
     } else {
       *chain = NULL;
     }
+  - |-
+    *ctx->chain = chn;
+    cleanup(ctx);
+    *ctx->chain = NULL;
+  - 'void f(char ***out, char *v, int i) { *out[i] = v; i++; *out[i] = NULL; }'
+  - 'void f(char ***out, char *v, int i) { *out[i] = v; i = next; *out[i] = NULL; }'
+  - 'int f(struct verify_ctx *ctx, char *chn) { int rc; *ctx->chain = chn; rc = verify(ctx); *ctx->chain = NULL; return rc; }'
+  - |-
+    /* *out = v; *out = NULL; */
+    int x;
+  - 'void f(char **p, char *v) { *p++ = v; *p++ = NULL; }'
+  - 'void f(char **p, char *v) { *(p++) = v; *(p++) = NULL; }'
+  - 'void f(list *a, char *v) { *(char **)push(a) = v; *(char **)push(a) = NULL; }'
+  - 'void f(list *a, char *v) { *push(a) = v; *push(a) = NULL; }'
+  - 'void f(char **p, char *v) { switch (v[0]) { case 1: *p = v; break; *p = NULL; } }'
+  - 'int f(char **out, char *v) { *out = v; if (use(out)) { drop(*out); } *out = NULL; return -1; }'
+  - 'int f(char **out, char *v) { *out = v; if (ready()) { return 0; } *out = NULL; return -1; }'
+  - 'int f(char **out, char *v) { *out = v; if (ready()) goto done; *out = NULL; done: return 0; }'
+  - 'int f(char **out, char *v) { *out = v; goto done; fail: *out = NULL; done: return 0; }'
+  - 'int f(char **out, char *v) { *out = v; go(); fail: free(v); *out = NULL; return 0; }'
+  - 'void f(char **out, char *v) { while (v) { *out = v; if (ready()) break; *out = NULL; } }'
+  - 'void f(char **out, char *v) { while (v) { *out = v; if (ready()) continue; *out = NULL; } }'
+  - 'void f(char **out, char *v) { *out = v; return; *out = NULL; }'
 invalid:
   - |-
     *chain = chn;
@@ -35,7 +58,11 @@ invalid:
       *chain = NULL;
       return 0;
     }
-  - |-
-    *ctx->chain = chn;
-    cleanup(ctx);
-    *ctx->chain = NULL;
+  - 'void f(struct ctx *ctx, char *v) { *ctx->chain = v; *ctx->chain = NULL; }'
+  - 'int f(char **out, char *v) { *out = NULL; if (!v) return -1; *out = v; cleanup(); *out = NULL; return 0; }'
+  - 'void f(char **p, char *v, int n) { *p = v; for (; n; n--) { if (skip(n)) continue; go(n); } *p = NULL; }'
+  - 'void f(struct s *x, char **p, char *v) { *p = v; x->p = 1; *p = NULL; }'
+  - 'void f(char **p, char *v) { *p = v; for (;;) { if (ready()) break; } *p = NULL; }'
+  - 'void f(char **p, char *v) { *p = v; while (v) { if (ready()) break; } *p = NULL; }'
+  - 'void f(char **p, char *v) { *p = v; do { if (ready()) break; } while (v); *p = NULL; }'
+  - 'void f(char **p, int v) { *p = 0; switch (v) { case 1: go(); break; } *p = NULL; }'

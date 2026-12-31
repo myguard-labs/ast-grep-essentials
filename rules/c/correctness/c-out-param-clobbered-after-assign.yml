@@ -4,22 +4,119 @@ id: c-out-param-clobbered-after-assign
 language: c
 severity: warning
 message: >-
-  Output parameter is assigned and later overwritten with NULL in the same
-  block.
+  An output such as *out gets a value and is then set to NULL in the same
+  block, and nothing in between uses it. The first value is lost.
 note: >-
-  Matches the same literal dereferenced text in an earlier sibling store and a
-  later NULL store. It does not check control flow, aliasing, or intervening
-  reads.
+  Matches two writes to the same dereferenced expression in one block, the
+  last one of NULL, where no statement in between mentions the pointer,
+  leaves the block or carries a label. A pointer that moves, as in *p++, or
+  comes from a call is skipped. For a target inside a structure or an array,
+  any call or change in between counts as a use. Code that reads or changes
+  the target through another name, for example a callback that uses a
+  global, is not seen.
+utils:
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+  breaks:
+    any:
+      - kind: break_statement
+      - kind: continue_statement
+  loop:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+  # A break in one of these ends only that loop or switch.
+  takes-break:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: switch_statement
 rule:
   all:
     - pattern: '*$P = NULL;'
     - follows:
-        pattern: '*$P = $V;'
         stopBy: end
+        all:
+          - pattern: '*$P = $V;'
+          # A use of the pointer, a way out or a label between the two writes.
+          - not:
+              precedes:
+                stopBy: end
+                all:
+                  - any:
+                      - has:
+                          stopBy: end
+                          pattern: $P
+                          not:
+                            kind: field_identifier
+                      - kind: labeled_statement
+                      # verify(ctx); can read *ctx->out, and i++; moves *out[i]
+                      - all:
+                          - has:
+                              stopBy: end
+                              any:
+                                - kind: call_expression
+                                - kind: update_expression
+                                - kind: assignment_expression
+                          - precedes:
+                              stopBy: end
+                              all:
+                                - pattern: '*$P = NULL;'
+                                - has:
+                                    stopBy: end
+                                    any:
+                                      - kind: field_expression
+                                      - kind: subscript_expression
+                      - matches: leaves
+                      - has:
+                          stopBy: end
+                          matches: leaves
+                      - matches: breaks
+                      - all:
+                          - not:
+                              matches: takes-break
+                          - has:
+                              stopBy:
+                                matches: takes-break
+                              kind: break_statement
+                      - all:
+                          - not:
+                              matches: loop
+                          - has:
+                              stopBy:
+                                matches: loop
+                              kind: continue_statement
+                  - not:
+                      pattern: '*$P = $_;'
+                  - precedes:
+                      stopBy: end
+                      pattern: '*$P = NULL;'
+constraints:
+  P:
+    # *p++ = v; *p++ = NULL; writes two elements, and so does *push(list) = ...
+    not:
+      any:
+        - kind: update_expression
+        - kind: call_expression
+          has:
+            field: function
+            regex: '[a-z]'
+        - has:
+            stopBy: end
+            any:
+              - kind: update_expression
+              - kind: call_expression
+                has:
+                  field: function
+                  regex: '[a-z]'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
