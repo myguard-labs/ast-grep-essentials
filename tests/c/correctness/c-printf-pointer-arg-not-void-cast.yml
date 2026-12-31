@@ -16,6 +16,19 @@ valid:
     void show(const char *tag, void *p) {
       printf("%s %p\n", tag, p);
     }
+  - |-
+    #include <stdio.h>
+    void f(void *p) { printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    void f(int *q) { const void *p = q; printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    void f(int *q) { void *p; p = q; printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    /* printf("%p", q) */
+    void f(int *q) { puts("printf(%p, q)"); }
 invalid:
   - 'printf("%p\n", argp);'
   - |-
@@ -34,3 +47,19 @@ invalid:
     void show(const char *buf) {
       printf("%p\n", buf + 4);
     }
+  - |-
+    #include <stdio.h>
+    void f(void **p) { printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    void f(void *q, int *p) { printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    void g(void *p) { use(p); }
+    void f(int *p) { printf("%p\n", p); }
+  - |-
+    #include <stdio.h>
+    void f(void *p) { int *q = p; printf("%p\n", q); }
+  - |-
+    #include <stdio.h>
+    void f(void) { void (*cb)(void) = g; printf("%p\n", cb); }

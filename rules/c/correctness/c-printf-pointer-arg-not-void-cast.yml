@@ -3,12 +3,42 @@
 id: c-printf-pointer-arg-not-void-cast
 language: c
 severity: warning
-message: 'Argument for %p should be cast to (void *).'
+message: >-
+  %p expects a void * argument, and this function declares no such type for
+  this one. Cast it with (void *), and put p + 1 in parentheses first.
 note: >-
-  Matches only two-argument printf calls with a %p in the format literal; does
-  not map conversions to arguments or resolve types.
+  Matches printf calls with one argument behind a format that has %p in
+  it. Skipped are arguments with a cast, and names that the same function
+  declares as void *, also const. Other types are not looked up, so a void
+  * member or global variable is still reported. Also reported by mistake:
+  %%p in the format, and a cast inside extra parentheses. A %p with a
+  width, such as %20p, is not matched.
 rule:
   pattern: 'printf($FMT, $ARG)'
+  # void f(void *p) { printf("%p", p); }
+  not:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        any:
+          - kind: parameter_declaration
+          - kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              kind: pointer_declarator
+              # not the pointer in void (*cb)(void)
+              stopBy:
+                any:
+                  - kind: pointer_declarator
+                  - kind: function_declarator
+              has:
+                field: declarator
+                pattern: $ARG
 constraints:
   FMT:
     regex: '%p'
@@ -16,14 +46,13 @@ constraints:
     not:
       kind: cast_expression
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'an argument that already is `void *` (`void f(void *p) { printf("%p", p); }`) is reported; the matcher does not resolve types'
   cwe: 'CWE-686'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/686.html'
   taxonomy_source_ids: 'CWE-686'
