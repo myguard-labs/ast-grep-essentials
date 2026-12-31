@@ -2,37 +2,27 @@
 
 id: c-cpymem-macro-unparenthesized
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Function-like macro body is an unparenthesized binary expression with a cast
-  left operand.
+  Deprecated rule ID; use c-macro-body-unparenthesized-binary. Both report a
+  macro body with an operator outside its parentheses.
 note: >-
-  Syntactic match only on a preprocessor define whose body starts with a
-  cast-parenthesized expression followed by +. It does not check macro usage
-  sites or expansion types.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-macro-body-unparenthesized-binary and do not emit this
+  rule.
 rule:
   kind: preproc_function_def
   has:
     field: value
-    regex: '^\(\s*\(\s*u_char\s*\*\s*\)'
-  all:
-    - has:
-        field: value
-        regex: '\)\s*\+\s*\([^()]*\)\s*$'
-    - not:
-        has:
-          field: value
-          regex: '^\(\s*\(.*\)\s*\)\s*$'
+    kind: preproc_arg
+    all:
+      - regex: '^[\s\\]*\w*\(([^()]|\(([^()]|\([^()]*\))*\))*\)[\s\\]*(\+[^+=]|-[^-=>]|[*%^][^=]|/[^=/*]|<<[^=]|>>[^=]|\|[^=]|&[^=]|[=!]=|[<>][^<>])[^;{}]*$'
+      - not:
+          regex: '^[\s\\]*(\([^()]*\*\s*\)|\(\s*((const|unsigned|signed|struct|enum|union)\b[^()]*|\w+_t|char|short|int|long|float|double|size_t|void|bool)\s*\)|(if|for|while|switch|return|__attribute__|__declspec)\b)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-macro-body-unparenthesized-binary
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "#define adv(p, n) ((u_char *) (p)) + 4"
