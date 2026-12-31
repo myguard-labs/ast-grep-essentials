@@ -2,19 +2,54 @@
 
 id: c-lua-optional-bool-nonnil-truthy
 language: c
-severity: warning
+severity: info
 message: >-
-  Non-nil check on a Lua value enables a flag even when the value is an
-  explicit false. Consider lua_toboolean.
+  This turns a flag on for every value that is not nil, so an explicit false
+  in Lua turns it on too. Use lua_toboolean() if the option is a boolean.
 note: >-
-  Matches the literal if (!lua_isnil(...)) syntax only. It does not check that
-  the value came from lua_getfield or that it is meant to be a boolean.
+  Matches if (!lua_isnil(...)) whose body sets a variable to 1, true or
+  TRUE, or sets a bit with |=, and does not call a lua_to, lua_is,
+  luaL_check, luaL_opt, lua_next, lua_pcall or lua_call function, whichever
+  value that call reads. A flag that only says that the option was given is
+  reported too, and so are a loop that starts at 1 and bits that a helper
+  function computes from the value.
 rule:
-  pattern: 'if (!lua_isnil($L, $IDX)) $BODY'
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '(!lua_isnil($L, $IDX))'
+          - pattern: '(lua_isnil($L, $IDX) == 0)'
+          - pattern: '(!lua_isnoneornil($L, $IDX))'
+    - has:
+        field: consequence
+        all:
+          - has:
+              stopBy: end
+              kind: assignment_expression
+              any:
+                - all:
+                    - has:
+                        field: right
+                        regex: '^(1|true|TRUE)$'
+                    - has:
+                        field: operator
+                        regex: '^=$'
+                - has:
+                    field: operator
+                    regex: '^\|=$'
+          - not:
+              has:
+                stopBy: end
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '^lua(L_(check|opt)|_(to|is|next|pcall|call))'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
