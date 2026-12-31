@@ -4,22 +4,117 @@ id: c-opcode-rewrite-without-kind-check
 language: c
 severity: warning
 message: >-
-  Opcode of a previously emitted op is rewritten without first checking its
-  current opcode.
+  This changes the opcode of an existing Zend opcode without a test of what
+  it was. If the instruction has another opcode than expected, its operands
+  are read in the wrong way. Test X->opcode first.
 note: >-
-  Syntactic only. Matches assignments of the form X->opcode = ... with no
-  enclosing if-check in the same file; it does not resolve types, aliasing, or
-  whether the guard tests the same op.
+  Matches X->opcode set to a value that names a ZEND_ constant other than
+  ZEND_NOP, with no if around it, no earlier if, switch, while, for or
+  ZEND_ASSERT in the same block or one around it that tests X->opcode, and
+  no switch, while or for around it that does. A value that compares
+  X->opcode counts as a test too. An instruction that was just created with
+  get_next_op(), a zend_emit function, init_op(X) or opcodes[last++] is
+  skipped. A value in a plain variable is not looked at, because that is how
+  new instructions are filled. Whether the test is the right one is not
+  checked, and neither are other fields with this name, such as UWOP_ codes.
+utils:
+  new-op:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^(get_next_op|zend_\w*emit\w*)$'
+      # &array->opcodes[array->last++]
+      - regex: '\blast\s*\+\+\s*\]$'
 rule:
-  pattern: '$OP->opcode = $VAL'
-  not:
-    inside:
-      kind: if_statement
-      stopBy: end
+  all:
+    - pattern: '$OP->opcode = $VAL'
+    - not:
+        inside:
+          stopBy: end
+          kind: if_statement
+    # A switch or loop around it that tests the opcode, or a value that does.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: switch_statement
+            - kind: while_statement
+            - kind: for_statement
+          has:
+            field: condition
+            has:
+              stopBy: end
+              pattern: '$OP->opcode'
+    - not:
+        has:
+          field: right
+          has:
+            stopBy: end
+            kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^([=!]=|[<>]=?)$'
+              - has:
+                  pattern: '$OP->opcode'
+    # An earlier if that leaves the block, or an instruction that is new.
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          follows:
+            stopBy: end
+            any:
+              - any:
+                  - kind: if_statement
+                  - kind: switch_statement
+                  # A search loop: its condition is known to be false here.
+                  - kind: while_statement
+                  - kind: for_statement
+                has:
+                  field: condition
+                  has:
+                    stopBy: end
+                    pattern: '$OP->opcode'
+              - kind: expression_statement
+                regex: '^ZEND_ASSERT\b'
+                has:
+                  stopBy: end
+                  pattern: '$OP->opcode'
+              - has:
+                  any:
+                    - pattern:
+                        context: 'init_op($OP);'
+                        selector: call_expression
+                    - kind: assignment_expression
+                      all:
+                        - has:
+                            field: left
+                            pattern: '$OP'
+                        - has:
+                            field: right
+                            matches: new-op
+                    - kind: init_declarator
+                      all:
+                        - has:
+                            field: declarator
+                            has:
+                              pattern: '$OP'
+                        - has:
+                            field: value
+                            matches: new-op
+constraints:
+  VAL:
+    all:
+      - regex: '\bZEND_[A-Z0-9_]+\b'
+      # Removing an instruction needs no test.
+      - not:
+          regex: '^(\([a-z_ ]+\)\s*)?\(?ZEND_NOP\)?$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

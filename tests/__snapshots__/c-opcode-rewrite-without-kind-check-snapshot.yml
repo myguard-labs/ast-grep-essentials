@@ -6,21 +6,51 @@ snapshots:
       style: primary
       start: 0
       end: 39
-  "void f(zend_op **ops, int n) { int i; for (i = 0; i < n; i++) { ops[i]->opcode = ZEND_NOP; } }":
+  "void f(zend_op **ops, int n) { int i; for (i = 0; i < n; i++) { ops[i]->opcode = ZEND_JMP; } }":
     labels:
-    - source: ops[i]->opcode = ZEND_NOP
+    - source: ops[i]->opcode = ZEND_JMP
       style: primary
       start: 64
       end: 89
-  "void f(zend_op *op) { while (op) { op->opcode = ZEND_NOP; op = op->next; } }":
+  "void f(zend_op *op) { op = last_op(); op->opcode = ZEND_JMP; }":
     labels:
-    - source: op->opcode = ZEND_NOP
+    - source: op->opcode = ZEND_JMP
+      style: primary
+      start: 38
+      end: 59
+  "void f(zend_op *op) { op->opcode = op->opcode + (ZEND_FETCH_W - ZEND_FETCH_R); }":
+    labels:
+    - source: op->opcode = op->opcode + (ZEND_FETCH_W - ZEND_FETCH_R)
+      style: primary
+      start: 22
+      end: 77
+  "void f(zend_op *op) { while (op) { op->opcode = ZEND_JMP; op = op->next; } }":
+    labels:
+    - source: op->opcode = ZEND_JMP
       style: primary
       start: 35
       end: 56
-  "void f(zend_op *opline) { opline->opcode = ZEND_NOP; }":
+  "void f(zend_op *op, int kind) { switch (kind) { case 1: op->opcode = ZEND_FETCH_W; break; } }":
     labels:
-    - source: opline->opcode = ZEND_NOP
+    - source: op->opcode = ZEND_FETCH_W
       style: primary
-      start: 26
-      end: 51
+      start: 56
+      end: 81
+  "void f(zend_op *op, int w) { op->opcode = (zend_uchar) (w ? ZEND_FETCH_W : ZEND_FETCH_R); }":
+    labels:
+    - source: "op->opcode = (zend_uchar) (w ? ZEND_FETCH_W : ZEND_FETCH_R)"
+      style: primary
+      start: 29
+      end: 88
+  "void f(zend_op *op, zend_op *prev) { if (prev->opcode != ZEND_NOP) { return; } op->opcode = ZEND_JMP; }":
+    labels:
+    - source: op->opcode = ZEND_JMP
+      style: primary
+      start: 79
+      end: 100
+  "void f(zend_op_array *a) { zend_op *op = &a->opcodes[a->last - 1]; op->opcode = ZEND_INIT_METHOD_CALL; }":
+    labels:
+    - source: op->opcode = ZEND_INIT_METHOD_CALL
+      style: primary
+      start: 67
+      end: 101
