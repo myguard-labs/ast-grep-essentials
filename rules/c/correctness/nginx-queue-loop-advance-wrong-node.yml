@@ -4,24 +4,84 @@ id: nginx-queue-loop-advance-wrong-node
 language: c
 severity: warning
 message: >-
-  This queue for-loop advances with ngx_queue_next on an argument other than
-  the loop cursor.
+  This queue loop does not advance from its cursor. The node given to
+  ngx_queue_next never changes inside the loop, so from the second pass on
+  the cursor is always the same node and the loop may never end. Use
+  ngx_queue_next(q) with the loop cursor q.
 note: >-
-  Syntactic match only. It checks that a for-loop step assigns the cursor from
-  ngx_queue_next applied to a different expression, using the shown syntax. It
-  does not resolve types, aliasing, or whether the argument is a list head or
-  sentinel.
+  Matches a for loop whose step assigns a plain cursor name from
+  ngx_queue_next, when the first name in the argument is neither the cursor
+  nor assigned or declared in the loop body. A loop that removes the current
+  node is correct, because the next node of the list head is then the new
+  first node, so a body that calls a function with remove, delete, destroy,
+  unlink, pop or free in its name is skipped. A node that is set in the loop
+  condition, or as a member of which the step uses a part, as in
+  `ngx_queue_next(&ctx->cur->queue)`, is correct but still reported. A step
+  with a comma, such as `q = ngx_queue_next(h), i++`, is not matched. A name
+  that is changed through its address or in another called function is not
+  seen, and types and aliases are not resolved.
 rule:
-  kind: for_statement
-  has:
-    pattern: 'q = ngx_queue_next(&h->pushing)'
+  all:
+    - kind: for_statement
+      has:
+        field: update
+        pattern: $Q = ngx_queue_next($ARG)
+    - has:
+        field: update
+        has:
+          field: right
+          has:
+            field: arguments
+            has:
+              stopBy: end
+              kind: identifier
+              pattern: $NODE
+              not:
+                inside:
+                  field: function
+                  kind: call_expression
+    - not:
+        has:
+          field: update
+          has:
+            field: left
+            pattern: $NODE
+    - not:
+        has:
+          field: body
+          any:
+            - has:
+                stopBy: end
+                kind: assignment_expression
+                has:
+                  field: left
+                  any:
+                    - pattern: $NODE
+                    - pattern: $ARG
+            - has:
+                stopBy: end
+                kind: init_declarator
+                has:
+                  field: declarator
+                  any:
+                    - pattern: $NODE
+                    - kind: pointer_declarator
+                      has:
+                        field: declarator
+                        pattern: $NODE
+            - has:
+                stopBy: end
+                kind: call_expression
+                has:
+                  field: function
+                  regex: '(?i)(remove|delete|destroy|unlink|pop|free)'
+constraints:
+  Q:
+    kind: identifier
 metadata:
-  todo_cases:
-    - 'void f(struct h *h, ngx_queue_t *q, ngx_queue_t *o) { for (q = ngx_queue_head(&h->pushing); q != ngx_queue_sentinel(&h->pushing); q = ngx_queue_next(o)) { use(q); } }'
-    - 'void g(struct h *h, ngx_queue_t *q) { for (q = ngx_queue_head(&h->waiting); q != ngx_queue_sentinel(&h->waiting); q = ngx_queue_next(&h->waiting)) { use(q); } }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
