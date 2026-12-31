@@ -4,21 +4,35 @@ id: c-scan-lookahead-stops-before-delimiter
 language: c
 severity: warning
 message: >-
-  This while loop tests the character one past the cursor as its stop
-  condition, so it can stop before the delimiter.
+  This loop tests the character after the pointer and not the one at the
+  pointer. It stops one place before the delimiter and does not see a
+  delimiter in the first place. Check that this is meant.
 note: >-
-  Syntactic match only on a while loop whose condition compares *(p + 1)
-  against a literal character. It does not check types, aliasing,
-  reachability, or whether the caller re-enters at the same position.
+  Matches a while loop whose condition compares *(p + 1) with !=. Not
+  reported when the condition also contains ||, as in the search for the end
+  of a comment: while (*p != a || *(p + 1) != b). The place of the || is not
+  looked up. A loop that stops before the delimiter on purpose is reported
+  too. The spelling p[1], and do and for loops, are not matched.
 rule:
-  pattern: 'while ($COND) $BODY'
+  kind: while_statement
   has:
-    pattern: '*($P + 1) != $CH'
-    stopBy: end
+    field: condition
+    all:
+      - has:
+          pattern: '*($P + 1) != $CH'
+          stopBy: end
+      # while (*p != '*' || *(p + 1) != '/')
+      - not:
+          has:
+            stopBy: end
+            kind: binary_expression
+            has:
+              field: operator
+              regex: '^[|]{2}$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
