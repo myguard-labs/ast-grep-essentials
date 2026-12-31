@@ -2,11 +2,16 @@
 
 id: c-nonconst-char-ptr-string-literal
 language: c
-severity: warning
-message: 'Non-const char pointer initialized from a string literal; use const char *.'
+severity: info
+message: >-
+  This char pointer without const points at a string literal. Writing
+  through it is undefined and usually crashes. Declare it const char *, or
+  use an array, char name[] = "...", if the text must change.
 note: >-
-  Purely syntactic; matches a declaration with plain char type and no const
-  qualifier, without resolving typedefs or macros.
+  Checks declarations with plain char and no const, not typedefs or macros.
+  It does not look at whether something writes through the pointer, so code
+  that only reads it works and is reported too. Arrays of pointers, literals
+  chosen with ?: and declarations with volatile are not covered.
 rule:
   kind: declaration
   all:
@@ -27,9 +32,9 @@ rule:
         has:
           kind: type_qualifier
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
