@@ -7,17 +7,26 @@ message: >-
   This downward copy loop excludes the lower bound. Check whether the element
   at that index should also be copied.
 note: >-
-  Syntactic match on a downward for loop with a strict '>' lower bound and a
-  single-index array copy in the body. It does not verify that the bound
-  variable is an insertion point or that the skipped slot is actually needed.
+  Matches a for loop that counts down with i-- while i > bound and whose
+  only statement copies one element, dst[i] = src[i]. A loop down to i > -1
+  copies every element and is not reported; i > low - 1 is reported,
+  although it includes low. Whether the bound is an insertion point, and
+  whether the skipped element is needed, is not looked up. A counter that is
+  declared in the loop head, --i, and a body with a comment or more
+  statements are not matched.
 rule:
   any:
     - pattern: 'for ($I = $S; $I > $LOC; $I--) $DST[$I] = $SRC[$I];'
     - pattern: 'for ($I = $S; $I > $LOC; $I--) { $DST[$I] = $SRC[$I]; }'
+constraints:
+  # for (i = n - 1; i > -1; i--) reaches index 0
+  LOC:
+    not:
+      regex: '^\(?-\s*1\)?$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
