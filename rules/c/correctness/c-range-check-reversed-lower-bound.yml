@@ -4,19 +4,112 @@ id: c-range-check-reversed-lower-bound
 language: c
 severity: warning
 message: >-
-  Lower bound appears inverted in a range check; the constant is on the left
-  of a comparison against the same variable.
+  Both comparisons limit the value on the same side, so this range check has
+  only one bound. One of the two operators is probably turned around, as in
+  15 >= x && x <= 23 for 15 <= x && x <= 23.
 note: >-
-  Single-file syntactic match on a literal constant-first comparison combined
-  with a variable-first upper bound in one && chain. It does not resolve
-  types, macros, or whether the variable is the intended operand.
+  Matches two tests of the same value joined by &&, one with a constant in
+  front and one with a constant behind, that both limit it in the same
+  direction: LO >= x && x <= HI, or LO <= x && x >= HI, also with > and <
+  and in the other order. A constant is a number, a character or a name in
+  capitals. Tests of two variables are not reported, and macros and types
+  are not looked up. Two different named limits on the same side, as in
+  MAX_RX > i && i < MAX_TX, are correct but reported. A third test in front,
+  as in p && 15 >= x && x <= 23, needs parentheses around the range check to
+  be seen.
+utils:
+  low-wrong:
+    any:
+      - pattern: '$LO >= $X'
+      - pattern: '$LO > $X'
+  high:
+    any:
+      - pattern: '$X <= $HI'
+      - pattern: '$X < $HI'
+  high-wrong:
+    any:
+      - pattern: '$LO <= $X'
+      - pattern: '$LO < $X'
+  low:
+    any:
+      - pattern: '$X >= $HI'
+      - pattern: '$X > $HI'
+  low-side:
+    any:
+      - matches: low-wrong
+      - kind: parenthesized_expression
+        has:
+          matches: low-wrong
+  high-side:
+    any:
+      - matches: high
+      - kind: parenthesized_expression
+        has:
+          matches: high
+  high-wrong-side:
+    any:
+      - matches: high-wrong
+      - kind: parenthesized_expression
+        has:
+          matches: high-wrong
+  low-ok-side:
+    any:
+      - matches: low
+      - kind: parenthesized_expression
+        has:
+          matches: low
 rule:
-  any:
-    - pattern: '(15 >= offset) && (offset <= 23)'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^&&$'
+    - any:
+        # 15 >= x && x <= 23
+        - all:
+            - has:
+                field: left
+                matches: low-side
+            - has:
+                field: right
+                matches: high-side
+        # x <= 23 && 15 >= x
+        - all:
+            - has:
+                field: right
+                matches: low-side
+            - has:
+                field: left
+                matches: high-side
+        # 15 <= x && x >= 23
+        - all:
+            - has:
+                field: left
+                matches: high-wrong-side
+            - has:
+                field: right
+                matches: low-ok-side
+        # x >= 23 && 15 <= x
+        - all:
+            - has:
+                field: right
+                matches: high-wrong-side
+            - has:
+                field: left
+                matches: low-ok-side
+constraints:
+  # MAX_RX > 0 && 0 < MAX_TX tests two names against one number
+  X:
+    not:
+      regex: '^\(?-?[0-9.'']'
+  LO:
+    regex: '^\(?(-?(\d[\w.]*|\.\d+)|L?''(\\\\?.[^'']*|[^''])''|[A-Z][A-Z0-9_]+)\)?$'
+  HI:
+    regex: '^\(?(-?(\d[\w.]*|\.\d+)|L?''(\\\\?.[^'']*|[^''])''|[A-Z][A-Z0-9_]+)\)?$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
