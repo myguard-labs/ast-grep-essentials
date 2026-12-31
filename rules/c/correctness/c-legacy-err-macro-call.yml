@@ -2,34 +2,67 @@
 
 id: c-legacy-err-macro-call
 language: c
-severity: warning
+severity: info
 message: >-
-  Legacy library-prefixed error macro call with an _F_ function code. OpenSSL
-  3 ignores function codes. Use ERR_raise with the library and reason codes.
+  This OpenSSL error macro takes a function code, which OpenSSL 3 ignores.
+  Use ERR_raise with the library and the reason code.
 note: >-
-  Purely syntactic match on a call whose callee name ends in err and whose
-  first argument is an identifier containing _F_. It does not verify that the
-  macro comes from OpenSSL headers or resolve types or aliases.
+  Matches a macro such as RSAerr or SSLerr with an _F_ function code as its
+  first argument, and ERR_put_error or ERR_PUT_error with one as its second.
+  OpenSSL 3 keeps these macros for old code but defines the function codes
+  as 0. Code inside an #if or #ifdef that tests the OpenSSL or LibreSSL
+  version, BoringSSL or ERR_raise is skipped, because versions before 3.0
+  have no ERR_raise. It does not check that the macro comes from OpenSSL.
 rule:
   kind: call_expression
   all:
-    - has:
-        field: function
-        regex: '^[A-Z][A-Z0-9]*err$'
-    - has:
-        field: arguments
-        has:
-          kind: identifier
-          regex: _F_
-          nthChild:
-            position: 1
-            ofRule:
-              not:
-                kind: comment
+    - any:
+        - all:
+            - has:
+                field: function
+                regex: '^[A-Z][A-Z0-9_]*err$'
+            - has:
+                field: arguments
+                has:
+                  kind: identifier
+                  regex: _F_
+                  nthChild:
+                    position: 1
+                    ofRule:
+                      not:
+                        kind: comment
+        - all:
+            - has:
+                field: function
+                regex: '^ERR_(put|PUT)_error$'
+            - has:
+                field: arguments
+                has:
+                  kind: identifier
+                  regex: _F_
+                  nthChild:
+                    position: 2
+                    ofRule:
+                      not:
+                        kind: comment
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - any:
+                - kind: preproc_if
+                - kind: preproc_elif
+              has:
+                field: condition
+                regex: &test '(OPENSSL|LIBRESSL)_VERSION_|OPENSSL_IS_BORINGSSL|ERR_raise'
+            - kind: preproc_ifdef
+              has:
+                field: name
+                regex: *test
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard

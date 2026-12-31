@@ -8,6 +8,46 @@ valid:
   - 'void f(void) { FOOerr(0, FOO_F_BAR); }'
   - 'void f(void) { FOOerr(reason, /* detail */ FOO_F_BAR); }'
   - 'void f(void) { FOOerr_extra(FOO_F_BAR, reason); }'
+  - |-
+    void f(void) {
+    #ifdef LIBRESSL_VERSION_NUMBER
+        RSAerr(RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE);
+    #else
+        ERR_raise(ERR_LIB_RSA, RSA_R_BAD_SIGNATURE);
+    #endif
+    }
+  - |-
+    void f(void) {
+    #ifndef ERR_raise
+        EVPerr(EVP_F_EVP_PKEY_NEW, ERR_R_MALLOC_FAILURE);
+    #endif
+    }
+  - 'void f(void) { ERR_put_error(ERR_LIB_RSA, 0, RSA_R_BAD_SIGNATURE, __FILE__, __LINE__); }'
+  - 'void f(void) { log_put_error(ERR_LIB_RSA, RSA_F_RSA_SIGN); }'
+  - |-
+    void f(void) {
+    #if OPENSSL_VERSION_NUMBER >= 0x30000000L
+        ERR_raise(ERR_LIB_RSA, RSA_R_BAD_SIGNATURE);
+    #else
+        RSAerr(RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE);
+    #endif
+    }
+  - |-
+    void f(void) {
+    #if defined(USE_RAISE)
+        ERR_raise(ERR_LIB_RSA, RSA_R_BAD_SIGNATURE);
+    #elif OPENSSL_VERSION_MAJOR < 3
+        RSAerr(RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE);
+    #endif
+    }
+  - |-
+    void f(void) {
+    #ifdef OPENSSL_IS_BORINGSSL
+        OPENSSL_PUT_ERROR(RSA, RSA_R_BAD_SIGNATURE);
+    #else
+        RSAerr(RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE);
+    #endif
+    }
 invalid:
   - 'SM2err(SM2_F_SM2_DECRYPT, SM2_R_BUFFER_TOO_SMALL);'
   - 'void f(void) { RSAerr(RSA_F_RSA_SIGN, RSA_R_DIGEST_TOO_BIG_FOR_RSA_KEY); }'
@@ -17,3 +57,13 @@ invalid:
   - 'void f(void) { ECerr(EC_F_EC_GROUP_NEW, ERR_R_MALLOC_FAILURE); }'
   - 'void f(void) { FOOerr(FOO_F_BAR, reason); }'
   - 'void f(void) { FOOerr(/* function */ FOO_F_BAR, reason); }'
+  - 'void f(void) { ERR_put_error(ERR_LIB_RSA, RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE, __FILE__, __LINE__); }'
+  - 'void f(void) { ERR_PUT_error(ERR_LIB_SSL, SSL_F_SSL_READ, SSL_R_UNINITIALIZED, __FILE__, __LINE__); }'
+  - 'void f(void) { OSSL_STOREerr(OSSL_STORE_F_OSSL_STORE_LOAD, OSSL_STORE_R_LOADING_STARTED); }'
+  - |-
+    void f(void) {
+    #ifdef USE_RSA
+        RSAerr(RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE);
+    #endif
+    }
+  - 'void f(void) { ERR_put_error(ERR_LIB_RSA, /* function */ RSA_F_RSA_SIGN, RSA_R_BAD_SIGNATURE, __FILE__, __LINE__); }'
