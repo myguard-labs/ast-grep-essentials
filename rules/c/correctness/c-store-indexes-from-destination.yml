@@ -4,18 +4,36 @@ id: c-store-indexes-from-destination
 language: c
 severity: warning
 message: >-
-  Assignment through a pointer that is post-incremented reads the same pointer
-  inside its index expression.
+  The right side reads *p while the left side writes *p++. C does not say
+  which happens first, so the behavior is undefined. Read the value first,
+  or move the increment to its own statement.
 note: >-
-  Syntactic check only. Matches a store to *p++ whose right-hand side indexes
-  a table with a read of *p, without verifying aliasing, types, or runtime
-  values.
+  Matches *p++ = expr when expr reads *p again, for example as a table
+  index: *p++ = tab[*p & 15]. A *p inside sizeof, and p[0] or p->x on the
+  right side, are not reported.
 rule:
-  pattern: '*$P++ = $TAB[*$P & $MASK];'
+  kind: assignment_expression
+  all:
+    - has:
+        field: operator
+        regex: '^=$'
+    - has:
+        field: left
+        pattern: '*$P++'
+    - has:
+        field: right
+        any:
+          - pattern: '*$P'
+          - not:
+              kind: sizeof_expression
+            has:
+              stopBy:
+                kind: sizeof_expression
+              pattern: '*$P'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
