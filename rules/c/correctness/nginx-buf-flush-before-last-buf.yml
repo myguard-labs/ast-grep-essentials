@@ -9,16 +9,23 @@ message: >-
   finalization. Test last_buf first if finalization takes precedence, or use
   independent checks if both branches must run.
 note: >-
-  Real: nginx-zstd-module 9c964ab (#44). Only the direct else-if shape on the
-  same buffer is matched; two independent ifs are fine and not flagged.
+  Real: nginx-zstd-module 9c964ab (#44). Only the direct else-if shape on
+  the same buffer is matched, where each test stands alone or is an operand
+  of ||. Two independent ifs are fine, and so is a flush branch that looks
+  at last_buf itself. When an earlier branch of the chain already handles
+  both flags, the finding is wrong.
 rule:
-  kind: if_statement
   all:
-    - has:
+    - kind: if_statement
+      has:
         field: condition
-        any:
-          - pattern: '($B->flush)'
-          - pattern: '($B.flush)'
+        has:
+          stopBy:
+            not:
+              matches: or-chain
+          any:
+            - pattern: $B->flush
+            - pattern: $B.flush
     - has:
         field: alternative
         kind: else_clause
@@ -26,10 +33,30 @@ rule:
           kind: if_statement
           has:
             field: condition
+            has:
+              stopBy:
+                not:
+                  matches: or-chain
+              any:
+                - pattern: $B->last_buf
+                - pattern: $B.last_buf
+    - not:
+        has:
+          field: consequence
+          has:
+            stopBy: end
             any:
-              - pattern: '($B->last_buf)'
-              - pattern: '($B.last_buf)'
+              - pattern: $B->last_buf
+              - pattern: $B.last_buf
+utils:
+  or-chain:
+    any:
+      - kind: parenthesized_expression
+      - pattern: $_ || $_
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-05'
   source: MyGuard
   modified_by: MyGuard

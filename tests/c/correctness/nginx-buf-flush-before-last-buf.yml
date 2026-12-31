@@ -24,6 +24,11 @@ valid:
   - >-
     void f(void) { if (in->flush) { ctx->flush = 1; } else if (pending) {
     ctx->pending = 1; } else if (in->last_buf) { ctx->last = 1; } }
+  - |-
+    void f(ngx_buf_t *b, ctx_t *ctx) { if (b->flush) { ctx->action = b->last_buf ? ZSTD_e_end : ZSTD_e_flush; } else if (b->last_buf) { ctx->action = ZSTD_e_end; } }
+  - 'void f(void) { if (b.flush) { x(b.last_buf); } else if (b.last_buf) { y(); } }'
+  - 'void f(ngx_buf_t *b) { if (b->flush && b->sync) { x(); } else if (b->last_buf) { y(); } }'
+  - 'void f(ngx_buf_t *b, ctx_t *ctx) { if (b->flush) { ctx->action = ZSTD_e_flush; } else if (!b->last_buf) { ctx->action = ZSTD_e_continue; } }'
 invalid:
   - >-
     void f(void) { if (in->flush) { ctx->flush = 1; } else if (in->last_buf) {
@@ -32,3 +37,8 @@ invalid:
     void f(void) { if (ctx->in_buf->flush) ctx->flush = 1; else if
     (ctx->in_buf->last_buf) ctx->last = 1; }
   - 'void f(void) { if (b.flush) { x(); } else if (b.last_buf) { y(); } }'
+  - |-
+    void f(ngx_buf_t *b, ctx_t *ctx) { if (b->flush) { ctx->action = ZSTD_e_flush; } else if (b->last_buf || b->last_in_chain) { ctx->action = ZSTD_e_end; } }
+  - 'void f(ngx_buf_t *b, ctx_t *ctx) { if (b->sync || (b->flush)) { ctx->action = ZSTD_e_flush; } else if (b->last_buf) { ctx->action = ZSTD_e_end; } }'
+  - |-
+    void f(ngx_buf_t *in, ngx_buf_t *out, ctx_t *ctx) { if (in->flush) { out->last_buf = 0; ctx->action = ZSTD_e_flush; } else if (in->last_buf) { ctx->action = ZSTD_e_end; } }
