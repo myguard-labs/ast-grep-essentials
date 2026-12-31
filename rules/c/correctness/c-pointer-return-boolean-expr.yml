@@ -4,31 +4,47 @@ id: c-pointer-return-boolean-expr
 language: c
 severity: warning
 message: >-
-  Pointer-returning function returns a bare logical && or || expression, which
-  yields an int truth value.
+  This function returns a pointer, but && and || give only 0 or 1. A caller
+  that follows the result reads address 1. Write a ? a : b for a || b, or a
+  ? b : NULL for a && b, or make the function return int.
 note: >-
-  Single-file syntactic match on a return statement whose value is a logical
-  && or || expression inside a function with a pointer return type; does not
-  check types, the actual return type of called helpers, or runtime values.
-rule:
-  all:
-    - pattern: 'return $A && $B'
-    - inside:
-        kind: function_definition
+  Matches a return of an && or || expression, also in parentheses, in a
+  function whose own return type is a pointer. Not matched: a return type
+  that is a typedef for a pointer, or a function pointer written out in
+  full.
+utils:
+  logical:
+    any:
+      - kind: binary_expression
         has:
-          kind: pointer_declarator
-          stopBy: neighbor
+          field: operator
+          regex: '^(&&|[|][|])$'
+      - kind: parenthesized_expression
+        has:
+          matches: logical
+rule:
+  kind: return_statement
+  has:
+    matches: logical
+  inside:
+    stopBy:
+      kind: function_definition
+    kind: function_definition
+    has:
+      field: declarator
+      kind: pointer_declarator
+      # In a C++ header, [](T *p) { ... } reads as a function without this part.
+      has:
         stopBy: end
+        kind: function_declarator
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'static char *f(char *a, char *b) { return a || b; }'
   cwe: 'CWE-480'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/480.html'
   taxonomy_source_ids: 'CWE-480'

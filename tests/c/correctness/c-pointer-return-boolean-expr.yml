@@ -3,7 +3,22 @@ valid:
   - 'static int exists(void *a, void *b) { return a && b; }'
   - 'static char *pick(char *a, char *b) { return a ? a : b; }'
   - 'static char *both(char *a, char *b) { if (a && b) return a; return b; }'
+  - 'static char *f(char *a, char *b) { int ok = a && b; return ok ? a : b; }'
+  - 'static int f(char *a, char *b) { return (a || b); }'
+  - |-
+    /* char *f(void) { return a && b; } */
+    int x;
+  - 'char *f(char *a, char *b) { return (a && b) ? a : b; }'
+  - |-
+    T *f(S *s) {
+      auto x = [](const F *p) {
+        return !p || p->gone();
+      };
+      return x(s->p) ? s->t : s->u;
+    }
 invalid:
   - 'static int *exists(void *a, void *b) { return a && b; }'
   - 'static void *both(void *a, void *b) { return a && b; }'
   - 'static struct node *both(struct node *a, struct node *b) { return a && b; }'
+  - 'static char *f(char *a, char *b) { return a || b; }'
+  - 'char **f(char **a, int n) { if (n) { return (a && n); } return a; }'
