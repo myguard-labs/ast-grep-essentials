@@ -2,26 +2,65 @@
 
 id: c-empty-null-check-body
 language: c
-severity: warning
-message: 'This NULL check has an empty body, so the failure path is silently dropped.'
+severity: 'off'
+message: >-
+  Deprecated rule ID; use c-alloc-null-check-empty-branch. It reports an
+  empty branch for a NULL or failed result that has no else and no comment.
 note: >-
-  Syntactic single-file match on an if statement whose condition is a literal
-  negated identifier with an empty compound body. It does not resolve types or
-  confirm the identifier is a pointer, and deliberate empty branches will also
-  match.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-alloc-null-check-empty-branch and do not emit this
+  rule.
 rule:
-  pattern: |
-    if (!$P) {
-    }
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '($X == NULL)'
+          - pattern: '(NULL == $X)'
+          - pattern: '(!$X)'
+            not:
+              has:
+                kind: unary_expression
+                has:
+                  field: argument
+                  any:
+                    - kind: unary_expression
+                      regex: '^!'
+                    - kind: parenthesized_expression
+                      not:
+                        has:
+                          kind: assignment_expression
+    - has:
+        field: consequence
+        any:
+          - kind: expression_statement
+            regex: '^;$'
+          - kind: compound_statement
+            all:
+              - not:
+                  has:
+                    pattern: $_
+                    not:
+                      kind: comment
+              - any:
+                  - not:
+                      has:
+                        kind: comment
+                  - has:
+                      kind: comment
+                      regex: '(?i)(todo|fixme|xxx)'
+    - not:
+        has:
+          field: alternative
+          regex: .
+    - not:
+        has:
+          kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  deprecated_alias_of: c-alloc-null-check-empty-branch
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-390'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/390.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'

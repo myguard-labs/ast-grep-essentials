@@ -4,19 +4,69 @@ id: c-alloc-null-check-empty-branch
 language: c
 severity: warning
 message: >-
-  This NULL check has an empty body, so a failed allocation or lookup is
-  silently ignored.
+  The branch for a NULL or failed result is empty, so the failure is
+  silently ignored. Handle it, or say in a comment inside braces why nothing
+  has to be done.
 note: >-
-  Syntactic match only. It flags any if-statement whose condition compares
-  against NULL and whose body is an empty compound statement; it does not
-  verify that the compared value came from an allocation or lookup, nor that
-  execution continues unsafely afterward.
+  Reports if (x == NULL) {}, if (!x) {} and the same tests followed by a
+  lone semicolon, without an else and without a comment in the braces. A
+  comment that contains todo, fixme or xxx, also inside a longer word, still
+  counts as unfinished. A comment next to a lone semicolon is not read, and
+  braces that hold only a semicolon are not reported. An empty branch with
+  an else is a normal way to skip a case, and a comment shows that the
+  author left the branch empty on purpose. It does not resolve types, so !x
+  can also test a boolean result.
 rule:
-  pattern: 'if ($X == NULL) {}'
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '($X == NULL)'
+          - pattern: '(NULL == $X)'
+          - pattern: '(!$X)'
+            not:
+              has:
+                kind: unary_expression
+                has:
+                  field: argument
+                  any:
+                    - kind: unary_expression
+                      regex: '^!'
+                    - kind: parenthesized_expression
+                      not:
+                        has:
+                          kind: assignment_expression
+    - has:
+        field: consequence
+        any:
+          - kind: expression_statement
+            regex: '^;$'
+          - kind: compound_statement
+            all:
+              - not:
+                  has:
+                    pattern: $_
+                    not:
+                      kind: comment
+              - any:
+                  - not:
+                      has:
+                        kind: comment
+                  - has:
+                      kind: comment
+                      regex: '(?i)(todo|fixme|xxx)'
+    - not:
+        has:
+          field: alternative
+          regex: .
+    - not:
+        has:
+          kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -25,5 +75,3 @@ metadata:
   owasp: 'A10:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/390.html|https://cwe.mitre.org/data/definitions/252.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(void *p) { if (!p) {} }"
