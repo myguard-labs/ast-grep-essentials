@@ -13,6 +13,10 @@ valid:
     int f(struct range r) {
       return r.low == ZEND_LONG_MAX;
     }
+  - 'int f(struct r *r) { return r->max == ZEND_LONG_MAX; }'
+  - 'void f(struct r *r) { r->min = ZEND_LONG_MAX; scan(r); if (r->min == ZEND_LONG_MAX) { r->min = 0; } }'
+  - 'int f(struct r *r) { return r->min == LONG_MAX; }'
+  - 'int f(struct r *r) { return r->min < ZEND_LONG_MAX; }'
 invalid:
   - 'if (r.min == ZEND_LONG_MAX) { f(); }'
   - |-
@@ -31,3 +35,6 @@ invalid:
       int open = r.min == ZEND_LONG_MAX;
       return open;
     }
+  - 'int f(struct r *r) { return r->min == ZEND_LONG_MAX; }'
+  - 'int f(struct r *r) { return ZEND_LONG_MAX == r->min; }'
+  - 'int f(struct r r) { return r.min == ZEND_LONG_MIN && r.max == ZEND_LONG_MIN; }'
