@@ -4,24 +4,34 @@ id: c-openssl-logical-and-arithmetic-operand
 language: c
 severity: warning
 message: >-
-  Arithmetic expression used directly as an && operand; the condition tests
-  its truthiness rather than a comparison.
+  The right side of this && is a sum or difference, so it only tests that
+  the result is not 0. A comparison was probably forgotten, as in v >= 0 &&
+  v + 1 < max.
 note: >-
-  Single-file syntactic match on a logical_expression whose right operand is a
-  bare arithmetic binary_expression (+, -, *, /) with no comparison. Does not
-  resolve types, values, or whether the result is intentionally truth-tested.
+  Matches a && b + c and a && b - c as the value of a return or as the whole
+  condition of an if or while, but not of a do loop. b - c as a short form
+  of b != c is reported too. A sum in parentheses of its own is taken as
+  meant and skipped, and other operators such as % and & are not looked at.
 rule:
   kind: binary_expression
-  pattern: '$A && $L + $R'
-  inside:
-    kind: return_statement
+  all:
+    - any:
+        - pattern: '$A && $L + $R'
+        - pattern: '$A && $L - $R'
+    - any:
+        - inside:
+            kind: return_statement
+        - inside:
+            kind: parenthesized_expression
+            inside:
+              any:
+                - kind: return_statement
+                - kind: if_statement
+                - kind: while_statement
 metadata:
-  todo_cases:
-    - 'int f(int a, int b, int c) { return a && b - c; }'
-    - 'int g(int a, int b, int c) { return (a && b + c); }'
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
