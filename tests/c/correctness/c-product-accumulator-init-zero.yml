@@ -35,6 +35,14 @@ valid:
   - 'int f(int x) { int p = 1; if (x) { int p = 0; p += x; } p *= x; return p; }'
   - 'double f(double x) { double p = 0.5; p *= x; return p; }'
   - 'double f(double x) { double s = 0.0; s += x; return s; }'
+  - 'long f(const char *s) { long n = 0; while (*s) { n *= 10; n += *s++ - 48; } return n; }'
+  - 'long f(const char *s) { long n = 0; for (; *s; s++) { n *= 10; n |= *s; } return n; }'
+  - 'long f(long *a) { long p = 0; p = 1; p *= a[0]; return p; }'
+  - 'long f(long *a, int n) { long p = 0; if (n) { p = a[0]; } p *= a[1]; return p; }'
+  - 'int f(const char *s) { int v = 0; sscanf(s, "%d", &v); v *= 1000; return v; }'
+  - 'int f(int x) { int n = 0; do { n++; n *= x; } while (n < 100); return n; }'
+  - 'int f(int x) { int n = 0; do { n *= x; n++; } while (n < 100); return n; }'
+  - 'long f(long *a, int n) { long p = 0; p = 1, use(p *= a[n]); return p; }'
 invalid:
   - >-
     long f(long *a, int n) { long p = 0; int i; for (i = 0; i < n; i++) { p *=
@@ -68,3 +76,10 @@ invalid:
     { p *= a[i]; } return p; }
   - 'float f(float x) { float p = 0.0f; p *= x; return p; }'
   - 'long f(long x) { long p = 0L; p *= x; return p; }'
+  - 'long f(long *a, int n) { long p = 0; int i; for (i = 0; i < n; i++) { p *= a[i]; p = p % 97; } return p; }'
+  - 'long f(long *a, int n) { long p = 0; int i; for (i = 0; i < n; i++) { p *= a[i]; } p = 3; return p; }'
+  - 'void f(long *a, int n, int k) { while (k--) { long p = 0; for (int i = 0; i < n; i++) { p *= a[i]; } if (!p) { p = 7; } out(p); } }'
+  - |-
+    long g(long p) { p = 1; return p; }
+    long f(long x) { long p = 0; p *= x; return p; }
+  - 'long f(long x) { long p = 0; p /= 2; p *= x; return p; }'

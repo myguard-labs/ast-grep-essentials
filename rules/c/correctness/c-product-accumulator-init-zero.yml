@@ -4,11 +4,43 @@ id: c-product-accumulator-init-zero
 language: c
 severity: warning
 message: >-
-  A variable initialized to 0 appears in a later *= expression. If this is a
-  product accumulator, initialize it to 1 unless zero is intentional.
+  This variable starts at 0 and is then only multiplied, so it stays 0. If
+  it collects a product, start at 1.
 note: >-
-  Syntactic only; matches a later sibling statement containing the same name
-  with *= and does not check for reassignment in between.
+  Matches a declaration with the value 0 and a later *= on that name in
+  the same block. Skipped when the name gets another value before the *=
+  or in the same loop: by =, +=, -=, |=, ^=, ++ or --, or because its
+  address is taken. An assignment that uses the name itself, as in p = p %
+  m, does not count as another value. Declarations with more than one
+  variable are not matched. Not reported either: a reset to 0 in an outer
+  loop, a variable of the same name that was written in an earlier block,
+  and an *= in the else branch of an if that sets the value. A value
+  stored by a macro without &, or copied from a member with the same name,
+  is not seen as a write.
+utils:
+  write:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $V
+          - has:
+              field: operator
+              regex: '^([-+|^]?=)$'
+          - not:
+              has:
+                field: right
+                any:
+                  - pattern: $V
+                  - has:
+                      stopBy: end
+                      pattern: $V
+      - kind: update_expression
+        has:
+          field: argument
+          pattern: $V
+      - pattern: '&$V'
 rule:
   all:
     - pattern: '$T $V = $Z;'
@@ -17,13 +49,40 @@ rule:
         has:
           stopBy: end
           pattern: '$V *= $E'
+          not:
+            any:
+              # v = 0; for (...) { v *= 10; v += digit; }
+              - inside:
+                  stopBy:
+                    kind: function_definition
+                  any:
+                    - kind: for_statement
+                    - kind: while_statement
+                    - kind: do_statement
+                  has:
+                    stopBy: end
+                    matches: write
+                  not:
+                    has:
+                      stopBy: end
+                      pattern: '$T $V = $Z;'
+              # v = 1; v *= x;
+              - inside:
+                  stopBy:
+                    kind: function_definition
+                  follows:
+                    stopBy: end
+                    any:
+                      - matches: write
+                      - has:
+                          stopBy: end
+                          matches: write
+                  not:
+                    kind: function_definition
 metadata:
-  known_false_positives: >-
-    `long p = 0; p = 1; p *= a[0];` is reported although p is reassigned to 1
-    before the multiply
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
