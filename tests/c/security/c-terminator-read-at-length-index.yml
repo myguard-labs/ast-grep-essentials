@@ -3,7 +3,78 @@ valid:
   - 'void f(char *buf, size_t len) { if (buf[len - 1] == ''\0'') return; }'
   - "void f(char *buf, size_t len) { if (len > 0 && buf[len - 1] == '\\0') return; }"
   - "void f(char *buf, size_t len) { if (len > 0) { c = buf[len - 1]; } }"
-invalid:
   - 'void f(char *buf, size_t len) { if (buf[len] == ''\0'') return; }'
   - "void f(struct t *s, size_t len) { if (s->buf[len] == '\\0') return; }"
   - "int f(char *buf, size_t len) { return buf[len] == '\\0'; }"
+  - |-
+    void f(void) { char buf[len + 1]; if (buf[len] == '\0') return; }
+  - |-
+    void f(void) { char buf[len]; len = read(fd, buf, len - 1); if (buf[len] == '\0') return; }
+  - |-
+    void f(void) { char buf[len]; get(buf, &len); if (buf[len] == '\0') return; }
+  - |-
+    void f(void) { char buf[len]; while (len > 0) { len--; if (buf[len] == '\0') return; } }
+  - |-
+    void f(void) { char buf[len]; if (other[len] == '\0') return; }
+  - 'void f(void) { char buf[MAX]; if (buf[MAX - 1] != 0) return; }'
+  - |-
+    void f(int fd, int small) { if (small) { char buf[64]; read(fd, buf, sizeof(buf)); use(buf); } else { char buf[128] = {0}; read(fd, buf, sizeof(buf)); if (buf[64] == '\0') return; use(buf); } }
+  - |-
+    void f(int fd, size_t len) { char buf[len + 1]; memset(buf, 0, sizeof(buf)); read(fd, buf, len); while (len > 0) { len--; if (buf[len + 1] == '\0') return; } }
+  - |-
+    void f(int fd, size_t len) { char buf[len]; len = read(fd, buf, len - 1); if (buf[len] == '\0') return; }
+  - |-
+    void f(const char *s, size_t len) { char *buf = malloc(len + 1); strcpy(buf, s); if (buf[len] == '\0') return; }
+  - |-
+    int f(int fd) { char *opt = calloc(1, 64); if (!opt) return -1; read(fd, opt, 63); int r = opt[1] == '\0'; free(opt); return r; }
+  - |-
+    int f(size_t n) { char *opt = calloc(n, SLOT); fill(opt); return opt[n] == '\0'; }
+  - |-
+    int f(const char *s, size_t len) { char *buf = malloc(len); memcpy(buf, s, len); buf = realloc(buf, len + 1); buf[len] = s[len]; return buf[len] != '\0'; }
+  - |-
+    int f(size_t len) { char *buf = malloc(len); fill(buf, len); free(buf); buf = next(); return buf[len] == '\0'; }
+  - |-
+    int f(size_t len) { char *p = malloc(len); fill(p, len); p++; return p[len] == '\0'; }
+  - |-
+    int f(size_t len) { char *p = malloc(len); fill(p, len); grow(&p, len + 1); return p[len] == '\0'; }
+  - |-
+    void make_id(char id[ID_LEN]); int f(const char *id) { return strnlen(id, ID_LEN + 1) >= ID_LEN && id[ID_LEN] == '\0'; }
+  - |-
+    int f(int fd, size_t len) { char *buf; if ((buf = malloc(len)) != NULL) { len = read(fd, buf, len - 1); return buf[len] == '\0'; } return 0; }
+invalid:
+  - |-
+    void f(void) { char buf[len]; fill(buf); if (buf[len] == '\0') return; }
+  - |-
+    void f(void) { char buf[len]; fill(buf); if ('\0' == buf[len]) return; }
+  - 'void f(size_t len) { char buf[len]; fill(buf); ok = buf[len] == 0; }'
+  - 'void f(void) { char buf[len]; fill(buf); ok = 0 == buf[len]; }'
+  - 'void f(void) { char buf[MAX]; read(fd, buf, MAX); if (buf[MAX] != 0) return; }'
+  - |-
+    void f(void) { char a, buf[64]; read(fd, buf, 64); if (buf[64] != '\0') return; }
+  - 'void f(void) { char buf[MAX]; if (0 != buf[MAX]) return; }'
+  - |-
+    void f(void) { static char buf[MAX]; if ('\0' != buf[MAX]) return; }
+  - |-
+    void f(int fd) { size_t len; if (get_len(fd, &len) != 0) return; char buf[len]; read(fd, buf, len); if (buf[len] == '\0') return; use(buf); }
+  - |-
+    static char line[80]; int f(void) { return line[80] == '\0'; }
+  - 'void f(void) { char buf[MAX + 1]; fill(buf); if (buf[MAX + 1] != 0) return; }'
+  - |-
+    void f(size_t len) { char *buf = malloc(len); fill(buf, len); if (buf[len] == '\0') return; }
+  - |-
+    void f(size_t len) { char *buf; buf = (char *)xmalloc(len); fill(buf, len); if (buf[len] == '\0') return; }
+  - |-
+    int f(size_t n) { char *buf = calloc(n, 1); fill(buf, n); return buf[n] == '\0'; }
+  - |-
+    int f(size_t n) { char *buf = calloc(1, n); fill(buf, n); return buf[n] == '\0'; }
+  - 'int f(size_t n) { int *tab = calloc(n, sizeof(*tab)); fill(tab, n); return tab[n] == 0; }'
+  - |-
+    int f(size_t n) { char *buf = calloc(sizeof(char), n); fill(buf, n); return buf[n] == '\0'; }
+  - |-
+    int f(int fd, size_t len) { char *buf; if ((buf = malloc(len)) == NULL) return -1; read(fd, buf, len); return buf[len] == '\0'; }
+  - |-
+    int f(int fd, size_t len) { char *buf; if (!(buf = (char *)malloc(len))) return -1; read(fd, buf, len); return buf[len] == '\0'; }
+  - |-
+    int f(size_t len) { char *buf = malloc(len); fill(buf, len); int r = buf[len] == '\0'; free(buf); buf = NULL; return r; }
+  - |-
+    int f(int fd, size_t len) { char *buf; if ((buf = malloc(len)) != NULL) { read(fd, buf, len); return buf[len] == '\0'; } return 0; }
