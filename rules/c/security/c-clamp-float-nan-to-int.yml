@@ -4,25 +4,223 @@ id: c-clamp-float-nan-to-int
 language: c
 severity: warning
 message: >-
-  Nested ternary clamp is cast to a type; a NaN passes both comparisons and
-  reaches the cast.
+  NaN is neither above nor below any limit, so both tests are false, x
+  itself is chosen and NaN is converted to an integer. In C that is
+  undefined, and the result can be any number. Test isnan(x) first, or write
+  the limits so that NaN falls on one: x > 0 ? (x < 255 ? x : 255) : 0.
 note: >-
-  Matches a cast containing a conditional whose alternative holds another
-  conditional; it does not verify operand types, float literals, or that the
-  cast target is an integer type.
+  Reports (T)(x > max ? max : x < min ? min : x) with a cast to an integer
+  type, also when the clamped value is scaled or rounded with + - * / inside
+  the cast. A rounding function around the clamp and a scaled x as the last
+  choice are seen too. x must be declared as float or double in the
+  function, or be an element of such an array, or be compared with a number
+  with a decimal point or exponent. Silent when the function calls isnan,
+  isfinite or fpclassify on x or compares x with itself. A dereferenced
+  pointer *p compared only with whole numbers, and a rounding function
+  around the last choice, are missed. A clamp that is stored in a variable
+  first, and a conversion without a cast, are not reported.
+utils:
+  value-x:
+    any:
+      - kind: parenthesized_expression
+        has:
+          matches: value-x
+      - pattern: $X
+  compares-x:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^(<|>|<=|>=)$'
+          - any:
+              - has:
+                  field: left
+                  matches: value-x
+              - has:
+                  field: right
+                  matches: value-x
+      - kind: parenthesized_expression
+        has:
+          matches: compares-x
+  last-choice:
+    any:
+      - kind: conditional_expression
+        all:
+          - has:
+              field: alternative
+              matches: value-x
+          - has:
+              field: condition
+              matches: compares-x
+      # v <= 0.0f ? 0.0f : v * 255.0f
+      - kind: conditional_expression
+        all:
+          - has:
+              field: alternative
+              any:
+                - matches: scaled-x
+                - kind: parenthesized_expression
+                  has:
+                    matches: scaled-x
+          - has:
+              field: condition
+              matches: compares-x
+      - kind: parenthesized_expression
+        has:
+          matches: last-choice
+  scaled-x:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[-+*/]$'
+      - has:
+          stopBy:
+            kind: call_expression
+          any:
+            - kind: identifier
+            - kind: field_expression
+            - kind: subscript_expression
+          pattern: $X
+  clamp:
+    any:
+      - kind: conditional_expression
+        all:
+          - has:
+              field: alternative
+              matches: last-choice
+          - has:
+              field: condition
+              matches: compares-x
+      - kind: parenthesized_expression
+        has:
+          matches: clamp
+  # clamp * 255.0f + 0.5f, also in a rounding function
+  clamp-value:
+    any:
+      - matches: clamp
+      - kind: parenthesized_expression
+        has:
+          matches: clamp-value
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[-+*/]$'
+          - has:
+              matches: clamp-value
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^(std::)?(floor|ceil|trunc|l?l?round|l?l?rint|nearbyint)[fl]?$'
+          - has:
+              field: arguments
+              has:
+                matches: clamp-value
+  declares-float:
+    any:
+      - kind: parameter_declaration
+      - kind: declaration
+    has:
+      field: type
+      regex: '^((long )?double|float|g?(float|double)|float_t|double_t)$'
+  floating:
+    any:
+      # x > 1.0; a factor such as * 2.55f says nothing about x
+      - has:
+          stopBy: end
+          kind: number_literal
+          regex: '^-?([0-9]*[.][0-9]*([eE]|[fFlL]?$)|[0-9.]+[eE][+-]?[0-9])'
+          inside:
+            stopBy:
+              not:
+                any:
+                  - kind: unary_expression
+                  - kind: parenthesized_expression
+            kind: binary_expression
+            has:
+              field: operator
+              regex: '^[<>]=?$'
+      # float x; or T f(float x)
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: declares-float
+            has:
+              any:
+                - pattern: $X
+                - kind: init_declarator
+                  has:
+                    field: declarator
+                    pattern: $X
+      # float *a and x is a[i]
+      - all:
+          - has:
+              stopBy: end
+              kind: subscript_expression
+              pattern: $X
+              has:
+                field: argument
+                any:
+                  - kind: identifier
+                    pattern: $A
+                  - kind: subscript_expression
+                    has:
+                      field: argument
+                      pattern: $A
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: declares-float
+                has:
+                  stopBy: end
+                  any:
+                    - kind: pointer_declarator
+                    - kind: array_declarator
+                  has:
+                    field: declarator
+                    pattern: $A
 rule:
   kind: cast_expression
-  has:
-    stopBy: end
-    kind: conditional_expression
-    has:
-      field: alternative
-      stopBy: end
-      kind: conditional_expression
+  all:
+    - has:
+        field: type
+        not:
+          regex: '(?i)float|double|clampf|^real|^f(16|32|64)$|void|[*]'
+    - has:
+        field: value
+        matches: clamp-value
+    - matches: floating
+    # isnan(x), isfinite(x) or x != x
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            any:
+              - kind: call_expression
+                all:
+                  - has:
+                      field: function
+                      regex: '(?i)(isnan|isfinite|isnormal|is_nan|is_finite|fpclassify)'
+                  - has:
+                      field: arguments
+                      has:
+                        stopBy: end
+                        pattern: $X
+              - pattern: $X != $X
+              - pattern: $X == $X
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

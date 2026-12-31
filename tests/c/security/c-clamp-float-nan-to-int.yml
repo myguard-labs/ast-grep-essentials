@@ -7,6 +7,23 @@ valid:
   - "int f(int a, int b) { return (int)(a ? (b ? 1 : 2) : 3); }"
   - "int f(float x) { return (int)fminf(fmaxf(x, 0.0f), 255.0f); }"
   - "int f(int a) { return (int)(a ? 1 : 2); }"
+  - 'unsigned char p(int pct) { return (unsigned char)((pct > 100 ? 100 : pct < 0 ? 0 : pct) * 2.55f); }'
+  - 'unsigned char p(int pct) { return (unsigned char)(pct > 100 ? 255 : pct < 0 ? 0 : pct * 2.55f); }'
+  - 'CGFloat u(double v) { return (CGFloat)(v > 1.0 ? 1.0 : v < 0.0 ? 0.0 : v); }'
+  - 'int f(int n) { return (int)(sizeof(x) > 4 ? n : n < 0 ? 0 : n); }'
+  - 'int f(int n) { double half = n * 0.5; g(half); return (short)(n > 255 ? 255 : n < 0 ? 0 : n); }'
+  - 'int f(double d, int *a, int i) { return (short)(a[i] > 255 ? 255 : a[i] < 0 ? 0 : a[i]); }'
+  - 'int f(int n) { return (short)(n > 255 ? 255 : n < 0 ? 0 : n); }'
+  - 'int f(double d) { return (int)(d > 0.0 ? (d < 9.0 ? d : 9.0) : 0.0); }'
+  - 'int f(double d) { if (isnan(d)) return 0; return (int)(d < 0 ? 0 : (d > 9 ? 9 : d)); }'
+  - 'float f(double d) { return (float)(d < 0 ? 0 : (d > 9 ? 9 : d)); }'
+  - 'int f(int len) { return (uint16_t)(len == 1 ? A : len == 2 ? B : C); }'
+  - 'int f(double d) { if (isnan(d)) return 0; return (int)(d < 0 ? 0 : (d > 9 ? 9 : d)); }'
+  - 'int f(double d) { if (!isfinite((d))) return 0; return (int)(d > 9.0 ? 9.0 : d < 0.0 ? 0.0 : d); }'
+  - 'int f(double d) { if (d != d) return 0; return (int)(d < 0 ? 0 : (d > 9 ? 9 : d)); }'
+  - 'int f(double d) { if (d == d) return (int)(d < 0 ? 0 : (d > 9 ? 9 : d)); return 0; }'
+  - |-
+    void f(void) { puts("(int)(x > 1.0 ? 1.0 : x < 0.0 ? 0.0 : x)"); /* float or double x: (int)(x > 1.0 ? 1.0 : x < 0.0 ? 0.0 : x), no isnan(x) or isfinite(x), void */ }
 invalid:
   - >-
     static int f(float x) { return (int)((x > 255.0f) ? 255.0f : ((x < 0.0f) ?
@@ -15,3 +32,18 @@ invalid:
   - "long f(double d) { return (long)(d < 0 ? 0 : (d > 9 ? 9 : d)); }"
   - "void f(float x, unsigned char *o) { *o = (unsigned char)(x > 255.0f ? 255.0f : (x < 0.0f ? 0.0f : x)); }"
   - "int f(double d) { int v = (int)(d > 1e9 ? 1e9 : (d < -1e9 ? -1e9 : d)); return v; }"
+  - 'unsigned char q(float x) { return (unsigned char)floorf((x > 1.0f ? 1.0f : x < 0.0f ? 0.0f : x) * 255.0f + 0.5f); }'
+  - 'int q(double x) { return (int)round(x > 9 ? 9 : x < 0 ? 0 : x); }'
+  - 'int q(double x) { return (int)rint((x > 9 ? 9 : x < 0 ? 0 : x)); }'
+  - 'unsigned char b(float v) { return (unsigned char)(v >= 1.0f ? 255.0f : v <= 0.0f ? 0.0f : v * 255.0f); }'
+  - 'unsigned char b(float v) { return (unsigned char)(v >= 1 ? 255 : (v <= 0 ? 0 : (255 * v + 0.5f))); }'
+  - 'void s(float px[][3], unsigned char *o, int i, int c) { o[c] = (unsigned char)(px[i][c] > 255 ? 255 : px[i][c] < 0 ? 0 : px[i][c]); }'
+  - 'int f(struct s *s) { return (int)(s->v < -1.0f ? -1.0f : s->v > 1 ? 1 : s->v); }'
+  - 'int f(float x) { return (int)((x > 255.0f) ? 255.0f : ((x < 0.0f) ? 0.0f : x)); }'
+  - 'void f(struct s *s) { s->o = (uint8_t)(s->v > 1.0 ? 1.0 : s->v < 0.0 ? 0.0 : s->v); }'
+  - 'unsigned char f(float x) { return (unsigned char)((x > 1.0f ? 1.0f : x < 0.0f ? 0.0f : x) * 255.0f + 0.5f); }'
+  - 'void f(const float *src, unsigned char *dst, int i) { dst[i] = (unsigned char)(src[i] > 255 ? 255 : src[i] < 0 ? 0 : src[i]); }'
+  - 'int f(float v) { return (int)((v) > 255 ? 255 : (v) < 0 ? 0 : (v)); }'
+  - 'int f(void) { double w[4]; int k = 0; fill(w); return (int)(w[k] > 255 ? 255 : w[k] < 0 ? 0 : w[k]); }'
+  - 'int f(double d) { return (int)(9 < d ? 9 : 0 > d ? 0 : d); }'
+  - 'int f(struct s *s) { return (int)(s->v > 1e9 ? 1e9 : s->v < 0 ? 0 : s->v); }'
