@@ -32,6 +32,13 @@ valid:
   - >-
     PHP_FUNCTION(f) { if (ZEND_NUM_ARGS()) { WRONG_PARAM_COUNT; RETURN_FALSE; }
     RETURN_TRUE; }
+  - |-
+    PHP_FUNCTION(f) { zval *z = NULL; if (zend_parse_parameters(ZEND_NUM_ARGS(), "|z", &z) == FAILURE) { RETURN_THROWS(); } if (ZEND_NUM_ARGS() < 1) { RETURN_FALSE; } RETURN_COPY(z); }
+  - 'void f(void) { if (ZEND_NUM_ARGS() == 1) { RETURN_FALSE; } }'
+  - |-
+    /* if (ZEND_NUM_ARGS()) { RETURN_FALSE; } */
+    int x;
+  - 'void f(void) { if (ready()) { RETURN_FALSE; } }'
 invalid:
   - "if (ZEND_NUM_ARGS()) {\n\t\tRETURN_FALSE;\n\t}"
   - |-
@@ -63,3 +70,11 @@ invalid:
     }
   - 'PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() != 0) { RETURN_FALSE; } }'
   - 'PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() > 0) { RETURN_FALSE; } RETURN_TRUE; }'
+  - |-
+    PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() != 0) {
+      // no arguments
+      RETURN_FALSE; /* * */
+    } }
+  - 'PHP_FUNCTION(f) { if (zend_parse_parameters(0, "") == FAILURE) return; if (ZEND_NUM_ARGS() != 0) { RETURN_FALSE; } }'
+  - 'PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() != 2) RETURN_FALSE; }'
+  - 'PHP_FUNCTION(f) { if (ZEND_NUM_ARGS() < 1) { RETURN_FALSE; } }'
