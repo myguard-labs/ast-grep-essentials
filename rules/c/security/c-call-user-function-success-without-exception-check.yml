@@ -4,18 +4,181 @@ id: c-call-user-function-success-without-exception-check
 language: c
 severity: warning
 message: >-
-  The result of call_user_function_ex is compared only against SUCCESS in this
-  if condition; also check EG(exception).
+  The PHP engine reports SUCCESS for a call to a user function even when
+  that function threw an exception. The return value is then not set, and
+  the code goes on with it. Also test EG(exception), or that the return
+  value is not IS_UNDEF.
 note: >-
-  Syntactic single-condition check only. It matches the literal if-condition
-  shape and does not prove that EG(exception) is unchecked elsewhere in the
-  function, nor resolve types, aliases, or control flow.
+  Reports if (r == SUCCESS) where r is the result of call_user_function,
+  call_user_function_ex, zend_call_function or zend_fcall_info_call, called
+  in the condition or stored before it, also in the branches of an earlier
+  if. The comparison can be part of a longer condition. Silent when the
+  function mentions EG(exception), IS_UNDEF, Z_ISUNDEF or
+  zend_clear_exception anywhere, and when the if statement itself asks for a
+  type with Z_TYPE. != FAILURE and a call without a test are not reported.
+utils:
+  user-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(_?call_user_function(_ex|_impl)?|zend_call_function(_ex)?|zend_fcall_info_call)$'
+  # f(..) or (r = f(..))
+  call-value:
+    any:
+      - matches: user-call
+      - kind: parenthesized_expression
+        has:
+          any:
+            - matches: user-call
+            - kind: assignment_expression
+              has:
+                field: right
+                matches: user-call
+  # r = f(..); or T r = f(..);
+  sets-result:
+    any:
+      - kind: expression_statement
+        has:
+          kind: assignment_expression
+          has:
+            field: left
+            pattern: $RES
+      - kind: declaration
+        has:
+          kind: init_declarator
+          has:
+            field: declarator
+            pattern: $RES
+  result-of-call:
+    all:
+      - matches: sets-result
+      - any:
+          - has:
+              kind: assignment_expression
+              has:
+                field: right
+                matches: user-call
+          - has:
+              kind: init_declarator
+              has:
+                field: value
+                matches: user-call
+  sees-exception:
+    any:
+      - kind: identifier
+        regex: '^(Z_ISUNDEF(_P)?|IS_UNDEF|zend_clear_exception)$'
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^EG$'
+          - has:
+              field: arguments
+              regex: '^\(\s*exception\s*\)$'
+  # The type of the return value is asked for: IS_UNDEF is then not taken for a value.
+  asks-type:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^Z_TYPE(_P|_INFO|_INFO_P)?$'
+  tests-success:
+    kind: if_statement
+    has:
+      field: condition
+      regex: '==\s*SUCCESS\b|\bSUCCESS\s*=='
+  # The call is the last statement at its level that sets the result before the test.
+  last-call:
+    all:
+      - any:
+          - matches: result-of-call
+          # if (obj) r = f(..); else r = f(..);
+          - kind: if_statement
+            has:
+              stopBy: end
+              matches: result-of-call
+      - not:
+          precedes:
+            stopBy:
+              matches: tests-success
+            all:
+              - matches: sets-result
+              - not:
+                  matches: result-of-call
 rule:
-  pattern: 'if ($RES == SUCCESS) { $$$BODY }'
+  kind: if_statement
+  all:
+    - any:
+        - has:
+            field: condition
+            has:
+              stopBy: end
+              kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^==$'
+                - has:
+                    regex: '^SUCCESS$'
+                - has:
+                    matches: call-value
+        - all:
+            - has:
+                field: condition
+                has:
+                  stopBy: end
+                  kind: binary_expression
+                  all:
+                    - has:
+                        field: operator
+                        regex: '^==$'
+                    - any:
+                        - all:
+                            - has:
+                                field: left
+                                pattern: $RES
+                            - has:
+                                field: right
+                                regex: '^SUCCESS$'
+                        - all:
+                            - has:
+                                field: right
+                                pattern: $RES
+                            - has:
+                                field: left
+                                regex: '^SUCCESS$'
+            - any:
+                - follows:
+                    stopBy: end
+                    matches: last-call
+                - all:
+                    - not:
+                        follows:
+                          stopBy: end
+                          matches: sets-result
+                    - inside:
+                        stopBy:
+                          kind: function_definition
+                        follows:
+                          stopBy: end
+                          matches: last-call
+    - not:
+        has:
+          stopBy: end
+          any:
+            - matches: asks-type
+            - matches: sees-exception
+    # The exception is looked at somewhere in the function.
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: sees-exception
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
