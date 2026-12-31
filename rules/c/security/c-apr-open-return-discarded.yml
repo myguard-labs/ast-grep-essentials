@@ -4,17 +4,35 @@ id: c-apr-open-return-discarded
 language: c
 severity: warning
 message: >-
-  The status returned by ap_open is discarded; compare it with APR_SUCCESS
-  instead of testing the handle.
+  The status returned by this APR open, create or accept call is thrown
+  away. When it fails, the handle may be left unset, so a later test of the
+  handle does not show the failure and using it can crash. Store the status
+  and compare it with APR_SUCCESS.
 note: >-
-  Matches a bare ap_open call statement syntactically; does not check whether
-  the handle is later tested or resolve aliases.
+  Reports ap_open, apr_open, apr_file_open, apr_file_mktemp, apr_dir_open,
+  apr_socket_create and apr_socket_accept when the call is a statement of
+  its own, also behind a (void) cast. A status that is stored, returned or
+  tested in an expression is not reported, and the rule does not check what
+  happens to a stored one. The calls for the standard streams, such as
+  apr_file_open_stderr, are left out.
 rule:
-  pattern: 'ap_open($$$ARGS);'
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(ap_open|apr_open|apr_file_open|apr_file_mktemp|apr_dir_open|apr_socket_create|apr_socket_accept)$'
+  inside:
+    any:
+      - kind: expression_statement
+      - kind: cast_expression
+        has:
+          field: type
+          regex: '^void$'
+        inside:
+          kind: expression_statement
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

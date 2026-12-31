@@ -7,6 +7,11 @@ valid:
     }
   - 'if (ap_open(&f, name, flags, perm, p) != APR_SUCCESS) { return; }'
   - 'int g(void) { return ap_open(&f, name, flags, perm, p); }'
+  - 'void g(void) { rv = apr_file_open(&f, name, flags, perm, p); if (rv != APR_SUCCESS) return; }'
+  - 'void g(void) { apr_file_open_stderr(&err, p); }'
+  - 'void g(void) { apr_file_close(f); }'
+  - 'void g(void) { /* apr_file_open(&f, name, flags, perm, p); */ log("apr_file_open(&f);"); }'
+  - 'void g(void) { while (apr_socket_accept(&s, l, p) == APR_SUCCESS) { use(s); } }'
 invalid:
   - |-
     ap_open(&tempfile, ap_lock_fname, APR_WRITE, APR_UREAD|APR_UWRITE, p);
@@ -15,3 +20,10 @@ invalid:
     }
   - 'void g(void) { ap_open(&f, name, flags, perm, p); }'
   - 'void g(void) { if (x) { ap_open(&f, name, 0, 0, p); } }'
+  - 'void g(void) { apr_file_open(&f, name, flags, perm, p); if (!f) return; }'
+  - 'void g(void) { (void)apr_file_open(&f, name, flags, perm, p); }'
+  - 'void g(void) { apr_open(&f, name, flags, perm, p); }'
+  - 'void g(void) { apr_file_mktemp(&f, tmpl, 0, p); }'
+  - 'void g(void) { apr_dir_open(&d, name, p); }'
+  - 'void g(void) { apr_socket_create(&s, APR_INET, SOCK_STREAM, 0, p); apr_socket_bind(s, a); }'
+  - 'void g(void) { apr_socket_accept(&s, l, p); }'
