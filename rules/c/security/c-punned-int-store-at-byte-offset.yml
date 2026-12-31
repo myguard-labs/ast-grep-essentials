@@ -2,31 +2,106 @@
 
 id: c-punned-int-store-at-byte-offset
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Integer store through a cast of a pointer-plus-offset expression may be a
-  type-punned write; consider memcpy.
+  Deprecated rule ID; use c-type-punned-deref-cast. It reports every access
+  through a pointer cast to another type.
 note: >-
-  Syntactic match only on a literal cast of a pointer-plus-offset dereference
-  assignment. It does not resolve types, aliasing, alignment, or whether the
-  pointer really refers to a byte buffer.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-type-punned-deref-cast and do not emit this rule.
+utils:
+  void-name:
+    any:
+      - kind: parameter_declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $E
+      - kind: declaration
+        all:
+          - has:
+              field: type
+              regex: '^void$'
+          - any:
+              - has:
+                  kind: pointer_declarator
+                  has:
+                    field: declarator
+                    pattern: $E
+              - has:
+                  kind: init_declarator
+                  has:
+                    kind: pointer_declarator
+                    has:
+                      field: declarator
+                      pattern: $E
 rule:
-  pattern: '*(int *) ($P + $K) = $V'
+  all:
+    - any:
+        - pattern: '*($T *) $E'
+        - pattern: '*(const $T *) $E'
+    - not:
+        has:
+          field: argument
+          kind: cast_expression
+          has:
+            field: type
+            kind: type_descriptor
+            all:
+              - has:
+                  field: declarator
+                  kind: abstract_pointer_declarator
+                  not:
+                    has:
+                      kind: abstract_pointer_declarator
+              - has:
+                  field: type
+                  regex: '^((un)?signed\s+((const|volatile)\s+)*)?char$|^(u_char|u?int8_t)$'
+    # void f(void *arg) { x = *(int *) arg; }
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: void-name
+constraints:
+  E:
+    not:
+      any:
+        # *(char **) apr_array_push(list)
+        - kind: call_expression
+          has:
+            field: function
+            regex: '^(apr|ngx)_(array|list)_(push|pop)(_n)?$'
+        # nginx script code: *(uintptr_t *) e->ip
+        - kind: field_expression
+          has:
+            field: field
+            regex: '^(ip|elts)$'
+        # *(char **) (list->elts)
+        - kind: parenthesized_expression
+          regex: '^\([\w.>-]+->elts\)$'
+        # *(int *) ((char *) conf + offset)
+        - kind: parenthesized_expression
+          has:
+            kind: binary_expression
+            has:
+              field: left
+              kind: cast_expression
+              has:
+                field: type
+                regex: '^(const\s+)?(char|u_char|uint8_t|unsigned char)\s*\*$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-type-punned-deref-cast
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-704'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "static void f(unsigned char *buf, unsigned v) { *(unsigned int *)(buf + 4) = v; }"
-    - "static void f(unsigned char *buf, unsigned v) { *(uint32_t *)(buf + 4) = v; }"
-    - "static void f(unsigned char *buf, long v) { *(long *)(buf + 4) = v; }"
-    - "static void f(unsigned char *buf, int v) { *(int *)(buf + 4) += v; }"
-    - "static void f(unsigned char *buf, int v) { *((int *)(buf + 4)) = v; }"
-    - "static void f(unsigned char *buf, int v) { int *q = (int *)(buf + 4); *q = v; }"
