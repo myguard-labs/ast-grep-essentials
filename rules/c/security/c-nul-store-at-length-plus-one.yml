@@ -4,18 +4,133 @@ id: c-nul-store-at-length-plus-one
 language: c
 severity: warning
 message: >-
-  Assignment of a NUL terminator at index expr + 1; verify the buffer has room
-  for that index.
+  This statement ends the string one position after the length, so the byte
+  at the length itself is never set. The string then contains one stray
+  byte, and the write is past the end if the buffer has room for the length
+  plus one. Write the NUL at the length.
 note: >-
-  Purely syntactic match on an assignment of '\0' to a subscript of the form
-  buf[expr + 1]. It does not check buffer size, whether a read call filled the
-  buffer, or whether the buffer is intentionally sized n + 1.
+  Reports buf[n + 1] = '\0' as a statement. It stays silent when the
+  function also stores something in buf[n] outside a finished copy loop,
+  stores another value in buf[n + 1], compares buf[n], counts n down, copies
+  to buf + 1, or passes n + 2 to a call or n + 1 to a call that is not an
+  allocator, because n is then the index of the last character or the extra
+  position is used on purpose. malloc(n + 1) does not silence it, as the
+  write is then past the end. For buf[a + b + 1] a store in buf[a], such as
+  a path separator, counts too. An index of an upper-case constant plus one
+  and a store of a plain 0 are not reported. It does not check the size of
+  the buffer.
+utils:
+  copy-loop:
+    any:
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+    has:
+      stopBy: end
+      any:
+        - pattern: '$N++'
+        - pattern: '++$N'
+        - pattern: '$N += 1'
+    not:
+      has:
+        stopBy: end
+        any:
+          - kind: break_statement
+          - kind: goto_statement
+  stores-at-length:
+    kind: assignment_expression
+    has:
+      field: left
+      any:
+        - pattern: '$BUF[$N]'
+        - pattern: '$BUF[($N)]'
+constraints:
+  'N':
+    not:
+      regex: '^[A-Z][A-Z0-9_]*$'
 rule:
-  pattern: '$BUF[$N + 1] = ''\0'';'
+  pattern: "$BUF[$N + 1] = '\\0';"
+  not:
+    any:
+      - follows:
+          stopBy: end
+          kind: expression_statement
+          has:
+            kind: assignment_expression
+            has:
+              field: left
+              pattern: '$BUF[$N]'
+      - all:
+          - any:
+              - pattern: '$BUF[$A + $B + 1] = $_;'
+              - pattern: '$BUF[($A) + 1] = $_;'
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                kind: assignment_expression
+                has:
+                  field: left
+                  pattern: '$BUF[$A]'
+      - inside:
+          stopBy: end
+          matches: copy-loop
+          has:
+            stopBy: end
+            matches: stores-at-length
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            any:
+              - all:
+                  - matches: stores-at-length
+                  - not:
+                      inside:
+                        stopBy: end
+                        matches: copy-loop
+              - all:
+                  - pattern: '$BUF[$N + 1] = $_'
+                  - not:
+                      has:
+                        field: right
+                        regex: "^(0|'.0')$"
+              - pattern: '$BUF[$N] == $_'
+              - pattern: '$BUF[$N] != $_'
+              - pattern: '--$N'
+              - pattern: '$N--'
+              - kind: argument_list
+                has:
+                  pattern: $N + 2
+              - kind: call_expression
+                all:
+                  - has:
+                      field: function
+                      not:
+                        regex: '(?i)(alloc|_new|new_|strndup)'
+                  - has:
+                      field: arguments
+                      has:
+                        any:
+                          - pattern: $N + 1
+                          - pattern: ($N) + 1
+              - kind: call_expression
+                all:
+                  - has:
+                      field: function
+                      regex: '(?i)(cpy|move|copy|read|recv)'
+                  - has:
+                      field: arguments
+                      has:
+                        any:
+                          - pattern: $BUF + 1
+                          - pattern: '&$BUF[1]'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

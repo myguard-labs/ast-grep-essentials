@@ -3,7 +3,70 @@ valid:
   - 'recv_buf[retval] = ''\0'';'
   - 'void f(void) { recv_buf[retval - 1] = ''\0''; }'
   - 'void f(void) { recv_buf[retval] = ''x''; }'
+  - |-
+    void f(void) { buf[n] = '/'; buf[n + 1] = '\0'; }
+  - 'void f(void) { buf[n + 1] = ''\0''; buf[n] = 0; }'
+  - |-
+    void f(void) { buf[(n)] = '/'; buf[n + 1] = '\0'; }
+  - 'void f(void) { for (n = 0; n < 4; n++) { buf[n + 1] = q[n]; } buf[n + 1] = ''\0''; }'
+  - 'void f(void) { memcpy(buf, p, n + 1); buf[n + 1] = ''\0''; }'
+  - 'void f(void) { char *buf = malloc(n + 2); buf[n + 1] = ''\0''; }'
+  - 'void f(void) { path[MAX_PATH + 1] = ''\0''; }'
+  - 'void f(void) { memcpy(buf, p, (e - p) + 1); buf[e - p + 1] = ''\0''; }'
+  - |-
+    void f(void) { n = strlen(s) - 1; while (isspace(s[n]) && n > 0) --n; s[n + 1] = '\0'; }
+  - |-
+    void f(void) { while (n > 0 && isspace(s[n])) { n--; } s[n + 1] = '\0'; }
+  - 'void f(void) { if (buf[i] == 10) { buf[i + 1] = ''\0''; } }'
+  - 'void f(void) { while (buf[i] != 10) { i++; } buf[i + 1] = ''\0''; }'
+  - |-
+    void f(void) { path[a] = '/'; memcpy(path + a + 1, name, b); path[a + b + 1] = '\0'; }
+  - |-
+    void f(void) { tmp[i % 16] = c; tmp[(i % 16) + 1] = '\0'; }
+  - 'void f(void) { px[i * 3 + 1] = 0; }'
+  - |-
+    buf[end] = ' ';
+    buf[end + 1] = '\0';
+  - |-
+    void make_abs(char *buf, const char *name, size_t n) { buf[0] = '/'; memcpy(buf + 1, name, n); buf[n + 1] = '\0'; }
+  - |-
+    void make_abs(char *buf, const char *name, size_t n) { buf[0] = '/'; memcpy(&buf[1], name, n); buf[n + 1] = '\0'; }
+  - 'void push_level(struct parser *p) { p->child_count[p->depth + 1] = 0; p->depth++; }'
+  - |-
+    void line(char *buf, FILE *in) { int i; for (i = 0; i < 80; i++) { buf[i] = getc(in); if (buf[i] == '\n') break; } buf[i + 1] = '\0'; }
+  - |-
+    void line(char *buf, FILE *in) { int i; for (i = 0; i < 80; i++) { int c = getc(in); buf[i] = c; if (c == '\n') goto done; } done: buf[i + 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s, size_t n) { size_t i; for (i = 0; i < n; i++) { if (s[i]) { buf[i] = s[i]; } buf[i + 1] = '\0'; } }
+  - |-
+    char *f(const char *s, size_t n) { char *buf = malloc(n + 2); fill(buf, s, n); buf[n + 1] = '\0'; return buf; }
 invalid:
   - 'recv_buf[retval + 1] = ''\0'';'
   - 'void f(void) { recv_buf[retval+1]=''\0''; }'
   - 'void f(void) { recv_buf[ retval /* len */ + 1 ] = ''\0''; }'
+  - 'void f(void) { n = read(fd, buf, sizeof(buf)); buf[n + 1] = ''\0''; }'
+  - |-
+    void f(void) { n = recv(s, buf, 64, 0); buf[n + 1] = '\0'; puts(buf); }
+  - 'void f(void) { s->buf[s->len + 1] = ''\0''; }'
+  - 'void f(void) { buf[strlen(buf) + 1] = ''\0''; }'
+  - |-
+    void f(void) { other[n] = '/'; buf[n + 1] = '\0'; }
+  - |-
+    void f(void) { memcpy(buf + a, s, b); buf[a + b + 1] = '\0'; }
+  - |-
+    void f(void) { memcpy(buf, s, n * 2); buf[n * 2 + 1] = '\0'; }
+  - |-
+    void f(void) { memcpy(buf, s, n); buf[n + 1] = '\0'; }
+  - |-
+    void f(void) { if (other[n] == 0) m--; buf[n + 1] = '\0'; }
+  - 'void f(void) { buf[(n) + 1] = ''\0''; }'
+  - |-
+    char *dup_n(const char *s, size_t n) { char *buf = malloc(n + 1); if (!buf) return NULL; memcpy(buf, s, n); buf[n + 1] = '\0'; return buf; }
+  - |-
+    void copy(char *dst, const char *src, size_t n) { size_t i; for (i = 0; i < n; i++) { dst[i] = src[i]; } dst[i + 1] = '\0'; }
+  - |-
+    void copy(char *dst, const char *src) { size_t i = 0; while (src[i]) { dst[i] = src[i]; ++i; } dst[i + 1] = '\0'; }
+  - |-
+    void copy(char *dst, const char *src) { size_t i = 0; do { dst[i] = src[i]; i += 1; } while (src[i]); dst[i + 1] = '\0'; }
+  - |-
+    void fill(char *pkt, const char *body, size_t n) { memcpy(pkt + HDR_LEN, body, n); pkt[HDR_LEN + n + 1] = '\0'; }
