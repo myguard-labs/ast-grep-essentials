@@ -24,6 +24,11 @@ valid:
         return c;
       }
     }
+  - 'int g(int c, int mode) { if (mode) { return c; } else { if (c < 0x10000) { c &= 0xFFFF; return c; } } return 0; }'
+  - 'void f(unsigned c, unsigned short *o) { if (!(c < 0x10000)) { c -= 0x10000; o[0] = 0xD800 | (c >> 10); } else { c &= 0xFFFF; o[0] = c; } }'
+  - 'unsigned f(unsigned len, unsigned crc) { if (len < 0x10000) { crc += len; } else { crc += len >> 16; crc &= 0xFFFF; } return crc; }'
+  - |-
+    void f(unsigned c, unsigned short *o) { if (c < 0x10000) { o[0] = c; } else { c -= 0x10000; o[0] = 0xD800 | (c >> 10); c &= 0x3FF; o[1] = 0xDC00 | c; } }
 invalid:
   - >-
     int g(int c) { if (c < 0x10000) { return c; } else { c &= 0xFFFF; return c;
@@ -51,3 +56,8 @@ invalid:
         return c;
       }
     }
+  - |-
+    void f(unsigned c, unsigned short *o) { if (c < 0xD800 || (c > 0xDFFF && c < 0x10000)) { o[0] = c; } else { c &= 0xFFFF; o[0] = 0xD800 | (c >> 10); } }
+  - |-
+    int f(unsigned c, unsigned short *o) { if (c < 0x10000) { return 1; } else if (c < 0x110000 && !o) { return 2; } else { c &= 0xFFFF; o[0] = 0xD800 | (c >> 10); } return 2; }
+  - 'int g(int c) { if (c <= 0xFFFF) { return c; } else { c &= 0xffff; return c; } }'
