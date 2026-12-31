@@ -4,54 +4,35 @@ id: c-alloca-vla
 language: c
 severity: warning
 message: >-
-  alloca() or variable-length array (VLA) — stack overflow / stack clash if the
-  size is non-constant and attacker-influenced, and no failure path (alloca
-  can't report OOM, VLAs have no error path). Use a heap allocation (in nginx:
-  ngx_pnalloc from the request pool) with a bounded size. For VLAs, use
-  fixed-size arrays, or allocate on the heap.
+  alloca() and variable-length arrays take their memory from the stack, and
+  the stack does not report failure. A size that is too large, or that an
+  attacker controls, overflows it or jumps over its guard page. Check the
+  size against a small limit first, or allocate on the heap and test the
+  result. A call with a small constant size is harmless.
 note: >-
-  Dismiss if the size is a small compile-time constant. The VLA arm is a
-  naming heuristic, not a constant-expression analysis: a bare identifier not
-  starting with an uppercase letter or underscore (e.g. `buf[n]`, `buf[len]`)
-  is matched; so is an expression containing such an identifier in a binary
-  operation (e.g. `buf[len + 1]`, `buf[n * 2]`), a function call (e.g.
-  `buf[get_len()]`), or field access (e.g. `buf[h->len]`). A size built only from `sizeof` or from
-  uppercase-letter identifiers is treated as fixed-size, and the same
-  uppercase exemption applies to the callee of a call size and to the object of
-  a field-access size, so the conventional fixed-size macros `buf[ARRAY_SIZE(x)]`
-  and `buf[CFG.MAX]` are skipped. The callee exemption also allowlists the
-  conventional lowercase count spellings `countof`, `nitems`, `nelems`, and
-  `lengthof`, so `buf[countof(z)]` is skipped the same way, through the same
-  parenthesized/unary wrappers as the uppercase exemption. This lowercase
-  allowlist covers a direct call callee only -- the function name itself, or
-  the method name of a field-access callee -- and does not extend to the
-  object of a field-access callee or to a bare field-access size, so an
-  object merely named `countof` still reports, e.g. `buf[countof.get_len()]`.
-  The exemption is per identifier, not per
-  size: within an arithmetic size each lowercase identifier is skipped only
-  when it sits inside `sizeof` or inside a call whose callee is uppercase. So
-  `buf[ARRAY_SIZE(x) - 1]` is skipped because its only lowercase identifier is
-  the macro argument, while `buf[ARRAY_SIZE(x) - n]` still reports on `n`,
-  which is correct -- that size really is variable-length. That is a naming/shape heuristic, not constant-expression analysis --
-  a lowercase macro or lowercase `static const` used as or inside a size --
-  other than the four allowlisted spellings above -- still reports as a false
-  positive. A parenthesized size and a unary size are
-  unwrapped before the four shapes are checked, so `buf[(len + 1)]` and
-  `buf[-n]` report exactly like their unwrapped form. A field-access or a
-  call size may itself nest a field access in its object or callee slot, so
-  `buf[a->b->len]` and `buf[ops->get_len()]` report the same as `buf[h->len]`
-  and `buf[get_len()]`; the uppercase exemption still applies to the whole
-  nested chain, so `buf[CFG.SUB.MAX]` stays skipped. Parameter declarators such as
-  `void f(int n, char buf[n])` are excluded because they decay to a pointer
-  and allocate nothing. A multidimensional VLA nests one array declarator per
-  dimension, so each variable dimension reports separately: `int m[rows][cols]`
-  raises two findings for one declaration.
+  Reports every call of alloca, __builtin_alloca and _alloca, also with a
+  constant size, and an array declared inside a function whose size contains
+  a variable-looking name, a member or a call, for example buf[n], buf[len +
+  1], buf[h->len] or buf[get_len()]. In int m[rows][cols] each dimension is
+  reported. It does not look for an earlier test of the size, so dismiss a
+  size that is limited before the declaration. Names are judged by their
+  spelling. A name that starts with an upper-case letter or underscore, or
+  with k and a capital, or that ends in an upper-case word such as
+  crypto_box_KEYBYTES, counts as a constant. So do sizeof, a call to an
+  upper-case macro such as ARRAY_SIZE(x), and countof, nitems, nelems and
+  lengthof. An enum constant or macro in lower case is still reported, and
+  so is a typedef of an array type inside a function, which takes no space
+  itself. _malloca is not reported, because it takes large blocks from the
+  heap and returns NULL on failure. Parameters, struct members, static or
+  extern arrays, arrays outside a function, arrays with a non-empty
+  initializer and pointers to arrays are not reported, because they cannot
+  be variable-length arrays or take no stack space for the elements.
 rule:
   any:
     - kind: call_expression
       has:
         field: function
-        regex: ^(alloca|__builtin_alloca|_alloca|_malloca)$
+        regex: ^(alloca|__builtin_alloca|_alloca)$
     - kind: array_declarator
       all:
         - has:
@@ -60,7 +41,7 @@ rule:
               - all:
                   - kind: identifier
                   - not:
-                      regex: ^[A-Z_]
+                      regex: '^([A-Z_]|k[A-Z]|[a-z][A-Za-z0-9_]*_[A-Z][A-Z0-9_]*$)'
               - all:
                   - kind: binary_expression
                   - has:
@@ -68,7 +49,7 @@ rule:
                       kind: identifier
                       all:
                         - not:
-                            regex: ^[A-Z_]
+                            regex: '^([A-Z_]|k[A-Z]|[a-z][A-Za-z0-9_]*_[A-Z][A-Z0-9_]*$)'
                         - not:
                             inside:
                               kind: sizeof_expression
@@ -96,31 +77,21 @@ rule:
                                 stopBy: end
                                 kind: identifier
                                 not:
-                                  regex: ^[A-Z_]
+                                  regex: '^([A-Z_]|k[A-Z]|[a-z][A-Za-z0-9_]*_[A-Z][A-Z0-9_]*$)'
               - all:
-                  - kind: field_expression
-                  - has:
-                      field: argument
-                      any:
-                        - all:
-                            - kind: identifier
-                            - not:
-                                regex: ^[A-Z_]
-                        - all:
-                            - kind: field_expression
-                            - has:
-                                stopBy: end
-                                kind: identifier
-                                not:
-                                  regex: ^[A-Z_]
-              - all:
-                  - kind: parenthesized_expression
+                  - any:
+                      - kind: parenthesized_expression
+                      - kind: conditional_expression
+                      - kind: cast_expression
+                      - kind: subscript_expression
+                      - kind: pointer_expression
+                      - kind: field_expression
                   - has:
                       stopBy: end
                       kind: identifier
                       all:
                         - not:
-                            regex: ^[A-Z_]
+                            regex: '^([A-Z_]|k[A-Z]|[a-z][A-Za-z0-9_]*_[A-Z][A-Z0-9_]*$)'
                         - not:
                             inside:
                               kind: sizeof_expression
@@ -139,12 +110,43 @@ rule:
                       field: argument
                       kind: identifier
                       not:
-                        regex: ^[A-Z_]
+                        regex: '^([A-Z_]|k[A-Z]|[a-z][A-Za-z0-9_]*_[A-Z][A-Z0-9_]*$)'
         - not:
             inside:
               kind: parameter_declaration
               stopBy: end
+        - not:
+            has:
+              stopBy:
+                not:
+                  kind: array_declarator
+              kind: parenthesized_declarator
+              has:
+                kind: pointer_declarator
+        - inside:
+            stopBy: end
+            any:
+              - kind: compound_statement
+              - kind: ERROR
+        - not:
+            inside:
+              stopBy:
+                kind: compound_statement
+              any:
+                - kind: field_declaration
+                - kind: init_declarator
+                  has:
+                    field: value
+                    not:
+                      regex: '^[{]\s*[}]$'
+                - kind: declaration
+                  has:
+                    kind: storage_class_specifier
+                    regex: '^(static|extern)$'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: 'MyGuard'
   modified_by: 'MyGuard'

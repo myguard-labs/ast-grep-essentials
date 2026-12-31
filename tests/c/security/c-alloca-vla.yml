@@ -28,6 +28,22 @@ valid:
 - void f(struct z *z) { char buf[nelems(z)]; }
 - void f(struct z *z) { char buf[lengthof(z)]; }
 - void f(struct z *z) { char h[(countof(z))]; }
+- 'void f(size_t n) { char *p = _malloca(n); if (p == NULL) return; use(p); _freea(p); }'
+- 'void f(int rows, int cols) { int (*grid)[rows][cols]; grid = get(); use(grid); }'
+- 'void f(void) { char b[(int)MAX_LEN]; char c[WIDE ? 8 : 4]; use(b, c); }'
+- 'void f(void) { char b[CFG[0].MAX]; use(b); }'
+- 'static int counts[num_kinds];'
+- 'struct s { char name[name_size]; };'
+- 'void f(void) { struct s { char name[name_size]; } x; use(&x); }'
+- 'void f(void) { static char ver[literal_size(NGINX_VER)]; use(ver); }'
+- 'void f(void) { extern int table[table_size]; use(table); }'
+- 'void f(void) { int seen[num_kinds] = {0}; use(seen); }'
+- 'void f(void) { const char *names[num_names] = { "a", "b" }; use(names); }'
+- 'void f(void) { unsigned char key[crypto_box_KEYBYTES]; use(key); }'
+- 'void f(void) { char hex[crypto_box_KEYBYTES * 2 + 1]; use(hex); }'
+- 'void f(void) { int hist[kHistoTotal]; use(hist); }'
+- 'void f(int n) { int (*row)[n] = malloc(4 * sizeof *row); use(row); }'
+- 'void f(int n) { int (*row)[n]; row = get(); }'
 invalid:
 - void f(void) { alloca(n); }
 - void f(void) { char *p = alloca(64); }
@@ -38,8 +54,6 @@ invalid:
 - void f(void) { char *p = __builtin_alloca(64); }
 - void f(void) { _alloca(n); }
 - void f(void) { char *p = _alloca(64); }
-- void f(void) { _malloca(n); }
-- void f(void) { char *p = _malloca(64); }
 - void f(int len) { char buf[len + 1]; }
 - void f(int n) { char buf[n * 2]; }
 - void f(void) { char buf[get_len()]; }
@@ -51,3 +65,29 @@ invalid:
 - void f(struct a *a) { char buf[a->b->len]; }
 - void f(struct o *ops) { char buf[ops->get_len()]; }
 - void f(struct c *countof) { char buf[countof.get_len()]; }
+- 'void f(int n) { int seen[n] = {}; use(seen); }'
+- 'void f(int n) { char b[(size_t)n]; use(b); }'
+- 'void f(int *n) { char b[*n]; use(b); }'
+- 'void f(int *n) { char b[n[0]]; use(b); }'
+- 'void f(size_t n) { char b[n ? n : 1]; use(b); }'
+- 'void f(const struct iovec *iov, int i) { char b[iov[i].iov_len]; use(b); }'
+- 'void f(void *p) { char b[get_hdr(p)->len]; use(b); }'
+- 'void f(int rows, int cols) { int *grid[rows][cols]; use(grid); }'
+- 'void f(int n) { char *argv[n]; use(argv); }'
+- 'void f(int n) { char a[8], b[n]; use(a, b); }'
+- 'void f(int n) { register char b[n]; use(b); }'
+- 'void f(int n) { int x = ({ char b[n]; use(b); }); }'
+- 'void f(int n) { static int calls; calls++; { char b[n]; use(b); } }'
+- 'PHP_FUNCTION(f) { char b[len]; use(b); }'
+- |-
+  #ifdef A
+  void g(int n) {
+  #else
+  void h(int n) {
+    if (n) {
+  #endif
+    char b[n];
+    use(b);
+- 'void f(int kn) { char b[kn]; use(b); }'
+- 'void f(int n_X1) { char b[len_x]; use(b); }'
+- 'void f(int n) { for (;;) { char b[n]; use(b); } }'

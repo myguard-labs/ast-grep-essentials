@@ -1,6 +1,110 @@
 id: c-alloca-vla
 snapshots:
-  void f(int len) { char buf[(len + 1)]; }:
+  "#ifdef A\nvoid g(int n) {\n#else\nvoid h(int n) {\n  if (n) {\n#endif\n  char b[n];\n  use(b);":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 72
+      end: 76
+    - source: "n"
+      style: secondary
+      start: 74
+      end: 75
+    - source: |-
+        #ifdef A
+        void g(int n) {
+        #else
+        void h(int n) {
+          if (n) {
+        #endif
+          char b[n];
+          use(b);
+      style: secondary
+      start: 0
+      end: 87
+  "PHP_FUNCTION(f) { char b[len]; use(b); }":
+    labels:
+    - source: b[len]
+      style: primary
+      start: 23
+      end: 29
+    - source: len
+      style: secondary
+      start: 25
+      end: 28
+    - source: "{ char b[len]; use(b); }"
+      style: secondary
+      start: 16
+      end: 40
+  "void f(const struct iovec *iov, int i) { char b[iov[i].iov_len]; use(b); }":
+    labels:
+    - source: b[iov[i].iov_len]
+      style: primary
+      start: 46
+      end: 63
+    - source: iov
+      style: secondary
+      start: 48
+      end: 51
+    - source: iov[i].iov_len
+      style: secondary
+      start: 48
+      end: 62
+    - source: "{ char b[iov[i].iov_len]; use(b); }"
+      style: secondary
+      start: 39
+      end: 74
+  "void f(int *n) { char b[*n]; use(b); }":
+    labels:
+    - source: b[*n]
+      style: primary
+      start: 22
+      end: 27
+    - source: "n"
+      style: secondary
+      start: 25
+      end: 26
+    - source: "*n"
+      style: secondary
+      start: 24
+      end: 26
+    - source: "{ char b[*n]; use(b); }"
+      style: secondary
+      start: 15
+      end: 38
+  "void f(int *n) { char b[n[0]]; use(b); }":
+    labels:
+    - source: b[n[0]]
+      style: primary
+      start: 22
+      end: 29
+    - source: "n"
+      style: secondary
+      start: 24
+      end: 25
+    - source: n[0]
+      style: secondary
+      start: 24
+      end: 28
+    - source: "{ char b[n[0]]; use(b); }"
+      style: secondary
+      start: 15
+      end: 40
+  "void f(int kn) { char b[kn]; use(b); }":
+    labels:
+    - source: b[kn]
+      style: primary
+      start: 22
+      end: 27
+    - source: kn
+      style: secondary
+      start: 24
+      end: 26
+    - source: "{ char b[kn]; use(b); }"
+      style: secondary
+      start: 15
+      end: 38
+  "void f(int len) { char buf[(len + 1)]; }":
     labels:
     - source: buf[(len + 1)]
       style: primary
@@ -14,7 +118,11 @@ snapshots:
       style: secondary
       start: 27
       end: 36
-  void f(int len) { char buf[len + 1]; }:
+    - source: "{ char buf[(len + 1)]; }"
+      style: secondary
+      start: 16
+      end: 40
+  "void f(int len) { char buf[len + 1]; }":
     labels:
     - source: buf[len + 1]
       style: primary
@@ -28,7 +136,11 @@ snapshots:
       style: secondary
       start: 27
       end: 34
-  void f(int len) { char buf[len]; }:
+    - source: "{ char buf[len + 1]; }"
+      style: secondary
+      start: 16
+      end: 38
+  "void f(int len) { char buf[len]; }":
     labels:
     - source: buf[len]
       style: primary
@@ -38,13 +150,63 @@ snapshots:
       style: secondary
       start: 27
       end: 30
-  void f(int n) { char buf[-n]; }:
+    - source: "{ char buf[len]; }"
+      style: secondary
+      start: 16
+      end: 34
+  "void f(int n) { char *argv[n]; use(argv); }":
+    labels:
+    - source: argv[n]
+      style: primary
+      start: 22
+      end: 29
+    - source: "n"
+      style: secondary
+      start: 27
+      end: 28
+    - source: "{ char *argv[n]; use(argv); }"
+      style: secondary
+      start: 14
+      end: 43
+  "void f(int n) { char a[8], b[n]; use(a, b); }":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 27
+      end: 31
+    - source: "n"
+      style: secondary
+      start: 29
+      end: 30
+    - source: "{ char a[8], b[n]; use(a, b); }"
+      style: secondary
+      start: 14
+      end: 45
+  "void f(int n) { char b[(size_t)n]; use(b); }":
+    labels:
+    - source: b[(size_t)n]
+      style: primary
+      start: 21
+      end: 33
+    - source: "n"
+      style: secondary
+      start: 31
+      end: 32
+    - source: (size_t)n
+      style: secondary
+      start: 23
+      end: 32
+    - source: "{ char b[(size_t)n]; use(b); }"
+      style: secondary
+      start: 14
+      end: 44
+  "void f(int n) { char buf[-n]; }":
     labels:
     - source: buf[-n]
       style: primary
       start: 21
       end: 28
-    - source: n
+    - source: "n"
       style: secondary
       start: 26
       end: 27
@@ -52,13 +214,17 @@ snapshots:
       style: secondary
       start: 25
       end: 27
-  void f(int n) { char buf[ARRAY_SIZE(x) - n]; }:
+    - source: "{ char buf[-n]; }"
+      style: secondary
+      start: 14
+      end: 31
+  "void f(int n) { char buf[ARRAY_SIZE(x) - n]; }":
     labels:
     - source: buf[ARRAY_SIZE(x) - n]
       style: primary
       start: 21
       end: 43
-    - source: n
+    - source: "n"
       style: secondary
       start: 41
       end: 42
@@ -66,7 +232,11 @@ snapshots:
       style: secondary
       start: 25
       end: 42
-  void f(int n) { char buf[get_len() + n]; }:
+    - source: "{ char buf[ARRAY_SIZE(x) - n]; }"
+      style: secondary
+      start: 14
+      end: 46
+  "void f(int n) { char buf[get_len() + n]; }":
     labels:
     - source: buf[get_len() + n]
       style: primary
@@ -80,13 +250,17 @@ snapshots:
       style: secondary
       start: 25
       end: 38
-  void f(int n) { char buf[n * 2]; }:
+    - source: "{ char buf[get_len() + n]; }"
+      style: secondary
+      start: 14
+      end: 42
+  "void f(int n) { char buf[n * 2]; }":
     labels:
     - source: buf[n * 2]
       style: primary
       start: 21
       end: 31
-    - source: n
+    - source: "n"
       style: secondary
       start: 25
       end: 26
@@ -94,17 +268,123 @@ snapshots:
       style: secondary
       start: 25
       end: 30
-  void f(int n) { char buf[n]; }:
+    - source: "{ char buf[n * 2]; }"
+      style: secondary
+      start: 14
+      end: 34
+  "void f(int n) { char buf[n]; }":
     labels:
     - source: buf[n]
       style: primary
       start: 21
       end: 27
-    - source: n
+    - source: "n"
       style: secondary
       start: 25
       end: 26
-  void f(int rows, int cols) { int m[rows][cols]; }:
+    - source: "{ char buf[n]; }"
+      style: secondary
+      start: 14
+      end: 30
+  "void f(int n) { for (;;) { char b[n]; use(b); } }":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 32
+      end: 36
+    - source: "n"
+      style: secondary
+      start: 34
+      end: 35
+    - source: "{ char b[n]; use(b); }"
+      style: secondary
+      start: 25
+      end: 47
+  "void f(int n) { int seen[n] = {}; use(seen); }":
+    labels:
+    - source: seen[n]
+      style: primary
+      start: 20
+      end: 27
+    - source: "n"
+      style: secondary
+      start: 25
+      end: 26
+    - source: "{ int seen[n] = {}; use(seen); }"
+      style: secondary
+      start: 14
+      end: 46
+  "void f(int n) { int x = ({ char b[n]; use(b); }); }":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 32
+      end: 36
+    - source: "n"
+      style: secondary
+      start: 34
+      end: 35
+    - source: "{ char b[n]; use(b); }"
+      style: secondary
+      start: 25
+      end: 47
+  "void f(int n) { register char b[n]; use(b); }":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 30
+      end: 34
+    - source: "n"
+      style: secondary
+      start: 32
+      end: 33
+    - source: "{ register char b[n]; use(b); }"
+      style: secondary
+      start: 14
+      end: 45
+  "void f(int n) { static int calls; calls++; { char b[n]; use(b); } }":
+    labels:
+    - source: b[n]
+      style: primary
+      start: 50
+      end: 54
+    - source: "n"
+      style: secondary
+      start: 52
+      end: 53
+    - source: "{ char b[n]; use(b); }"
+      style: secondary
+      start: 43
+      end: 65
+  "void f(int n_X1) { char b[len_x]; use(b); }":
+    labels:
+    - source: b[len_x]
+      style: primary
+      start: 24
+      end: 32
+    - source: len_x
+      style: secondary
+      start: 26
+      end: 31
+    - source: "{ char b[len_x]; use(b); }"
+      style: secondary
+      start: 17
+      end: 43
+  "void f(int rows, int cols) { int *grid[rows][cols]; use(grid); }":
+    labels:
+    - source: grid[rows][cols]
+      style: primary
+      start: 34
+      end: 50
+    - source: cols
+      style: secondary
+      start: 45
+      end: 49
+    - source: "{ int *grid[rows][cols]; use(grid); }"
+      style: secondary
+      start: 27
+      end: 64
+  "void f(int rows, int cols) { int m[rows][cols]; }":
     labels:
     - source: m[rows][cols]
       style: primary
@@ -114,7 +394,29 @@ snapshots:
       style: secondary
       start: 41
       end: 45
-  void f(struct a *a) { char buf[a->b->len]; }:
+    - source: "{ int m[rows][cols]; }"
+      style: secondary
+      start: 27
+      end: 49
+  "void f(size_t n) { char b[n ? n : 1]; use(b); }":
+    labels:
+    - source: "b[n ? n : 1]"
+      style: primary
+      start: 24
+      end: 36
+    - source: "n"
+      style: secondary
+      start: 26
+      end: 27
+    - source: "n ? n : 1"
+      style: secondary
+      start: 26
+      end: 35
+    - source: "{ char b[n ? n : 1]; use(b); }"
+      style: secondary
+      start: 17
+      end: 47
+  "void f(struct a *a) { char buf[a->b->len]; }":
     labels:
     - source: buf[a->b->len]
       style: primary
@@ -124,15 +426,15 @@ snapshots:
       style: secondary
       start: 31
       end: 32
-    - source: a->b
-      style: secondary
-      start: 31
-      end: 35
     - source: a->b->len
       style: secondary
       start: 31
       end: 40
-  void f(struct c *countof) { char buf[countof.get_len()]; }:
+    - source: "{ char buf[a->b->len]; }"
+      style: secondary
+      start: 20
+      end: 44
+  "void f(struct c *countof) { char buf[countof.get_len()]; }":
     labels:
     - source: buf[countof.get_len()]
       style: primary
@@ -150,7 +452,11 @@ snapshots:
       style: secondary
       start: 37
       end: 54
-  void f(struct h *h) { char buf[h->len]; }:
+    - source: "{ char buf[countof.get_len()]; }"
+      style: secondary
+      start: 26
+      end: 58
+  "void f(struct h *h) { char buf[h->len]; }":
     labels:
     - source: buf[h->len]
       style: primary
@@ -164,7 +470,11 @@ snapshots:
       style: secondary
       start: 31
       end: 37
-  void f(struct o *ops) { char buf[ops->get_len()]; }:
+    - source: "{ char buf[h->len]; }"
+      style: secondary
+      start: 20
+      end: 41
+  "void f(struct o *ops) { char buf[ops->get_len()]; }":
     labels:
     - source: buf[ops->get_len()]
       style: primary
@@ -182,7 +492,29 @@ snapshots:
       style: secondary
       start: 33
       end: 47
-  void f(void) { __builtin_alloca(n); }:
+    - source: "{ char buf[ops->get_len()]; }"
+      style: secondary
+      start: 22
+      end: 51
+  "void f(void *p) { char b[get_hdr(p)->len]; use(b); }":
+    labels:
+    - source: b[get_hdr(p)->len]
+      style: primary
+      start: 23
+      end: 41
+    - source: get_hdr
+      style: secondary
+      start: 25
+      end: 32
+    - source: get_hdr(p)->len
+      style: secondary
+      start: 25
+      end: 40
+    - source: "{ char b[get_hdr(p)->len]; use(b); }"
+      style: secondary
+      start: 16
+      end: 52
+  "void f(void) { __builtin_alloca(n); }":
     labels:
     - source: __builtin_alloca(n)
       style: primary
@@ -192,7 +524,7 @@ snapshots:
       style: secondary
       start: 15
       end: 31
-  void f(void) { _alloca(n); }:
+  "void f(void) { _alloca(n); }":
     labels:
     - source: _alloca(n)
       style: primary
@@ -202,17 +534,7 @@ snapshots:
       style: secondary
       start: 15
       end: 22
-  void f(void) { _malloca(n); }:
-    labels:
-    - source: _malloca(n)
-      style: primary
-      start: 15
-      end: 26
-    - source: _malloca
-      style: secondary
-      start: 15
-      end: 23
-  void f(void) { alloca(n); }:
+  "void f(void) { alloca(n); }":
     labels:
     - source: alloca(n)
       style: primary
@@ -222,7 +544,7 @@ snapshots:
       style: secondary
       start: 15
       end: 21
-  void f(void) { char *p = __builtin_alloca(64); }:
+  "void f(void) { char *p = __builtin_alloca(64); }":
     labels:
     - source: __builtin_alloca(64)
       style: primary
@@ -232,7 +554,7 @@ snapshots:
       style: secondary
       start: 25
       end: 41
-  void f(void) { char *p = _alloca(64); }:
+  "void f(void) { char *p = _alloca(64); }":
     labels:
     - source: _alloca(64)
       style: primary
@@ -242,17 +564,7 @@ snapshots:
       style: secondary
       start: 25
       end: 32
-  void f(void) { char *p = _malloca(64); }:
-    labels:
-    - source: _malloca(64)
-      style: primary
-      start: 25
-      end: 37
-    - source: _malloca
-      style: secondary
-      start: 25
-      end: 33
-  void f(void) { char *p = alloca(64); }:
+  "void f(void) { char *p = alloca(64); }":
     labels:
     - source: alloca(64)
       style: primary
@@ -262,7 +574,7 @@ snapshots:
       style: secondary
       start: 25
       end: 31
-  void f(void) { char buf[get_len()]; }:
+  "void f(void) { char buf[get_len()]; }":
     labels:
     - source: buf[get_len()]
       style: primary
@@ -276,3 +588,7 @@ snapshots:
       style: secondary
       start: 24
       end: 33
+    - source: "{ char buf[get_len()]; }"
+      style: secondary
+      start: 13
+      end: 37
