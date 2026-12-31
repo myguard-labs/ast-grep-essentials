@@ -4,15 +4,18 @@ id: c-ts-fetch-in-init-globals
 language: c
 severity: warning
 message: >-
-  Function named *_init_globals calls a TSRM/ELS fetch macro in its body;
-  review for startup-time thread-state access.
-note: |-
-  Syntactic single-file match only. Matches a function definition whose
-  declarator name ends in _init_globals, whose body contains a call to
-  ELS_FETCH() or TSRMLS_FETCH(), and which is enclosed in an #ifdef or #ifndef
-  block of any name. A function with no such enclosing block is not reported,
-  even if #if or a conditional inside its body guards the call. Does not verify
-  that the guard is ZTS, macro definitions, or runtime deadlock behavior.
+  This globals constructor calls ELS_FETCH or TSRMLS_FETCH. It can run while
+  the thread resources are still being set up, so the fetch may recurse or
+  deadlock.
+note: >-
+  PHP runs a *_init_globals function for each new thread, not only at
+  startup. Use the pointer the function receives. Matches a function whose
+  head contains _init_globals( and whose body calls ELS_FETCH() or
+  TSRMLS_FETCH() inside an #ifdef or #ifndef block of any name. The #else
+  branch of #ifdef ZTS is reported too, although the macros are empty there,
+  and so is a function that only names _init_globals( in a comment in its
+  parameter list. A function outside such a block, or behind #if, is not
+  reported.
 rule:
   all:
     - kind: function_definition
@@ -36,9 +39,9 @@ metadata:
         ELS_FETCH();
       #endif
       }
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
