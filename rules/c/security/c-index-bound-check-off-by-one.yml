@@ -2,31 +2,872 @@
 
 id: c-index-bound-check-off-by-one
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Index guard uses '>' against an all-caps count constant, so an index equal
-  to the count passes. Consider '>='.
+  Deprecated rule ID; use c-inclusive-bound-index-check. Both report an
+  index test that accepts the number of elements itself.
 note: >-
-  Syntactic match only; it does not verify that the constant is the array size
-  or that the index subscripts that array.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-inclusive-bound-index-check and do not emit this rule.
+utils:
+  accepts-end:
+    kind: binary_expression
+    any:
+      - all:
+          - has:
+              field: operator
+              regex: '^<=$'
+          - has:
+              field: left
+              pattern: $I
+              not:
+                kind: number_literal
+          - has:
+              field: right
+              pattern: $N
+      - all:
+          - has:
+              field: operator
+              regex: '^>=$'
+          - has:
+              field: right
+              pattern: $I
+              not:
+                kind: number_literal
+          - has:
+              field: left
+              pattern: $N
+  rejects-late:
+    kind: binary_expression
+    any:
+      - all:
+          - has:
+              field: operator
+              regex: '^>$'
+          - has:
+              field: left
+              pattern: $I
+              not:
+                kind: number_literal
+          - has:
+              field: right
+              pattern: $N
+      - all:
+          - has:
+              field: operator
+              regex: '^<$'
+          - has:
+              field: right
+              pattern: $I
+              not:
+                kind: number_literal
+          - has:
+              field: left
+              pattern: $N
+  element:
+    kind: subscript_expression
+    all:
+      - has:
+          field: index
+          any:
+            - pattern: $I
+            - pattern: $I++
+      - has:
+          field: argument
+          any:
+            - kind: identifier
+              pattern: $A
+            - kind: field_expression
+              has:
+                field: field
+                pattern: $A
+      - any:
+          - not:
+              inside:
+                kind: pointer_expression
+                has:
+                  field: operator
+                  regex: '^&$'
+          # e = &a[i] and then e->name reads the element.
+          - inside:
+              kind: pointer_expression
+              inside:
+                any:
+                  - kind: init_declarator
+                    has:
+                      field: declarator
+                      kind: pointer_declarator
+                      has:
+                        pattern: $Q
+                  - kind: assignment_expression
+                    has:
+                      field: left
+                      pattern: $Q
+                inside:
+                  stopBy: end
+                  kind: function_definition
+                  has:
+                    stopBy: end
+                    any:
+                      - kind: field_expression
+                        all:
+                          - has:
+                              field: argument
+                              pattern: $Q
+                          - has:
+                              field: operator
+                              regex: '^->$'
+                      - kind: pointer_expression
+                        all:
+                          - has:
+                              field: operator
+                              regex: '^[*]$'
+                          - has:
+                              field: argument
+                              pattern: $Q
+                      # f(e), but not f(p, end).
+                      - kind: argument_list
+                        has:
+                          kind: identifier
+                          pattern: $Q
+                          not:
+                            regex: '(?i)(end|last|limit|lim|stop|tail)$'
+  # Another test of the index near the access: i < n, i == n, i != n, or a new value.
+  handles-end:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^(<|==|!=|>=)$'
+          - has:
+              field: left
+              pattern: $I
+          - has:
+              field: right
+              pattern: $N
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^(>|==|!=|<=)$'
+          - has:
+              field: right
+              pattern: $I
+          - has:
+              field: left
+              pattern: $N
+  # n--, n = 0; not n += 1 or n = n + 1, which only step on.
+  new-value:
+    any:
+      - pattern: $I--
+      - pattern: --$I
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $I
+          - has:
+              field: operator
+              not:
+                regex: '^[+]=$'
+          - has:
+              field: right
+              not:
+                any:
+                  - pattern: $I + 1
+                  - pattern: 1 + $I
+  # The index changes before the access, or in a loop around it.
+  changed-first:
+    has:
+      stopBy: end
+      any:
+        - all:
+            - any:
+                - kind: expression_statement
+                - kind: if_statement
+                - kind: while_statement
+                - kind: for_statement
+                - kind: do_statement
+            - has:
+                stopBy: end
+                matches: new-value
+            - precedes:
+                stopBy: end
+                any:
+                  - matches: element
+                  - has:
+                      stopBy: end
+                      matches: element
+        - all:
+            - any:
+                - kind: while_statement
+                - kind: for_statement
+                - kind: do_statement
+                - kind: subscript_expression
+            - has:
+                stopBy: end
+                matches: new-value
+            - any:
+                - matches: element
+                - has:
+                    stopBy: end
+                    matches: element
+  sized-element:
+    all:
+      - matches: element
+      - any:
+          - matches: declared-size
+          - matches: allocated-count
+          - matches: count-macro
+  # out[i] = a[i]: first look for the array whose size is known.
+  any-element:
+    any:
+      - matches: sized-element
+      - has:
+          stopBy: end
+          matches: sized-element
+      - matches: element
+      - has:
+          stopBy: end
+          matches: element
+  uses-element:
+    all:
+      - matches: any-element
+      - not:
+          has:
+            stopBy: end
+            matches: handles-end
+      - not:
+          matches: changed-first
+  element-after:
+    all:
+      - any:
+          - precedes:
+              stopBy: end
+              has:
+                stopBy: end
+                matches: sized-element
+          - precedes:
+              stopBy: end
+              has:
+                stopBy: end
+                matches: element
+      - not:
+          precedes:
+            stopBy: end
+            has:
+              stopBy: end
+              matches: handles-end
+      # if (i == N) return; before this test
+      - not:
+          follows:
+            stopBy: end
+            kind: if_statement
+            has:
+              field: condition
+              has:
+                stopBy: end
+                matches: handles-end
+      # i--; or i = f(); between this test and the access
+      - not:
+          precedes:
+            stopBy: end
+            all:
+              - any:
+                  - kind: expression_statement
+                  - kind: if_statement
+                  - kind: while_statement
+                  - kind: for_statement
+                  - kind: do_statement
+              - has:
+                  stopBy: end
+                  matches: new-value
+              - any:
+                  - precedes:
+                      stopBy: end
+                      has:
+                        stopBy: end
+                        matches: element
+                  - all:
+                      - not:
+                          kind: expression_statement
+                      - has:
+                          stopBy: end
+                          matches: element
+  exits:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - kind: compound_statement
+        has:
+          any:
+            - kind: return_statement
+            - kind: goto_statement
+            - kind: break_statement
+            - kind: continue_statement
+  # if (n > N) n = N;
+  clamps:
+    any:
+      - matches: clamp
+      - kind: compound_statement
+        has:
+          matches: clamp
+  clamp:
+    kind: expression_statement
+    has:
+      kind: assignment_expression
+      all:
+        - has:
+            field: left
+            pattern: $I
+        - has:
+            field: operator
+            regex: '^=$'
+        - has:
+            field: right
+            pattern: $N
+  # T a[N]; in this function, or for the whole file when the function has no a of its own.
+  array-of-n:
+    kind: array_declarator
+    all:
+      - has:
+          field: declarator
+          pattern: $A
+      - has:
+          field: size
+          pattern: $N
+  sized-array:
+    kind: array_declarator
+    all:
+      - has:
+          field: declarator
+          pattern: $A
+      - has:
+          field: size
+          regex: '.'
+  own-name:
+    any:
+      - kind: parameter_declaration
+        has:
+          field: declarator
+          any:
+            - pattern: $A
+            - has:
+                stopBy: end
+                pattern: $A
+      - kind: declaration
+        any:
+          - has:
+              pattern: $A
+          - has:
+              kind: init_declarator
+              has:
+                field: declarator
+                any:
+                  - pattern: $A
+                  - has:
+                      stopBy: end
+                      pattern: $A
+          - has:
+              any:
+                - kind: array_declarator
+                - kind: pointer_declarator
+              has:
+                stopBy: end
+                pattern: $A
+  member-of-n:
+    all:
+      - matches: array-of-n
+      - inside:
+          stopBy: end
+          kind: field_declaration
+  member-of-other-size:
+    kind: array_declarator
+    all:
+      - has:
+          field: declarator
+          pattern: $A
+      - has:
+          field: size
+          not:
+            pattern: $N
+      - inside:
+          stopBy: end
+          kind: field_declaration
+  variable-of-n:
+    all:
+      - matches: array-of-n
+      - not:
+          inside:
+            stopBy: end
+            kind: field_declaration
+  declared-size:
+    any:
+      # s->a[i]: a member a[N], and no struct of the file has a member a of another size.
+      - all:
+          - has:
+              field: argument
+              kind: field_expression
+          - inside:
+              stopBy: end
+              kind: translation_unit
+              all:
+                - has:
+                    stopBy: end
+                    matches: member-of-n
+                - not:
+                    has:
+                      stopBy: end
+                      matches: member-of-other-size
+      - all:
+          - has:
+              field: argument
+              kind: identifier
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: variable-of-n
+      - all:
+          - has:
+              field: argument
+              kind: identifier
+          - not:
+              inside:
+                stopBy: end
+                kind: function_definition
+                has:
+                  stopBy: end
+                  matches: own-name
+          - inside:
+              stopBy: end
+              kind: translation_unit
+              has:
+                stopBy:
+                  kind: function_definition
+                matches: variable-of-n
+  # a = malloc(n * sizeof(*a)) in an earlier statement.
+  allocated-count:
+    inside:
+      stopBy:
+        kind: function_definition
+      follows:
+        stopBy: end
+        any:
+          - matches: allocated
+          - has:
+              stopBy: end
+              matches: allocated
+  allocated:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              any:
+                - pattern: $A
+                - kind: field_expression
+                  has:
+                    field: field
+                    pattern: $A
+          - has:
+              field: right
+              matches: allocation
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              any:
+                - pattern: $A
+                - kind: pointer_declarator
+                  has:
+                    stopBy: end
+                    pattern: $A
+          - has:
+              field: value
+              matches: allocation
+  allocation:
+    any:
+      - matches: alloc-call
+      - kind: cast_expression
+        has:
+          field: value
+          matches: alloc-call
+  alloc-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)([mck]alloc_array|alloc0?|alloc_?n|new0?)$'
+      - has:
+          field: arguments
+          any:
+            - has:
+                pattern: $N
+            - has:
+                kind: binary_expression
+                all:
+                  - has:
+                      field: operator
+                      regex: '^[*]$'
+                  - has:
+                      pattern: $N
+                  # malloc(2 * n) has room for more than n bytes.
+                  - not:
+                      has:
+                        kind: number_literal
+  count-macro:
+    any:
+      - matches: count-call
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            kind: sizeof_expression
+            pattern: $N
+            has:
+              any:
+                - pattern: $A
+                - pattern: ($A)
+                - kind: parenthesized_expression
+                  has:
+                    kind: field_expression
+                    has:
+                      field: field
+                      pattern: $A
+  count-call:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        kind: call_expression
+        pattern: $N
+        all:
+          - has:
+              field: function
+              regex: '(?i)^_*(array_?size|array_?len|n_?elems?|nitems|countof|dim(of)?|lengthof|g_n_elements|n_elements|arraysize)$'
+          - has:
+              field: arguments
+              has:
+                any:
+                  - pattern: $A
+                  - kind: field_expression
+                    has:
+                      field: field
+                      pattern: $A
+  # NUM_ITEMS, ITEM_COUNT, MAX_ITEMS: by its name a count, for an array declared elsewhere.
+  count-name:
+    all:
+      - any:
+          - has:
+              kind: identifier
+              pattern: $N
+              regex: '^(NUM|NB|NR|N|MAX_NUM)_|(^|_)(COUNT|CNT|NUM|ENTRIES|SLOTS|NELEMS?|TOTAL|NR|SIZE)$|Max[A-Z][A-Za-z]*s$|^MAX_([A-Z0-9]+_)*[A-Z0-9]*[A-RT-Z]S$'
+              not:
+                regex: '(BITS|BYTES|DIGITS)$'
+          # if (i > p->item_count) return; with a plain variable or member.
+          - all:
+              - matches: rejects-late
+              - has:
+                  any:
+                    - kind: identifier
+                    - kind: field_expression
+                  pattern: $N
+                  regex: '(^|_|\.|>)((num|nb|nr|number_?of)_?[a-z_]*s|n_?(items|elems|elts|elements|entries|slots|objs|objects|rows|cols|columns|args|vals|values|keys|fields|members|blocks|tabs|nodes))$|(^|_|\.|>)(count|cnt|nelts?|nelems?|total)$|[a-z](Count|Cnt)$'
+      # An array with another known size does not end at $N.
+      - not:
+          inside:
+            stopBy: end
+            kind: function_definition
+            has:
+              stopBy: end
+              matches: sized-array
+      - not:
+          inside:
+            stopBy: end
+            kind: translation_unit
+            has:
+              stopBy:
+                kind: function_definition
+              matches: sized-array
+      # The same for p = malloc(NUM_X + 1).
+      - not:
+          inside:
+            stopBy: end
+            kind: function_definition
+            has:
+              stopBy: end
+              matches: allocated-any
+      - not:
+          inside:
+            stopBy: end
+            kind: translation_unit
+            has:
+              stopBy: end
+              matches: member-allocated-any
+      # code > 0 && code <= NUM_CODES: the table starts at 1.
+      - not:
+          inside:
+            stopBy: end
+            kind: function_definition
+            has:
+              stopBy: end
+              matches: starts-at-one
+  starts-at-one:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $I
+          - any:
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(>|<=|==|!=)$'
+                  - has:
+                      field: right
+                      regex: '^0$'
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(>=|<)$'
+                  - has:
+                      field: right
+                      regex: '^1$'
+      - kind: binary_expression
+        all:
+          - has:
+              field: right
+              pattern: $I
+          - any:
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(<|>=|==|!=)$'
+                  - has:
+                      field: left
+                      regex: '^0$'
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(<=|>)$'
+                  - has:
+                      field: left
+                      regex: '^1$'
+      - pattern: '!$I'
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $I
+          - has:
+              field: right
+              regex: '^1$'
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $I
+          - has:
+              field: value
+              regex: '^1$'
+  allocated-any:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $A
+          - has:
+              field: right
+              matches: some-allocation
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              any:
+                - pattern: $A
+                - kind: pointer_declarator
+                  has:
+                    stopBy: end
+                    pattern: $A
+          - has:
+              field: value
+              matches: some-allocation
+  member-allocated-any:
+    kind: assignment_expression
+    all:
+      - has:
+          field: left
+          kind: field_expression
+          has:
+            field: field
+            pattern: $A
+      - has:
+          field: right
+          matches: some-allocation
+  some-allocation:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '(?i)(alloc|new|dup)'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '(?i)(alloc|new|dup)'
+  # size = n + 1; if (size < n) is a test for wrap-around.
+  bound-from-index:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        any:
+          - kind: assignment_expression
+            all:
+              - has:
+                  field: left
+                  pattern: $N
+              - has:
+                  field: right
+                  has:
+                    stopBy: end
+                    pattern: $I
+          - kind: init_declarator
+            all:
+              - has:
+                  field: declarator
+                  pattern: $N
+              - has:
+                  field: value
+                  has:
+                    stopBy: end
+                    pattern: $I
 rule:
-  pattern: '$I < 0 || $I > $N'
-constraints:
-  'N':
-    regex: '^[A-Z][A-Z0-9_]*$'
+  kind: binary_expression
+  all:
+    - any:
+        - all:
+            - matches: accepts-end
+            - any:
+                - inside:
+                    stopBy:
+                      not:
+                        any:
+                          - kind: parenthesized_expression
+                          - kind: binary_expression
+                            has:
+                              field: operator
+                              regex: '^&&$'
+                    any:
+                      - kind: if_statement
+                        has:
+                          field: consequence
+                          matches: uses-element
+                      - kind: while_statement
+                        has:
+                          field: body
+                          matches: uses-element
+                      - kind: for_statement
+                        has:
+                          field: body
+                          matches: uses-element
+                      - kind: do_statement
+                        has:
+                          field: body
+                          matches: uses-element
+                      - kind: conditional_expression
+                        has:
+                          field: consequence
+                          matches: uses-element
+                # i <= n && a[i]
+                - inside:
+                    stopBy:
+                      not:
+                        any:
+                          - kind: parenthesized_expression
+                          - kind: binary_expression
+                            has:
+                              field: operator
+                              regex: '^&&$'
+                    kind: binary_expression
+                    all:
+                      - has:
+                          field: operator
+                          regex: '^&&$'
+                      - has:
+                          field: right
+                          matches: uses-element
+        - all:
+            - matches: rejects-late
+            - inside:
+                stopBy:
+                  not:
+                    any:
+                      - kind: parenthesized_expression
+                      - kind: binary_expression
+                        has:
+                          field: operator
+                          regex: '^[|][|]$'
+                kind: if_statement
+                any:
+                  - all:
+                      - has:
+                          field: consequence
+                          any:
+                            - matches: exits
+                            - matches: clamps
+                      - any:
+                          - matches: element-after
+                          # if (i < 0) return; else if (i > N) return; and then a[i]
+                          - inside:
+                              stopBy:
+                                not:
+                                  any:
+                                    - kind: else_clause
+                                    - kind: if_statement
+                              kind: if_statement
+                              matches: element-after
+                  - has:
+                      field: alternative
+                      matches: uses-element
+    - any:
+        - inside:
+            stopBy: end
+            kind: function_definition
+            has:
+              stopBy: end
+              matches: sized-element
+        # Preprocessor branches can leave the code outside a function in the tree.
+        - all:
+            - not:
+                inside:
+                  stopBy: end
+                  kind: function_definition
+            - inside:
+                stopBy: end
+                kind: translation_unit
+                has:
+                  stopBy: end
+                  matches: sized-element
+        - matches: count-name
+    - not:
+        matches: bound-from-index
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-inclusive-bound-index-check
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-193'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/193.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(int t) { if (t < 0 || t > 7) return; locks[t] = 0; }"
-    - "void f(int t) { if (t < 0 || t > num_locks) return; locks[t] = 0; }"
-    - "void f(int t) { if (t < 0 || (t > NUM_LOCKS)) return; locks[t] = 0; }"
-    - "void f(int t) { if (bad(t) || t < 0 || t > NUM_LOCKS) return; locks[t] = 0; }"
