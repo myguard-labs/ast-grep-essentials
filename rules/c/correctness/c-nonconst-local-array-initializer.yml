@@ -2,14 +2,18 @@
 
 id: c-nonconst-local-array-initializer
 language: c
-severity: warning
+severity: info
 message: >-
-  Local array initializer contains a binary expression element, which C89
-  rejects when non-constant.
+  This local array is initialized with an expression that uses a variable or
+  a call. C99 allows that, but C89 does not. If the code must build as C89,
+  assign the element after the declaration.
 note: >-
-  Syntactic approximation only. It flags a local array brace initializer with
-  a direct binary expression element, without checking whether operands are
-  constant, the language standard in use, or any types.
+  Only of interest for code that must build as C89, for example with
+  -std=c89 -pedantic. A name with a lower-case first letter is taken for a
+  variable, so a constant with such a name is reported, and a variable in
+  capitals is missed. That includes static arrays, whose elements are always
+  constants. Only elements that are a binary expression are looked at, not
+  single variables or calls.
 rule:
   kind: init_declarator
   all:
@@ -24,15 +28,21 @@ rule:
         kind: initializer_list
         has:
           kind: binary_expression
+          has:
+            stopBy:
+              kind: sizeof_expression
+            any:
+              - kind: identifier
+                regex: '^[a-z]'
+                not:
+                  inside:
+                    kind: sizeof_expression
+              - kind: field_expression
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    void f(void) { int a[2] = { 1 + 2, 0 }; } is reported although 1 + 2 is a
-    constant expression valid in C89 (the rule checks only for a
-    binary_expression element)
