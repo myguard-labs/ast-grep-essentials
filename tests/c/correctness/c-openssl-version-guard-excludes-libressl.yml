@@ -64,6 +64,24 @@ valid:
     #if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(HAVE_LIBRESSL)
     void f(void) { }
     #endif
+  - |-
+    #ifndef LIBRESSL_VERSION_NUMBER
+    #if OPENSSL_VERSION_NUMBER >= 0x10100000L
+    void f(void) { }
+    #endif
+    #endif
+  - |-
+    #if !defined(LIBRESSL_VERSION_NUMBER) && defined(USE_SSL)
+    #if OPENSSL_VERSION_NUMBER < 0x10100000L
+    void f(void) { }
+    #endif
+    #endif
+  - |-
+    #if HAVE_LIBRESSL
+    #if OPENSSL_VERSION_NUMBER < 0x10100000L
+    void f(void) { }
+    #endif
+    #endif
 invalid:
   - |-
     #if OPENSSL_VERSION_NUMBER >= 0x1000205fL
@@ -123,4 +141,10 @@ invalid:
   - |-
     #if OPENSSL_VERSION_NUMBER >= 0x10100000L /* check LIBRESSL_VERSION_NUMBER separately */
     void f(void) { }
+    #endif
+  - |-
+    #ifdef USE_SSL
+    #if OPENSSL_VERSION_NUMBER < 0x10100000L
+    void f(void) { }
+    #endif
     #endif

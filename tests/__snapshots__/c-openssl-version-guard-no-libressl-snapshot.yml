@@ -1,56 +1,300 @@
 id: c-openssl-version-guard-no-libressl
 snapshots:
-  "#if OPENSSL_VERSION_NUMBER < 0x10002000L\nint g(void) { return 0; }\n#endif":
+  "#if 0x10100000L <= OPENSSL_VERSION_NUMBER\nvoid f(void) { }\n#endif":
     labels:
     - source: |-
-        #if OPENSSL_VERSION_NUMBER < 0x10002000L
-        int g(void) { return 0; }
+        #if 0x10100000L <= OPENSSL_VERSION_NUMBER
+        void f(void) { }
         #endif
       style: primary
       start: 0
-      end: 73
-    - source: OPENSSL_VERSION_NUMBER < 0x10002000L
+      end: 65
+    - source: <=
+      style: secondary
+      start: 16
+      end: 18
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 19
+      end: 41
+    - source: 0x10100000L <= OPENSSL_VERSION_NUMBER
       style: secondary
       start: 4
-      end: 40
-  "#if OPENSSL_VERSION_NUMBER < 0x10100000L\nint g(void) { return 0; }\n#endif":
+      end: 41
+  "#if FEATURE_A\nvoid f(void) { }\n#elif FEATURE_B\nvoid g(void) { }\n#elif OPENSSL_VERSION_NUMBER < 0x30000000L\nvoid h(void) { }\n#endif":
     labels:
     - source: |-
-        #if OPENSSL_VERSION_NUMBER < 0x10100000L
-        int g(void) { return 0; }
+        #if FEATURE_A
+        void f(void) { }
+        #elif FEATURE_B
+        void g(void) { }
+        #elif OPENSSL_VERSION_NUMBER < 0x30000000L
+        void h(void) { }
         #endif
       style: primary
       start: 0
-      end: 73
-    - source: OPENSSL_VERSION_NUMBER < 0x10100000L
+      end: 130
+    - source: <
       style: secondary
-      start: 4
-      end: 40
-  "#if OPENSSL_VERSION_NUMBER<0x10100000L || defined(HAVE_OLD_SSL)\nint g(void) { return 0; }\n#else\nint g(void) { return 1; }\n#endif":
+      start: 93
+      end: 94
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 70
+      end: 92
+    - source: OPENSSL_VERSION_NUMBER < 0x30000000L
+      style: secondary
+      start: 70
+      end: 106
+    - source: |-
+        #elif OPENSSL_VERSION_NUMBER < 0x30000000L
+        void h(void) { }
+      style: secondary
+      start: 64
+      end: 123
+    - source: |-
+        #elif FEATURE_B
+        void g(void) { }
+        #elif OPENSSL_VERSION_NUMBER < 0x30000000L
+        void h(void) { }
+      style: secondary
+      start: 31
+      end: 123
+  "#if FEATURE_A\nvoid f(void) { }\n#elif OPENSSL_VERSION_NUMBER >= 0x10100000L\nvoid g(void) { }\n#endif":
     labels:
     - source: |-
-        #if OPENSSL_VERSION_NUMBER<0x10100000L || defined(HAVE_OLD_SSL)
-        int g(void) { return 0; }
+        #if FEATURE_A
+        void f(void) { }
+        #elif OPENSSL_VERSION_NUMBER >= 0x10100000L
+        void g(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 98
+    - source: ">="
+      style: secondary
+      start: 60
+      end: 62
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 37
+      end: 59
+    - source: OPENSSL_VERSION_NUMBER >= 0x10100000L
+      style: secondary
+      start: 37
+      end: 74
+    - source: |-
+        #elif OPENSSL_VERSION_NUMBER >= 0x10100000L
+        void g(void) { }
+      style: secondary
+      start: 31
+      end: 91
+  "#if OPENSSL_VERSION_NUMBER < 0x30000000L\nvoid f(void) { }\n#else\nvoid g(void) { }\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER < 0x30000000L
+        void f(void) { }
         #else
-        int g(void) { return 1; }
+        void g(void) { }
         #endif
       style: primary
       start: 0
-      end: 128
-    - source: OPENSSL_VERSION_NUMBER<0x10100000L || defined(HAVE_OLD_SSL)
+      end: 87
+    - source: <
+      style: secondary
+      start: 27
+      end: 28
+    - source: OPENSSL_VERSION_NUMBER
       style: secondary
       start: 4
-      end: 63
-  "#if defined(OPENSSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER < 0x10100000L\nint g(void) { return 0; }\n#endif":
+      end: 26
+    - source: OPENSSL_VERSION_NUMBER < 0x30000000L
+      style: secondary
+      start: 4
+      end: 40
+  "#if OPENSSL_VERSION_NUMBER >= 0x1000205fL\nvoid f(void) { }\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER >= 0x1000205fL
+        void f(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 65
+    - source: ">="
+      style: secondary
+      start: 27
+      end: 29
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 4
+      end: 26
+    - source: OPENSSL_VERSION_NUMBER >= 0x1000205fL
+      style: secondary
+      start: 4
+      end: 41
+  "#if OPENSSL_VERSION_NUMBER >= 0x10100000L\nvoid f(void) { }\n#endif\n#if defined(LIBRESSL_VERSION_NUMBER)\nvoid g(void) { }\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER >= 0x10100000L
+        void f(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 65
+    - source: ">="
+      style: secondary
+      start: 27
+      end: 29
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 4
+      end: 26
+    - source: OPENSSL_VERSION_NUMBER >= 0x10100000L
+      style: secondary
+      start: 4
+      end: 41
+  "#if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(CUSTOM_LIBRESSL_VERSION_NUMBER)\nvoid f(void) { }\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(CUSTOM_LIBRESSL_VERSION_NUMBER)
+        void f(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 109
+    - source: ">="
+      style: secondary
+      start: 27
+      end: 29
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 4
+      end: 26
+    - source: OPENSSL_VERSION_NUMBER >= 0x10100000L
+      style: secondary
+      start: 4
+      end: 41
+    - source: >-
+        OPENSSL_VERSION_NUMBER >= 0x10100000L &&
+        !defined(CUSTOM_LIBRESSL_VERSION_NUMBER)
+      style: secondary
+      start: 4
+      end: 85
+  "#if OPENSSL_VERSION_NUMBER >= 0x10100000L /* check LIBRESSL_VERSION_NUMBER separately */\nvoid f(void) { }\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER >= 0x10100000L /* check LIBRESSL_VERSION_NUMBER separately */
+        void f(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 112
+    - source: ">="
+      style: secondary
+      start: 27
+      end: 29
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 4
+      end: 26
+    - source: OPENSSL_VERSION_NUMBER >= 0x10100000L
+      style: secondary
+      start: 4
+      end: 41
+  "#if defined(OPENSSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER < 0x10100000L\nvoid f(void) { }\n#endif":
     labels:
     - source: |-
         #if defined(OPENSSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER < 0x10100000L
-        int g(void) { return 0; }
+        void f(void) { }
         #endif
       style: primary
       start: 0
-      end: 108
+      end: 99
+    - source: <
+      style: secondary
+      start: 62
+      end: 63
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 39
+      end: 61
+    - source: OPENSSL_VERSION_NUMBER < 0x10100000L
+      style: secondary
+      start: 39
+      end: 75
     - source: defined(OPENSSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER < 0x10100000L
       style: secondary
       start: 4
       end: 75
+  "#ifdef FEATURE_A\nvoid f(void) { }\n#elif OPENSSL_VERSION_NUMBER >= 0x10100000L\nvoid g(void) { }\n#endif":
+    labels:
+    - source: |-
+        #ifdef FEATURE_A
+        void f(void) { }
+        #elif OPENSSL_VERSION_NUMBER >= 0x10100000L
+        void g(void) { }
+        #endif
+      style: primary
+      start: 0
+      end: 101
+    - source: ">="
+      style: secondary
+      start: 63
+      end: 65
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 40
+      end: 62
+    - source: OPENSSL_VERSION_NUMBER >= 0x10100000L
+      style: secondary
+      start: 40
+      end: 77
+    - source: |-
+        #elif OPENSSL_VERSION_NUMBER >= 0x10100000L
+        void g(void) { }
+      style: secondary
+      start: 34
+      end: 94
+  "#ifdef USE_SSL\n#if OPENSSL_VERSION_NUMBER < 0x10100000L\nvoid f(void) { }\n#endif\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER < 0x10100000L
+        void f(void) { }
+        #endif
+      style: primary
+      start: 15
+      end: 79
+    - source: <
+      style: secondary
+      start: 42
+      end: 43
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 19
+      end: 41
+    - source: OPENSSL_VERSION_NUMBER < 0x10100000L
+      style: secondary
+      start: 19
+      end: 55
+  "#ifdef USE_SSL\n#if OPENSSL_VERSION_NUMBER >= 0x1010100fL\nvoid f(void) { }\n#endif\n#endif":
+    labels:
+    - source: |-
+        #if OPENSSL_VERSION_NUMBER >= 0x1010100fL
+        void f(void) { }
+        #endif
+      style: primary
+      start: 15
+      end: 80
+    - source: ">="
+      style: secondary
+      start: 42
+      end: 44
+    - source: OPENSSL_VERSION_NUMBER
+      style: secondary
+      start: 19
+      end: 41
+    - source: OPENSSL_VERSION_NUMBER >= 0x1010100fL
+      style: secondary
+      start: 19
+      end: 56

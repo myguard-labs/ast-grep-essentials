@@ -2,27 +2,75 @@
 
 id: c-openssl-version-guard-no-libressl
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  This #if compares OPENSSL_VERSION_NUMBER against a pre-1.1.0 value but does
-  not check LIBRESSL_VERSION_NUMBER. LibreSSL reports a 1.0-era version, so
-  code under this gate may call APIs that LibreSSL does not have.
+  Deprecated rule ID; use c-openssl-version-check-without-libressl. An
+  OpenSSL version test does not consider LibreSSL.
 note: >-
-  Matches only the literal text of the #if condition. It does not evaluate
-  macros, follow nested or enclosing guards, or check what the gated code
-  calls.
-rule:
-  kind: preproc_if
-  has:
-    field: condition
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-openssl-version-check-without-libressl and do not emit
+  this rule.
+utils:
+  openssl-version-comparison:
+    kind: binary_expression
     all:
-      - regex: 'OPENSSL_VERSION_NUMBER\s*<\s*0x10(0|10000)'
-      - not:
-          regex: LIBRESSL_VERSION_NUMBER
+      - has:
+          field: operator
+          regex: '^(?:<|<=|>|>=|==|!=)$'
+      - any:
+          - has:
+              field: left
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+          - has:
+              field: right
+              kind: identifier
+              regex: '^OPENSSL_VERSION_NUMBER$'
+  openssl-gate:
+    any:
+      - has:
+          field: condition
+          any:
+            - matches: openssl-version-comparison
+            - has:
+                matches: openssl-version-comparison
+                stopBy: end
+      - has:
+          field: alternative
+          matches: openssl-gate
+  libressl-reference:
+    kind: identifier
+    regex: '^(?:LIBRESSL_VERSION_NUMBER|HAVE_LIBRESSL)$'
+rule:
+  all:
+    - any:
+        - kind: preproc_if
+        - kind: preproc_ifdef
+    - matches: openssl-gate
+    - not:
+        has:
+          matches: libressl-reference
+          stopBy: end
+    # Inside an outer #if or #ifndef that already tests for LibreSSL.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: preproc_if
+              has:
+                field: condition
+                any:
+                  - matches: libressl-reference
+                  - has:
+                      stopBy: end
+                      matches: libressl-reference
+            - kind: preproc_ifdef
+              has:
+                field: name
+                matches: libressl-reference
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-openssl-version-check-without-libressl
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

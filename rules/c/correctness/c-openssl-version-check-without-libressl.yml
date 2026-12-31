@@ -7,13 +7,15 @@ message: >-
   OpenSSL version comparison has no recognized LibreSSL guard. Check whether
   the selected API or branch is compatible with LibreSSL.
 note: >-
-  Reports #if and #elif blocks with a comparison whose direct operand is the
-  exact OPENSSL_VERSION_NUMBER identifier and no LIBRESSL_VERSION_NUMBER or
-  HAVE_LIBRESSL identifier in the block. Pure macro-presence checks and
-  similarly named identifiers are excluded. The rule does not interpret
-  comparison thresholds, so a threshold that already selects or excludes
-  LibreSSL can still be reported; it also does not follow build-system
-  aliases or macros outside the block.
+  Reports #if, #ifdef and #elif blocks with a comparison whose direct
+  operand is the exact OPENSSL_VERSION_NUMBER identifier, when no
+  LIBRESSL_VERSION_NUMBER or HAVE_LIBRESSL identifier stands in the block or
+  in the test of an #if or #ifdef around it. A LibreSSL test in an outer
+  #elif is not seen. Pure macro-presence checks and similarly named
+  identifiers are excluded. The rule does not interpret comparison
+  thresholds, so a threshold that already selects or excludes LibreSSL can
+  still be reported; it also does not follow build-system aliases or macros
+  outside the block.
 rule:
   all:
     - any:
@@ -24,10 +26,27 @@ rule:
         has:
           matches: libressl-reference
           stopBy: end
+    # Inside an outer #if or #ifndef that already tests for LibreSSL.
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: preproc_if
+              has:
+                field: condition
+                any:
+                  - matches: libressl-reference
+                  - has:
+                      stopBy: end
+                      matches: libressl-reference
+            - kind: preproc_ifdef
+              has:
+                field: name
+                matches: libressl-reference
 metadata:
-  rule_modified_at: '2026-12-29'
+  rule_modified_at: '2026-12-31'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-29'
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
