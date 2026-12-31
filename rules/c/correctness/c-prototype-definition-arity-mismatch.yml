@@ -4,25 +4,37 @@ id: c-prototype-definition-arity-mismatch
 language: c
 severity: warning
 message: >-
-  Function definition has parameters but an earlier prototype of the same name
-  declares (void).
+  An earlier prototype of this function declares (void), but the definition
+  has a parameter. Make them equal.
 note: >-
-  Syntactic only; covers the (void) prototype versus one-parameter definition
-  case, not general arity comparison or macros.
+  Matches a definition with one parameter after a prototype that returns
+  void and takes (void), both without static or other words in front.
+  Prototypes with a void * parameter are not reported. Other counts of
+  parameters and other return types are not compared. Both must stand in
+  the same block of #if or both outside. A parameter list written with a
+  macro for void, such as VOID, is reported.
 rule:
   all:
     - pattern: '$T $F($P) { $$$B }'
     - follows:
+        # The pattern alone also matches void f(void *p);
         pattern: 'void $F(void);'
+        has:
+          kind: function_declarator
+          has:
+            field: parameters
+            regex: '^\(\s*void\s*\)$'
         stopBy: end
 constraints:
   P:
     not:
-      regex: '^void$'
+      any:
+        - regex: '^void$'
+        - kind: comment
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
