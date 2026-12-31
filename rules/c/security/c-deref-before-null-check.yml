@@ -2,28 +2,251 @@
 
 id: c-deref-before-null-check
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Pointer is dereferenced by a member write before a later null check on the
-  same pointer.
+  Deprecated rule ID; use c-null-deref-before-null-check. It reports a
+  pointer that is used before the test for NULL, for reads as well as stores
+  and for every spelling of the test, and it stays silent when the pointer
+  was tested or replaced in between.
 note: >-
-  Syntactic only; matches a sibling statement p->f = v; followed by if (!p)
-  with the same identifier text, without checking reassignment or aliasing in
-  between.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-null-deref-before-null-check and do not emit this rule.
+utils:
+  tests-pointer:
+    any:
+      - pattern: '!$P'
+      - pattern: '$P == NULL'
+      - pattern: 'NULL == $P'
+      - pattern: '$P != NULL'
+      - pattern: 'NULL != $P'
+      - pattern: '$P && $_'
+      - pattern: '$_ && $P'
+      - kind: parenthesized_expression
+        pattern: '($P)'
+  assigned-null:
+    any:
+      - pattern: '!($P = $_)'
+      - pattern: '($P = $_) == NULL'
+      - pattern: 'NULL == ($P = $_)'
+  sets-pointer:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $P
+      - kind: update_expression
+        has:
+          field: argument
+          pattern: $P
+      - pattern: '&$P'
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - kind: expression_statement
+        regex: '^(exit|abort|_exit|die|RETURN_|RETVAL_|[A-Z_]*(FATAL|THROW|ERROR))'
+      - matches: sets-pointer
+  guard:
+    any:
+      - kind: if_statement
+        all:
+          - has:
+              field: condition
+              any:
+                - has:
+                    stopBy: end
+                    matches: tests-pointer
+                - has:
+                    stopBy: end
+                    matches: assigned-null
+          - has:
+              field: consequence
+              any:
+                - matches: leaves
+                - has:
+                    stopBy: end
+                    matches: leaves
+      - kind: expression_statement
+        has:
+          kind: call_expression
+          all:
+            - has:
+                field: function
+                regex: '(?i)assert|_ASSUME$'
+            - has:
+                field: arguments
+                has:
+                  stopBy: end
+                  pattern: $P
+  changes:
+    any:
+      - matches: jump-target
+      - all:
+          - has:
+              stopBy: end
+              matches: sets-pointer
+          - not:
+              matches: guard
+  jump-target:
+    kind: labeled_statement
+    all:
+      - has:
+          field: label
+          pattern: $L
+      - follows:
+          stopBy: end
+          kind: if_statement
+          all:
+            - has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: tests-pointer
+            - has:
+                field: consequence
+                any:
+                  - pattern: 'goto $L;'
+                  - has:
+                      stopBy: end
+                      pattern: 'goto $L;'
 rule:
-  pattern: '$P->$F = $V;'
-  precedes:
+  any:
+    - kind: expression_statement
+    - kind: declaration
+  has:
     stopBy: end
-    pattern: 'if (!$P) $S'
+    all:
+      - pattern: '$P->$F'
+      - not:
+          inside:
+            stopBy:
+              not:
+                kind: field_expression
+                has:
+                  field: operator
+                  regex: '^[.]$'
+            kind: pointer_expression
+            regex: '^&'
+      - inside:
+          stopBy: end
+          any:
+            - kind: expression_statement
+            - kind: declaration
+          all:
+            - precedes:
+                stopBy: end
+                kind: if_statement
+                all:
+                  - has:
+                      field: condition
+                      any:
+                        - matches: tests-pointer
+                        - has:
+                            stopBy: end
+                            matches: tests-pointer
+                  - not:
+                      follows:
+                        stopBy: end
+                        any:
+                          - kind: labeled_statement
+                          - has:
+                              stopBy: end
+                              matches: sets-pointer
+                        follows:
+                          stopBy: end
+                          has:
+                            stopBy: end
+                            pattern: '$P->$F'
+            - not:
+                has:
+                  stopBy: end
+                  matches: sets-pointer
+      - not:
+          inside:
+            stopBy: end
+            any:
+              - kind: sizeof_expression
+              - kind: conditional_expression
+                has:
+                  field: condition
+                  any:
+                    - pattern: $P
+                    - matches: tests-pointer
+                    - has:
+                        stopBy: end
+                        matches: tests-pointer
+              - kind: binary_expression
+                has:
+                  field: left
+                  any:
+                    - pattern: $P
+                    - matches: tests-pointer
+                    - has:
+                        stopBy: end
+                        matches: tests-pointer
+              - any:
+                  - kind: if_statement
+                  - kind: while_statement
+                  - kind: for_statement
+                has:
+                  field: condition
+                  any:
+                    - pattern: $P
+                    - matches: tests-pointer
+                    - has:
+                        stopBy: end
+                        matches: tests-pointer
+                    - all:
+                        - has:
+                            stopBy: end
+                            kind: assignment_expression
+                            has:
+                              field: left
+                              pattern: $P
+                        - not:
+                            has:
+                              stopBy: end
+                              matches: assigned-null
+      - not:
+          inside:
+            stopBy: end
+            all:
+              - follows:
+                  stopBy: end
+                  matches: guard
+              - not:
+                  matches: jump-target
+              - any:
+                  - not:
+                      follows:
+                        stopBy: end
+                        matches: changes
+                        follows:
+                          stopBy: end
+                          matches: guard
+                  - follows:
+                      stopBy: end
+                      matches: guard
+                      follows:
+                        stopBy: end
+                        matches: changes
+                        follows:
+                          stopBy: end
+                          matches: guard
+constraints:
+  P:
+    any:
+      - kind: identifier
+      - kind: field_expression
+      - kind: subscript_expression
+      - kind: parenthesized_expression
+      - kind: call_expression
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-null-deref-before-null-check
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
-  owasp: 'A10:2025'

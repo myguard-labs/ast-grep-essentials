@@ -1,62 +1,814 @@
 id: c-deref-before-null-check
 snapshots:
-  "void f(struct s *body) { body->data = 1; if (!body) return; }":
+  "int f(struct k *key) { int n; if (!key) goto resume; resume: ; n = key->len; if (key && key->ok) g(); return n; }":
     labels:
-    - source: body->data = 1;
+    - source: n = key->len;
       style: primary
-      start: 25
-      end: 40
-    - source: if (!body) return;
+      start: 63
+      end: 76
+    - source: key && key->ok
       style: secondary
-      start: 41
-      end: 59
-  "void f(struct s *body) { body->data = 1; if (!body) { return; } else { run(); } }":
+      start: 81
+      end: 95
+    - source: (key && key->ok)
+      style: secondary
+      start: 80
+      end: 96
+    - source: if (key && key->ok) g();
+      style: secondary
+      start: 77
+      end: 101
+    - source: n = key->len;
+      style: secondary
+      start: 63
+      end: 76
+    - source: key->len
+      style: secondary
+      start: 67
+      end: 75
+  "int f(struct k *key) { int n; if (!key) { goto resume; } resume: ; n = key->len; if (key && key->ok) g(); return n; }":
     labels:
-    - source: body->data = 1;
+    - source: n = key->len;
       style: primary
-      start: 25
-      end: 40
-    - source: if (!body) { return; } else { run(); }
+      start: 67
+      end: 80
+    - source: key && key->ok
       style: secondary
-      start: 41
+      start: 85
+      end: 99
+    - source: (key && key->ok)
+      style: secondary
+      start: 84
+      end: 100
+    - source: if (key && key->ok) g();
+      style: secondary
+      start: 81
+      end: 105
+    - source: n = key->len;
+      style: secondary
+      start: 67
+      end: 80
+    - source: key->len
+      style: secondary
+      start: 71
       end: 79
-  "void f(struct s *body) { body->data = 1; log(); if (!body) return; }":
+  "int f(void) { (*p)->n = 1; if ((*p) && ok) { run(); } }":
     labels:
-    - source: body->data = 1;
+    - source: (*p)->n = 1;
       style: primary
-      start: 25
-      end: 40
-    - source: if (!body) return;
+      start: 14
+      end: 26
+    - source: (*p) && ok
+      style: secondary
+      start: 31
+      end: 41
+    - source: ((*p) && ok)
+      style: secondary
+      start: 30
+      end: 42
+    - source: if ((*p) && ok) { run(); }
+      style: secondary
+      start: 27
+      end: 53
+    - source: (*p)->n = 1;
+      style: secondary
+      start: 14
+      end: 26
+    - source: (*p)->n
+      style: secondary
+      start: 14
+      end: 21
+  "int f(void) { Z_OBJ_P(v)->n = 1; if (Z_OBJ_P(v) && ok) { run(); } }":
+    labels:
+    - source: Z_OBJ_P(v)->n = 1;
+      style: primary
+      start: 14
+      end: 32
+    - source: Z_OBJ_P(v) && ok
+      style: secondary
+      start: 37
+      end: 53
+    - source: (Z_OBJ_P(v) && ok)
+      style: secondary
+      start: 36
+      end: 54
+    - source: if (Z_OBJ_P(v) && ok) { run(); }
+      style: secondary
+      start: 33
+      end: 65
+    - source: Z_OBJ_P(v)->n = 1;
+      style: secondary
+      start: 14
+      end: 32
+    - source: Z_OBJ_P(v)->n
+      style: secondary
+      start: 14
+      end: 27
+  "int f(void) { a[i]->n = 1; if (a[i] && ok) { run(); } }":
+    labels:
+    - source: a[i]->n = 1;
+      style: primary
+      start: 14
+      end: 26
+    - source: a[i] && ok
+      style: secondary
+      start: 31
+      end: 41
+    - source: (a[i] && ok)
+      style: secondary
+      start: 30
+      end: 42
+    - source: if (a[i] && ok) { run(); }
+      style: secondary
+      start: 27
+      end: 53
+    - source: a[i]->n = 1;
+      style: secondary
+      start: 14
+      end: 26
+    - source: a[i]->n
+      style: secondary
+      start: 14
+      end: 21
+  "int f(void) { if (!p) return -1; p = next(); p->len = 1; if (!p) return -1; }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 45
+      end: 56
+    - source: "!p"
+      style: secondary
+      start: 61
+      end: 63
+    - source: (!p)
+      style: secondary
+      start: 60
+      end: 64
+    - source: if (!p) return -1;
+      style: secondary
+      start: 57
+      end: 75
+    - source: p->len = 1;
+      style: secondary
+      start: 45
+      end: 56
+    - source: p->len
+      style: secondary
+      start: 45
+      end: 51
+  "int f(void) { if (!p) { log_it(); } p->len = 1; if (!p) return -1; }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 36
+      end: 47
+    - source: "!p"
+      style: secondary
+      start: 52
+      end: 54
+    - source: (!p)
+      style: secondary
+      start: 51
+      end: 55
+    - source: if (!p) return -1;
       style: secondary
       start: 48
       end: 66
-  "void f(struct s *body) { body->data = compute(2); if (!body) { cleanup(); return; } }":
+    - source: p->len = 1;
+      style: secondary
+      start: 36
+      end: 47
+    - source: p->len
+      style: secondary
+      start: 36
+      end: 42
+  "int f(void) { if ((p = make()) != NULL) return 0; p->len = 1; if (p) { run(); } }":
     labels:
-    - source: body->data = compute(2);
+    - source: p->len = 1;
       style: primary
-      start: 25
-      end: 49
-    - source: if (!body) { cleanup(); return; }
+      start: 50
+      end: 61
+    - source: (p)
+      style: secondary
+      start: 65
+      end: 68
+    - source: if (p) { run(); }
+      style: secondary
+      start: 62
+      end: 79
+    - source: p->len = 1;
       style: secondary
       start: 50
-      end: 83
-  "void f(struct s *body) { while (n--) { body->data = n; if (!body) break; } }":
-    labels:
-    - source: body->data = n;
-      style: primary
-      start: 39
-      end: 54
-    - source: if (!body) break;
+      end: 61
+    - source: p->len
       style: secondary
-      start: 55
-      end: 72
-  "void f(struct s *ctx) { ctx->body->data = 1; if (!ctx->body) return; }":
+      start: 50
+      end: 56
+  "int f(void) { if ((p = make()) == NULL) { log_it(); } p->len = 1; if (p) { run(); } }":
     labels:
-    - source: ctx->body->data = 1;
+    - source: p->len = 1;
       style: primary
-      start: 24
+      start: 54
+      end: 65
+    - source: (p)
+      style: secondary
+      start: 69
+      end: 72
+    - source: if (p) { run(); }
+      style: secondary
+      start: 66
+      end: 83
+    - source: p->len = 1;
+      style: secondary
+      start: 54
+      end: 65
+    - source: p->len
+      style: secondary
+      start: 54
+      end: 60
+  "int f(void) { if ((p = make()) == NULL) { p->len = 1; if (p) { run(); } } }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 42
+      end: 53
+    - source: (p)
+      style: secondary
+      start: 57
+      end: 60
+    - source: if (p) { run(); }
+      style: secondary
+      start: 54
+      end: 71
+    - source: p->len = 1;
+      style: secondary
+      start: 42
+      end: 53
+    - source: p->len
+      style: secondary
+      start: 42
+      end: 48
+  "int f(void) { if ((q = make()) == NULL) return -1; p->len = 1; if (p) { run(); } }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 51
+      end: 62
+    - source: (p)
+      style: secondary
+      start: 66
+      end: 69
+    - source: if (p) { run(); }
+      style: secondary
+      start: 63
+      end: 80
+    - source: p->len = 1;
+      style: secondary
+      start: 51
+      end: 62
+    - source: p->len
+      style: secondary
+      start: 51
+      end: 57
+  "int f(void) { int n = p->len; if (!p) return -1; }":
+    labels:
+    - source: int n = p->len;
+      style: primary
+      start: 14
+      end: 29
+    - source: "!p"
+      style: secondary
+      start: 34
+      end: 36
+    - source: (!p)
+      style: secondary
+      start: 33
+      end: 37
+    - source: if (!p) return -1;
+      style: secondary
+      start: 30
+      end: 48
+    - source: int n = p->len;
+      style: secondary
+      start: 14
+      end: 29
+    - source: p->len
+      style: secondary
+      start: 22
+      end: 28
+  "int f(void) { n = p->len; if (NULL != p) { run(); } }":
+    labels:
+    - source: n = p->len;
+      style: primary
+      start: 14
+      end: 25
+    - source: NULL != p
+      style: secondary
+      start: 30
+      end: 39
+    - source: (NULL != p)
+      style: secondary
+      start: 29
+      end: 40
+    - source: if (NULL != p) { run(); }
+      style: secondary
+      start: 26
+      end: 51
+    - source: n = p->len;
+      style: secondary
+      start: 14
+      end: 25
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { n = p->len; if (NULL == p) return -1; }":
+    labels:
+    - source: n = p->len;
+      style: primary
+      start: 14
+      end: 25
+    - source: NULL == p
+      style: secondary
+      start: 30
+      end: 39
+    - source: (NULL == p)
+      style: secondary
+      start: 29
+      end: 40
+    - source: if (NULL == p) return -1;
+      style: secondary
+      start: 26
+      end: 51
+    - source: n = p->len;
+      style: secondary
+      start: 14
+      end: 25
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { n = p->len; if (p == NULL) return -1; }":
+    labels:
+    - source: n = p->len;
+      style: primary
+      start: 14
+      end: 25
+    - source: p == NULL
+      style: secondary
+      start: 30
+      end: 39
+    - source: (p == NULL)
+      style: secondary
+      start: 29
+      end: 40
+    - source: if (p == NULL) return -1;
+      style: secondary
+      start: 26
+      end: 51
+    - source: n = p->len;
+      style: secondary
+      start: 14
+      end: 25
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { p = make(); if (!p) return -1; p = next(); p->len = 1; if (!p) return -1; }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 57
+      end: 68
+    - source: "!p"
+      style: secondary
+      start: 73
+      end: 75
+    - source: (!p)
+      style: secondary
+      start: 72
+      end: 76
+    - source: if (!p) return -1;
+      style: secondary
+      start: 69
+      end: 87
+    - source: p->len = 1;
+      style: secondary
+      start: 57
+      end: 68
+    - source: p->len
+      style: secondary
+      start: 57
+      end: 63
+  "int f(void) { p->a = 1; p = next(); p->b = 1; if (!p) return -1; }":
+    labels:
+    - source: p->b = 1;
+      style: primary
+      start: 36
+      end: 45
+    - source: "!p"
+      style: secondary
+      start: 50
+      end: 52
+    - source: (!p)
+      style: secondary
+      start: 49
+      end: 53
+    - source: if (!p) return -1;
+      style: secondary
+      start: 46
+      end: 64
+    - source: p->b = 1;
+      style: secondary
+      start: 36
+      end: 45
+    - source: p->b
+      style: secondary
+      start: 36
+      end: 40
+  "int f(void) { q = &p->hdr->list; if (!p) return -1; }":
+    labels:
+    - source: q = &p->hdr->list;
+      style: primary
+      start: 14
+      end: 32
+    - source: "!p"
+      style: secondary
+      start: 37
+      end: 39
+    - source: (!p)
+      style: secondary
+      start: 36
+      end: 40
+    - source: if (!p) return -1;
+      style: secondary
+      start: 33
+      end: 51
+    - source: q = &p->hdr->list;
+      style: secondary
+      start: 14
+      end: 32
+    - source: p->hdr
+      style: secondary
+      start: 19
+      end: 25
+  "int f(void) { q = p->hdr.list; if (!p) return -1; }":
+    labels:
+    - source: q = p->hdr.list;
+      style: primary
+      start: 14
+      end: 30
+    - source: "!p"
+      style: secondary
+      start: 35
+      end: 37
+    - source: (!p)
+      style: secondary
+      start: 34
+      end: 38
+    - source: if (!p) return -1;
+      style: secondary
+      start: 31
+      end: 49
+    - source: q = p->hdr.list;
+      style: secondary
+      start: 14
+      end: 30
+    - source: p->hdr
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { use(p->len); if (ok && p) { run(); } }":
+    labels:
+    - source: use(p->len);
+      style: primary
+      start: 14
+      end: 26
+    - source: ok && p
+      style: secondary
+      start: 31
+      end: 38
+    - source: (ok && p)
+      style: secondary
+      start: 30
+      end: 39
+    - source: if (ok && p) { run(); }
+      style: secondary
+      start: 27
+      end: 50
+    - source: use(p->len);
+      style: secondary
+      start: 14
+      end: 26
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { use(p->len); if (p && p->len) { run(); } }":
+    labels:
+    - source: use(p->len);
+      style: primary
+      start: 14
+      end: 26
+    - source: p && p->len
+      style: secondary
+      start: 31
+      end: 42
+    - source: (p && p->len)
+      style: secondary
+      start: 30
+      end: 43
+    - source: if (p && p->len) { run(); }
+      style: secondary
+      start: 27
+      end: 54
+    - source: use(p->len);
+      style: secondary
+      start: 14
+      end: 26
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { use(p->len); if (p) { run(); } }":
+    labels:
+    - source: use(p->len);
+      style: primary
+      start: 14
+      end: 26
+    - source: (p)
+      style: secondary
+      start: 30
+      end: 33
+    - source: if (p) { run(); }
+      style: secondary
+      start: 27
       end: 44
-    - source: if (!ctx->body) return;
+    - source: use(p->len);
+      style: secondary
+      start: 14
+      end: 26
+    - source: p->len
+      style: secondary
+      start: 18
+      end: 24
+  "int f(void) { use(q->a, p->b); if (!p) return -1; }":
+    labels:
+    - source: use(q->a, p->b);
+      style: primary
+      start: 14
+      end: 30
+    - source: "!p"
+      style: secondary
+      start: 35
+      end: 37
+    - source: (!p)
+      style: secondary
+      start: 34
+      end: 38
+    - source: if (!p) return -1;
+      style: secondary
+      start: 31
+      end: 49
+    - source: use(q->a, p->b);
+      style: secondary
+      start: 14
+      end: 30
+    - source: p->b
+      style: secondary
+      start: 24
+      end: 28
+  "int f(void) { while ((q = next()) != NULL) { p->len = 1; if (p && ok) { run(); } } }":
+    labels:
+    - source: p->len = 1;
+      style: primary
+      start: 45
+      end: 56
+    - source: p && ok
+      style: secondary
+      start: 61
+      end: 68
+    - source: (p && ok)
+      style: secondary
+      start: 60
+      end: 69
+    - source: if (p && ok) { run(); }
+      style: secondary
+      start: 57
+      end: 80
+    - source: p->len = 1;
       style: secondary
       start: 45
-      end: 68
+      end: 56
+    - source: p->len
+      style: secondary
+      start: 45
+      end: 51
+  "int f(void) { x->n = 1; if (y) { run(); } if (x == NULL || y == NULL) return -1; }":
+    labels:
+    - source: x->n = 1;
+      style: primary
+      start: 14
+      end: 23
+    - source: x == NULL
+      style: secondary
+      start: 46
+      end: 55
+    - source: (x == NULL || y == NULL)
+      style: secondary
+      start: 45
+      end: 69
+    - source: if (x == NULL || y == NULL) return -1;
+      style: secondary
+      start: 42
+      end: 80
+    - source: x->n = 1;
+      style: secondary
+      start: 14
+      end: 23
+    - source: x->n
+      style: secondary
+      start: 14
+      end: 18
+  "void f(struct k *key) { if (!key) return; key = NULL; n = key->len; if (key && key->ok) g(); }":
+    labels:
+    - source: n = key->len;
+      style: primary
+      start: 54
+      end: 67
+    - source: key && key->ok
+      style: secondary
+      start: 72
+      end: 86
+    - source: (key && key->ok)
+      style: secondary
+      start: 71
+      end: 87
+    - source: if (key && key->ok) g();
+      style: secondary
+      start: 68
+      end: 92
+    - source: n = key->len;
+      style: secondary
+      start: 54
+      end: 67
+    - source: key->len
+      style: secondary
+      start: 58
+      end: 66
+  "void f(struct k *key) { if (!key) { return; } key = next(key); n = key->len; if (key && key->ok) g(); }":
+    labels:
+    - source: n = key->len;
+      style: primary
+      start: 63
+      end: 76
+    - source: key && key->ok
+      style: secondary
+      start: 81
+      end: 95
+    - source: (key && key->ok)
+      style: secondary
+      start: 80
+      end: 96
+    - source: if (key && key->ok) g();
+      style: secondary
+      start: 77
+      end: 101
+    - source: n = key->len;
+      style: secondary
+      start: 63
+      end: 76
+    - source: key->len
+      style: secondary
+      start: 67
+      end: 75
+  "void f(struct k *key) { if (key == NULL) { return; } key = next(key); n = key->len; if (key && key->ok) g(); }":
+    labels:
+    - source: n = key->len;
+      style: primary
+      start: 70
+      end: 83
+    - source: key && key->ok
+      style: secondary
+      start: 88
+      end: 102
+    - source: (key && key->ok)
+      style: secondary
+      start: 87
+      end: 103
+    - source: if (key && key->ok) g();
+      style: secondary
+      start: 84
+      end: 108
+    - source: n = key->len;
+      style: secondary
+      start: 70
+      end: 83
+    - source: key->len
+      style: secondary
+      start: 74
+      end: 82
+  "void f(struct s *key) { n = key->len; if (key && key->len > 0) { g(); } }":
+    labels:
+    - source: n = key->len;
+      style: primary
+      start: 24
+      end: 37
+    - source: key && key->len > 0
+      style: secondary
+      start: 42
+      end: 61
+    - source: (key && key->len > 0)
+      style: secondary
+      start: 41
+      end: 62
+    - source: if (key && key->len > 0) { g(); }
+      style: secondary
+      start: 38
+      end: 71
+    - source: n = key->len;
+      style: secondary
+      start: 24
+      end: 37
+    - source: key->len
+      style: secondary
+      start: 28
+      end: 36
+  "void f(struct s *key, const char **out) {\n    *out = key->val;\n    if (key && key->val[0] == '\\0') { *out = 0; }\n}":
+    labels:
+    - source: "*out = key->val;"
+      style: primary
+      start: 46
+      end: 62
+    - source: key && key->val[0] == '\0'
+      style: secondary
+      start: 71
+      end: 97
+    - source: (key && key->val[0] == '\0')
+      style: secondary
+      start: 70
+      end: 98
+    - source: if (key && key->val[0] == '\0') { *out = 0; }
+      style: secondary
+      start: 67
+      end: 112
+    - source: "*out = key->val;"
+      style: secondary
+      start: 46
+      end: 62
+    - source: key->val
+      style: secondary
+      start: 53
+      end: 61
+  "void f(struct s *p) { g(p->v); if (p && p->w) { h(); } }":
+    labels:
+    - source: g(p->v);
+      style: primary
+      start: 22
+      end: 30
+    - source: p && p->w
+      style: secondary
+      start: 35
+      end: 44
+    - source: (p && p->w)
+      style: secondary
+      start: 34
+      end: 45
+    - source: if (p && p->w) { h(); }
+      style: secondary
+      start: 31
+      end: 54
+    - source: g(p->v);
+      style: secondary
+      start: 22
+      end: 30
+    - source: p->v
+      style: secondary
+      start: 24
+      end: 28
+  "void f(struct s *p) { p->hits++; if (p && p->ok) { h(); } }":
+    labels:
+    - source: p->hits++;
+      style: primary
+      start: 22
+      end: 32
+    - source: p && p->ok
+      style: secondary
+      start: 37
+      end: 47
+    - source: (p && p->ok)
+      style: secondary
+      start: 36
+      end: 48
+    - source: if (p && p->ok) { h(); }
+      style: secondary
+      start: 33
+      end: 57
+    - source: p->hits++;
+      style: secondary
+      start: 22
+      end: 32
+    - source: p->hits
+      style: secondary
+      start: 22
+      end: 29

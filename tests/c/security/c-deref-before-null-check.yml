@@ -1,21 +1,123 @@
 id: c-deref-before-null-check
 valid:
-  - 'void f(struct s *body) { if (!body) return; body->data = 1; }'
   - |-
-    void f(struct s *a, struct s *b) { a->data = 1; if (!b) return; }
+    void f(struct s *key, const char **out) {
+        if (key) { *out = key->val; }
+        if (key && key->val[0] == '\0') { *out = 0; }
+    }
   - |-
-    void f(struct s *p) { if (!p) { return; } else { p->data = 1; } }
+    void f(struct s *key) { if (key) { n = key->len; } if (key && key->len) { g(); } }
   - |-
-    void f(struct s *p) { if (!p) return; p->data = 1; if (!p->next) return; }
+    void f(struct s *key) { n = 0; if (key && key->len) { n = key->len; } }
+  - |-
+    void f(struct s *key) { if (!key) { return; } n = key->len; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct s *key) { if (!key) { return; } n = 0; n = key->len; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct s *key) { n = key ? key->len : 0; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct s *key) { n = (key != NULL) ? key->len : 0; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct k *key) { if (!key) return; n = key->len; if (key && key->ok) g(); key = next(key); m = key->len; }
+  - |-
+    int f(struct k *key) { int n; if (!key) goto out; n = key->len; if (key && key->ok) g(); out: return 0; }
+  - |-
+    int f(struct k *key) { int n; if (!key) { log(); goto out; } n = key->len; if (key && key->ok) g(); out: return 0; }
+  - |-
+    int f(struct k *key) { int n; retry: key = next(); if (!key) goto retry; n = key->len; if (key && key->ok) g(); return n; }
+  - |-
+    void f(struct s *key) { n = key != NULL ? key->len : 0; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct s *key) { n = (key) ? key->len : 0; if (key && key->ok) { g(); } }
+  - |-
+    void f(struct k *key) { if (key == NULL) return; n = key->len; if (key && key->ok) g(); }
+  - |-
+    void f(struct k *key) { while (1) { if (!key) break; n = key->len; if (key && key->ok) g(); } }
+  - |-
+    void f(struct k *key) { while (1) { if (!key) continue; n = key->len; if (key && key->ok) g(); } }
+  - |-
+    void f(struct k *key) { while (1) { if (!key) { break; } n = key->len; if (key && key->ok) g(); } }
+  - |-
+    void f(struct k *key) { while (1) { if (!key) { continue; } n = key->len; if (key && key->ok) g(); } }
+  - 'int f(void) { if (!p) return -1; p = next(); if (!p) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { p->len = 1; p = next(); if (!p) return -1; p = next(); p->ok = 1; }'
+  - 'int f(void) { n = p->len; use(&p); if (q) { run(); } p = next(); if (!p) return -1; n = p->len; if (!p) return -1; }'
+  - 'int f(void) { p->len = 1; p = p->next; if (!p) return -1; }'
+  - 'int f(void) { p->len = 1; p++; if (!p) return -1; }'
+  - 'int f(void) { p->len = 1; next(&p); if (!p) return -1; }'
+  - 'int f(void) { p = p->next; if (!p) return -1; }'
+  - 'int f(void) { q = &p->list; if (!p) return -1; }'
+  - 'int f(void) { n = sizeof(p->list); if (!p) return -1; }'
+  - 'int f(void) { n = p ? p->len : 0; if (!p) return -1; }'
+  - 'int f(void) { n = p != NULL ? p->len : 0; if (!p) return -1; }'
+  - 'int f(void) { n = (p != NULL) ? p->len : 0; if (!p) return -1; }'
+  - 'int f(void) { ok = p && p->len; if (!p) return -1; }'
+  - 'int f(void) { ok = p != NULL && p->len; if (!p) return -1; }'
+  - 'int f(void) { ok = (p != NULL) && p->len; if (!p) return -1; }'
+  - 'int f(void) { if (!p) return -1; p->len = 1; if (p && p->ok) { run(); } }'
+  - 'int f(void) { if (!p) { log_it(); goto out; } p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { while (n--) { if (!p) continue; p->len = 1; if (p) { run(); } } }'
+  - 'int f(void) { while (n--) { if (!p) break; p->len = 1; if (p) { run(); } } }'
+  - 'int f(void) { if (!p) { p = make(); } p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if (!p) abort(); p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { assert(p); p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { ZEND_ASSERT(p != NULL); p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if (p) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { if (p != NULL) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { while (p) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { for (; p; n++) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { p = make(); if (!ok) goto err; p->len = 1; return 0; err: log_it(); if (p != NULL) { drop(p); } return -1; }'
+  - 'int f(void) { puts("p->len = 1; if (p == NULL) return;"); /* NULL */ }'
+  - 'int f(void) { if ((p = make()) == NULL) return -1; p->len = 1; if (p && ok) { run(); } }'
+  - 'int f(void) { if (NULL == (p = make())) { log_it(); goto out; } p->len = 1; if (p) { run(); } out: return 0; }'
+  - 'int f(void) { if (!(p = make())) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if (!ok || !(p = make())) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { while ((p = next()) != NULL) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { if ((p = make())) { p->len = 1; if (p && ok) { run(); } } }'
+  - 'int f(void) { q = &p->hdr.list; if (!p) return -1; }'
+  - 'int f(void) { q = &p->hdr.in.list; if (!p) return -1; }'
 invalid:
-  - 'void f(struct s *body) { body->data = 1; if (!body) return; }'
   - |-
-    void f(struct s *body) { body->data = compute(2); if (!body) { cleanup(); return; } }
+    void f(struct s *key, const char **out) {
+        *out = key->val;
+        if (key && key->val[0] == '\0') { *out = 0; }
+    }
   - |-
-    void f(struct s *body) { body->data = 1; log(); if (!body) return; }
+    void f(struct s *key) { n = key->len; if (key && key->len > 0) { g(); } }
   - |-
-    void f(struct s *ctx) { ctx->body->data = 1; if (!ctx->body) return; }
+    void f(struct s *p) { g(p->v); if (p && p->w) { h(); } }
   - |-
-    void f(struct s *body) { body->data = 1; if (!body) { return; } else { run(); } }
+    void f(struct s *p) { p->hits++; if (p && p->ok) { h(); } }
   - |-
-    void f(struct s *body) { while (n--) { body->data = n; if (!body) break; } }
+    void f(struct k *key) { if (!key) return; key = NULL; n = key->len; if (key && key->ok) g(); }
+  - |-
+    void f(struct k *key) { if (!key) { return; } key = next(key); n = key->len; if (key && key->ok) g(); }
+  - |-
+    int f(struct k *key) { int n; if (!key) { goto resume; } resume: ; n = key->len; if (key && key->ok) g(); return n; }
+  - |-
+    int f(struct k *key) { int n; if (!key) goto resume; resume: ; n = key->len; if (key && key->ok) g(); return n; }
+  - |-
+    void f(struct k *key) { if (key == NULL) { return; } key = next(key); n = key->len; if (key && key->ok) g(); }
+  - 'int f(void) { a[i]->n = 1; if (a[i] && ok) { run(); } }'
+  - 'int f(void) { (*p)->n = 1; if ((*p) && ok) { run(); } }'
+  - 'int f(void) { Z_OBJ_P(v)->n = 1; if (Z_OBJ_P(v) && ok) { run(); } }'
+  - 'int f(void) { p = make(); if (!p) return -1; p = next(); p->len = 1; if (!p) return -1; }'
+  - 'int f(void) { p->a = 1; p = next(); p->b = 1; if (!p) return -1; }'
+  - 'int f(void) { n = p->len; if (p == NULL) return -1; }'
+  - 'int f(void) { n = p->len; if (NULL == p) return -1; }'
+  - 'int f(void) { n = p->len; if (NULL != p) { run(); } }'
+  - 'int f(void) { int n = p->len; if (!p) return -1; }'
+  - 'int f(void) { use(p->len); if (p && p->len) { run(); } }'
+  - 'int f(void) { use(p->len); if (ok && p) { run(); } }'
+  - 'int f(void) { use(p->len); if (p) { run(); } }'
+  - 'int f(void) { use(q->a, p->b); if (!p) return -1; }'
+  - 'int f(void) { x->n = 1; if (y) { run(); } if (x == NULL || y == NULL) return -1; }'
+  - 'int f(void) { if (!p) return -1; p = next(); p->len = 1; if (!p) return -1; }'
+  - 'int f(void) { if (!p) { log_it(); } p->len = 1; if (!p) return -1; }'
+  - 'int f(void) { if ((p = make()) == NULL) { p->len = 1; if (p) { run(); } } }'
+  - 'int f(void) { if ((p = make()) == NULL) { log_it(); } p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if ((p = make()) != NULL) return 0; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { if ((q = make()) == NULL) return -1; p->len = 1; if (p) { run(); } }'
+  - 'int f(void) { q = &p->hdr->list; if (!p) return -1; }'
+  - 'int f(void) { q = p->hdr.list; if (!p) return -1; }'
+  - 'int f(void) { while ((q = next()) != NULL) { p->len = 1; if (p && ok) { run(); } } }'
