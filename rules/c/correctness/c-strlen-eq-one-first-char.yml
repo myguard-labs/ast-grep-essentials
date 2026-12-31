@@ -4,17 +4,27 @@ id: c-strlen-eq-one-first-char
 language: c
 severity: warning
 message: >-
-  This chain sets the value for lengths 1 and 0. Check what happens to a
+  This chain handles only the lengths 1 and 0. Check what happens to a
   longer input.
 note: >-
-  Matches if (n == 1) { x = s[0]; } else if (n == 0) { ... } without looking
-  at what surrounds it. It is right when x already has a default, when a
-  last else handles the other lengths, when longer input was rejected
-  before, or when n is a mode and not a length. Not found with the arms in
-  the other order, without braces or as 1 == n.
+  Matches if (n == 1) { x = s[0]; } else if (n == 0) { ... } when no further
+  else follows, not even an else if for one more length, without looking at
+  the code around it. It is right when x already has a default, when longer
+  input was rejected before, or when n is a mode and not a length. Not found
+  with the arms in the other order, without braces or as 1 == n.
 rule:
-  pattern: |
-    if ($N == 1) { $DST = $SRC[0]; } else if ($N == 0) { $$$BODY }
+  all:
+    - pattern: |
+        if ($N == 1) { $DST = $SRC[0]; } else if ($N == 0) { $$$BODY }
+    # a further else handles the other lengths
+    - not:
+        has:
+          field: alternative
+          has:
+            kind: if_statement
+            has:
+              field: alternative
+              regex: '.'
 metadata:
   rule_modified_at: '2026-12-31'
   ast_grep_tested_version: 0.51.4
