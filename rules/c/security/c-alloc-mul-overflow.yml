@@ -4,13 +4,487 @@ id: c-alloc-mul-overflow
 language: c
 severity: warning
 message: >-
-  Allocation argument computed with an unchecked multiplication. For
-  malloc/realloc, nginx pool allocators, and unchecked Zend allocators, a
-  wrapped product becomes the allocation size. For calloc/reallocarray and
-  checked Zend allocators, the nested product is evaluated before their
-  overflow checks. Pass raw factors to checked allocators; otherwise use a
-  checked multiply or reject the input before allocation.
-note: Dismiss if both factors are compile-time constants or provably bounded.
+  The size of this allocation contains a multiplication that no earlier line
+  limits. When a factor is large enough the product wraps to a small value,
+  the allocation succeeds, and later writes run past its end. With calloc,
+  reallocarray and the safe_ allocators the product inside one argument is
+  computed before their own overflow check. Pass the factors as separate
+  arguments to a checking allocator, or limit the count first.
+note: >-
+  Reports a product as the size argument of malloc and realloc, ngx_palloc,
+  ngx_pnalloc and ngx_pcalloc, and emalloc, erealloc, pemalloc and
+  perealloc, and a product inside one factor or offset of calloc,
+  reallocarray, ecalloc, pecalloc and the safe_ allocators. The product must
+  multiply two variables, as in width * height, or one variable whose value
+  comes from outside: a function parameter, the result of a call, a variable
+  or struct that an earlier call filled through its address, or a number put
+  together with shifts or read through a cast pointer. It stays silent when
+  an earlier line of the function compares the variable with something other
+  than a one-digit number, whichever way the test goes, or leaves the
+  function when the variable is not equal to a constant or is greater than a
+  small number. Any such comparison counts when the variable is somewhere in
+  it, so a test of the call that fills it, such as read(fd, &n, sizeof(n)) <
+  4, also silences the rule. The condition of a loop does not count as a
+  limit. A parameter of a one-byte or two-byte type is too small and is not
+  reported on its own. A count from a struct member, a counter or a string
+  length is not reported on its own, and neither are numbers, sizeof and
+  upper-case constants, or sizeof(char) times one value. A product inside a
+  sum, such as malloc(n * size + 1), and a size computed in an earlier
+  statement are not reported.
+utils:
+  allocation:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(malloc|calloc|realloc|reallocarray|ngx_p[cn]?alloc|e[cm]alloc|erealloc|pe[cm]alloc|perealloc|safe_p?e(m|re)alloc)$'
+  # A factor whose size can vary: no constant, no sizeof operand, no callee.
+  factor:
+    any:
+      - kind: identifier
+        all:
+          - not:
+              regex: '^([A-Z_][A-Z0-9_]+|k[A-Z][A-Za-z0-9]*|argc)$'
+          - not:
+              inside:
+                any:
+                  - kind: field_expression
+                  - kind: call_expression
+      - kind: field_expression
+        not:
+          inside:
+            kind: call_expression
+            field: function
+      - kind: subscript_expression
+      - matches: read-macro
+      - kind: call_expression
+        has:
+          field: function
+          not:
+            regex: '^[A-Z_][A-Z0-9_]*$'
+  # GET_BE32(buf), a value taken from a buffer by a macro.
+  read-macro:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^[A-Z0-9_]*(READ|GET|LOAD|PARSE)[A-Z0-9_]*(16|32|64|SHORT|INT|LONG)[A-Z0-9_]*$'
+  free-factor:
+    all:
+      - matches: factor
+      - not:
+          inside:
+            stopBy:
+              matches: allocation
+            any:
+              - kind: sizeof_expression
+              - kind: subscript_expression
+              - kind: field_expression
+              - kind: call_expression
+                has:
+                  field: function
+                  not:
+                    any:
+                      - regex: '^[A-Z_][A-Z0-9_]*$'
+                        not:
+                          regex: '(^|_)(MIN|CLAMP)(_|$)'
+                      - regex: '^(malloc|calloc|realloc|reallocarray|ngx_p[cn]?alloc|e[cm]alloc|erealloc|pe[cm]alloc|perealloc|safe_p?e(m|re)alloc)$'
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - kind: expression_statement
+        has:
+          kind: call_expression
+          has:
+            field: function
+            regex: '(?i)(exit|abort|die|fatal|err(or)?|throw)$'
+  bound-constant:
+    any:
+      - kind: number_literal
+        regex: '^(0x|[1-9])'
+      - kind: identifier
+        regex: '^[A-Z][A-Z0-9_]+$'
+        not:
+          regex: '^(NULL|EOF)$'
+  # if (n != 256) return, if (n > 8) return
+  leaving-limit:
+    any:
+      - kind: binary_expression
+        all:
+          - any:
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(!=|>=?)$'
+                  - has:
+                      field: left
+                      pattern: $V
+                  - has:
+                      field: right
+                      matches: bound-constant
+              # if (256 != n) return, if (8 < n) return
+              - all:
+                  - has:
+                      field: operator
+                      regex: '^(!=|<=?)$'
+                  - has:
+                      field: right
+                      pattern: $V
+                  - has:
+                      field: left
+                      matches: bound-constant
+          - inside:
+              stopBy:
+                not:
+                  any:
+                    - kind: parenthesized_expression
+                    - kind: binary_expression
+                      has:
+                        field: operator
+                        regex: '^[|][|]$'
+                    # n != 1 && n != 2: both sides test $V.
+                    - kind: binary_expression
+                      all:
+                        - has:
+                            field: left
+                            has:
+                              stopBy: end
+                              pattern: $V
+                        - has:
+                            field: right
+                            kind: binary_expression
+                            all:
+                              - has:
+                                  field: operator
+                                  regex: '^!=$'
+                              - has:
+                                  field: left
+                                  pattern: $V
+              kind: if_statement
+              has:
+                field: consequence
+                any:
+                  - matches: leaves
+                  - kind: compound_statement
+                    has:
+                      matches: leaves
+  # A comparison of $V that can limit it.
+  limit:
+    any:
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[<>]=?$'
+          - any:
+              - pattern: $V
+              - has:
+                  stopBy: end
+                  pattern: $V
+          - not:
+              has:
+                kind: number_literal
+                regex: '^[0-9]$'
+          - not:
+              inside:
+                stopBy:
+                  not:
+                    any:
+                      - kind: binary_expression
+                      - kind: parenthesized_expression
+                any:
+                  - kind: for_statement
+                  - kind: while_statement
+                  - kind: do_statement
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '(?i)(overflow|safe_mul|size_mul)'
+          - has:
+              field: arguments
+              has:
+                stopBy: end
+                pattern: $V
+  size-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          not:
+            regex: '(?i)(strn?len|wcslen|(str|name|path|key|text)_?len$|min$|clamp|count_modules|num_elements|count_elements|array_?size|countof|nelem|sysconf|pagesize|alloc|sizeof)'
+      - not:
+          inside:
+            stopBy:
+              any:
+                - kind: assignment_expression
+                - kind: init_declarator
+            kind: call_expression
+            has:
+              field: function
+              regex: '(?i)(min$|clamp)'
+  # A shift with a variable in it, unlike 1 << 10.
+  open-shift:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^<<$'
+      - any:
+          - has:
+              field: left
+              not:
+                regex: '^([(][a-z0-9_ ]+[)] *)?[(]?([0-9][0-9A-Za-z]*|[A-Z_][A-Z0-9_]*)[)]?$'
+          - has:
+              field: right
+              not:
+                regex: '^([(][a-z0-9_ ]+[)] *)?[(]?([0-9][0-9A-Za-z]*|[A-Z_][A-Z0-9_]*)[)]?$'
+  outside-value:
+    any:
+      - matches: size-call
+      - has:
+          stopBy: end
+          matches: size-call
+      - matches: open-shift
+      - has:
+          stopBy: end
+          matches: open-shift
+      - kind: pointer_expression
+        has:
+          kind: cast_expression
+  # A statement or part of one that gives $V a value from outside.
+  source:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $V
+          - has:
+              field: right
+              matches: outside-value
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $V
+          - has:
+              field: value
+              matches: outside-value
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              not:
+                regex: '(?i)(set$|zero|init)'
+          - has:
+              field: arguments
+              has:
+                pattern: '&$V'
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^[A-Z0-9_]*(READ|GET|LOAD|PARSE|SCAN|PARAM|INT(8|16|24|32|64))[A-Z0-9_]*$'
+          - has:
+              field: arguments
+              has:
+                kind: identifier
+                pattern: $V
+  # The same for the struct that holds a member.
+  filled-struct:
+    any:
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              not:
+                regex: '(?i)(set$|zero|init)'
+          - has:
+              field: arguments
+              has:
+                pattern: '&$BASE'
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '(?i)(read|recv|memcpy|scanf)'
+          - has:
+              field: arguments
+              has:
+                kind: identifier
+                pattern: $BASE
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                pattern: $BASE
+          - has:
+              field: value
+              matches: buffer-cast
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $BASE
+          - has:
+              field: right
+              matches: buffer-cast
+  buffer-cast:
+    kind: cast_expression
+    not:
+      has:
+        field: value
+        any:
+          - kind: call_expression
+          - kind: number_literal
+          - regex: '^(NULL|nullptr)$'
+  open-factor:
+    all:
+      - matches: free-factor
+      - pattern: $V
+      - not:
+          inside:
+            stopBy:
+              kind: function_definition
+            not:
+              kind: function_definition
+            any:
+              - follows:
+                  stopBy: end
+                  any:
+                    - matches: limit
+                    - has:
+                        stopBy: end
+                        matches: limit
+              # An if that has ended, not the one around the allocation.
+              - follows:
+                  stopBy: end
+                  not:
+                    kind: parenthesized_expression
+                  has:
+                    stopBy: end
+                    matches: leaving-limit
+              - kind: else_clause
+                follows:
+                  stopBy: end
+                  has:
+                    stopBy: end
+                    matches: leaving-limit
+  outside-factor:
+    all:
+      - any:
+          - kind: identifier
+          - kind: field_expression
+          - kind: subscript_expression
+          - matches: read-macro
+          - matches: size-call
+      - matches: open-factor
+      - any:
+          - kind: call_expression
+          - all:
+              - kind: identifier
+              - inside:
+                  stopBy: end
+                  kind: function_definition
+                  has:
+                    field: declarator
+                    has:
+                      stopBy: end
+                      kind: parameter_declaration
+                      # A one-byte or two-byte count is too small to wrap the product.
+                      not:
+                        has:
+                          field: type
+                          regex: '^(u?int(8|16)_t|u_char|(unsigned )?(char|short))$'
+                      has:
+                        stopBy: end
+                        kind: identifier
+                        pattern: $V
+          - inside:
+              stopBy:
+                kind: function_definition
+              not:
+                kind: function_definition
+              follows:
+                stopBy: end
+                any:
+                  - matches: source
+                  - has:
+                      stopBy: end
+                      matches: source
+          - all:
+              - any:
+                  - kind: field_expression
+                  - kind: subscript_expression
+              - has:
+                  field: argument
+                  any:
+                    - kind: identifier
+                      pattern: $BASE
+                    - kind: field_expression
+                      has:
+                        field: argument
+                        kind: identifier
+                        pattern: $BASE
+              - inside:
+                  stopBy:
+                    kind: function_definition
+                  not:
+                    kind: function_definition
+                  follows:
+                    stopBy: end
+                    any:
+                      - matches: filled-struct
+                      - has:
+                          stopBy: end
+                          matches: filled-struct
+  two-factors:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[*]$'
+      - has:
+          field: left
+          any:
+            - matches: free-factor
+            - has:
+                stopBy: end
+                matches: free-factor
+      - has:
+          field: right
+          any:
+            - matches: free-factor
+            - has:
+                stopBy: end
+                matches: free-factor
+      - has:
+          stopBy: end
+          matches: open-factor
+  open-product:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[*]$'
+      - any:
+          - matches: two-factors
+          - has:
+              stopBy: end
+              matches: two-factors
+          - all:
+              - not:
+                  has:
+                    kind: sizeof_expression
+                    regex: '^sizeof *[(] *(const *)?(unsigned +|signed +)?(char|u_char|uint8_t|u8|uchar) *[)]$'
+              - has:
+                  stopBy: end
+                  matches: outside-factor
 rule:
   any:
     - pattern:
@@ -187,7 +661,18 @@ rule:
     - pattern:
         context: void f(void) { safe_perealloc($_, $_, $_, ($A * $B), $_); }
         selector: call_expression
+  has:
+    field: arguments
+    has:
+      any:
+        - matches: open-product
+        - kind: parenthesized_expression
+          has:
+            matches: open-product
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: 'MyGuard'
   modified_by: 'MyGuard'
