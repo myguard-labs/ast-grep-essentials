@@ -4,19 +4,22 @@ id: c-optional-symbol-unguarded
 language: c
 severity: warning
 message: >-
-  RAND_egd is called outside a preprocessor conditional block. Some libraries,
-  such as LibreSSL, do not provide it.
+  This calls an entropy daemon function of OpenSSL outside an #if block.
+  LibreSSL does not have RAND_egd and its variants, and OpenSSL leaves them
+  out by default since 1.1.0.
 note: >-
-  Matches only direct RAND_egd calls that are not inside a #if or #ifdef block
-  in the same file. It does not check what the guard condition tests. It does
-  not cover ENGINE_CTRL_CHIL_SET_FORKCHECK or struct sockaddr_un.
+  Matches direct calls of RAND_egd, RAND_egd_bytes and RAND_query_egd_bytes
+  that are not inside any #if or #ifdef block of the same file. It does not
+  check what the condition tests, so the include guard of a header hides a
+  call too. A function of that name that the file defines itself is not
+  recognized.
 rule:
   all:
     - kind: call_expression
     - has:
         field: function
         kind: identifier
-        regex: '^RAND_egd$'
+        regex: '^RAND_(egd|egd_bytes|query_egd_bytes)$'
     - not:
         inside:
           stopBy: end
@@ -26,9 +29,9 @@ rule:
           stopBy: end
           kind: preproc_if
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
