@@ -2,22 +2,24 @@
 
 id: c-literal-slash-path-separator
 language: c
-severity: warning
+severity: info
 message: >-
-  Literal '/' assigned to a subscripted element. If it separates filesystem
-  path components, consider using the project's platform-specific directory
-  separator character.
+  This writes a literal '/' into a buffer. If the buffer holds a path that
+  the platform's own tools or users see, use the project's directory
+  separator.
 note: >-
-  Purely syntactic match on an assignment of a literal '/' character to a
-  subscripted element. It does not verify that the buffer is a path or that
-  the write is a path separator; a literal slash used for other purposes will
-  also match.
+  Matches buf[i] = '/' and cannot tell a file path from a URL, a comment or
+  a date. Most Windows file functions accept '/' as well, so the write
+  matters only where paths are compared, printed or passed to other
+  programs. Code for Unix only can ignore this rule. Paths that start with
+  \\?\ need a backslash. Code that turns backslashes into slashes on purpose
+  is reported too.
 rule:
   pattern: '$BUF[$IDX] = ''/'''
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
