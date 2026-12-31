@@ -31,10 +31,6 @@ valid:
     done:
       return 0;
     }
-invalid:
-  - >-
-    static int f(bool *is_private, int x) { if (!x) goto cleanup; *is_private =
-    false; cleanup: return 0; }
   - |-
     static int f(int *count, int x)
     {
@@ -66,3 +62,35 @@ invalid:
     fail:
       return -1;
     }
+  - 'static int f(struct s *n, int x) { n->len = 0; { if (x < 0) goto done; *n = get(x); done: return 0; } }'
+  - |-
+    static int f(const int *a, int len, int *n) { int found = 0; while (len--) { if (a[len] < 0) goto next; *n = a[len]; found = 1; next: ; } return found; }
+  - 'static int f(struct s *n, int x) { n->len = 0; if (x < 0) goto done; *n = get(x); done: return 0; }'
+  - 'static int f(struct s *n, int x) { reset(n); { if (x < 0) goto done; *n = get(x); done: return 0; } }'
+  - 'static int f(int *n, int x) { int e = 0; if (x < 0) { e = 1; goto done; } *n = x; done: free_it(x); if (e) return -1; return 0; }'
+  - 'static int f(int *n, int x) { if (n == NULL) goto done; *n = x; done: return 0; }'
+  - 'static int f(int *n, int x) { int e = 0; if (x < 0) { e = 1; goto done; } *n = x; done: if (e) return -1; return 0; }'
+  - 'static int f(int *n, int x) { if (x < 0) goto fail; *n = x; out: return 0; fail: return -1; }'
+  - 'static int f(struct s *n, int x) { memset(n, 0, sizeof(*n)); if (x < 0) goto done; *n = get(x); done: return 0; }'
+  - 'static int f(int *n, int x) { int ret = -1; if (x < 0) goto done; *n = x; ret = 0; done: free_it(x); return ret; }'
+  - 'static int f(int *n, int x) { *n = 0; if (x < 0) { goto done; } *n = x; done: return 0; }'
+  - 'static void f(int x) { char *p = next(); if (x < 0) goto done; *p = 1; done: return; }'
+  - 'static void f(char *p, int x) { if (x < 0) goto done; *p++ = 1; done: return; }'
+  - 'static int f(int *n, int x) { *n = 0; { if (x < 0) goto done; *n = x; done: return 0; } }'
+  - 'static int f(int *n, int x) { if (x < 0) goto done; *n = x; goto out; done: return 0; out: return 1; }'
+  - 'static int f(int *n, int x) { int ret = -1; if (x < 0) goto done; *n = x; ret = 0; done: return ret; }'
+invalid:
+  - >-
+    static int f(bool *is_private, int x) { if (!x) goto cleanup; *is_private =
+    false; cleanup: return 0; }
+  - 'static int f(int *n, int x) { if (x < 0) goto done; *n = x; done: free_it(x); return (0); }'
+  - 'static int f(int *n, int x) { if (x < 0) goto done; *n = x; done: return -EINVAL; }'
+  - |-
+    static void g(int *n) { *n = 0; }
+    static int f(int *n, int x) { if (x < 0) goto done; *n = x; done: return 0; }
+  - 'static int f(int *n, int x) { if (x < 0) goto done; *n = x; done: free_it(x); return 0; }'
+  - 'static void f(int *n, int x) { if (x < 0) { goto done; } *n = x; done: free_it(x); }'
+  - 'static void f(int *n, int x) { if (x < 0) { goto done; } *n = x; done: free_it(x); return; }'
+  - 'static bool f(struct s **n, int x) { if (x < 0) goto done; *n = get(x); done: return true; }'
+  - 'static bool f(struct s **n, int x) { if (x < 0) goto done; *n = get(x); done: return false; }'
+  - 'static int f(int *n, int x) { if (x < 0) goto done; *n = x; done: return SUCCESS; }'

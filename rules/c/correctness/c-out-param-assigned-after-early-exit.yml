@@ -4,30 +4,134 @@ id: c-out-param-assigned-after-early-exit
 language: c
 severity: warning
 message: >-
-  Pointer out-parameter is written after an earlier conditional goto that may
-  skip the write.
+  An earlier goto to the label below skips this write, and the function then
+  returns the same constant either way. The caller cannot see that the
+  output was not set. Set it before the first goto, or return an error.
 note: >-
-  Syntactic only; does not verify that the pointer is a parameter or that the
-  goto path is reachable.
+  Matches a write to a pointer parameter with an earlier if that jumps to
+  a label further on in the same block, where the code after the label
+  returns a constant or nothing, no return stands between the write and
+  the label, and the parameter was not set or passed to a call earlier. It
+  is skipped when the if tests the parameter itself, or when an if after
+  the label returns. A label that returns a variable such as ret is
+  skipped, because that value can tell the caller. Whether the caller sets
+  the value itself is not checked. Only the last if with a goto before the
+  write is read, and any later return of a variable hides the match.
+utils:
+  conditional-return:
+    kind: if_statement
+    has:
+      stopBy: end
+      kind: return_statement
+  # Anything but return;  return 0;  return (0);  return -EINVAL;
+  tells-the-caller:
+    kind: return_statement
+    not:
+      regex: '^return[\s(]*(-?([0-9]\w*|[A-Z][A-Z0-9_]*)|true|false)?[\s)]*;$'
 rule:
+  kind: expression_statement
   all:
-    - kind: expression_statement
     - pattern: '*$P = $V;'
+    # P is a parameter of this function.
+    - inside:
+        stopBy: end
+        kind: function_definition
+        has:
+          stopBy:
+            kind: compound_statement
+          kind: parameter_declaration
+          has:
+            field: declarator
+            kind: pointer_declarator
+            has:
+              stopBy: end
+              kind: identifier
+              pattern: $P
     - follows:
         stopBy: end
         kind: if_statement
+        all:
+          - has:
+              stopBy: end
+              kind: goto_statement
+              has:
+                field: label
+                pattern: $L
+          # if (out == NULL) goto done; there is nothing to set then
+          - not:
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  pattern: $P
+    # The normal path falls into the same label.
+    - precedes:
+        stopBy:
+          any:
+            - kind: return_statement
+            - kind: goto_statement
+            - kind: labeled_statement
+              has:
+                kind: return_statement
+        kind: labeled_statement
         has:
-          stopBy: end
-          kind: goto_statement
+          field: label
+          pattern: $L
+    # After the label comes a return of a constant, or the end of the function.
+    - not:
+        any:
+          - precedes:
+              stopBy: end
+              any:
+                - matches: tells-the-caller
+                - has:
+                    stopBy: end
+                    matches: tells-the-caller
+                # if (err) return -1; return 0;
+                - matches: conditional-return
+                - has:
+                    matches: conditional-return
+          # The same after the loop or block that holds the label.
+          - inside:
+              stopBy:
+                kind: function_definition
+              not:
+                kind: function_definition
+              precedes:
+                stopBy: end
+                matches: tells-the-caller
+    # Set earlier.
+    - not:
+        any:
+          - follows: &set
+              stopBy: end
+              any:
+                - has:
+                    stopBy: end
+                    pattern: '*$P = $_'
+                - has:
+                    stopBy: end
+                    pattern: $P->$_ = $_
+                # memset(out, 0, sizeof(*out)); or a helper that fills it
+                - has:
+                    stopBy: end
+                    kind: argument_list
+                    has:
+                      pattern: $P
+          - inside:
+              stopBy:
+                kind: function_definition
+              not:
+                kind: function_definition
+              follows: *set
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`*out = 0; if (x < 0) { goto fail; } *out = x;` is reported although *out was already initialized before the goto'
   cwe: 'CWE-457'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/457.html'
   taxonomy_source_ids: 'CWE-457'
