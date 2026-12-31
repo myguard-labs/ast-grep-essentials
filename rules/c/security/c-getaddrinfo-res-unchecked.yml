@@ -4,22 +4,273 @@ id: c-getaddrinfo-res-unchecked
 language: c
 severity: warning
 message: >-
-  The getaddrinfo result pointer is used after a failure check that only tests
-  the return code; add a res == NULL check before dereferencing.
+  getaddrinfo() sets the result pointer only when it returns 0. After an
+  error the content of the pointer is not specified, so reading through it
+  or passing it to freeaddrinfo() can crash. Use the result and free it only
+  when the call returned 0.
 note: >-
-  Syntactic single-file heuristic only. It matches an if-condition calling
-  getaddrinfo with a bare return-code test whose body dereferences a pointer
-  with the arrow operator; it does not verify that getaddrinfo can return
-  success with a NULL result, nor track aliasing or reachability.
+  Reports a branch taken when getaddrinfo() failed that reads res->x or
+  *res, or calls freeaddrinfo(res) while the function never sets res to NULL
+  and does not test it there. The test may hold the call itself or a
+  variable that the statement before it set. Also reports a call whose
+  return value is thrown away, or whose failure branch is empty or only
+  prints a message, when a later statement of the block reads the result. A
+  result passed on as a plain pointer variable is not followed. A second
+  getaddrinfo() call in the failure branch, and a later rc == 0 ? res->x :
+  y, are reported by mistake.
+utils:
+  the-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^getaddrinfo$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 4
+            pattern: '&$R'
+  sets-code:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $C
+          - has:
+              field: right
+              matches: the-call
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $C
+          - has:
+              field: value
+              matches: the-call
+  code-value:
+    any:
+      - matches: the-call
+      - matches: sets-code
+      - kind: parenthesized_expression
+        has:
+          matches: sets-code
+  failed-now:
+    any:
+      - matches: code-value
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              matches: code-value
+          - has:
+              field: operator
+              regex: '^(!=|<)$'
+          - has:
+              field: right
+              regex: '^0$'
+  failed-code:
+    any:
+      - kind: identifier
+        pattern: $C
+      - kind: binary_expression
+        all:
+          - has:
+              field: left
+              pattern: $C
+          - has:
+              field: operator
+              regex: '^(!=|<)$'
+          - has:
+              field: right
+              regex: '^0$'
+  after-failure:
+    kind: if_statement
+    any:
+      - has:
+          field: condition
+          has:
+            matches: failed-now
+      - all:
+          - follows:
+              any:
+                - kind: expression_statement
+                - kind: declaration
+              has:
+                matches: sets-code
+          - has:
+              field: condition
+              has:
+                matches: failed-code
+  reads-r:
+    any:
+      - kind: field_expression
+        all:
+          - has:
+              field: operator
+              regex: '^->$'
+          - has:
+              field: argument
+              pattern: $R
+      - kind: pointer_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              field: argument
+              pattern: $R
+  sets-r:
+    kind: assignment_expression
+    has:
+      field: left
+      pattern: $R
+  tests-r:
+    any:
+      - kind: if_statement
+      - kind: conditional_expression
+      - kind: for_statement
+      - kind: while_statement
+    has:
+      field: condition
+      any:
+        - pattern: $R
+        - has:
+            stopBy:
+              any:
+                - kind: argument_list
+                - kind: field_expression
+            pattern: $R
+  null-before:
+    any:
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              has:
+                pattern: $R
+          - has:
+              field: value
+              regex: '^(NULL|0|nullptr)$'
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $R
+          - has:
+              field: right
+              regex: '^(NULL|0|nullptr)$'
+  only-prints:
+    any:
+      - kind: compound_statement
+      - kind: expression_statement
+    not:
+      has:
+        stopBy: end
+        any:
+          - kind: return_statement
+          - kind: goto_statement
+          - kind: break_statement
+          - kind: continue_statement
+          - kind: assignment_expression
+          - kind: call_expression
+            has:
+              field: function
+              not:
+                regex: '^(printf|fprintf|perror|puts|fputs|syslog|gai_strerror)$'
+  later-read:
+    precedes:
+      stopBy:
+        any:
+          - matches: tests-r
+          - has:
+              stopBy: end
+              any:
+                - matches: sets-r
+                - matches: tests-r
+      all:
+        - has:
+            stopBy: end
+            matches: reads-r
+        - not:
+            matches: tests-r
+        - not:
+            has:
+              stopBy: end
+              any:
+                - matches: sets-r
+                - matches: tests-r
+        - not:
+            kind: if_statement
+            not:
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  matches: reads-r
+  in-function:
+    inside:
+      stopBy: end
+      kind: function_definition
+      has:
+        stopBy: end
+        matches: null-before
 rule:
-  pattern: |
-    if (getaddrinfo($$$ARGS)) {
-      $$$BODY
-    }
+  any:
+    - all:
+        - matches: after-failure
+        - has:
+            field: consequence
+            any:
+              - has:
+                  stopBy: end
+                  matches: reads-r
+              - all:
+                  - has:
+                      stopBy: end
+                      kind: call_expression
+                      all:
+                        - has:
+                            field: function
+                            regex: '^freeaddrinfo$'
+                        - has:
+                            field: arguments
+                            has:
+                              pattern: $R
+                  - not:
+                      has:
+                        stopBy: end
+                        matches: tests-r
+                  - not:
+                      matches: in-function
+            not:
+              has:
+                stopBy: end
+                matches: sets-r
+    - all:
+        - matches: after-failure
+        - has:
+            field: consequence
+            matches: only-prints
+        - not:
+            has:
+              field: alternative
+              regex: '.'
+        - matches: later-read
+    - all:
+        - kind: expression_statement
+        - has:
+            any:
+              - matches: the-call
+              - kind: cast_expression
+                has:
+                  field: value
+                  matches: the-call
+        - matches: later-read
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -28,5 +279,3 @@ metadata:
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/476.html'
   taxonomy_cited_keys: 'cwe'
   owasp: 'A10:2025'
-  todo_cases:
-    - "int f(const char *h) { struct addrinfo hints, *res; if (getaddrinfo(h, NULL, &hints, &res)) return 0; return res->ai_family; }"
