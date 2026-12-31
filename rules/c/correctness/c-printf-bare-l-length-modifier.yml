@@ -3,20 +3,36 @@
 id: c-printf-bare-l-length-modifier
 language: c
 severity: warning
-message: 'Format string contains a bare %l not followed by an integer conversion.'
+message: >-
+  The l in this format has no conversion letter behind it that fits, such as
+  %ld or %lu. For a pointer write %p without l. printf then has undefined
+  behavior.
 note: >-
-  Regex over the literal text only; does not check that the string is used as
-  a printf format. After `l` the accepted conversions are d i u o x X n (and
-  a second l) plus f F e E g G a A (l has no effect) and c s (wide char and
-  string); any other letter, a space or the end of the string is reported.
+  Text match on the string; whether it is used as a printf format is not
+  checked. After l the letters d i u o x X b B n, a second l, f F e E g G
+  a A (where l has no effect), and c s (wide text) are accepted. Any other
+  letter, a space or the end of the string is reported. Strings passed to
+  an ngx_, njs_ or nxt_ function are skipped, because %l alone is a long
+  in nginx. Each string is tested alone, so a conversion letter from the
+  next string or from a macro is not seen. The scanf form %l[ is reported
+  although it is valid. Not reported: %ll without a letter, and the
+  nxt_unit_ log functions, which do use the printf of the C library.
 rule:
   kind: string_literal
-  regex: '(^|[^%])(%%)*%[-+ #0-9.*]*l([^ldiuoxXnfFeEgGaAcs]|$)'
+  regex: '(^|[^%])(%%)*%[-+ #0-9.*]*l([^ldiuoxXbBnfFeEgGaAcs]|$)'
+  # ngx_log_error(..., "%l", n)
+  not:
+    inside:
+      stopBy:
+        kind: call_expression
+      kind: call_expression
+      has:
+        field: function
+        regex: '^(ngx|njs|nxt)_'
 metadata:
-  known_false_positives: '`printf("%lb\n", n);` is reported although C23 adds the `b` binary conversion, which takes the `l` modifier'
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

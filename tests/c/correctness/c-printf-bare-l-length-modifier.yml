@@ -27,6 +27,15 @@ valid:
     #include <stdio.h>
     #include <wchar.h>
     void f(const wchar_t *w) { printf("%-8ls|\n", w); }
+  - 'void f(ngx_log_t *log, long n) { ngx_log_error(NGX_LOG_ERR, log, 0, "error: (%l:%s)", n, "x"); }'
+  - 'void f(long n) { njs_printf("count: %l\n", n); }'
+  - 'void f(u_char *p, long n) { nxt_sprintf(p, "%l", n); }'
+  - |-
+    #include <stdio.h>
+    void f(unsigned long n) { printf("%lb %lB\n", n, n); }
+  - |-
+    /* ngx_log_error(NGX_LOG_ERR, log, 0, "%l", n); */
+    void f(long n) { printf("%ld", n); }
 invalid:
   - 'char *m = "%l: failed";'
   - |-
@@ -47,3 +56,5 @@ invalid:
   - |-
     #include <stdio.h>
     void f(double d, long n) { printf("%lf and %l end\n", d, n); }
+  - 'void f(long n) { ngx_use(sprintf(buf, "%l", n)); }'
+  - 'void f(long n) { my_ngx_log("%l", n); }'
