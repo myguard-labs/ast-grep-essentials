@@ -1,34 +1,49 @@
 id: c-unprototyped-funcptr-cast
 valid:
   - |-
-    char *g(void);
-    void *f(void) {
-        return (void *)(char *(*)(void))g;
+    void use(void) {
+      int (*fp)(void) = (int (*)(void))alloc_fn;
+      (void)fp;
     }
   - |-
-    char *g(int);
-    void *f(void) { return (void *)(char *(*)(int))g; }
+    void use(void) {
+        int (*fp)(int) = (int (*)(int))alloc_fn;
+        (void)fp;
+    }
   - |-
-    int g(void);
-    void *f(void) { return (void *)(int (*)(void))g; }
+    void use(void) {
+        void (*cb)(void *, int);
+        cb = (void (*)(void *, int))handler;
+        cb(NULL, 0);
+    }
   - |-
-    typedef char *(*handler_fn)(const char *);
-    char *g(const char *);
-    handler_fn f(void) { return (handler_fn)g; }
+    void use(void *lib) {
+        long (*fn)(const char *) = (long (*)(const char *))dlsym(lib, "f");
+        (void)fn;
+    }
+  - 'void use(void) { cb = (int (*)(...))handler; }'
+  - 'void use(void) { x = (long)sizeof(int (*)()); }'
+  - 'std::optional<uint64_t> f() const { return ok ? std::optional<uint64_t>(getValue()) : std::nullopt; }'
 invalid:
   - |-
-    char *g(void);
-    void *f(void) {
-        return (void *)(char *(*)())g;
+    void use(void) {
+      int (*fp)(void) = (int (*)())alloc_fn;
+      (void)fp;
     }
   - |-
-    char *g(void);
-    void f(void) { char *(*p)(void); p = (char *(*)())g; (void)p; }
+    void use(void) {
+        void (*cb)(void *);
+        cb = (void (*)())handler;
+        (void)cb;
+    }
   - |-
-    void use(void *);
-    char *g(void);
-    void f(void) { use((char *(*)())g); }
+    void use(void *lib) {
+        long (*fn)(const char *) = (long (*)())dlsym(lib, "f");
+        (void)fn;
+    }
   - |-
-    char *g(void);
-    struct ops { char *(*fn)(void); };
-    struct ops o = { (char *(*)())g };
+    void use(void) {
+        register_cb((void *(*)())make_node);
+    }
+  - 'void use(void) { cb = (void (*)(int (*)()))handler; }'
+  - 'void use(void) { cb = (void (*)(/* none */))handler; }'

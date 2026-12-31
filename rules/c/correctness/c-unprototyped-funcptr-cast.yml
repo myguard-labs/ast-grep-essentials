@@ -2,25 +2,36 @@
 
 id: c-unprototyped-funcptr-cast
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Function identifier cast to an unprototyped function pointer type; argument
-  checking is disabled.
+  Deprecated rule ID; use c-fnptr-cast-unprototyped-empty-params. It covers
+  every return type and callback parameters too.
 note: >-
-  Syntactic match only on a cast whose target is a function pointer type with
-  an empty parameter list. It does not resolve the cast operand's type or
-  confirm that the cast hides a real signature mismatch.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-fnptr-cast-unprototyped-empty-params and do not emit
+  this rule.
 rule:
-  pattern: '(char *(*)())$X'
+  kind: cast_expression
+  has:
+    field: type
+    has:
+      stopBy: end
+      kind: abstract_function_declarator
+      all:
+        - has:
+            field: declarator
+            kind: abstract_parenthesized_declarator
+        - has:
+            field: parameters
+            not:
+              has:
+                any:
+                  - kind: parameter_declaration
+                  - kind: variadic_parameter
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-fnptr-cast-unprototyped-empty-params
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-686'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/686.html'
-  taxonomy_source_ids: 'CWE-686'
-  taxonomy_cited_keys: 'cwe'
