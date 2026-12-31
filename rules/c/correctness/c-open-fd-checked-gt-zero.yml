@@ -4,26 +4,88 @@ id: c-open-fd-checked-gt-zero
 language: c
 severity: warning
 message: >-
-  Descriptor from open() is compared with > 0; descriptor 0 is valid, so use
-  >= 0.
+  This closes a descriptor only when it is greater than 0, but 0 is a valid
+  descriptor too and then stays open. Test fd >= 0, and use -1 for no
+  descriptor.
 note: >-
-  Purely syntactic match on a variable compared with a literal 0 using > in an
-  if condition. It does not verify that the variable holds an open() result or
-  that the descriptor is used as a file descriptor; it cannot track
-  assignments or aliasing.
+  Matches an if with fd > 0 as its whole condition whose body calls close on
+  the same expression. It is skipped when dup2 moved the same descriptor to
+  standard input in the body or earlier in the block, because a descriptor
+  of 0 is then already in place; any dup2 target other than 1 and 2 counts,
+  also in a branch. A variable that starts as STDIN_FILENO is reported too,
+  although > 0 is right there. Code that uses 0 for no descriptor, for
+  example after a memset of the structure, is reported too: there >= 0 needs
+  -1 as the start value, otherwise standard input is closed. A test joined
+  with another one is not looked at.
+utils:
+  # dup2(fd, 0), or a target that is not plainly another descriptor
+  moves:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^dup2$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 1
+            pattern: $FD
+      - not:
+          regex: ',\s*(1|2|STDOUT_FILENO|STDERR_FILENO)\s*\)$'
+  closes:
+    any:
+      - has:
+          kind: call_expression
+          pattern:
+            context: 'close($FD);'
+            selector: call_expression
+      # (void) close(fd);
+      - has:
+          kind: cast_expression
+          has:
+            field: value
+            pattern:
+              context: 'close($FD);'
+              selector: call_expression
 rule:
-  pattern: 'if ($FD > 0) { close($FD); }'
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '$FD > 0'
+            - pattern: '0 < $FD'
+    - has:
+        field: consequence
+        any:
+          - kind: expression_statement
+            matches: closes
+          - kind: compound_statement
+            has:
+              kind: expression_statement
+              matches: closes
+    # The usual move of a pipe end to standard input: 0 is already in place.
+    - not:
+        any:
+          - has:
+              field: consequence
+              has:
+                stopBy: end
+                matches: moves
+          - follows:
+              stopBy: end
+              has:
+                stopBy: end
+                matches: moves
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - 'void f(const char *p) { int fd = open(p, O_RDONLY); if (fd > 0) close(fd); }'
-    - 'void g(const char *p) { int fd = open(p, O_RDONLY); if (fd > 0) { close(fd); fd = -1; } }'
   cwe: 'CWE-775|CWE-253'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/775.html|https://cwe.mitre.org/data/definitions/253.html'
   taxonomy_source_ids: 'CWE-775|CWE-253'

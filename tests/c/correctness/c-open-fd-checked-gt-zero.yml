@@ -32,6 +32,13 @@ valid:
         close(fd);
         return 0;
     }
+  - 'void f(int fd) { if (dup2(fd, STDIN_FILENO) < 0) stop(); if (fd > 0) close(fd); }'
+  - 'void f(int fd) { if (fd > 0) { dup2(fd, 0); close(fd); } }'
+  - 'void f(int fd) { if (fd > 0) { use(fd); } }'
+  - 'void f(int fd, int other) { if (fd > 0) { close(other); } }'
+  - |-
+    /* if (fd > 0) { close(fd); } */
+    int x;
 invalid:
   - |-
     int fd = open("/proc/self/status", O_RDONLY);
@@ -59,3 +66,9 @@ invalid:
         close(fds[1]);
         return 0;
     }
+  - 'void f(int fd) { if (fd > 0) { dup2(fd, STDOUT_FILENO); close(fd); } }'
+  - 'void f(int fd, int in) { dup2(in, 0); if (fd > 0) close(fd); }'
+  - 'void f(const char *p) { int fd = open(p, O_RDONLY); if (fd > 0) close(fd); }'
+  - 'void g(const char *p) { int fd = open(p, O_RDONLY); if (fd > 0) { close(fd); fd = -1; } }'
+  - 'void f(int fd) { if (0 < fd) { log_it(fd); close(fd); } }'
+  - 'void f(int fd) { if (fd > 0) (void) close(fd); }'
