@@ -1,32 +1,110 @@
 id: c-type-punned-deref-byte-buffer
 snapshots:
-  "size_t f(unsigned char *b) { return *(size_t *)(b); }":
+  "#include <stdint.h>\n#include <stddef.h>\n#include <string.h>\nuint64_t load(char *buf) { return *(uint64_t *) buf; }":
     labels:
-    - source: "*(size_t *)(b)"
+    - source: "*(uint64_t *) buf"
       style: primary
-      start: 36
-      end: 50
-  "static void f(unsigned char *out, const unsigned char *in) { *(size_t *)(out) = *(const size_t *)(in); }":
+      start: 94
+      end: 111
+  "#include <uchar.h>\nchar16_t narrow(void) { unsigned int u = 1; return *(char16_t *) &u; }":
     labels:
-    - source: "*(size_t *)(out)"
+    - source: "*(char16_t *) &u"
       style: primary
-      start: 61
-      end: 77
-  "void f(unsigned char *b) { if (*(size_t *)(b) == 0) { } }":
+      start: 70
+      end: 86
+  "#include <wchar.h>\nwchar_t widen(void) { unsigned short s = 1; return *(wchar_t *) &s; }":
     labels:
-    - source: "*(size_t *)(b)"
+    - source: "*(wchar_t *) &s"
+      style: primary
+      start: 70
+      end: 85
+  "char *as_ptr(void) { long l = 0; return *(char **) &l; }":
+    labels:
+    - source: "*(char **) &l"
+      style: primary
+      start: 40
+      end: 53
+  "float f(const int *p) { return *(const float *) p; }":
+    labels:
+    - source: "*(const float *) p"
       style: primary
       start: 31
+      end: 49
+  "float to_float(unsigned u) { return *(float *) &u; }":
+    labels:
+    - source: "*(float *) &u"
+      style: primary
+      start: 36
+      end: 49
+  "int f(char *b) { return *(int *) next(b); }":
+    labels:
+    - source: "*(int *) next(b)"
+      style: primary
+      start: 24
+      end: 40
+  "int f(char *p) { return *(const int *) p; }":
+    labels:
+    - source: "*(const int *) p"
+      style: primary
+      start: 24
+      end: 40
+  "int f(char *p, size_t n) { return *(int *) (p + n); }":
+    labels:
+    - source: "*(int *) (p + n)"
+      style: primary
+      start: 34
+      end: 50
+  "int f(struct buf *b) { return *(int *) b->pos; }":
+    labels:
+    - source: "*(int *) b->pos"
+      style: primary
+      start: 30
       end: 45
-  "void f(unsigned char *b, size_t o) { size_t x; x = *(size_t *)(b + o); }":
+  "int f(void **arg) { return *(int *) arg; }":
     labels:
-    - source: "*(size_t *)(b + o)"
+    - source: "*(int *) arg"
       style: primary
-      start: 51
-      end: 69
-  "void f(unsigned char *b, size_t v) { *(size_t *)(b + 8) = v; }":
+      start: 27
+      end: 39
+  "int f(void *a, char *b) { return *(int *) b; }":
     labels:
-    - source: "*(size_t *)(b + 8)"
+    - source: "*(int *) b"
       style: primary
-      start: 37
-      end: 55
+      start: 33
+      end: 43
+  "int mixed(float f, void *p) {\n  unsigned char c = *(unsigned char *) p;\n  return c + *(int *) &f;\n}":
+    labels:
+    - source: "*(int *) &f"
+      style: primary
+      start: 85
+      end: 96
+  "uint8_t *f(long *l) { return *(uint8_t **) l; }":
+    labels:
+    - source: "*(uint8_t **) l"
+      style: primary
+      start: 29
+      end: 44
+  "unsigned bits(float x) { return *(unsigned *) &x; }":
+    labels:
+    - source: "*(unsigned *) &x"
+      style: primary
+      start: 32
+      end: 48
+  "void g(char *buf, int fd) { *(int *) buf = fd; }":
+    labels:
+    - source: "*(int *) buf"
+      style: primary
+      start: 28
+      end: 40
+  "void g(void *p);\nint f(char *p) { return *(int *) p; }":
+    labels:
+    - source: "*(int *) p"
+      style: primary
+      start: 41
+      end: 51
+  "void store(char *p) { *(short *) p = 1; }":
+    labels:
+    - source: "*(short *) p"
+      style: primary
+      start: 22
+      end: 34
