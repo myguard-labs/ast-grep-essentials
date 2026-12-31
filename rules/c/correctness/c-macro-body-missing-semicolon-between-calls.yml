@@ -2,20 +2,34 @@
 
 id: c-macro-body-missing-semicolon-between-calls
 language: c
-severity: warning
+severity: info
 message: >-
-  Macro body line ends with a call and no semicolon before the next continued
-  call.
+  One line of this macro body ends with a call and the next line starts with
+  another one, without a semicolon between them. If the first one is a plain
+  function call, the macro does not compile where it is used.
 note: >-
-  Textual regex over the macro body; does not know whether the invoked macros
-  expand to declarations needing a separator.
+  A check of the raw macro text. The name of the first call must have three
+  or more characters and a lower-case letter among its first two, because
+  names in capitals are mostly macros that bring their own semicolon, and
+  short names are mostly callbacks of a list such as X(a) X(b). A macro with
+  a line that starts with a loop, an if or a switch, or with a name that
+  declares, defines, registers, begins or ends something, is skipped as a
+  whole. Calls written with a space before the parenthesis are not covered.
+  A longer lower-case callback name in a list, a lower-case macro that
+  brings its own semicolon, and one that heads the next statement, such as
+  scoped_guard(...), are still reported.
 rule:
-  kind: preproc_function_def
-  regex: '\n[ \t]*\w+\([^;\n]*\)[ \t]*\\\r?\n[ \t]*\w+\('
+  any:
+    - kind: preproc_def
+    - kind: preproc_function_def
+  all:
+    - regex: '(\n[ \t]*|^#\s*define\s+\w+(\([^)]*\))?[ \t]+)([a-z]\w|[A-Z_][a-z])\w+\(([^();\n]|\(([^();\n]|\([^();\n]*\))*\))*\)[ \t]*\\\r?\n[ \t]*\w{3,}\('
+    - not:
+        regex: '(\n[ \t]*|^#\s*define\s+\w+(\([^)]*\))?[ \t]+)(\w*_)?(if|for|while|switch|\w*foreach|declare|define|register|begin|end|attribute|declspec|alignas|[Pp]ragma)(_\w*)?\('
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
