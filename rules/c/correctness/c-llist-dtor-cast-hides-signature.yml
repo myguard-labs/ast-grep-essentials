@@ -2,28 +2,34 @@
 
 id: c-llist-dtor-cast-hides-signature
 language: c
-severity: warning
+severity: info
 message: >-
-  Casting the destructor argument of zend_llist_init to llist_dtor_func_t may
-  hide a mismatched function signature.
+  The cast hides a destructor whose signature may differ from void (*)(void
+  *). Calling it through the wrong type is undefined behaviour. Give the
+  function that signature, or wrap it in one that has it, and drop the cast.
 note: >-
-  Matches only the literal syntax of a zend_llist_init call whose third
-  argument is a parenthesized llist_dtor_func_t cast. It does not resolve the
-  real signature of the cast function, so it cannot confirm a mismatch.
+  Matches zend_llist_init() with (llist_dtor_func_t) or (void (*)(void *))
+  in front of its third argument. The real signature of the function is not
+  looked up, so a cast that changes nothing is reported too. A cast of NULL
+  is skipped. Other casts, such as (void *), are not covered. A cast type
+  with a named parameter, (void (*)(void *ptr)), is not covered.
 rule:
-  pattern: 'zend_llist_init($A, $B, (llist_dtor_func_t) $FN, $C)'
+  any:
+    - pattern: 'zend_llist_init($A, $B, (llist_dtor_func_t) $FN, $C)'
+    - pattern: 'zend_llist_init($A, $B, (llist_dtor_func_t) &$FN, $C)'
+    - pattern: 'zend_llist_init($A, $B, (void (*)(void *)) $FN, $C)'
+constraints:
+  FN:
+    not:
+      regex: '^(NULL|0)$'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      void f(zend_llist *l) { zend_llist_init(l, sizeof(int), (llist_dtor_func_t)
-      &fn, 0); }
   cwe: 'CWE-686'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/686.html'
   taxonomy_source_ids: 'CWE-686'

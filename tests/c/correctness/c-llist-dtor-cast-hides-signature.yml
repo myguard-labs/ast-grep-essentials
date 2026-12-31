@@ -10,6 +10,8 @@ valid:
   - >-
     void f(zend_llist *l) { zend_llist_init(l, sizeof(int), (other_dtor_func_t)
     dtor, 0); }
+  - 'void f(zend_llist *l) { zend_llist_init(l, sizeof(int), (llist_dtor_func_t) NULL, 0); }'
+  - 'void f(zend_llist *l) { zend_llist_init(l, sizeof(int), &dtor, 0); }'
 invalid:
   - |-
     static void dtor(void *p) { (void)p; }
@@ -20,3 +22,6 @@ invalid:
   - >-
     void f(zend_llist *l) { zend_llist_init(l, sizeof(zend_string *),
     (llist_dtor_func_t) zend_string_release, 0); }
+  - 'void f(zend_llist *l) { zend_llist_init(l, sizeof(int), (llist_dtor_func_t) &fn, 0); }'
+  - 'void f(zend_llist *l) { zend_llist_init(&l->list, sizeof(char *), (void (*)(void *)) free_name, 1); }'
+  - 'void f(zend_llist *l) { zend_llist_init(l, sizeof(int), (void (*)(void *)) &free_name, 0); }'
