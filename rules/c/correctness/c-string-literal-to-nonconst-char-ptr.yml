@@ -2,20 +2,24 @@
 
 id: c-string-literal-to-nonconst-char-ptr
 language: c
-severity: warning
+severity: info
 message: >-
-  Non-const char pointer is initialized directly from a string literal;
-  consider declaring it const char *.
+  This pointer to a string literal is not const, so a write through it
+  compiles without an error and is undefined when it runs. Declare it as
+  const char *, or as an array if the text must change.
 note: >-
-  Syntactic check only. Matches a declarator whose type is a plain char
-  pointer initialized with a string literal; it does not resolve types,
-  aliases, or whether the pointer is ever written through.
+  Matches char *name = "text"; in a declaration with that one name and a
+  single literal. The code is correct when nothing writes to the literal,
+  for example when the pointer is set to a buffer first; that is not
+  checked. const does not fit such a pointer. Not found with static or
+  another keyword in front, with const behind the star, or with several
+  literals side by side.
 rule:
   pattern: 'char *$VAR = "$$$LIT";'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
