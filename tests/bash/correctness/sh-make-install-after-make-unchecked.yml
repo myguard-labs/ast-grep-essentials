@@ -31,6 +31,51 @@ valid:
     set -o errexit
     make
     make install
+  - |-
+    make -j4
+    [ $? -eq 0 ] || exit 1
+    make install
+  - |-
+    make
+    if [ $? -ne 0 ]; then exit 1; fi
+    make install || exit 1
+  - |-
+    make -j4
+    test -x ./app && make install
+  - 'make && make install || exit 1'
+  - 'if make; then make install; fi'
+  - 'if test -f Makefile; then :; elif make -j4; then make install; fi'
+  - |-
+    #!/bin/sh -e
+    make
+    make install
+  - |-
+    set -o pipefail -o errexit
+    make
+    make install
+  - |-
+    set -u -o errexit
+    make
+    make install
+  - |-
+    set +x -e
+    make
+    make install
+  - |-
+    make --version
+    make install
+  - |-
+    make -v | head -n 1
+    make -n
+    make install
+  - |-
+    make
+    make -n install
+  - |-
+    make
+    status=$?
+    [ "$status" = 0 ] || exit
+    make install
 invalid:
   - |-
     make -j3
@@ -41,16 +86,6 @@ invalid:
   - |-
     make -j8
     make install PREFIX=/opt/app
-near_miss:
-  - |-
-    make || exit 1
-    make install
-malformed:
-  - |-
-    make -j3
-    make install $(
-boundary:
-  - make install
   - |-
     make -j4
     make -j4 install
@@ -71,3 +106,50 @@ boundary:
   - |-
     make all
     make install
+  - |-
+    make
+    make install && ldconfig || exit 1
+  - |-
+    if test -f Makefile; then
+      make -j4
+      make install
+    fi
+  - |-
+    #!/bin/bash
+    make
+    make install
+  - |-
+    make
+    cp a b || exit $?
+    make install
+  - |-
+    sudo make
+    make install
+  - |-
+    make -j $(nproc)
+    make install
+  - |-
+    make -j$(getconf _NPROCESSORS_ONLN)
+    make install
+  - |-
+    set -u -x
+    make
+    make install
+  - |-
+    set -o pipefail
+    make
+    make install
+  - |-
+    make
+    cp a b || exit $?
+    make install || exit 1
+near_miss:
+  - |-
+    make || exit 1
+    make install
+malformed:
+  - |-
+    make -j3
+    make install $(
+boundary:
+  - make install
