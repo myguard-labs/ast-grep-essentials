@@ -4,18 +4,28 @@ id: c-ternary-arithmetic-condition
 language: c
 severity: warning
 message: >-
-  The condition of this ternary is an unparenthesized additive expression, so
-  the conditional applies to the whole sum. Verify the precedence is intended.
+  The condition of this ?: is a whole sum or difference without parentheses,
+  because + and - bind tighter than ?:. In `n = base + flag ? a : b` the
+  result is only a or b, and base is never added. Write base + (flag ? a :
+  b), or (base + flag) ? a : b when the sum is the condition.
 note: >-
-  Single-file syntactic check only. It flags a conditional expression whose
-  condition is a binary additive expression without parentheses; it does not
-  verify intent, types, or runtime values.
+  Reports every conditional expression whose condition is an unparenthesized
+  + or - expression, also when its right operand is in parentheses, as in
+  `base + (c == '/') ? 1 : 0`. When the sum itself is meant as the
+  condition, as in `errors + warnings ? 1 : 0`, the code is correct;
+  parentheses then show the intent and silence the rule.
 rule:
-  pattern: '$A + $B ? $X : $Y'
+  kind: conditional_expression
+  has:
+    field: condition
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^[-+]$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,5 +33,3 @@ metadata:
   cwe: 'CWE-783'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(void) { r = a - b ? x : y; }"
