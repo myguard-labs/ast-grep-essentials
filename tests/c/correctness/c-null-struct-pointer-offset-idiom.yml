@@ -21,6 +21,14 @@ valid:
   - |-
     union u { int a; char b[4]; };
     int f(union u *p) { return ((union u *)p)->a; }
+  - 'void f(void) { typeof(((T *)0)->b) *y; }'
+  - 'size_t f(void) { return sizeof(((struct s *)0)->b); }'
+  - 'size_t f(void) { return sizeof ((T *)0)->b; }'
+  - 'int f(int n) { return (int)((T)0).b; }'
+  - |-
+    /* ((struct s *)0)->b */
+    int x;
+  - 'size_t f(T *p) { return (size_t)&((T *)p)->b; }'
 invalid:
   - |-
     #include <stddef.h>
@@ -47,3 +55,7 @@ invalid:
     #include <stddef.h>
     union u { int a; char b[4]; };
     size_t h(void) { return (size_t) &(((union u *)NULL)->b); }
+  - 'size_t f(void) { return (size_t)&((T *)0)->b; }'
+  - 'size_t f(void) { return (size_t)&((const struct s *)0UL)->b; }'
+  - 'size_t f(void) { return (size_t)&((T *)(void *)0)->b; }'
+  - 'size_t f(void) { return (size_t)&((T *)(0))->b; }'
