@@ -2,21 +2,49 @@
 
 id: c-whitespace-test-space-tab-only
 language: c
-severity: warning
+severity: info
 message: >-
-  This character test accepts only space and tab as whitespace; newline,
-  carriage return, vertical tab and form feed are rejected.
+  Of the white space characters, this test names only space and tab next to
+  each other. Unless the code handles them elsewhere, a line feed, carriage
+  return, vertical tab or form feed is taken as text. Check that this is
+  meant.
 note: >-
-  Syntactic match on a binary inequality chain comparing a dereferenced
-  pointer against ' ' and '\t' only. It does not resolve types, library
-  predicates, or whether the surrounding code intends to exclude other
-  whitespace.
+  Matches x != ' ' && x != '\t', where x is the same expression. A condition
+  that also tests x for '\n' or '\r' with != is not reported, not even when
+  that test stands behind a ||. A line end that is tested with == or in an
+  earlier condition is not seen, and neither is a test for '\v' or '\f'. In
+  mail and HTTP headers, configuration lines and other text that is read
+  line by line, space and tab alone are often right. Not found are tests
+  with == and ||, the tab tested first, another test between the two, and a
+  test in front of the space, as in i < n && s[i] != ' ' && s[i] != '\t'.
+utils:
+  chain:
+    any:
+      - kind: binary_expression
+      - kind: parenthesized_expression
 rule:
-  pattern: '$X != '' '' && $X != ''\t'''
+  all:
+    - any:
+        - pattern: '$X != '' '' && $X != ''\t'''
+        - pattern: '($X != '' '') && ($X != ''\t'')'
+    # the same condition tests for a line end too
+    - not:
+        inside:
+          kind: binary_expression
+          stopBy:
+            not:
+              matches: chain
+          has:
+            stopBy:
+              not:
+                matches: chain
+            any:
+              - pattern: '$X != ''\n'''
+              - pattern: '$X != ''\r'''
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard

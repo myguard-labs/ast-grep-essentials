@@ -21,6 +21,14 @@ valid:
     static int is_other(int c) {
         return c != 0 && strchr(" \t\r\n\v\f", c) == NULL;
     }
+  - |-
+    static const char *word_end(const char *p) { while (*p != ' ' && *p != '\t' && *p != '\n' && *p != '\0') p++; return p; }
+  - |-
+    static int text(int c, int more) { return (c != ' ' && c != '\t') && more && c != '\r'; }
+  - |-
+    static int word(int c) { return c != ' ' && c != '\t' && (c != '\r' && c != '\n'); }
+  - |-
+    static int word(int c) { return c != '\n' && (c != ' ' && c != '\t'); }
 invalid:
   - >-
     static int f(const char *p) { if (*p != ' ' && *p != '\t') { return 0; }
@@ -47,3 +55,7 @@ invalid:
         }
         return i;
     }
+  - |-
+    static int f(int c, int d) { return c != ' ' && c != '\t' && d != '\n'; }
+  - |-
+    static int f(int c) { if ((c != ' ') && (c != '\t')) return 1; return 0; }
