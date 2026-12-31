@@ -4,24 +4,81 @@ id: c-const-param-cast-return
 language: c
 severity: warning
 message: >-
-  Returning a const char * parameter cast to char * discards const on the
-  caller's borrowed input.
+  The caller passed a const char *, and this function gives back the same
+  memory as a char *. The compiler then no longer stops a write through the
+  result, and such a write to a string literal crashes. Return const char *,
+  or return a copy.
 note: >-
-  Syntactic approximation. It does not link the cast variable to the const
-  parameter by name, and it does not check aliasing or reassignment.
-rule:
-  pattern: 'return (char *)$X;'
-  inside:
-    stopBy: end
-    kind: function_definition
+  Reports return (char *) p where p is a const char * parameter or a const
+  char * variable of a function that takes such a parameter, also (char *)
+  (p + n), &p[n], and through one more cast such as (uintptr_t). Functions
+  in the style of strchr() do this on purpose; the rule cannot tell them
+  apart. A variable is not traced to the parameter. Members, results of
+  calls and const char ** elements are not reported, nor is a choice with ?
+  :. A parameter that starts with register, return ((char *) p) and return
+  (char *) p + n are missed.
+utils:
+  pointer-value:
+    any:
+      - kind: identifier
+        pattern: $P
+      - kind: parenthesized_expression
+        has:
+          matches: pointer-value
+      # s + n
+      - kind: binary_expression
+        has:
+          field: left
+          matches: pointer-value
+      # (uintptr_t) s
+      - kind: cast_expression
+        has:
+          field: value
+          matches: pointer-value
+  const-text:
+    regex: '^(const\s+char|char\s+const)\b'
     has:
-      stopBy: end
-      kind: parameter_declaration
-      regex: 'const\s+char\s*\*'
+      stopBy:
+        kind: function_declarator
+      kind: pointer_declarator
+      has:
+        field: declarator
+        kind: identifier
+        pattern: $P
+rule:
+  kind: return_statement
+  all:
+    - has:
+        kind: cast_expression
+        all:
+          - has:
+              field: type
+              regex: '^char\s*[*]$'
+          - has:
+              field: value
+              any:
+                - matches: pointer-value
+                - pattern: '&$P[$_]'
+    - inside:
+        stopBy: end
+        kind: function_definition
+        all:
+          - has:
+              field: declarator
+              has:
+                stopBy: end
+                kind: parameter_declaration
+                regex: '^(const\s+char|char\s+const)\s*[*]'
+          - has:
+              stopBy: end
+              any:
+                - kind: parameter_declaration
+                - kind: declaration
+              matches: const-text
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

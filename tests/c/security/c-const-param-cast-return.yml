@@ -5,9 +5,26 @@ valid:
   - "const char *f(const char *s) { return s; }"
   - "char *f(char *s, int n) { return (char *)s; }"
   - "char *f(const char *s) { char *d = strdup(s); return d; }"
+  - 'char *f(void *pool, const char *s) { return (char *)alloc(pool, strlen(s)); }'
+  - 'char *f(char *d, const char *s) { strcpy(d, s); return (char *)d; }'
+  - 'char *f(const char *k, struct s *s) { return (char *)s->buf; }'
+  - 'char *f(const char *s) { unsigned char *d = conv(s); return (char *)d; }'
+  - 'char *f(const char *s) { return (char *)(strdup(s)); }'
+  - 'char *f(const char **s) { return (char *)s[0]; }'
+  - 'char *f(const char *s) { puts("return (char *)s;"); /* return (char *)s; */ return 0; }'
+  - 'char *f(const char *s) { return (char *)(s ? buf : def); }'
 invalid:
   - 'char *f(const char *s) { if (!s[0]) return (char *)s; return 0; }'
   - "char *f(const char *s) { return (char *)s; }"
   - "char *f(int n, const char *s) { return (char *)s; }"
   - "char *f(const char* s) { return (char *)(s + 1); }"
   - "static char *f(size_t n, const char *s, int k) { if (k) { return (char *)s; } return 0; }"
+  - 'char *f(const char *s) { return (char *)(uintptr_t)s; }'
+  - 'char *f(const char *s, const char *e) { while (s < e) s++; return (char *) s; }'
+  - 'char *f(const char *s) { return (char *)(s + 1); }'
+  - 'char *f(const char *s, int c) { for (; *s; s++) if (*s == c) return (char *)s; return 0; }'
+  - 'char *f(const char *s) { const char *p = s; while (*p) p++; return (char *)p; }'
+  - 'char *f(char const *s) { return (char *)s; }'
+  - 'char *f(int n, const char *s) { return (char *)&s[n]; }'
+  - 'static char *f(const char *s) { const char *p; p = s + 1; return (char *)(p); }'
+  - 'char *f(const char *s) { return (char *)&s[1]; }'
