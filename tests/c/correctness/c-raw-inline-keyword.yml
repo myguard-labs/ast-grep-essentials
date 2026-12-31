@@ -11,10 +11,49 @@ valid:
   - 'static __inline__ int f(void) { return 0; }'
   - 'static __inline int f(void) { return 0; }'
   - 'static inline int f(void);'
-invalid:
   - 'static inline int f(void) { return 0; }'
   - 'inline int twice(int x) { return x * 2; }'
   - 'inline static int g(void) { return 1; }'
   - 'static inline const char *name(void) { return "n"; }'
   - 'extern inline int f(void) { return 0; }'
   - 'static int inline f(void) { return 0; }'
+  - |-
+    static zend_always_inline int g(void) { return 0; }
+    static inline int f(void) { return 0; }
+  - |-
+    #define FOO_INLINE __attribute__((always_inline))
+    static inline int f(void) { return 0; }
+  - |-
+    #define FOO_NO_INLINE
+    static inline int f(void) { return 0; }
+  - |-
+    #include <ngx_core.h>
+    static ngx_inline int f(void) { return 0; }
+invalid:
+  - |-
+    #include <ngx_config.h>
+    static inline int f(void) { return 0; }
+  - |-
+    #include "ngx_core.h"
+    #ifdef X
+    inline int twice(int x) { return x * 2; }
+    #endif
+  - |-
+    static ossl_inline int h(void) { return 1; }
+    inline static int g(void) { return 1; }
+  - |-
+    #if A
+    #define APR_INLINE __inline
+    #else
+    #define APR_INLINE inline
+    #endif
+    static inline const char *name(void) { return "n"; }
+  - |-
+    static INLINE int h(void) { return 1; }
+    extern inline int f(void) { return 0; }
+  - |-
+    #include <ngx_core.h>
+    static int inline f(void) { return 0; }
+  - |-
+    #include <ngx_http.h>
+    static inline int f(void) { return 0; }

@@ -4,19 +4,51 @@ id: c-raw-inline-keyword
 language: c
 severity: warning
 message: >-
-  Raw C99 inline keyword used as a function specifier; use the project's
-  portable inline macro instead.
+  This function uses the plain keyword inline, while the project has its own
+  macro for it. Use that macro, so that all compilers get the same spelling.
 note: >-
-  Syntactic match on a literal storage_class_specifier of type inline in a C
-  function definition. It does not verify that the project defines a portable
-  inline macro or that the file includes its header.
+  Matches a function definition with the C99 keyword inline when the same
+  file includes an nginx header, which gives ngx_inline, when another
+  function in the file uses INLINE or a macro whose name ends in _inline or
+  _INLINE, or when the file itself defines such a macro. In other files the
+  keyword is normal C and is not reported. Macros that force or forbid
+  inlining, such as zend_always_inline and FOO_NOINLINE, do not count. The
+  value of the macro is not checked, so a switch such as HAVE_INLINE 1
+  counts by mistake, and so does NEVER_INLINE.
+utils:
+  portable-name:
+    regex: '^([A-Za-z]\w*_(inline|INLINE)|INLINE)$'
+    not:
+      regex: '(?i)always_|force_|no_inline$|ndebug|extern'
 rule:
   kind: 'function_definition > storage_class_specifier'
   regex: '^inline$'
+  inside:
+    stopBy: end
+    kind: translation_unit
+    has:
+      stopBy: end
+      any:
+        - kind: preproc_include
+          regex: '[<"]ngx_\w+\.h[>"]'
+        # static ngx_inline int f(void)
+        - kind: function_definition
+          has:
+            field: type
+            matches: portable-name
+        # #define FOO_INLINE __inline
+        - kind: preproc_def
+          has:
+            field: name
+            matches: portable-name
+          not:
+            has:
+              field: value
+              regex: 'always_inline|noinline|forceinline'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
