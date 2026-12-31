@@ -4,18 +4,37 @@ id: c-bitmask-shift-precedence
 language: c
 severity: warning
 message: >-
-  Unparenthesized left shift inside a bitwise AND; the shift binds first, so
-  the mask applies to the shifted value.
+  Here << binds tighter than &, so v & 0xf << 4 means v & (0xf << 4), not (v
+  & 0xf) << 4. When the bits should be masked first and then moved, this
+  gives a wrong value. Write the parentheses that you mean.
 note: >-
-  Syntactic check only. It flags a binary & whose operand is an
-  unparenthesized left shift; it does not verify operand types, intended
-  precedence, or runtime values.
+  Reports x & M << n without parentheses around the shift. Both readings are
+  valid C, so check which one is meant: the mask can be shifted on purpose.
+  Silent when the shifted value is 1 (flags & 1 << n tests one bit) and for
+  a C++ operator<<. M << n & x is not reported. A shifted 1 written as 0x1
+  or ((T)1) is reported although it is a test of one bit.
 rule:
-  pattern: '$A & $B << $C'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^&$'
+    - has:
+        field: right
+        kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^<<$'
+          # flags & 1 << n tests one bit, as intended; operator<< is C++.
+          - has:
+              field: left
+              not:
+                regex: '^(\([A-Za-z_][A-Za-z_0-9 ]*\)\s*)?\(?1[uUlL]*\)?$|^U?INT(8|16|32|64|MAX)_C\(\s*1\s*\)$|^operator\b'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
