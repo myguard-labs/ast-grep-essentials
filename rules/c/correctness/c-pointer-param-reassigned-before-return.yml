@@ -4,15 +4,21 @@ id: c-pointer-param-reassigned-before-return
 language: c
 severity: warning
 message: >-
-  Pointer parameter is reassigned to an address; the caller will not see the
-  change. Write through the pointer instead.
+  This changes only the local copy of the pointer, and nothing after it uses
+  that copy. The caller does not see the change. Write through the pointer,
+  as in *out = value.
 note: >-
-  Syntactic only. Requires an explicit pointer or array declarator and misses
-  pointers declared solely through typedefs. Does not check shadowing or
-  whether the function returns without writing through the pointer.
+  Matches a parameter that is a pointer or array and gets the address of
+  something, as the last mention of that parameter before a return in the
+  same block or before the end of the function. Assignments in a loop are
+  skipped unless a return follows. A goto back to an earlier use, a continue
+  before that return, and a loop that a macro hides are not seen. A default
+  such as if (p == NULL) p = &none; is not reported, because the function
+  goes on. A pointer that is declared through a typedef is missed.
 rule:
+  kind: expression_statement
   all:
-    - pattern: '$P = &$X'
+    - pattern: '$P = &$X;'
     - inside:
         stopBy: end
         kind: function_definition
@@ -31,11 +37,45 @@ rule:
               stopBy:
                 kind: parameter_list
               kind: identifier
-              pattern: '$P'
+              pattern: $P
+    - not:
+        precedes:
+          stopBy: end
+          # The else of if (v) p = &v; runs only without this statement.
+          not:
+            kind: else_clause
+          has:
+            stopBy: end
+            kind: identifier
+            pattern: $P
+    # The way to the end of the function: a return here, or no later use around this block and no loop.
+    - any:
+        - precedes:
+            stopBy: end
+            kind: return_statement
+        - not:
+            inside:
+              stopBy:
+                kind: function_definition
+              # Other functions, and the else of the same if, are not on the way.
+              not:
+                kind: function_definition
+              any:
+                - kind: for_statement
+                - kind: while_statement
+                - kind: do_statement
+                - precedes:
+                    stopBy: end
+                    not:
+                      kind: else_clause
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $P
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: MyGuard
   modified_by: MyGuard
