@@ -7,39 +7,66 @@ message: >-
   errno is compared after a POSIX *_r call; these functions return the error
   number directly, so check the return value instead.
 note: >-
-  Single-file syntactic check: an `if (errno == X)` statement that has an
-  earlier sibling statement (same block or translation-unit fragment)
-  containing a call to a *_r function that returns an error number: the _r
-  forms of getpwnam, getpwuid, getpwent, getgrnam, getgrgid, getgrent,
-  getspnam, getspent, readdir, strerror, getlogin, ttyname, gethostbyname,
-  gethostbyname2, gethostbyaddr, getservbyname, getservbyport, getprotobyname,
-  getprotobynumber, getnetbyname and getnetbyaddr. Other *_r functions that
-  report failure through errno, such as localtime_r, and project helpers
-  ending in `_r` do not count. The earlier statement is searched without
-  descending into a compound statement beneath it (a braced if, loop or switch
-  body), so a call in a different function, in the braced body of an earlier
-  if or loop, in an enclosing block only, or after the errno test does not
-  count; a call in an unbraced earlier body or a bare nested block still
-  counts. It does not verify that errno is stale, for example after an
-  intervening `errno = 0;`, or that the call's result is unused.
+  Matches if (errno == X) when an earlier statement of the same block calls
+  one of these functions, which return the error number: the _r forms of
+  getpwnam, getpwuid, getpwent, getgrnam, getgrgid, getgrent, getspnam,
+  getspent, readdir, strerror, getlogin, ttyname, gethostbyname,
+  gethostbyname2, gethostbyaddr, getservbyname, getservbyport,
+  getprotobyname, getprotobynumber, getnetbyname and getnetbyaddr. Not
+  reported when the result is stored in errno, or when a later statement in
+  front of the test sets errno or calls a common function that sets it, such
+  as open() or read(). localtime_r() and other functions that do use errno
+  do not count. A call in the braces of an earlier if or loop, or in an
+  outer block, is not seen. Nothing is reported when errno is set anywhere
+  inside the statement that makes the call. Other calls between the two are
+  not looked up.
 rule:
   all:
     - pattern: |
         if (errno == $ERR) $$$BODY
     - follows:
-        stopBy: end
+        stopBy:
+          has:
+            stopBy:
+              kind: compound_statement
+            any:
+              # errno = 0;
+              - kind: assignment_expression
+                has:
+                  field: left
+                  regex: '^errno$'
+              # fd = open(path, 0);
+              - kind: call_expression
+                has:
+                  field: function
+                  regex: '^(open|openat|creat|read|write|pread|pwrite|readv|writev|close|stat|lstat|fstat|fstatat|fopen|freopen|fdopen|fclose|fread|fwrite|fflush|fgets|fseek|socket|connect|bind|listen|accept4?|send|sendto|sendmsg|recv|recvfrom|recvmsg|poll|select|epoll_wait|fork|execve?|execvp|waitpid|kill|mkdir|rmdir|unlink|rename|link|symlink|readlink|realpath|chdir|chown|fchown|chmod|fchmod|access|malloc|calloc|realloc|strdup|strto(l|ul|ll|ull|d|f|ld)|getpwnam|getpwuid|getgrnam|getgrgid|readdir|opendir|mmap|ioctl|fcntl|dup2?|pipe2?|lseek|truncate|ftruncate|set[eg]?[ug]id|setsockopt|getsockopt)$'
+        # if ((rc = getpwnam_r(..)) != 0) errno = rc;
+        not:
+          has:
+            stopBy: end
+            kind: assignment_expression
+            has:
+              field: left
+              regex: '^errno$'
         has:
           stopBy:
             kind: compound_statement
           kind: call_expression
+          # errno = getpwnam_r(..)
+          not:
+            inside:
+              kind: assignment_expression
+              has:
+                field: left
+                regex: '^errno$'
           has:
             field: function
             kind: identifier
             regex: '^(getpwnam|getpwuid|getpwent|getgrnam|getgrgid|getgrent|getspnam|getspent|readdir|strerror|getlogin|ttyname|gethostbyname|gethostbyname2|gethostbyaddr|getservbyname|getservbyport|getprotobyname|getprotobynumber|getnetbyname|getnetbyaddr)_r$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
