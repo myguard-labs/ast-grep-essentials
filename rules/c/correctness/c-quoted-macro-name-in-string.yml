@@ -4,21 +4,51 @@ id: c-quoted-macro-name-in-string
 language: c
 severity: warning
 message: >-
-  This string literal contains an escaped double quote before an uppercase
-  identifier, which may be a macro name printed literally instead of its
-  value.
+  The macro name stands inside the string, so its name is printed and not
+  its value. End the string before the name: "in " NAME " end".
 note: >-
-  Purely syntactic match on string literal text containing \" followed by an
-  uppercase identifier. It does not resolve whether the identifier is a macro
-  or verify the intended behavior.
+  Matches a string with a name in capitals between two escaped quotes, in
+  one of two forms: with a space on both sides of the name, or a name that
+  the same file defines as a string. A quoted word in capitals that is no
+  macro, such as \"GET\" or a JSON value, is not reported. A macro from
+  another file is only found in the form with spaces. Text that really needs
+  such a word, as in " AND ", is reported too. In the second form only the
+  first quoted name of a string is looked up, and the macro has to start
+  with a quote.
 rule:
   kind: string_literal
-  regex: '\\"\s*[A-Z][A-Z0-9_]*\s*\\"'
+  any:
+    # "in \" SECTION \"\n"
+    - regex: '^[A-Za-z0-9]*"([^"\\]|\\[^"])*(\\"([^"\\]|\\[^"])*\\"([^"\\]|\\[^"])*)*\\"\s+[A-Z][A-Z0-9_]*\s+\\"'
+    # #define DATADIR "/usr"   "in \"DATADIR\""
+    - all:
+        - has:
+            kind: string_content
+            regex: '^[A-Z][A-Z0-9_]*$'
+            pattern: $NAME
+            follows:
+              kind: escape_sequence
+              regex: '^\\"$'
+            precedes:
+              kind: escape_sequence
+              regex: '^\\"$'
+        - inside:
+            stopBy: end
+            kind: translation_unit
+            has:
+              stopBy: end
+              kind: preproc_def
+              all:
+                - has:
+                    field: name
+                    pattern: $NAME
+                - has:
+                    field: value
+                    regex: '^\s*"'
 metadata:
-  known_false_positives: '`puts("letter \"A\" is first");` is reported although the quoted capital letter is plain text, not a macro name'
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
