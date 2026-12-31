@@ -1,6 +1,28 @@
 id: c-getenv-to-path-sink
 snapshots:
-  FILE *f(FILE *o) { return freopen(getenv("MY_LOG"), "w", o); }:
+  "DIR *f(void) { return opendir(getenv(\"DIR\")); }":
+    labels:
+    - source: opendir(getenv("DIR"))
+      style: primary
+      start: 22
+      end: 44
+    - source: opendir
+      style: secondary
+      start: 22
+      end: 29
+    - source: getenv
+      style: secondary
+      start: 30
+      end: 36
+    - source: getenv("DIR")
+      style: secondary
+      start: 30
+      end: 43
+    - source: getenv("DIR")
+      style: secondary
+      start: 30
+      end: 43
+  "FILE *f(FILE *o) { return freopen(getenv(\"MY_LOG\"), \"w\", o); }":
     labels:
     - source: freopen(getenv("MY_LOG"), "w", o)
       style: primary
@@ -22,7 +44,73 @@ snapshots:
       style: secondary
       start: 34
       end: 50
-  FILE *f(void) { return fopen(getenv("MY_CONF"), "r"); }:
+  "FILE *f(void) { const char *p; return fopen((p = getenv(\"CONF\")) ? p : \"/etc/a\", \"r\"); }":
+    labels:
+    - source: "fopen((p = getenv(\"CONF\")) ? p : \"/etc/a\", \"r\")"
+      style: primary
+      start: 38
+      end: 85
+    - source: fopen
+      style: secondary
+      start: 38
+      end: 43
+    - source: getenv
+      style: secondary
+      start: 49
+      end: 55
+    - source: getenv("CONF")
+      style: secondary
+      start: 49
+      end: 63
+    - source: getenv("CONF")
+      style: secondary
+      start: 49
+      end: 63
+  "FILE *f(void) { return fopen(getenv(\"CONF\") ? getenv(\"CONF\") : \"/etc/a\", \"r\"); }":
+    labels:
+    - source: "fopen(getenv(\"CONF\") ? getenv(\"CONF\") : \"/etc/a\", \"r\")"
+      style: primary
+      start: 23
+      end: 77
+    - source: fopen
+      style: secondary
+      start: 23
+      end: 28
+    - source: getenv
+      style: secondary
+      start: 46
+      end: 52
+    - source: getenv("CONF")
+      style: secondary
+      start: 46
+      end: 60
+    - source: getenv("CONF")
+      style: secondary
+      start: 46
+      end: 60
+  "FILE *f(void) { return fopen(getenv(\"CONF\") ?: \"/etc/a\", \"r\"); }":
+    labels:
+    - source: "fopen(getenv(\"CONF\") ?: \"/etc/a\", \"r\")"
+      style: primary
+      start: 23
+      end: 61
+    - source: fopen
+      style: secondary
+      start: 23
+      end: 28
+    - source: getenv
+      style: secondary
+      start: 29
+      end: 35
+    - source: getenv("CONF")
+      style: secondary
+      start: 29
+      end: 43
+    - source: getenv("CONF")
+      style: secondary
+      start: 29
+      end: 43
+  "FILE *f(void) { return fopen(getenv(\"MY_CONF\"), \"r\"); }":
     labels:
     - source: fopen(getenv("MY_CONF"), "r")
       style: primary
@@ -44,7 +132,7 @@ snapshots:
       style: secondary
       start: 29
       end: 46
-  FILE *f(void) { return popen(getenv("MY_CMD"), "r"); }:
+  "FILE *f(void) { return popen(getenv(\"MY_CMD\"), \"r\"); }":
     labels:
     - source: popen(getenv("MY_CMD"), "r")
       style: primary
@@ -66,7 +154,7 @@ snapshots:
       style: secondary
       start: 29
       end: 45
-  int f(char **a) { return execv(getenv("MY_BIN"), a); }:
+  "int f(char **a) { return execv(getenv(\"MY_BIN\"), a); }":
     labels:
     - source: execv(getenv("MY_BIN"), a)
       style: primary
@@ -88,7 +176,7 @@ snapshots:
       style: secondary
       start: 31
       end: 47
-  int f(char **a) { return execvp(getenv("MY_BIN"), a); }:
+  "int f(char **a) { return execvp(getenv(\"MY_BIN\"), a); }":
     labels:
     - source: execvp(getenv("MY_BIN"), a)
       style: primary
@@ -110,7 +198,7 @@ snapshots:
       style: secondary
       start: 32
       end: 48
-  int f(char **a, char **e) { return execle(getenv("MY_BIN"), "x", 0, e); }:
+  "int f(char **a, char **e) { return execle(getenv(\"MY_BIN\"), \"x\", 0, e); }":
     labels:
     - source: execle(getenv("MY_BIN"), "x", 0, e)
       style: primary
@@ -132,7 +220,29 @@ snapshots:
       style: secondary
       start: 42
       end: 58
-  int f(char **a, char **e) { return execvpe(getenv("MY_BIN"), a, e); }:
+  "int f(char **a, char **e) { return execve(getenv(\"BIN\"), a, e); }":
+    labels:
+    - source: execve(getenv("BIN"), a, e)
+      style: primary
+      start: 35
+      end: 62
+    - source: execve
+      style: secondary
+      start: 35
+      end: 41
+    - source: getenv
+      style: secondary
+      start: 42
+      end: 48
+    - source: getenv("BIN")
+      style: secondary
+      start: 42
+      end: 55
+    - source: getenv("BIN")
+      style: secondary
+      start: 42
+      end: 55
+  "int f(char **a, char **e) { return execvpe(getenv(\"MY_BIN\"), a, e); }":
     labels:
     - source: execvpe(getenv("MY_BIN"), a, e)
       style: primary
@@ -154,7 +264,29 @@ snapshots:
       style: secondary
       start: 43
       end: 59
-  int f(void) { return chdir(getenv("MY_DIR")); }:
+  "int f(int d) { return openat(d, getenv(\"CONF\"), 0); }":
+    labels:
+    - source: openat(d, getenv("CONF"), 0)
+      style: primary
+      start: 22
+      end: 50
+    - source: openat
+      style: secondary
+      start: 22
+      end: 28
+    - source: getenv
+      style: secondary
+      start: 32
+      end: 38
+    - source: getenv("CONF")
+      style: secondary
+      start: 32
+      end: 46
+    - source: getenv("CONF")
+      style: secondary
+      start: 32
+      end: 46
+  "int f(void) { return chdir(getenv(\"MY_DIR\")); }":
     labels:
     - source: chdir(getenv("MY_DIR"))
       style: primary
@@ -176,7 +308,7 @@ snapshots:
       style: secondary
       start: 27
       end: 43
-  int f(void) { return chroot(getenv("MY_DIR")); }:
+  "int f(void) { return chroot(getenv(\"MY_DIR\")); }":
     labels:
     - source: chroot(getenv("MY_DIR"))
       style: primary
@@ -198,7 +330,7 @@ snapshots:
       style: secondary
       start: 28
       end: 44
-  int f(void) { return creat(getenv("MY_FILE"), 0600); }:
+  "int f(void) { return creat(getenv(\"MY_FILE\"), 0600); }":
     labels:
     - source: creat(getenv("MY_FILE"), 0600)
       style: primary
@@ -220,7 +352,29 @@ snapshots:
       style: secondary
       start: 27
       end: 44
-  int f(void) { return execl(getenv("MY_BIN"), "x", 0); }:
+  "int f(void) { return execl(\"/bin/sh\", \"sh\", \"-c\", getenv(\"CMD\"), (char *)0); }":
+    labels:
+    - source: execl("/bin/sh", "sh", "-c", getenv("CMD"), (char *)0)
+      style: primary
+      start: 21
+      end: 75
+    - source: execl
+      style: secondary
+      start: 21
+      end: 26
+    - source: getenv
+      style: secondary
+      start: 50
+      end: 56
+    - source: getenv("CMD")
+      style: secondary
+      start: 50
+      end: 63
+    - source: getenv("CMD")
+      style: secondary
+      start: 50
+      end: 63
+  "int f(void) { return execl(getenv(\"MY_BIN\"), \"x\", 0); }":
     labels:
     - source: execl(getenv("MY_BIN"), "x", 0)
       style: primary
@@ -242,7 +396,7 @@ snapshots:
       style: secondary
       start: 27
       end: 43
-  int f(void) { return execlp(getenv("MY_BIN"), "x", 0); }:
+  "int f(void) { return execlp(getenv(\"MY_BIN\"), \"x\", 0); }":
     labels:
     - source: execlp(getenv("MY_BIN"), "x", 0)
       style: primary
@@ -264,7 +418,29 @@ snapshots:
       style: secondary
       start: 28
       end: 44
-  int f(void) { return open(getenv("MY_CONF"), 0); }:
+  "int f(void) { return open(getenv(\"CONF\"), 0) < 0 ? 1 : 2; }":
+    labels:
+    - source: open(getenv("CONF"), 0)
+      style: primary
+      start: 21
+      end: 44
+    - source: open
+      style: secondary
+      start: 21
+      end: 25
+    - source: getenv
+      style: secondary
+      start: 26
+      end: 32
+    - source: getenv("CONF")
+      style: secondary
+      start: 26
+      end: 40
+    - source: getenv("CONF")
+      style: secondary
+      start: 26
+      end: 40
+  "int f(void) { return open(getenv(\"MY_CONF\"), 0); }":
     labels:
     - source: open(getenv("MY_CONF"), 0)
       style: primary
@@ -286,7 +462,29 @@ snapshots:
       style: secondary
       start: 26
       end: 43
-  int f(void) { return system(getenv("MY_CMD")); }:
+  "int f(void) { return strlen(open(getenv(\"CONF\"), 0)) ? 1 : 2; }":
+    labels:
+    - source: open(getenv("CONF"), 0)
+      style: primary
+      start: 28
+      end: 51
+    - source: open
+      style: secondary
+      start: 28
+      end: 32
+    - source: getenv
+      style: secondary
+      start: 33
+      end: 39
+    - source: getenv("CONF")
+      style: secondary
+      start: 33
+      end: 47
+    - source: getenv("CONF")
+      style: secondary
+      start: 33
+      end: 47
+  "int f(void) { return system(getenv(\"MY_CMD\")); }":
     labels:
     - source: system(getenv("MY_CMD"))
       style: primary
@@ -308,7 +506,7 @@ snapshots:
       style: secondary
       start: 28
       end: 44
-  int f(void) { return unlink(getenv("MY_FILE")); }:
+  "int f(void) { return unlink(getenv(\"MY_FILE\")); }":
     labels:
     - source: unlink(getenv("MY_FILE"))
       style: primary
@@ -330,7 +528,7 @@ snapshots:
       style: secondary
       start: 28
       end: 45
-  void *f(void) { return dlmopen(0, getenv("MY_PLUGIN"), 2); }:
+  "void *f(void) { return dlmopen(0, getenv(\"MY_PLUGIN\"), 2); }":
     labels:
     - source: dlmopen(0, getenv("MY_PLUGIN"), 2)
       style: primary
@@ -352,7 +550,7 @@ snapshots:
       style: secondary
       start: 34
       end: 53
-  void *f(void) { return dlopen(getenv("MY_PLUGIN"), 2); }:
+  "void *f(void) { return dlopen(getenv(\"MY_PLUGIN\"), 2); }":
     labels:
     - source: dlopen(getenv("MY_PLUGIN"), 2)
       style: primary
@@ -374,7 +572,7 @@ snapshots:
       style: secondary
       start: 30
       end: 49
-  void *f(void) { return dlopen(secure_getenv("MY_PLUGIN"), 2); }:
+  "void *f(void) { return dlopen(secure_getenv(\"MY_PLUGIN\"), 2); }":
     labels:
     - source: dlopen(secure_getenv("MY_PLUGIN"), 2)
       style: primary

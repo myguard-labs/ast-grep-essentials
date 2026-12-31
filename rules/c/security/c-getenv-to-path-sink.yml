@@ -4,32 +4,59 @@ id: c-getenv-to-path-sink
 language: c
 severity: warning
 message: >-
-  getenv result passed directly into a path, loader or command sink. The
-  environment is inherited from whoever started the process, so in anything
-  setuid, setgid or launched by a less-trusted parent this hands the caller the
-  file that gets opened, the library that gets loaded or the command line that
-  gets run. Validate the value against an allowlist, reject anything containing
-  a separator when only a bare name is expected, and ignore the variable
-  entirely when the real and effective ids differ.
+  The value of an environment variable goes straight into a call that opens
+  or deletes a file, changes the directory, loads a library or runs a
+  command. Whoever starts the process chooses that value, so in a setuid or
+  setgid program, or one started by a less trusted parent, they choose the
+  path, library or command. Check the value against a list of allowed
+  values, refuse separators when only a bare name is expected, and ignore
+  the variable in a privileged program; secure_getenv() returns NULL in a
+  setuid or setgid program.
 note: >-
-  The match requires the getenv call to appear inside the sink call's own
-  argument list, which is exact but narrow: a value stored in a local first, the
-  common shape, is not matched. It also cannot tell whether the process is
-  privileged, and a plain CLI tool reading its own configuration path from the
-  environment is behaving correctly and should be dismissed.
+  Reports getenv() or secure_getenv() anywhere in the arguments of open,
+  fopen, exec*, posix_spawn, system, popen, dlopen, chdir, chroot, unlink
+  and similar calls; for exec* that includes the arguments of a fixed
+  program. A getenv() that only chooses between two other values, before ?:,
+  is not reported when it is tested directly or with strcmp(), atoi() or
+  strlen(); other test functions are reported by mistake. A value stored in
+  a variable first is not followed. In a program that always runs with the
+  rights of its caller the report is harmless.
 rule:
   kind: call_expression
   all:
     - has:
         field: function
-        regex: '^(open|fopen|freopen|execl|execlp|execle|execv|execvp|execvpe|system|popen|dlopen|dlmopen|chdir|chroot|unlink|creat)$'
+        regex: '^(open|open64|openat|fopen|fopen64|freopen|execl|execlp|execle|execv|execve|execvp|execvpe|posix_spawnp?|system|popen|dlopen|dlmopen|chdir|chroot|unlink|unlinkat|creat|opendir)$'
     - has:
         field: arguments
         has:
           stopBy: end
           kind: call_expression
-          has: {field: function, regex: '^(getenv|secure_getenv)$'}
+          all:
+            - has:
+                field: function
+                regex: '^(getenv|secure_getenv)$'
+            - not:
+                inside:
+                  stopBy:
+                    any:
+                      - kind: assignment_expression
+                      - kind: argument_list
+                        not:
+                          inside:
+                            kind: call_expression
+                            has:
+                              field: function
+                              regex: '^(str(n|case|ncase)?cmp|atoi|strlen)$'
+                  field: condition
+                  kind: conditional_expression
+                  has:
+                    field: consequence
+                    regex: '.'
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-06'
   source: 'MyGuard'
   modified_by: 'MyGuard'
