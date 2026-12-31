@@ -9,6 +9,15 @@ valid:
     if (apr_table_get(t, "k") != NULL && strcmp(s, "err") == 0) { }
   - |-
     const char *v = apr_table_get(t, "k"); if (v == NULL) return; if (strcmp(v, "err") == 0) { }
+  - 'void f(request_rec *r) { if (apr_table_get(r->headers_in, "content-length") && strcmp(apr_table_get(r->headers_in, "content-length"), "0")) { g(); } }'
+  - 'void f(request_rec *r) { if (!apr_table_get(r->notes, "k") || strcmp(apr_table_get(r->notes, "k"), "0") == 0) { g(); } }'
+  - 'void f(request_rec *r) { if (apr_table_get(r->notes, "k")) { if (!strcmp(apr_table_get(r->notes, "k"), "0")) { g(); } } }'
+  - 'int f(request_rec *r) { return apr_table_get(r->notes, "k") != NULL ? strcmp(apr_table_get(r->notes, "k"), "0") : 0; }'
+  - 'int f(request_rec *r) { return apr_table_get(r->notes, "k") && !strcmp(apr_table_get(r->notes, "k"), "0"); }'
+  - 'int f(request_rec *r) { return apr_table_get(r->notes, "k") != NULL && !strcmp(apr_table_get(r->notes, "k"), "0"); }'
+  - 'int f(request_rec *r) { return apr_table_get(r->notes, "k") ? strcmp(apr_table_get(r->notes, "k"), "0") : 0; }'
+  - 'void f(apr_table_t *t) { apr_table_set(t, "k", apr_table_get(u, "k")); }'
+  - 'void f(apr_table_t *t) { log("strcmp(apr_table_get(t, k), x)"); }'
 invalid:
   - 'if (strcmp(apr_table_get(t, "k"), "err") == 0) { }'
   - |-
@@ -22,3 +31,10 @@ invalid:
     x = strcmp(apr_table_get(t, "k"), "a") ? 1 : 2;
   - |-
     if (strcmp(apr_table_get(t, "k"), apr_table_get(u, "k")) == 0) { }
+  - 'void f(apr_table_t *t) { if (strncmp(apr_table_get(t, "k"), "err", 3) == 0) { } }'
+  - 'void f(apr_table_t *t) { if (strcmp("err", apr_table_get(t, "k")) == 0) { } }'
+  - 'void f(request_rec *r) { if (!strcasecmp(apr_table_get(r->headers_in, "Upgrade"), "websocket")) { g(); } }'
+  - 'void f(request_rec *r) { if (!ap_cstr_casecmp(apr_table_get(r->headers_in, "Expect"), "100-continue")) { g(); } }'
+  - 'void f(request_rec *r) { if (apr_table_get(r->notes, "a") && !strcmp(apr_table_get(r->notes, "b"), "0")) { g(); } }'
+  - 'void f(request_rec *r) { if (strcmp(apr_table_get(r->notes, "a"), "1") && strcmp(apr_table_get(r->notes, "a"), "0")) { g(); } }'
+  - 'void f(request_rec *r) { if (!strcmp(apr_table_getm(r->pool, r->notes, "a"), "1")) { g(); } }'

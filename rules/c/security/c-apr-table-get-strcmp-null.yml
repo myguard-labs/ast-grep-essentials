@@ -4,18 +4,78 @@ id: c-apr-table-get-strcmp-null
 language: c
 severity: warning
 message: >-
-  The return value of apr_table_get is passed directly to strcmp without a
-  NULL check.
+  The result of apr_table_get goes straight into a string comparison. When
+  the table has no such entry the result is NULL and the comparison crashes;
+  for a request header the client decides whether the entry exists. Store
+  the value and test it for NULL first.
 note: >-
-  Matches the literal syntax strcmp(apr_table_get(...), ...) in one
-  expression. It does not verify that the table key is present or that no NULL
-  guard exists elsewhere, and it does not resolve types or aliases.
+  Reports apr_table_get or apr_table_getm as an argument of strcmp, strncmp,
+  strcasecmp, strncasecmp, strcoll, apr_strnatcmp, apr_strnatcasecmp and the
+  apr_cstr_casecmp and ap_cstr_casecmp functions, in any position. It stays
+  silent when the same lookup is written as a test before it in the same
+  condition, or in the condition of an if or ?: around it, without checking
+  which way the test goes, whether it comes first, or whether a second
+  lookup in the same call is tested too. A test in an earlier if that
+  returns is not seen, so that code is reported. A lookup behind a cast is
+  missed. An entry that the program always sets itself is reported too. A
+  value that is stored first and compared later is not seen.
 rule:
-  pattern: 'strcmp(apr_table_get($$$ARGS), $$$REST)'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^(strcmp|strncmp|strcasecmp|strncasecmp|strcoll|apr_strnatcmp|apr_strnatcasecmp|ap_cstr_casecmpn?|apr_cstr_casecmpn?)$'
+    - has:
+        field: arguments
+        has:
+          kind: call_expression
+          pattern: $GET
+          has:
+            field: function
+            regex: '^apr_table_getm?$'
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - kind: binary_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^(&&|[|][|])$'
+                - has:
+                    field: left
+                    any:
+                      - pattern: $GET
+                      - has:
+                          stopBy: end
+                          pattern: $GET
+                          not:
+                            inside:
+                              kind: argument_list
+            - kind: if_statement
+              has:
+                field: condition
+                has:
+                  stopBy: end
+                  pattern: $GET
+                  not:
+                    inside:
+                      kind: argument_list
+            - kind: conditional_expression
+              has:
+                field: condition
+                any:
+                  - pattern: $GET
+                  - has:
+                      stopBy: end
+                      pattern: $GET
+                      not:
+                        inside:
+                          kind: argument_list
 metadata:
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -24,6 +84,3 @@ metadata:
   owasp: 'A10:2025'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/690.html|https://cwe.mitre.org/data/definitions/476.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(apr_table_t *t) { if (strncmp(apr_table_get(t, \"k\"), \"err\", 3) == 0) { } }"
-    - "void f(apr_table_t *t) { if (strcmp(\"err\", apr_table_get(t, \"k\")) == 0) { } }"
