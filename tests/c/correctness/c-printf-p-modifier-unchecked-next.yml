@@ -33,6 +33,12 @@ valid:
         break;
       }
     }
+  - |-
+    int f(const char *fmt) { switch (*fmt) { case 'p': fmt++; if (*fmt != 'd') { return -1; } break; } return 0; }
+  - |-
+    int f(const char *fmt) { switch (*fmt) { case 'p': fmt++; if (fmt[0] != 'd') { return -1; } break; } return 0; }
+  - |-
+    void f(const char *fmt, va_list ap) { switch (*fmt) { case 'p': fmt++; print(va_arg(ap, void *)); break; } }
 invalid:
   - 'void f(const char *fmt) { switch (*fmt) { case ''p'': fmt++; break; } }'
   - |-
@@ -65,3 +71,5 @@ invalid:
         fmt++;
       }
     }
+  - |-
+    int f(const char *fmt) { switch (*fmt) { case 'p': fmt++; modifier = LM_P; break; } return 0; }

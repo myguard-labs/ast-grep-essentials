@@ -4,20 +4,31 @@ id: c-printf-p-modifier-unchecked-next
 language: c
 severity: warning
 message: >-
-  Format parser advances the format pointer after 'p' without checking the
-  next character is a valid conversion.
+  This format parser steps over the p without a look at the character behind
+  it. If p is a modifier here, an unknown letter behind it goes unnoticed.
 note: >-
-  Syntactic match only. Flags a case 'p' whose body is a bare fmt++ statement;
-  it does not verify the parser context, the type of fmt, or whether later
-  checks exist elsewhere.
+  Matches a case 'p' that starts with fmt++; in a parser that names its
+  pointer fmt. Skipped when a later statement of the same case reads *fmt
+  or fmt[...], or calls va_arg, which means that p is a complete
+  conversion, as in standard C. Checks after the switch are not seen. A
+  check by a function that gets fmt, by the next round of a loop, or in
+  the next case after a fall through is not seen either. A comment that
+  names *fmt also counts as a read.
 rule:
   pattern: |
     case 'p':
       fmt++;
+  # fmt++; if (*fmt != 'd') return -1;    fmt++; print(va_arg(ap, void *));
+  not:
+    has:
+      regex: '\*\s*fmt\b|\bfmt\s*\[|\bva_arg\b'
+      follows:
+        stopBy: end
+        pattern: fmt++;
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
