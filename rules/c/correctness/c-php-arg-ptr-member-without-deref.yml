@@ -4,23 +4,53 @@ id: c-php-arg-ptr-member-without-deref
 language: c
 severity: warning
 message: >-
-  Member access on an argN parameter without dereferencing it first; zval**
-  needs (*argN)->value.
+  In old PHP code a name such as arg1 is a pointer to a pointer, so its
+  members are behind (*arg1), not behind arg1 itself. Write (*arg1)->value.
 note: >-
-  Name-based heuristic on argN identifiers; it does not check the actual
-  declared type.
+  Matches a value member that is read through a name such as arg1. It is
+  skipped when the function declares that name as a plain pointer. Old PHP
+  code passes such arguments as zval **; without a visible declaration the
+  name alone decides.
+utils:
+  plain-pointer:
+    any:
+      - kind: pointer_declarator
+      - kind: array_declarator
+    has:
+      field: declarator
+      pattern: $A
 rule:
-  pattern: '$A->value'
+  all:
+    - pattern: '$A->value'
+    # zval *arg1: one pointer, so -> is right.
+    - not:
+        inside:
+          stopBy: end
+          # A body after PHP_METHOD(a, b) is only a block in the tree.
+          any:
+            - kind: function_definition
+            - kind: compound_statement
+          has:
+            stopBy: end
+            any:
+              - kind: parameter_declaration
+              - kind: declaration
+            has:
+              any:
+                - matches: plain-pointer
+                - kind: init_declarator
+                  has:
+                    field: declarator
+                    matches: plain-pointer
 constraints:
   A:
     kind: identifier
     regex: '^arg[0-9]+$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'static void f(zval *arg1) { long n; n = arg1->value.lval; } is reported although a plain zval * parameter named argN is dereferenced correctly (name-based heuristic)'
