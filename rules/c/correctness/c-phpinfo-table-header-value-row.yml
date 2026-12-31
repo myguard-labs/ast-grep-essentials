@@ -4,22 +4,31 @@ id: c-phpinfo-table-header-value-row
 language: c
 severity: warning
 message: >-
-  php_info_print_table_header is given a computed value as its last argument;
-  a key/value row should use php_info_print_table_row.
+  The last column of this phpinfo header is a value from a call or macro.
+  Print a name with its value through php_info_print_table_row, so that it
+  looks like data and not like a heading.
 note: >-
-  Single-file syntactic match on a literal call to php_info_print_table_header
-  whose last argument is a direct function-call expression. It does not
-  resolve the callee, verify the PHP API version, or check runtime values.
+  Matches php_info_print_table_header with two or more columns whose last
+  argument is a call, or a macro with arguments. A single column and a
+  translated title such as _("Value") are skipped. A value in a plain
+  variable or behind a cast is not seen, and a heading that comes from
+  another function is reported too.
 rule:
-  pattern: 'php_info_print_table_header($$$ARGS, $LAST($$$CALLARGS))'
+  any:
+    - pattern: php_info_print_table_header($N, $$$ARGS, $LAST($$$CALLARGS))
+    - pattern: php_info_print_table_header($N, $$$ARGS, ($LAST($$$CALLARGS)))
+constraints:
+  N:
+    not:
+      regex: '^1$'
+  LAST:
+    not:
+      regex: '^(_|N_|gettext|dgettext)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'php_info_print_table_header(1, foo_title()); is reported although a one-column header with a computed title is not a key/value row; php_info_print_table_header(2, "libfoo version", ZEND_STRINGIFY(FOO_V)); is reported although ZEND_STRINGIFY expands to a compile-time string literal'
-  todo_cases:
-    - 'void f(void) { php_info_print_table_header(2, "libfoo version", (foo_version_string())); }'
