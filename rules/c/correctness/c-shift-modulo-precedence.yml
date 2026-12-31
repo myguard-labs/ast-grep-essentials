@@ -4,18 +4,29 @@ id: c-shift-modulo-precedence
 language: c
 severity: warning
 message: >-
-  The shift count is an unparenthesized modulo expression, so % binds before
-  >> and the modulo applies to the count.
+  The modulo is part of the shift count here, because % binds before the
+  shift. If the shifted value should be reduced, put the shift in
+  parentheses, as in (x >> n) % m or (x << n) % m.
 note: >-
-  Single-file syntactic match on a right-shift whose right operand is a bare %
-  binary expression. Does not verify operand types, value ranges, or whether
-  the author intended this precedence.
+  Single-file syntactic match on a shift whose right operand is a bare %
+  binary expression. A count modulo 8, 16, 32 or 64, a sizeof expression, or
+  a name with bit, width or bytesiz in it is the usual way to select a bit
+  and is not reported. The same numbers in hex, such as 0x20, are still
+  reported. Does not verify operand types, value ranges, or whether the
+  author intended this precedence.
 rule:
-  pattern: '$X >> $A % $B'
+  any:
+    - pattern: '$X >> $A % $B'
+    - pattern: '$X << $A % $B'
+constraints:
+  B:
+    not:
+      # word[n / 32] >> n % 32
+      regex: '^\(?(8|16|32|64)[uUlL]*\)?$|sizeof|(?i:bit|width|bytesiz)'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
