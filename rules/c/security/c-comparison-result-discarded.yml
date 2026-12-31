@@ -4,29 +4,63 @@ id: c-comparison-result-discarded
 language: c
 severity: warning
 message: >-
-  This equality or inequality comparison forms a whole expression statement,
-  so its result is discarded; check whether an assignment was intended.
+  This statement compares two values with == or != and does nothing with the
+  result. If an assignment was meant, the variable keeps its old value:
+  write =. If a check was meant, put it in an if or an assert.
 note: >-
-  Purely syntactic check on a C expression statement whose whole expression is
-  a == or != binary expression. A comparison nested in a call argument or
-  other subexpression is used, so it is not matched. It does not resolve
-  types, values, or side effects, and it cannot confirm intent.
+  Reports a statement that is only a == or != comparison. A comparison that
+  is cast to void, that holds an assignment, or that is the last statement
+  of a GNU ({ ... }) expression is not reported. Code that the parser cannot
+  read is left out as far as it can be seen; a for header that a macro
+  splits can still be reported. A comparison that uses a variable named
+  operator, one with < or > and one in parentheses are not reported.
 rule:
+  kind: expression_statement
   all:
-    - kind: expression_statement
     - has:
         kind: binary_expression
-        any:
-          - pattern: '$A == $B'
-          - pattern: '$A != $B'
+        all:
+          - has:
+              field: operator
+              regex: '^[!=]=$'
+          # C++: bool operator==(const T &a, const T &b);
+          - not:
+              has:
+                stopBy: end
+                kind: identifier
+                regex: '^operator$'
     - not:
         has:
-          kind: assignment_expression
           stopBy: end
+          kind: assignment_expression
+    # Code that the parser could not read.
+    - not:
+        has:
+          stopBy: end
+          kind: ERROR
+    - not:
+        inside:
+          kind: ERROR
+    - not:
+        regex: '[)]\s*;$'
+        has:
+          kind: ERROR
+    # ({ a == b; }) has the value of its last statement.
+    - not:
+        nthChild:
+          position: 1
+          reverse: true
+          ofRule:
+            not:
+              kind: comment
+        inside:
+          kind: compound_statement
+          inside:
+            kind: parenthesized_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
