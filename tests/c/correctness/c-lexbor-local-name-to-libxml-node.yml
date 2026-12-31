@@ -9,13 +9,29 @@ valid:
   - |-
     const lxb_char_t *name = lxb_dom_element_local_name(el, NULL);
     size_t n = strlen((const char *) name);
+  - |-
+    const lxb_char_t *tag = lxb_dom_element_local_name(el, &len);
+    xmlNodePtr n = xmlNewDocNode(doc, ns, tag, text);
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el) {
+        const lxb_char_t *name = lxb_dom_element_local_name(el, NULL);
+        xmlNewDocNode(doc, NULL, BAD_CAST "name", BAD_CAST name);
+    }
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el) {
+        const lxb_char_t *name = lxb_dom_element_local_name(el, NULL);
+        const lxb_char_t *full = lxb_dom_element_qualified_name(el, NULL);
+        xmlNodePtr n = xmlNewDocNode(doc, NULL, full, NULL);
+        log_name(name);
+    }
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el, xmlNsPtr ns) {
+        xmlNodePtr n = xmlNewDocNode(doc, ns, lxb_dom_element_local_name(el, NULL), NULL);
+    }
 invalid:
   - |-
     const lxb_char_t *name = lxb_dom_element_local_name(el, NULL);
     xmlNodePtr n = xmlNewDocNode(doc, NULL, name, NULL);
-  - |-
-    const lxb_char_t *tag = lxb_dom_element_local_name(el, &len);
-    xmlNodePtr n = xmlNewDocNode(doc, ns, tag, text);
   - |-
     xmlNodePtr build(xmlDocPtr doc, lxb_dom_element_t *el) {
         size_t len = 0;
@@ -23,4 +39,22 @@ invalid:
         int copied = 0;
         xmlNodePtr n = xmlNewDocNode(doc, NULL, name, NULL);
         return n;
+    }
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el) {
+        xmlNodePtr n;
+        const lxb_char_t *name;
+        name = lxb_dom_element_local_name(el, NULL);
+        n = xmlNewDocNode(doc, NULL, (const xmlChar *) name, NULL);
+    }
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el) {
+        const lxb_char_t *name = lxb_dom_element_local_name(el, NULL);
+        if (name) {
+            n = xmlNewDocRawNode(doc, NULL, BAD_CAST name, NULL);
+        }
+    }
+  - |-
+    void f(xmlDocPtr doc, lxb_dom_element_t *el) {
+        xmlNodePtr n = xmlNewDocNode(doc, NULL, lxb_dom_element_local_name(el, NULL), NULL);
     }

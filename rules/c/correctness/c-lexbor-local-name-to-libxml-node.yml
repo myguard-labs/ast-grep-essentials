@@ -4,25 +4,84 @@ id: c-lexbor-local-name-to-libxml-node
 language: c
 severity: warning
 message: >-
-  Result of lxb_dom_element_local_name() is passed to xmlNewDocNode(),
-  dropping any namespace prefix.
+  lxb_dom_element_local_name() leaves out the namespace prefix, and the node
+  is created without a namespace, so the prefix is lost. Pass the xmlNs with
+  the local name, or use lxb_dom_element_qualified_name() if only the
+  printed name matters.
 note: >-
-  Matches a same-file declaration from lxb_dom_element_local_name() followed
-  by a declaration passing that variable to xmlNewDocNode(); no dataflow,
-  reassignment or scope analysis.
+  Matches a name from lxb_dom_element_local_name() that is passed to
+  xmlNewDocNode() or xmlNewDocRawNode() with NULL as the namespace. With a
+  namespace argument the local name is right, because libxml2 adds the
+  prefix itself. A namespace set later with xmlSetNs(), or a new value for
+  the variable in between, is not seen. A cast around the lexbor call and an
+  assignment inside a condition are not covered.
+utils:
+  local-name-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^lxb_dom_element_local_name$'
 rule:
+  kind: call_expression
   all:
-    - kind: declaration
     - has:
-        stopBy: end
-        pattern: 'xmlNewDocNode($D, $N, $NAME, $C)'
-    - follows:
-        stopBy: end
-        pattern: 'const lxb_char_t *$NAME = lxb_dom_element_local_name($$$A);'
+        field: function
+        regex: '^xmlNewDoc(Raw)?Node$'
+    - has:
+        field: arguments
+        all:
+          - has:
+              nthChild: 2
+              regex: '^(NULL|0)$'
+          - any:
+              - has:
+                  nthChild: 3
+                  matches: local-name-call
+              - all:
+                  - any:
+                      - has:
+                          nthChild: 3
+                          kind: identifier
+                          pattern: $NAME
+                          not:
+                            regex: '^BAD_CAST$'
+                      - has:
+                          nthChild: 3
+                          kind: cast_expression
+                          has:
+                            field: value
+                            pattern: $NAME
+                      - has:
+                          kind: ERROR
+                          follows:
+                            nthChild: 3
+                            regex: '^BAD_CAST$'
+                          has:
+                            kind: identifier
+                            pattern: $NAME
+                  - inside:
+                      stopBy:
+                        kind: function_definition
+                      follows:
+                        stopBy: end
+                        any:
+                          - pattern: '$NAME = lxb_dom_element_local_name($$$);'
+                          - kind: declaration
+                            has:
+                              kind: init_declarator
+                              all:
+                                - has:
+                                    field: declarator
+                                    has:
+                                      field: declarator
+                                      pattern: $NAME
+                                - has:
+                                    field: value
+                                    matches: local-name-call
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
