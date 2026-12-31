@@ -4,28 +4,65 @@ id: c-apr-userdata-get-wrong-pointer-type
 language: c
 severity: warning
 message: >-
-  Pointer passed to apr_pool_userdata_get() is declared as a non-void pointer;
-  its out-parameter expects void **.
+  The address of a typed pointer is passed to apr_pool_userdata_get, which
+  expects a void **. The pointer types do not match, so a compiler warns or
+  refuses the call. Use a void pointer for the lookup and assign it to the
+  typed pointer afterwards.
 note: >-
-  Purely syntactic check on a literal &identifier argument in a single call to
-  apr_pool_userdata_get, paired with a declaration of that identifier in the
-  same enclosing function; it does not resolve typedefs, macros, or other
-  declarations, and does not verify the call target beyond the name.
+  Reports &name as the first argument when name is declared as a pointer
+  whose base type is not void in the same block, an enclosing block, or at
+  file level, with or without an initial value. A call that casts the
+  argument, such as (void **)&ctx, is not reported. A pointer hidden behind
+  a typedef, a member such as &s->ctx a void ** or const void * variable and
+  a function parameter are not seen. A typed pointer of the same name in an
+  enclosing block is reported even when an inner void pointer hides it.
 rule:
-  pattern: 'apr_pool_userdata_get(&$V, $$$ARGS)'
-  inside:
-    stopBy: end
-    has:
-      pattern: '$T * $V;'
-      kind: declaration
-      not:
-        pattern: 'void * $V;'
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^apr_pool_userdata_get$'
+    - has:
+        field: arguments
+        has:
+          kind: pointer_expression
+          nthChild: 1
+          regex: '^&'
+          has:
+            field: argument
+            kind: identifier
+            pattern: $V
+    - inside:
+        stopBy: end
+        has:
+          kind: declaration
+          all:
+            - has:
+                field: type
+                not:
+                  regex: '^void$'
+            - any:
+                - has:
+                    kind: pointer_declarator
+                    has:
+                      stopBy:
+                        not:
+                          kind: pointer_declarator
+                      pattern: $V
+                - has:
+                    kind: init_declarator
+                    has:
+                      field: declarator
+                      kind: pointer_declarator
+                      has:
+                        stopBy:
+                          not:
+                            kind: pointer_declarator
+                        pattern: $V
 metadata:
-  todo_cases:
-    - "void f(apr_pool_t *pool) { char *data = NULL; apr_pool_userdata_get(&data, \"k\", pool); }"
-  rule_modified_at: '2026-10-14'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-14'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-14'
   source: 'MyGuard'
   modified_by: MyGuard
