@@ -2,22 +2,58 @@
 
 id: c-void-cast-pointer-arith
 language: c
-severity: warning
+severity: info
 message: >-
-  ISO C requires a pointer to a complete object type for pointer arithmetic.
-  Use a character pointer for a byte offset.
+  This adds to or subtracts from a void pointer, which standard C does not
+  allow. GCC and Clang count in bytes as an extension; other compilers
+  reject it. Cast to char * for a byte offset.
 note: >-
-  Matches a parenthesized void pointer cast on the left of addition or
-  subtraction. The explicit cast gives the left operand type void *. GNU C
-  accepts this arithmetic as an extension.
+  Matches (void *) p + n and ((void *) p) + n, with const or volatile too,
+  and the same with a minus, except (void *) (p) - n, because (void *)
+  (caddr_t) -1 looks the same to the parser. With a cast in between, as in
+  (void *) (uintptr_t) (pid_t) -1, that constant is still reported. A cast
+  to void ** is not reported, because that arithmetic is standard. Not found
+  are n + (void *) p, a variable that is declared as void *, and +=. GCC
+  reports all of these with -Wpointer-arith. Code that is only built with
+  GCC or Clang works as intended.
+utils:
+  void-pointer-cast:
+    kind: cast_expression
+    has:
+      field: type
+      # one star: (void **) p + 1 steps over a pointer and is standard C
+      regex: '^(const\s+|volatile\s+)*void(\s+const|\s+volatile)*\s*\*(\s*(const|volatile|restrict))*$'
 rule:
-  any:
-    - pattern: '((void *)$X) + $N'
-    - pattern: '((void *)$X) - $N'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^[-+]$'
+    - has:
+        field: left
+        any:
+          - matches: void-pointer-cast
+          - kind: parenthesized_expression
+            has:
+              matches: void-pointer-cast
+    # (void *) (caddr_t) -1 parses as a subtraction
+    - not:
+        all:
+          - has:
+              field: operator
+              regex: '^-$'
+          - has:
+              field: left
+              kind: cast_expression
+              has:
+                field: value
+                kind: parenthesized_expression
+                has:
+                  kind: identifier
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
