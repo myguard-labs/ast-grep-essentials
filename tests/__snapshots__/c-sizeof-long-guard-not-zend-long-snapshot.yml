@@ -1,6 +1,125 @@
 id: c-sizeof-long-guard-not-zend-long
 snapshots:
-  "#if SIZEOF_LONG == 4\nint x;\n#else\nlong x;\n#endif":
+  "#if defined(SIZEOF_LONG) && SIZEOF_LONG == 8\nzend_long n;\n#endif":
+    labels:
+    - source: |-
+        #if defined(SIZEOF_LONG) && SIZEOF_LONG == 8
+        zend_long n;
+        #endif
+      style: primary
+      start: 0
+      end: 64
+    - source: SIZEOF_LONG
+      style: secondary
+      start: 12
+      end: 23
+    - source: defined(SIZEOF_LONG) && SIZEOF_LONG == 8
+      style: secondary
+      start: 4
+      end: 44
+    - source: |-
+        #if defined(SIZEOF_LONG) && SIZEOF_LONG == 8
+        zend_long n;
+        #endif
+      style: secondary
+      start: 0
+      end: 64
+  "#include \"php.h\"\n#if FOO\nint a;\n#elif SIZEOF_LONG == 8\nint b;\n#endif":
+    labels:
+    - source: |-
+        #elif SIZEOF_LONG == 8
+        int b;
+      style: primary
+      start: 32
+      end: 61
+    - source: SIZEOF_LONG
+      style: secondary
+      start: 38
+      end: 49
+    - source: SIZEOF_LONG == 8
+      style: secondary
+      start: 38
+      end: 54
+    - source: |-
+        #include "php.h"
+        #if FOO
+        int a;
+        #elif SIZEOF_LONG == 8
+        int b;
+        #endif
+      style: secondary
+      start: 0
+      end: 68
+  "#include \"php.h\"\n#if SIZEOF_LONG\nint b;\n#endif":
+    labels:
+    - source: |-
+        #if SIZEOF_LONG
+        int b;
+        #endif
+      style: primary
+      start: 17
+      end: 46
+    - source: SIZEOF_LONG
+      style: secondary
+      start: 21
+      end: 32
+    - source: |-
+        #include "php.h"
+        #if SIZEOF_LONG
+        int b;
+        #endif
+      style: secondary
+      start: 0
+      end: 46
+  "#include \"php.h\"\n#if SIZEOF_LONG == 8\n#endif":
+    labels:
+    - source: |-
+        #if SIZEOF_LONG == 8
+        #endif
+      style: primary
+      start: 17
+      end: 44
+    - source: SIZEOF_LONG
+      style: secondary
+      start: 21
+      end: 32
+    - source: SIZEOF_LONG == 8
+      style: secondary
+      start: 21
+      end: 37
+    - source: |-
+        #include "php.h"
+        #if SIZEOF_LONG == 8
+        #endif
+      style: secondary
+      start: 0
+      end: 44
+  "#include \"php.h\"\n#if defined(ZEND_WIN32) && SIZEOF_LONG == 4\nint x = SIZEOF_ZEND_LONG;\n#endif":
+    labels:
+    - source: |-
+        #if defined(ZEND_WIN32) && SIZEOF_LONG == 4
+        int x = SIZEOF_ZEND_LONG;
+        #endif
+      style: primary
+      start: 17
+      end: 93
+    - source: SIZEOF_LONG
+      style: secondary
+      start: 44
+      end: 55
+    - source: defined(ZEND_WIN32) && SIZEOF_LONG == 4
+      style: secondary
+      start: 21
+      end: 60
+    - source: |-
+        #include "php.h"
+        #if defined(ZEND_WIN32) && SIZEOF_LONG == 4
+        int x = SIZEOF_ZEND_LONG;
+        #endif
+      style: secondary
+      start: 0
+      end: 93
+  "#include \"zend.h\"\n#if SIZEOF_LONG == 4\nint x;\n#else\nlong x;\n#endif":
     labels:
     - source: |-
         #if SIZEOF_LONG == 4
@@ -9,46 +128,48 @@ snapshots:
         long x;
         #endif
       style: primary
-      start: 0
-      end: 48
+      start: 18
+      end: 66
     - source: SIZEOF_LONG
       style: secondary
-      start: 4
-      end: 15
-  "#if SIZEOF_LONG == 8\n#endif":
-    labels:
+      start: 22
+      end: 33
+    - source: SIZEOF_LONG == 4
+      style: secondary
+      start: 22
+      end: 38
     - source: |-
-        #if SIZEOF_LONG == 8
+        #include "zend.h"
+        #if SIZEOF_LONG == 4
+        int x;
+        #else
+        long x;
         #endif
-      style: primary
-      start: 0
-      end: 27
-    - source: SIZEOF_LONG
       style: secondary
-      start: 4
-      end: 15
-  "#if SIZEOF_LONG > 4\nlong y;\n#endif":
+      start: 0
+      end: 66
+  "void f(zval *v);\n#if SIZEOF_LONG > 4\nlong y;\n#endif":
     labels:
     - source: |-
         #if SIZEOF_LONG > 4
         long y;
         #endif
       style: primary
-      start: 0
-      end: 34
-    - source: SIZEOF_LONG
-      style: secondary
-      start: 4
-      end: 15
-  "#if defined(SIZEOF_LONG) && SIZEOF_LONG == 8\n#endif":
-    labels:
-    - source: |-
-        #if defined(SIZEOF_LONG) && SIZEOF_LONG == 8
-        #endif
-      style: primary
-      start: 0
+      start: 17
       end: 51
     - source: SIZEOF_LONG
       style: secondary
-      start: 12
-      end: 23
+      start: 21
+      end: 32
+    - source: SIZEOF_LONG > 4
+      style: secondary
+      start: 21
+      end: 36
+    - source: |-
+        void f(zval *v);
+        #if SIZEOF_LONG > 4
+        long y;
+        #endif
+      style: secondary
+      start: 0
+      end: 51

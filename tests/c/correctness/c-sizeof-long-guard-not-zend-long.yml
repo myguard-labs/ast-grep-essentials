@@ -1,34 +1,73 @@
 id: c-sizeof-long-guard-not-zend-long
 valid:
   - |-
+    #include "php.h"
     #if SIZEOF_ZEND_LONG == 8
     #endif
   - |-
+    #include "php.h"
     #if defined(SIZEOF_INT) && SIZEOF_INT == 4
     #endif
   - |-
+    #include "php.h"
     #ifdef SIZEOF_ZEND_LONG
     #endif
   - |-
+    #include "php.h"
     #if SIZEOF_ZEND_LONG == 4
     int x;
     #else
     long x;
     #endif
+  - |-
+    #if SIZEOF_LONG == 8
+    typedef long my_int64;
+    #endif
+  - |-
+    #include "php.h"
+    #if FOO
+    int n = SIZEOF_LONG;
+    #endif
+  - |-
+    #include "php.h"
+    #if defined(PHP_HAVE_BUILTIN_SADDL_OVERFLOW) && SIZEOF_LONG == SIZEOF_ZEND_LONG
+    int x;
+    #endif
 invalid:
   - |-
+    #include "php.h"
     #if SIZEOF_LONG == 8
     #endif
   - |-
     #if defined(SIZEOF_LONG) && SIZEOF_LONG == 8
+    zend_long n;
     #endif
   - |-
+    #include "zend.h"
     #if SIZEOF_LONG == 4
     int x;
     #else
     long x;
     #endif
   - |-
+    void f(zval *v);
     #if SIZEOF_LONG > 4
     long y;
+    #endif
+  - |-
+    #include "php.h"
+    #if FOO
+    int a;
+    #elif SIZEOF_LONG == 8
+    int b;
+    #endif
+  - |-
+    #include "php.h"
+    #if SIZEOF_LONG
+    int b;
+    #endif
+  - |-
+    #include "php.h"
+    #if defined(ZEND_WIN32) && SIZEOF_LONG == 4
+    int x = SIZEOF_ZEND_LONG;
     #endif

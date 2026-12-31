@@ -4,21 +4,46 @@ id: c-sizeof-long-guard-not-zend-long
 language: c
 severity: warning
 message: >-
-  This preprocessor guard tests SIZEOF_LONG; if the code uses zend_long, test
-  SIZEOF_ZEND_LONG instead.
+  This #if tests SIZEOF_LONG in a file of the Zend engine or of a PHP
+  extension. zend_long has 8 bytes on 64-bit Windows, where long has 4. If
+  the code is about zend_long, test SIZEOF_ZEND_LONG.
 note: >-
-  Purely syntactic match on a literal SIZEOF_LONG token inside a preprocessor
-  condition. It does not check whether the surrounding code actually uses
-  zend_long or resolve types.
+  Matches SIZEOF_LONG in the condition of an #if or #elif when the file also
+  names zend_long, ZEND_LONG, zval, php.h or zend.h. A condition that also
+  names SIZEOF_ZEND_LONG, as in SIZEOF_LONG == SIZEOF_ZEND_LONG, is not
+  reported. Code that really is about the C type long is reported too. In
+  other projects the test is normal. A PHP file that names none of these
+  words is missed. A word in a comment counts, and a test with
+  defined(SIZEOF_LONG) is reported as well.
 rule:
-  kind: preproc_if
-  has:
-    pattern: SIZEOF_LONG
-    stopBy: end
+  any:
+    - kind: preproc_if
+    - kind: preproc_elif
+  all:
+    - has:
+        field: condition
+        any:
+          - regex: '^SIZEOF_LONG$'
+          - has:
+              stopBy: end
+              kind: identifier
+              regex: '^SIZEOF_LONG$'
+    # SIZEOF_LONG == SIZEOF_ZEND_LONG asks the right question
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            kind: identifier
+            regex: '^SIZEOF_ZEND_LONG$'
+    - inside:
+        stopBy: end
+        kind: translation_unit
+        regex: '\b(zend_u?long|ZEND_U?LONG\w*|zval|php\.h|zend\.h)\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
