@@ -4,28 +4,64 @@ id: c-openssl-optional-header-unguarded
 language: c
 severity: warning
 message: >-
-  Optional OpenSSL engine header is included without an ifndef
-  OPENSSL_NO_ENGINE guard.
+  openssl/engine.h can be missing, for example where a distribution ships it
+  as a package of its own, and builds without engines define
+  OPENSSL_NO_ENGINE. Test for the header, or include it only under #ifndef
+  OPENSSL_NO_ENGINE.
 note: >-
-  Matches only the literal engine.h include and checks for an enclosing ifndef
-  of the same macro. It does not handle if-defined forms or other
-  header-to-macro mappings.
+  Matches the include in angle brackets or quotes when no #if around it
+  names an engine macro, the header itself, __has_include or an OpenSSL
+  version. Whether that test has the right sense is not checked, except that
+  the first branch of #ifdef OPENSSL_NO_ENGINE counts as unguarded. A branch
+  after #elifdef or #elifndef is reported, and an include guard written as
+  #if !defined(MY_ENGINE_H) counts as a test.
 rule:
   kind: preproc_include
-  regex: '<openssl/engine\.h>'
-  not:
-    inside:
-      stopBy: end
-      kind: preproc_ifdef
-      has:
-        kind: identifier
-        regex: '^OPENSSL_NO_ENGINE$'
+  all:
+    - has:
+        field: path
+        regex: '^[<"]openssl/engine\.h[>"]$'
+    - not:
+        inside:
+          stopBy: end
+          any:
+            # #ifndef OPENSSL_NO_ENGINE, #ifdef HAVE_ENGINE, but not #ifdef OPENSSL_NO_ENGINE.
+            - kind: preproc_ifdef
+              has:
+                field: name
+                regex: 'ENGINE'
+              # Also not #ifndef MY_ENGINE_H, which only keeps this file from being read twice.
+              regex: '^#\s*(ifndef\s+\w*NO_|ifdef\s)'
+              not:
+                regex: '^#\s*ifdef\s+OPENSSL_NO_ENGINE\b'
+            - kind: preproc_if
+              has:
+                field: condition
+                regex: 'ENGINE|__has_include|OPENSSL_VERSION'
+            - kind: preproc_elif
+              has:
+                field: condition
+                regex: 'ENGINE|__has_include|OPENSSL_VERSION'
+            - kind: preproc_else
+              inside:
+                kind: preproc_ifdef
+                has:
+                  field: name
+                  regex: 'ENGINE'
+    # The parser reads #if __has_include(<x.h>) as an error in front of the include or around it.
+    - not:
+        any:
+          - follows:
+              kind: ERROR
+              regex: '^#\s*if\s+__has_include\b'
+          - inside:
+              kind: ERROR
+              regex: '^#\s*if\s+__has_include\b'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#if defined(USE_OPENSSL) && !defined(OPENSSL_NO_ENGINE)` around the engine.h include is reported, because only an enclosing #ifdef/#ifndef counts as a guard'
