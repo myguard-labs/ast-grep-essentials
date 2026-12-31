@@ -2,20 +2,22 @@
 
 id: c-win32-ansi-environment-api
 language: c
-severity: warning
+severity: info
 message: >-
-  Call to GetEnvironmentStringsA, the ANSI environment-block API; consider the
-  wide GetEnvironmentStringsW variant.
+  GetEnvironmentStringsA() returns the environment in an 8-bit code page.
+  Characters that the code page does not have are lost, so a path or user
+  name can come back changed. Use GetEnvironmentStringsW().
 note: >-
-  Syntactic match on the literal call name GetEnvironmentStringsA only. It
-  does not verify codepage behavior, types, or whether the call is the Win32
-  API rather than a user-defined function with the same name.
+  Matches a direct call by this name. GetEnvironmentStrings() without a
+  suffix is not reported, because the headers can turn it into the wide
+  version. Code that only reads names and values in ASCII works as intended.
+  A block from the wide call has to be freed with FreeEnvironmentStringsW().
 rule:
   pattern: 'GetEnvironmentStringsA()'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
