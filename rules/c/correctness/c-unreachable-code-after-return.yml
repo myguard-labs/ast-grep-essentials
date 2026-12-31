@@ -3,28 +3,49 @@
 id: c-unreachable-code-after-return
 language: c
 severity: warning
-message: Statement follows a return in the same block and can never execute.
+message: >-
+  This statement comes right after a return in the same block, so it never
+  runs. Remove it, or move it before the return.
 note: >-
-  Syntactic check only; it flags a statement directly preceded by a return
-  statement within the same compound block and does not analyze reachability
-  through goto, labels, or preprocessor configuration.
+  Reports the first statement directly behind a return in the same braces.
+  Not reported are a label or case, preprocessor lines, a single semicolon,
+  a break or continue, a typedef, and a statement with a comment between it
+  and the return. A declaration is reported too; a label further down can
+  still use it. Code behind goto, break or exit(), behind a return in a case
+  or after a label, and a __try block are not checked. Wrongly reported are
+  the line after a loop macro without braces, as in LIST_FOREACH(...) return
+  it;, and a block with a label inside that a goto reaches.
 rule:
-  kind: compound_statement
-  has:
-    all:
-      - follows:
-          kind: return_statement
-          stopBy: neighbor
-      - not:
-          any:
-            - kind: labeled_statement
-            - kind: case_statement
-            - kind: comment
-            - regex: '^}$'
+  any:
+    - kind: expression_statement
+      regex: '[^;]'
+    - kind: return_statement
+    - kind: goto_statement
+    - kind: if_statement
+    - kind: for_statement
+    - kind: while_statement
+    - kind: do_statement
+    - kind: switch_statement
+    - kind: compound_statement
+    - kind: declaration
+  # a macro head such as CASE (OP): breaks the statement
+  not:
+    has:
+      kind: ERROR
+  inside:
+    kind: compound_statement
+  follows:
+    kind: return_statement
+    # C++ that the C parser cuts short has no semicolon
+    regex: ';$'
+    not:
+      has:
+        stopBy: end
+        kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
