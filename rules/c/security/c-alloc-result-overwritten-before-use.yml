@@ -4,22 +4,138 @@ id: c-alloc-result-overwritten-before-use
 language: c
 severity: warning
 message: >-
-  Allocation result is overwritten by the next statement without being used,
-  which leaks it.
+  The pointer returned by the allocation is overwritten by the next
+  statement, before anything used or saved it. The memory can no longer be
+  freed, so it leaks. Remove the allocation, or free it before the variable
+  gets the new value.
 note: >-
-  Matches two adjacent statements syntactically; it does not check whether the
-  new value reads the old pointer (e.g. via a call) or aliasing.
-rule:
-  pattern: '$L = malloc($$$A);'
-  precedes:
-    stopBy: neighbor
-    pattern: '$L = $V;'
+  Reports p = malloc(n) followed directly by another assignment to the same
+  p, with calloc, strdup and strndup treated alike, also when p is declared
+  with the allocation or the result is cast. It stays silent when the new
+  value uses p, as in p = realloc(p, n) or p = realpath(name, p), or gets
+  the struct that holds it, as in s->p = grow(s, n), because the callee may
+  use or free the old block. A mention inside sizeof is no use. A left side
+  with ++, -- or a call, such as argv[n++], names another place each time
+  and is not reported. Only the next statement is looked at, so a second
+  assignment after another statement or a comment, or inside an if, is not
+  seen.
+utils:
+  # A left side such as argv[n++] names another place each time.
+  plain-target:
     not:
-      pattern: '$L = realloc($L, $$$R);'
+      any:
+        - has:
+            stopBy: end
+            kind: update_expression
+        - has:
+            stopBy: end
+            kind: call_expression
+  # The variable declared by *p or **p.
+  declared:
+    any:
+      - kind: identifier
+        pattern: $L
+      - kind: pointer_declarator
+        has:
+          field: declarator
+          kind: identifier
+          pattern: $L
+  # The new value reads the old one or passes it on. sizeof(*p) and a member
+  # with the same name do not.
+  use-of-old:
+    all:
+      - pattern: $L
+      - not:
+          kind: field_identifier
+      - not:
+          inside:
+            stopBy: end
+            kind: sizeof_expression
+  # The struct that holds the pointer is passed on, as in s->p = grow(s, n).
+  container-passed:
+    kind: argument_list
+    has:
+      any:
+        - pattern: $BASE
+        - pattern: '&$BASE'
+  allocation:
+    kind: call_expression
+    has:
+      field: function
+      regex: '^(malloc|calloc|strdup|strndup)$'
+rule:
+  any:
+    - kind: expression_statement
+      has:
+        kind: assignment_expression
+        all:
+          - has:
+              field: left
+              all:
+                - pattern: $L
+                - matches: plain-target
+          - has:
+              field: right
+              any:
+                - matches: allocation
+                - kind: cast_expression
+                  has:
+                    field: value
+                    matches: allocation
+    - kind: declaration
+      has:
+        kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              kind: pointer_declarator
+              has:
+                field: declarator
+                matches: declared
+          - has:
+              field: value
+              any:
+                - matches: allocation
+                - kind: cast_expression
+                  has:
+                    field: value
+                    matches: allocation
+  precedes:
+    kind: expression_statement
+    has:
+      kind: assignment_expression
+      all:
+        - has:
+            field: operator
+            regex: '^=$'
+        - has:
+            field: left
+            pattern: $L
+        - not:
+            has:
+              field: right
+              any:
+                - matches: use-of-old
+                - has:
+                    stopBy: end
+                    matches: use-of-old
+        - not:
+            all:
+              - has:
+                  field: left
+                  kind: field_expression
+                  has:
+                    field: argument
+                    pattern: $BASE
+              - has:
+                  field: right
+                  has:
+                    stopBy: end
+                    matches: container-passed
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
