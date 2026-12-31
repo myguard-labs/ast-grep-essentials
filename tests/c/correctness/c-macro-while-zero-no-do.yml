@@ -4,8 +4,20 @@ valid:
   - '#define DRAIN(q) while (!queue_empty(q)) { queue_pop(q); }'
   - '#define PUT1(d, c) do{ put_byte(d, c); }while(0)'
   - '#define LOOP(n) while ((n) > 0) { work(); (n)--; }'
+  - 'int stop(int FALSE) { while (FALSE) { step(); } return 0; }'
+  - '#define WAIT_FOR(x) while (0 < (x)) { step(); }'
+  - 'void f(void) { puts("while (FALSE) { x(); }"); }'
+  - '#define SEND(d, c) do { put_byte(d, c); while (0) { trace_byte(c); } } while (0)'
 invalid:
   - '#define PUT2(d, c) while (0) { put_byte(d, c); put_byte(d, (c) >> 8); }'
   - '#define SKIP(x) while (0) { (x)++; }'
   - '#define SKIP(x) while(0){ (x)++; }'
   - '#define SKIP(x) while ( 0 ) { (x)++; (x)--; }'
+  - |-
+    #define PUT2(d, c) \
+      while (0) \
+      { \
+        put_byte(d, c); \
+      }
+  - '#define SKIP(x) while (false) { (x)++; }'
+  - '#define SKIP2(x) while (FALSE) { (x)++; }'
