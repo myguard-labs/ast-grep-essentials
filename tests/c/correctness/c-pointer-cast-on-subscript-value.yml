@@ -7,9 +7,28 @@ valid:
   - 'static void f(char **argv) { char *name; name = (char *)argv[0]; }'
   - 'static void f(void) { char *names[4]; char *p; p = (char *)names[0]; }'
   - 'static void f(char *argv[]) { char *name; name = (char *)argv[0]; }'
+  - 'PHP_METHOD(C, get) { char **argv; { char *argv; p = (char *)argv[0]; } }'
+  - |-
+    static char **g_argv;
+    static void f(void) { char *p = (char *)g_argv[0]; g(p); }
+  - |-
+    typedef char *str;
+    static void f(str *x) { char *p = (char *)x[0]; g(p); }
+  - 'static void f(uintptr_t *slots, int i) { struct node *n = (struct node *)slots[i]; g(n); }'
+  - 'static void f(struct tab *t, int i) { struct node *n = (struct node *)t->nodes[i]; g(n); }'
+  - 'static void f(char **argv) { char *argv2; { char *argv; argv2 = (char *)argv[0]; } }'
+  - 'static void f(char *argv[]) { char *argv2; { char *argv; argv2 = (char *)argv[0]; } }'
 invalid:
   - 'static void f(char *s) { unsigned char low; low = (unsigned char *)s[0]; }'
   - 'static void f(char *s, int i) { unsigned char *q; q = (unsigned char *)s[i]; }'
   - 'static void f(unsigned char *buf) { char *p; p = (char *)buf[0]; }'
   - 'static void f(char *s) { struct node *n; n = (struct node *)s[0]; }'
   - 'static void f(char **a, char *s) { char *p; p = (char *)s[0]; g(p, a); }'
+  - 'PHP_METHOD(C, get) { uint8_t *s; p = (char *)s[0]; }'
+  - 'static void f(int32_t *s) { void *p; p = (void *)s[0]; }'
+  - 'static void f(short int *s) { void *p; p = (void *)s[0]; }'
+  - 'static void f(BYTE *s) { void *p; p = (void *)s[0]; }'
+  - 'static void f(__u8 *s) { void *p; p = (void *)s[0]; }'
+  - 'static void f(const char *s) { const char *p; p = (const char *)s[0]; }'
+  - 'static void f(void) { uint8_t buf[16]; struct hdr *h = (struct hdr *) buf[0]; g(h); }'
+  - 'static void f(void) { unsigned int *v = get(); char *p = (char *) v[2]; g(p); }'

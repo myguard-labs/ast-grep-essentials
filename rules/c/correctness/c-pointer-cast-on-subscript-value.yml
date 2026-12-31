@@ -4,51 +4,79 @@ id: c-pointer-cast-on-subscript-value
 language: c
 severity: warning
 message: >-
-  Pointer-typed cast applied directly to an array subscript; verify the
-  element is meant to be a pointer.
+  An element such as buf[i] is one number, and this cast turns that number
+  into an address. For a pointer into the array, cast &buf[i] or buf + i.
 note: >-
-  Matches the literal syntax of a pointer cast (T *) applied directly to a
-  subscript expression. It does not resolve types, so arrays whose elements
-  are genuinely pointers may be legitimate and need review. A subscript
-  whose base identifier is declared in the same function as a pointer to
-  pointer (T **x) or an array of pointers (T *x[N]) is skipped.
+  Matches a cast to a pointer of an element of an array or pointer that the
+  same function declares with a small number type, such as char *, int * or
+  uint8_t []. long, size_t and uintptr_t are skipped, because they can hold
+  an address. Members, globals and elements of a typedef type are not looked
+  at, and a name that the function also declares as an array of pointers is
+  skipped. On a 32-bit system an int or uint32_t can hold an address too;
+  there the cast can be meant that way.
+utils:
+  numbers:
+    any:
+      - kind: pointer_declarator
+        has:
+          field: declarator
+          pattern: $ARR
+      - kind: array_declarator
+        has:
+          field: declarator
+          pattern: $ARR
 rule:
   all:
-    - pattern: '($TYPE *) $ARR[$IDX]'
+    - any:
+        - pattern: ($TYPE *) $ARR[$IDX]
+        - pattern: (const $TYPE *) $ARR[$IDX]
+    - inside:
+        stopBy: end
+        # A body after PHP_METHOD(a, b) is only a block in the tree.
+        any: &body
+          - kind: function_definition
+          - kind: compound_statement
+        has:
+          stopBy: end
+          any:
+            - kind: parameter_declaration
+            - kind: declaration
+          all:
+            - has:
+                field: type
+                regex: '^((un)?signed\b(\s+(char|short|int))*|char|(short|int)(\s+(unsigned|signed|int))*|bool|float|double|g?u_?char|BYTE|u?_?int(8|16|32)?_t|u?int(8|16|32)|(__)?[us](8|16|32))$'
+            - has:
+                any:
+                  - matches: numbers
+                  - kind: init_declarator
+                    has:
+                      field: declarator
+                      matches: numbers
+    # The same name declared as an array of pointers.
     - not:
         inside:
-          kind: function_definition
-          stopBy:
-            kind: function_definition
+          stopBy: end
+          any: *body
           has:
             stopBy: end
-            all:
-              - kind: identifier
-              - pattern: $ARR
-              - any:
-                  - inside:
-                      kind: pointer_declarator
-                      field: declarator
-                      inside:
-                        kind: pointer_declarator
-                  - inside:
-                      kind: array_declarator
-                      field: declarator
-                      inside:
-                        kind: pointer_declarator
-                        field: declarator
+            any:
+              - kind: pointer_declarator
+                has:
+                  field: declarator
+                  any:
+                    - kind: pointer_declarator
+                    - kind: array_declarator
+                  has:
+                    field: declarator
+                    pattern: $ARR
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'a pointer-element base declared outside the function or through a typedef is still reported: static char **g_argv; static void f(void) { char *p = (char *)g_argv[0]; g(p); } and typedef char *str; static void f(str *x) { char *p = (char *)x[0]; g(p); }'
-  todo_cases:
-    - 'static void f(char **argv) { char *argv2; { char *argv; argv2 = (char *)argv[0]; } }'
-    - 'static void f(const char *s) { const char *p; p = (const char *)s[0]; }'
   cwe: 'CWE-704'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/704.html'
   taxonomy_source_ids: 'CWE-704'
