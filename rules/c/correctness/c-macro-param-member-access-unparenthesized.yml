@@ -2,22 +2,28 @@
 
 id: c-macro-param-member-access-unparenthesized
 language: c
-severity: warning
+severity: info
 message: >-
-  Macro body uses an identifier directly as the operand of '.' or '->'; if it
-  is a parameter, wrap it in parentheses.
+  A name in this macro body is used in front of . or -> without parentheses.
+  If it is a macro parameter, an argument such as *p or a + 1 is read wrong.
+  Write (name)->member or (name).member.
 note: >-
-  Macro bodies are raw text in the C grammar, so this regex cannot confirm the
-  identifier is a macro parameter; it may match non-parameter identifiers.
+  A check of the raw macro text, because the parser does not split macro
+  bodies. It cannot tell a parameter from a local or global variable, so a
+  name that is no parameter is reported too. So are member names in a chain
+  with spaces around the arrows, file names in comments, and a member name
+  passed to offsetof. Text inside string literals and names built with ##
+  without spaces are skipped. A name directly after a closing parenthesis
+  counts only when the parentheses hold a pointer cast.
 rule:
   kind: preproc_arg
   inside:
     kind: preproc_function_def
-  regex: '(^|[^\w.>)\]])\s*[A-Za-z_]\w*\s*(\.|->)'
+  regex: '^([^"]|''"''|"(\\.|[^"\\])*")*(^|[^\w.>)\]"#]|\(\s*\w+(\s+\w+)*\s*\*+\s*\))\s*[A-Za-z_]\w*\s*(\.\s*[A-Za-z_]|->)'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
