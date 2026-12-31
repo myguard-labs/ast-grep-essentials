@@ -5,10 +5,16 @@ language: bash
 severity: warning
 message: 'killall takes process names, not PIDs; use kill for a PID variable.'
 note: >-
-  Matches a literal or path-qualified killall command with a direct
-  expansion whose variable name has a case-insensitive PID or PIDS token.
-  Braced defaults and array subscripts are covered. The runtime value is not
-  checked, and option values are not distinguished from operands.
+  Matches a literal or path-qualified killall command with an expansion
+  whose variable name has a case-insensitive PID or PIDS token. Braced
+  defaults and array elements are covered. Plain names that end in a word
+  for a process name or command, such as pid_name, array keys and
+  ${PID:+word} are not reported. Expansions inside a nested command
+  substitution or an array index are not checked, because the result may be
+  a process name. Also reported, although killall is right there: a PID that
+  is only part of the name, as in "worker_$pid", an array such as pid_names,
+  and the PID that belongs to the --ns option. PID_FILE is reported as well;
+  it holds a path, so read the file or use pkill -F.
 rule:
   kind: command
   all:
@@ -17,14 +23,29 @@ rule:
         regex: '^(?:.*/)?killall$'
     - has:
         regex: '^\$\{?'
-        has:
-          kind: variable_name
-          regex: '(?i)(^|_)pids?($|_)'
-        stopBy: end
+        # Array keys and an alternate word such as ${PID:+nginx} are no PID.
+        not:
+          regex: '^\$\{(?:!.*\[[@*]\]\}|[A-Za-z0-9_]+(?:\[[^\]]*\])?:?\+)'
+        any:
+          - has:
+              kind: variable_name
+              regex: '(?i)(^|_)pids?($|_)'
+              not:
+                regex: '(?i)_(?:names?|comm|cmd|command|exe|prog|program)$'
+          - has:
+              kind: subscript
+              has:
+                field: name
+                regex: '(?i)(^|_)pids?($|_)'
+        # A nested command or an array lookup may turn the PID into a name.
+        stopBy:
+          any:
+            - kind: command_substitution
+            - kind: subscript
 metadata:
-  rule_modified_at: '2026-12-29'
+  rule_modified_at: '2026-12-31'
   ast_grep_tested_version: 0.51.4
-  validated_at: '2026-12-29'
+  validated_at: '2026-12-31'
   created_at: '2026-12-22'
   source: 'MyGuard'
   modified_by: MyGuard
