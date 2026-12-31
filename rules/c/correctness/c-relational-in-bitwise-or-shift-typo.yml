@@ -8,17 +8,34 @@ message: >-
   shift may have been intended.
 note: >-
   Single-file syntactic match only. Flags a right operand of | written as a
-  parenthesized masked value compared with < to an integer literal, e.g. (x &
-  MASK) < N. Cannot verify types, operand widths, or the author's intent.
+  parenthesized masked value compared with < to an integer literal from 1 to
+  63, e.g. (x & MASK) < N, because such a number could be a shift count.
+  When the left operand of | is a comparison too, the | joins two tests and
+  is not reported. A chain of three or more tests, or a test such as !p on
+  the left, is still reported. Cannot verify types, operand widths, or the
+  intent of the author.
+utils:
+  comparison:
+    kind: binary_expression
+    has:
+      field: operator
+      regex: '^(<|>|<=|>=|==|!=)$'
 rule:
   pattern: '$A | (($X & $M) < $N)'
 constraints:
-  'N':
-    regex: '^(0[xX][0-9a-fA-F]+|[0-9]+)([uU](ll|LL|[lL])?|(ll|LL|[lL])[uU]?)?$'
+  N:
+    regex: '^([1-9]|[1-5][0-9]|6[0-3]|0[xX]0*[1-3]?[0-9a-fA-F])([uU](ll|LL|[lL])?|(ll|LL|[lL])[uU]?)?$'
+  A:
+    not:
+      any:
+        - matches: comparison
+        - kind: parenthesized_expression
+          has:
+            matches: comparison
 metadata:
-  rule_modified_at: '2026-10-10'
-  ast_grep_tested_version: 0.45.3
-  validated_at: '2026-10-10'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-10'
   source: MyGuard
   modified_by: MyGuard
