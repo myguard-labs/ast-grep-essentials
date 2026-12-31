@@ -11,6 +11,9 @@ valid:
       if (Z_OPT_REFCOUNTED_P(value)) Z_ADDREF_P(value);
       if (GC_REFCOUNT(r) == 1) { efree(r); }
   - 'void f(void) { log_msg("if (c) Z_ADDREF_P(v);"); }'
+  - 'int f(void) { if (Z_REFCOUNTED_P(v)) Z_ADDREF_P(v); if (GC_REFCOUNT(arr) > 1) { GC_DELREF(arr); arr = zend_array_dup(arr); } }'
+  - 'int f(void) { if (GC_DELREF(ref) == 0) { efree(ref); } else if (Z_OPT_REFCOUNTED_P(v)) { Z_ADDREF_P(v); } }'
+  - 'int f(void) { if (Z_OPT_REFCOUNTED_P(v)) Z_ADDREF_P(v); store(v); if (GC_DELREF(r) == 0) { efree(r); } }'
 invalid:
   - |-
     if (Z_OPT_REFCOUNTED_P(value)) Z_ADDREF_P(value);
@@ -23,3 +26,5 @@ invalid:
        if (a) Z_ADDREF_P(p);
        if (!--GC_REFCOUNT(q)) { efree(q); }
       }
+  - 'void f(void) { if (Z_OPT_REFCOUNTED_P(value)) Z_ADDREF_P(value); if (GC_DELREF(r) == 0) { efree(r); } }'
+  - 'int f(void) { if (Z_OPT_REFCOUNTED_P(v)) Z_ADDREF_P(v); /* drop our hold */ if (GC_DELREF(ref) == 0) { efree(ref); } }'

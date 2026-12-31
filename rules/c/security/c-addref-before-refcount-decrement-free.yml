@@ -4,22 +4,34 @@ id: c-addref-before-refcount-decrement-free
 language: c
 severity: warning
 message: >-
-  Conditional AddRef runs before a decrement-and-free test; the count is
-  incremented even when the reference is freed.
+  The reference count of the value is raised before the branch that drops
+  the container. If the container holds the value and is freed there without
+  releasing it, the extra reference leaks the value. In that case raise the
+  count only on the path that keeps the container.
 note: >-
-  Matches only the adjacent-statement syntax; it does not verify that the
-  counters are on different objects or resolve macros.
+  Matches a braceless if (c) Z_ADDREF_P(v); followed by an if whose
+  condition contains --GC_REFCOUNT or GC_DELREF(, also in a comment inside
+  the condition; only comments may stand between the two statements. It does
+  not verify that the container holds the value, that the counters belong to
+  different objects, or that the branch releases the value. When the value
+  was stored elsewhere or the branch releases it, the code is correct.
+  Macros are not resolved.
 rule:
   all:
     - kind: if_statement
     - pattern: 'if ($C) Z_ADDREF_P($V);'
     - precedes:
+        stopBy:
+          not:
+            kind: comment
         kind: if_statement
-        regex: '--\s*GC_REFCOUNT'
+        has:
+          field: condition
+          regex: '--\s*GC_REFCOUNT|\bGC_DELREF\('
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
