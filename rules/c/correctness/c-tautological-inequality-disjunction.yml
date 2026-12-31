@@ -2,35 +2,69 @@
 
 id: c-tautological-inequality-disjunction
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  This condition ORs inequality tests of the same operand against different
-  constants, so it is always true.
+  Deprecated rule ID; use c-always-true-inequality-or. It covers character
+  constants and dereferenced pointers too.
 note: >-
-  Matches a literal logical-or of two inequality tests of the same literal
-  lvalue against two different literals within a parenthesized condition. It
-  does not resolve aliasing, side effects, or runtime values.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-always-true-inequality-or and do not emit this rule.
+utils:
+  literal:
+    any:
+      - kind: number_literal
+      - kind: char_literal
 rule:
+  kind: binary_expression
   all:
-    - kind: parenthesized_expression
+    - has: {field: operator, regex: '^\|\|$'}
     - has:
-        kind: binary_expression
-        pattern: '$A || $B'
-        stopBy: end
+        field: right
+        any: &last
+          - &last-plain
+            kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^!=$'}
+              - has: {field: left, pattern: $X}
+              - has: {field: right, pattern: $B, matches: literal}
+          - kind: parenthesized_expression
+            has: *last-plain
     - has:
-        pattern: '$X != '':'''
-        stopBy: end
-    - has:
-        pattern: '$X != '','''
-        stopBy: end
+        field: left
+        any:
+          - any: &first
+              - &first-plain
+                kind: binary_expression
+                all:
+                  - has: {field: operator, regex: '^!=$'}
+                  - has: {field: left, pattern: $X}
+                  - has: {field: right, pattern: $A, matches: literal}
+              - kind: parenthesized_expression
+                has: *first-plain
+          - kind: binary_expression
+            all:
+              - has: {field: operator, regex: '^\|\|$'}
+              - has:
+                  field: right
+                  any: *first
+              - not:
+                  has: {field: left, pattern: '$X != $_'}
+    - not:
+        has:
+          field: left
+          any:
+            - any: *last
+            - kind: binary_expression
+              has:
+                field: right
+                any: *last
+constraints:
+  X:
+    regex: '^\**[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\[\w+\])*$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-always-true-inequality-or
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-571'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/571.html'
-  taxonomy_cited_keys: 'cwe'

@@ -21,7 +21,7 @@ rule:
             all:
               - has: {field: operator, regex: '^!=$'}
               - has: {field: left, pattern: $X}
-              - has: {field: right, kind: number_literal, pattern: $B}
+              - has: {field: right, pattern: $B, matches: literal}
           - kind: parenthesized_expression
             has: *last-plain
     - has:
@@ -33,7 +33,7 @@ rule:
                 all:
                   - has: {field: operator, regex: '^!=$'}
                   - has: {field: left, pattern: $X}
-                  - has: {field: right, kind: number_literal, pattern: $A}
+                  - has: {field: right, pattern: $A, matches: literal}
               - kind: parenthesized_expression
                 has: *first-plain
           - kind: binary_expression
@@ -55,7 +55,12 @@ rule:
                 any: *last
 constraints:
   X:
-    regex: '^[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*)*$'
+    regex: '^\**[A-Za-z_]\w*(?:\s*(?:\.|->)\s*[A-Za-z_]\w*|\[\w+\])*$'
+utils:
+  literal:
+    any:
+      - kind: number_literal
+      - kind: char_literal
 metadata:
   deprecated_alias_of: c-always-true-inequality-or
   rule_modified_at: '2026-12-29'

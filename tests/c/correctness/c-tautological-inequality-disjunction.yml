@@ -1,17 +1,42 @@
 id: c-tautological-inequality-disjunction
 valid:
-  - 'if ((*p != '':'') && (*p != '','')) break;'
+  - 'int f(int resp) { if (resp != 226 && resp != 250) { return 0; } return 1; }'
+  - 'int f(int resp) { if (resp == 226 || resp == 250) { return 0; } return 1; }'
+  - 'int f(int resp, int code) { if (resp != 226 || code != 250) { return 0; } return 1; }'
+  - 'int f(int resp) { if (resp != 226 || resp == 250) { return 0; } return 1; }'
+  - 'int f(int value) { return value != 1 || value != 1; }'
   - |-
-    if ((*p == ':') || (*p == ',')) break;
+    int f(void) {
+        int next(void);
+        return next() != 1 || next() != 2;
+    }
+  - 'int f(struct s *a, struct s *b) { return a->code != 200 || b->code != 201; }'
+  - 'int f(int c) { return c++ != 1 || c++ != 2; }'
+  - 'int f(int n, int max) { return n != 4 || n != max; }'
+  - 'int f(int n, int k) { return (n != 4) || (k || n != 4); }'
+  - 'int f(int k, int n) { return k || n != 4 || n != 4; }'
+  - 'int f(int n) { return (n != 4) || (n != 4); }'
+  - 'int f(int k, int n) { return k || (n != 4) || (n != 4); }'
   - |-
-    if ((*p != ':') && (*p != ',') && (*p != ';')) break;
+    void f(char *p) { while (*p != ':' && *p != ',') p++; }
   - |-
-    if ((*p != ':') || (*p == ',')) break;
+    int f(char *p) { return *p++ != ':' || *p++ != ','; }
+  - |-
+    int f(char *p) { return p[0] != ':' || p[1] != ','; }
+  - |-
+    int f(char *p, char *q) { return *p != ':' || *q != ','; }
 invalid:
-  - 'if ((*p != '':'') || (*p != '','')) break;'
+  - 'int f(int resp) { if (resp != 226 || resp != 250) { return 0; } return 1; }'
+  - 'int f(int c) { if (c != 1 || c != 2 || c != 3) { return 0; } return 1; }'
+  - 'int f(struct s *p) { if (p->code != 1 || p->code != 2) { return 0; } return 1; }'
+  - 'int f(int c) { while (c != 0x10 || c != 0x20) { c++; } return c; }'
+  - 'int f(int c) { return (c != 200) || (c != 201); }'
+  - 'int f(int err, int c) { return err || c != 226 || c != 250; }'
+  - 'int f(int err, int c) { return err || (c != 226) || (c != 250); }'
+  - 'int f(unsigned len) { return len != 8u || len != 16u; }'
   - |-
-    if ((*p != ',') || (*p != ':')) break;
+    int f(char *p) { if ((*p != ':') || (*p != ',')) return 1; return 0; }
   - |-
-    while (*s != ':' || *s != ',') s++;
+    void f(char *s) { while (*s != ':' || *s != ',') s++; }
   - |-
-    if (((*p != ':') || (*p != ',')) && ok) break;
+    int f(char *s, int i) { return s[i] != '\r' || s[i] != '\n'; }
