@@ -7,7 +7,13 @@ message: >-
   Assignment inside an `if`/`while` condition (`if (x = f())`) — almost always a
   typo for `==`, and silently tests the assigned value. If intentional, wrap in
   extra parens `if ((x = f()))` to signal intent and silence -Wparentheses.
-note: Fires on the bare form; the `((x = f()))` idiom nests deeper and won't match.
+note: >-
+  Reports a plain = as the whole condition of an if or while. The form with
+  a second pair of parentheses, ((x = f())), is the usual way to say that
+  the assignment is meant and is not reported. Compound assignments such as
+  i -= j or v >>= 1 are not reported, because they are no typing error for
+  ==. A C++ declaration in the condition, as in if (auto e = f()), is not
+  reported either. The condition of a do-while is not checked.
 rule:
   any:
     - kind: if_statement
@@ -17,9 +23,24 @@ rule:
     pattern: $CONDITION
 constraints:
   CONDITION:
-    has:
-      kind: assignment_expression
+    all:
+      - has:
+          kind: assignment_expression
+          all:
+            - has:
+                field: operator
+                regex: '^=$'
+            # A C++ declaration, if (T x = f()), parses with an error node.
+            - not:
+                has:
+                  kind: ERROR
+      - not:
+          has:
+            kind: ERROR
 metadata:
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
+  rule_modified_at: '2026-12-31'
   created_at: '2026-09-04'
   source: 'MyGuard'
   modified_by: 'MyGuard'
