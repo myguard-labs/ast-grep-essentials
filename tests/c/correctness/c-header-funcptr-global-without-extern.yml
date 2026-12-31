@@ -22,7 +22,6 @@ valid:
         int (*handler)(int);
     #endif
     }
-invalid:
   - 'void (*handler)(int);'
   - |-
     void (*cb)(void);
@@ -37,4 +36,95 @@ invalid:
   - |-
     #if ENABLED
     int (*handler)(int);
+    #endif
+  - |-
+    #ifndef NDEBUG
+    #define TRACE_HOOKS
+    void (*hook)(int);
+    #endif
+  - |-
+    #ifndef A_H
+    #define A_H
+    extern void (*hook)(int);
+    static void (*local)(int);
+    typedef void (*fn)(int);
+    void g(void (*cb)(int));
+    #endif
+  - |-
+    #pragma once
+    G_BEGIN_DECLS
+
+    typedef void (*Cb) (Conn *c);
+  - |-
+    #ifndef LIMIT
+    #define LIMIT 4
+    void (*hook)(int);
+    #endif
+  - |-
+    #if !defined(LIMIT)
+    #define LIMIT 4
+    void (*hook)(int);
+    #endif
+  - |-
+    #if defined(A_H)
+    #define A_H
+    void (*hook)(int);
+    #endif
+  - |-
+    #ifndef A_H
+    #define A_H
+    #ifdef A_DEFINE_GLOBALS
+    void (*hook)(int);
+    #else
+    extern void (*hook)(int);
+    #endif
+    #endif
+invalid:
+  - |-
+    #ifndef A_H
+    #define A_H
+    void (*hook)(int);
+    #endif
+  - |-
+    #pragma once
+    int (*handler)(int) = 0;
+  - |-
+    #ifndef A_H
+    #define A_H
+    #ifdef X
+    char *(*transform)(int);
+    #endif
+    #endif
+  - |-
+    #pragma once
+    int count, (*handler)(int);
+  - |-
+    #ifndef A_H
+    #define A_H
+    extern "C" {
+    void (*hook)(int);
+    }
+    #endif
+  - |-
+    #ifndef A_H
+    #define A_H 1
+    void (*hook)(int);
+    #endif
+  - |-
+    #if !defined(A_H)
+    #define A_H
+    void (*hook)(int);
+    #endif
+  - |-
+    #pragma once
+    void (*handlers[16])(int);
+  - |-
+    #ifdef A_IMPLEMENTATION
+    #endif
+    #pragma once
+    void (*hook)(int);
+  - |-
+    #pragma once
+    #ifdef HAVE_DOMAIN_SOCKETS
+    void (*hook)(int);
     #endif
