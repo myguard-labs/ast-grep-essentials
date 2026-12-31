@@ -38,13 +38,34 @@ valid:
     }
   - |-
     const char *description(void) { return "zend_error(E_CORE_ERROR, message)"; }
-invalid:
   - |-
     void php_module_startup_check(int initialized) {
         if (!initialized) {
             zend_error(E_CORE_ERROR, "Initialization failed");
         }
     }
+  - |-
+    PHP_MINIT_FUNCTION(ext)
+    {
+        if (ext_allocate_shared_state() == FAILURE) {
+            zend_error(E_CORE_ERROR, "ext: cannot allocate shared state");
+            return FAILURE;
+        }
+        return SUCCESS;
+    }
+  - |-
+    static int ext_minit(int type)
+    {
+        zend_error(E_CORE_ERROR, "no memory");
+        return FAILURE;
+    }
+  - |-
+    ZEND_MINIT_FUNCTION(ext)
+    {
+        zend_error(E_CORE_ERROR, "ext: cannot allocate shared state");
+        return FAILURE;
+    }
+invalid:
   - >-
     ZEND_METHOD(exception, __construct) { if (zend_parse_parameters_ex(0, argc
     TSRMLS_CC, "|sl", &m, &l, &c) == FAILURE) { zend_error(E_CORE_ERROR, "Wrong
@@ -79,4 +100,15 @@ invalid:
         zend_error(
             E_CORE_ERROR,
             "Unexpected failure");
+    }
+  - |-
+    PHP_RINIT_FUNCTION(ext)
+    {
+        zend_error(E_CORE_ERROR, "cannot open log");
+        return FAILURE;
+    }
+  - |-
+    static void ext_restartup(void)
+    {
+        zend_error(E_CORE_ERROR, "failed");
     }

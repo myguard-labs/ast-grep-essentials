@@ -2,19 +2,35 @@
 
 id: c-zend-error-core-error-in-extension
 language: c
-severity: warning
+severity: info
 message: >-
-  PHP uses E_CORE_ERROR for fatal errors during initial core startup. Use
-  E_ERROR if this call reports a fatal runtime error.
+  E_CORE_ERROR is meant for fatal errors while PHP starts. For a fatal error
+  during a request use E_ERROR.
 note: >-
-  Matches literal calls named zend_error whose first argument is E_CORE_ERROR.
-  Review the caller to distinguish startup from runtime.
+  Matches literal calls named zend_error whose first argument is
+  E_CORE_ERROR. Skipped are module init functions (PHP_MINIT_FUNCTION,
+  ZEND_MINIT_FUNCTION) and functions with startup or minit as a word in
+  their name. A helper that only startup code calls and a globals
+  constructor (PHP_GINIT_FUNCTION) are still reported; a function such as
+  ext_request_startup, which runs on every request, is not.
 rule:
-  pattern: 'zend_error(E_CORE_ERROR, $$$ARGS)'
+  all:
+    - pattern: 'zend_error(E_CORE_ERROR, $$$ARGS)'
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          any:
+            - has:
+                field: type
+                regex: '^(PHP|ZEND)_MINIT_FUNCTION$'
+            - has:
+                field: declarator
+                regex: '(^|[*_\s])(startup|minit)(_\w*)?\s*\('
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
