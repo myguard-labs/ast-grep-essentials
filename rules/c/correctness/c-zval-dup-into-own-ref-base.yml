@@ -4,19 +4,24 @@ id: c-zval-dup-into-own-ref-base
 language: c
 severity: warning
 message: >-
-  ZVAL_DUP uses the same expression for its destination and the reference
-  passed to Z_REFVAL_P; duplicate into a temporary instead.
+  ZVAL_DUP overwrites the zval that holds the reference, so that reference
+  is never released and leaks. Duplicate into a temporary, call
+  zval_ptr_dtor on the old value, then store the copy with ZVAL_COPY_VALUE.
 note: >-
-  The destination expression must syntactically match the argument of
+  The value itself is copied before the write, so it stays intact. The
+  destination expression must syntactically match the argument of
   Z_REFVAL_P. This includes compound expressions such as field accesses and
-  array subscripts. The check does not resolve types, aliasing, or whether the
-  expression evaluates to a reference at runtime.
+  array subscripts. The check does not resolve types, aliasing, or whether
+  the expression evaluates to a reference at runtime, does not know whether
+  the zval owns the reference (a copy made with ZVAL_COPY_VALUE may only
+  borrow it, and then the destructor call would be wrong), and does not see
+  a zend_reference that the code saved before and releases later.
 rule:
   pattern: 'ZVAL_DUP($X, Z_REFVAL_P($X))'
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: MyGuard
   modified_by: MyGuard
