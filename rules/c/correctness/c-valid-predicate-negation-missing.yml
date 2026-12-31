@@ -4,13 +4,44 @@ id: c-valid-predicate-negation-missing
 language: c
 severity: warning
 message: >-
-  A call whose name contains "valid" is used as a bare truth test guarding a
-  return; verify the predicate polarity.
+  This fails when the value is valid. A ! is probably missing in front of
+  the call.
 note: >-
-  Syntactic heuristic only. Matches a bare call to a function whose name
-  contains "valid" used directly as an if condition with a return in the body;
-  it does not resolve the callee, its return semantics, or whether the if is a
-  correct guard.
+  Matches an if with only a call whose name contains valid, with a branch
+  that returns -1, a negative errno name, NULL, false or FAILURE, or that
+  returns 0 when the next statement returns 1. Left out are names with
+  invalid, not_valid or validate, and names that begin with check, ensure,
+  assert, verify or test, because those often return true or non-zero for a
+  bad value. Wrongly reported are a function that has to refuse a valid
+  value, such as a host name check that rejects a numeric address with
+  return -1, one that asks the opposite question, such as needs_refresh, and
+  one that returns NULL for no error. The same goes for calls that return 0
+  for success, such as ops->check_valid(x), foo_check_valid(x) or
+  read_valid_header(f), and for main(), where 0 means success. Not found are
+  project error names such as NGX_ERROR, -E2BIG, return 1 in an else branch
+  and names such as is_in_valid_range.
+utils:
+  failure:
+    any:
+      - kind: return_statement
+        regex: '^return\s*\(?\s*(-\s*1|-\s*E[A-Z]+|NULL|false|FALSE|FAILURE)\s*\)?\s*;$'
+      # 0 is a failure only when the other way out returns 1
+      - kind: return_statement
+        regex: '^return\s*\(?\s*0\s*\)?\s*;$'
+        inside:
+          any:
+            - matches: then-success
+            - kind: compound_statement
+              inside:
+                matches: then-success
+  then-success:
+    kind: if_statement
+    precedes:
+      stopBy:
+        not:
+          kind: comment
+      kind: return_statement
+      regex: '^return\s*\(?\s*(1|true|TRUE)\s*\)?\s*;$'
 rule:
   all:
     - kind: if_statement
@@ -19,18 +50,24 @@ rule:
         kind: parenthesized_expression
         has:
           kind: call_expression
-          pattern: '$CALL'
           has:
             field: function
-            regex: valid
+            all:
+              - regex: '[vV]alid|VALID'
+              # is_invalid(x), validate(x) and check_valid(x) say no when they are true
+              - not:
+                  regex: '(?i)in_?valid|not_?valid|validat|^(check|ensure|assert|verify|test)'
     - has:
-        kind: compound_statement
-        has:
-          kind: return_statement
+        field: consequence
+        any:
+          - matches: failure
+          - kind: compound_statement
+            has:
+              matches: failure
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
