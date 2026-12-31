@@ -4,25 +4,60 @@ id: c-convert-then-zval-overwrite
 language: c
 severity: warning
 message: >-
-  A zval is converted and then immediately overwritten with
-  ZVAL_STRING/LONG/DOUBLE, which may leak the converted value.
+  convert_to_string(), convert_to_array() and convert_to_object() can leave
+  a newly allocated value in the zval. The ZVAL_ macro after it writes a new
+  value over it and does not free the old one, so that memory leaks. Take
+  what you still need from the old value first, call zval_ptr_dtor() on the
+  zval, and only then store the new value.
 note: >-
-  Matches only adjacent statements with the same zval expression text. It does
-  not resolve macros, aliasing, or control flow.
+  Reports a convert_to_string, convert_to_array or convert_to_object call
+  and, as the next statement, a ZVAL_ macro on the same zval, compared as
+  text. convert_to_long(), _double() and _boolean() free the old value and
+  leave nothing to free, so they are not reported. A value made with
+  zend_string_extend() or a like function takes over the old string and is
+  not reported. A statement in between hides the leak from this rule.
 rule:
-  all:
-    - pattern: '$F($Z, $$$A);'
-    - follows:
-        pattern: '$C($Z);'
-constraints:
-  F:
-    regex: '^ZVAL_(STRING|LONG|DOUBLE)$'
-  C:
-    regex: '^convert_to_(string|long|double)$'
+  kind: expression_statement
+  has:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^ZVAL_(STRING|STRINGL|STR|STR_COPY|NEW_STR|INTERNED_STR|EMPTY_STRING|LONG|DOUBLE|BOOL|TRUE|FALSE|NULL|UNDEF|ARR|EMPTY_ARRAY|OBJ|OBJ_COPY|RES|COPY|COPY_VALUE|COPY_DEREF|COPY_OR_DUP|DUP|NEW_ARR|CHAR|STRING_FAST|STRINGL_FAST|ZVAL)$'
+      - has:
+          field: arguments
+          has:
+            nthChild: 1
+            pattern: $Z
+      # zend_string_extend(Z_STR_P(z), n, 0) takes over the old string.
+      - not:
+          has:
+            stopBy: end
+            kind: call_expression
+            has:
+              field: function
+              regex: '^zend_string_(extend|realloc|safe_realloc|truncate|separate)$'
+  follows:
+    stopBy:
+      not:
+        kind: comment
+    kind: expression_statement
+    has:
+      kind: call_expression
+      all:
+        # convert_to_long() and convert_to_double() free the old value and leave a number, which needs no free.
+        - has:
+            field: function
+            regex: '^_?convert_to_(string|array|object)(_ex)?$'
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              pattern: $Z
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -30,4 +65,3 @@ metadata:
   cwe: 'CWE-401'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/401.html'
   taxonomy_cited_keys: 'cwe'
-  known_false_positives: 'convert_to_long(z); ZVAL_LONG(z, n); is reported although a long conversion allocates nothing to leak'

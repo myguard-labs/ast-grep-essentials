@@ -7,6 +7,16 @@ valid:
   - "convert_to_string(*current); zval_ptr_dtor(*current); ZVAL_STRING(*current, buf, 1);"
   - "ZVAL_LONG(*current, n);"
   - "zval_ptr_dtor(current); ZVAL_DOUBLE(current, d);"
+  - 'void f(zval *z, size_t n) { convert_to_string(z); ZVAL_NEW_STR(z, zend_string_extend(Z_STR_P(z), n, 0)); }'
+  - 'void f(zval *z) { convert_to_array(z); ZVAL_DEREF(z); }'
+  - 'void f(zval *z) { convert_to_string(z); s = zend_string_copy(Z_STR_P(z)); }'
+  - 'void f(zval *z) { convert_to_null(z); ZVAL_LONG(z, 1); }'
+  - 'void f(zval *z) { convert_to_long(z); ZVAL_DOUBLE(z, Z_LVAL_P(z) / 2.0); }'
+  - 'void f(zval *z) { convert_to_string(z); zval_ptr_dtor(z); ZVAL_STRING(z, "x"); }'
+  - 'void f(zval *a, zval *b) { convert_to_string(a); ZVAL_COPY(b, a); }'
+  - 'void f(zval *a) { convert_to_string(a); use(a); }'
+  - 'void f(zval *z) { puts("convert_to_string(z); ZVAL_LONG(z, 1);"); /* convert_to_string(z); ZVAL_LONG(z, 1); */ }'
+  - 'void f(zval *z) { ZVAL_LONG(z, 1); convert_to_string(z); }'
 invalid:
   - |-
     convert_to_string(*current);
@@ -15,3 +25,15 @@ invalid:
   - "convert_to_string(z); ZVAL_DOUBLE(z, d);"
   - "convert_to_string(&zv); ZVAL_STRING(&zv, \"x\");"
   - "foo(); convert_to_string(*current); ZVAL_LONG(*current, 1);"
+  - 'void f(zval *z, zval *src) { convert_to_string(z); ZVAL_COPY_DEREF(z, src); }'
+  - 'void f(zval *z) { convert_to_array(z); ZVAL_NEW_ARR(z); }'
+  - 'void f(zval *z) { convert_to_string(z); ZVAL_STR(z, php_trim(Z_STR_P(z), NULL, 0, 3)); }'
+  - 'void f(zval **z) { convert_to_string_ex(z); ZVAL_LONG(z, 1); }'
+  - 'void f(zval *arg) { convert_to_string(arg); ZVAL_LONG(arg, atoi(Z_STRVAL_P(arg))); }'
+  - 'void f(void) { convert_to_string(*current); ZVAL_STRING(*current, buf, 1); }'
+  - 'void f(zval *z) { convert_to_string(z); ZVAL_LONG(z, n); }'
+  - 'void f(zval *z) { convert_to_array(z); ZVAL_NULL(z); }'
+  - 'void f(void) { convert_to_string(&zv); ZVAL_STRING(&zv, "x"); }'
+  - 'void f(zval *z) { convert_to_string(z); /* again */ ZVAL_STR(z, s); }'
+  - 'void f(zval *z) { convert_to_object(z); ZVAL_COPY(z, other); }'
+  - 'void f(zval *z) { _convert_to_string(z); ZVAL_FALSE(z); }'
