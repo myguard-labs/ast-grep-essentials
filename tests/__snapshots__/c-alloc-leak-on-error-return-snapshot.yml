@@ -1,64 +1,1380 @@
 id: c-alloc-leak-on-error-return
 snapshots:
-  "char *buf = emalloc(n);\nif (get_args(ht, buf) == FAILURE) {\n    RETURN_FALSE;\n}":
+  "buf = emalloc(n); if (bad) { log_it(); return FAILURE; } use(buf);":
     labels:
-    - source: |-
-        if (get_args(ht, buf) == FAILURE) {
-            RETURN_FALSE;
-        }
+    - source: if (bad) { log_it(); return FAILURE; }
       style: primary
-      start: 24
-      end: 79
-    - source: char *buf = emalloc(n);
+      start: 18
+      end: 56
+    - source: "="
+      style: secondary
+      start: 4
+      end: 5
+    - source: buf
       style: secondary
       start: 0
-      end: 23
-    - source: |-
-        {
-            RETURN_FALSE;
-        }
+      end: 3
+    - source: emalloc
+      style: secondary
+      start: 6
+      end: 13
+    - source: emalloc(n)
+      style: secondary
+      start: 6
+      end: 16
+    - source: buf = emalloc(n)
+      style: secondary
+      start: 0
+      end: 16
+    - source: buf = emalloc(n);
+      style: secondary
+      start: 0
+      end: 17
+    - source: return FAILURE;
+      style: secondary
+      start: 39
+      end: 54
+    - source: "{ log_it(); return FAILURE; }"
+      style: secondary
+      start: 27
+      end: 56
+  "buf = emalloc(n); if (bad) { return FAILURE; } use(buf);":
+    labels:
+    - source: if (bad) { return FAILURE; }
+      style: primary
+      start: 18
+      end: 46
+    - source: "="
+      style: secondary
+      start: 4
+      end: 5
+    - source: buf
+      style: secondary
+      start: 0
+      end: 3
+    - source: emalloc
+      style: secondary
+      start: 6
+      end: 13
+    - source: emalloc(n)
+      style: secondary
+      start: 6
+      end: 16
+    - source: buf = emalloc(n)
+      style: secondary
+      start: 0
+      end: 16
+    - source: buf = emalloc(n);
+      style: secondary
+      start: 0
+      end: 17
+    - source: return FAILURE;
+      style: secondary
+      start: 29
+      end: 44
+    - source: "{ return FAILURE; }"
+      style: secondary
+      start: 27
+      end: 46
+  "int f(void) { a = malloc(n); b = malloc(n); if (b == NULL) return -1; free(b); free(a); return 0; }":
+    labels:
+    - source: if (b == NULL) return -1;
+      style: primary
+      start: 44
+      end: 69
+    - source: b
+      style: secondary
+      start: 29
+      end: 30
+    - source: b = malloc(n)
+      style: secondary
+      start: 29
+      end: 42
+    - source: "="
+      style: secondary
+      start: 16
+      end: 17
+    - source: a
+      style: secondary
+      start: 14
+      end: 15
+    - source: malloc
+      style: secondary
+      start: 18
+      end: 24
+    - source: malloc(n)
+      style: secondary
+      start: 18
+      end: 27
+    - source: a = malloc(n)
+      style: secondary
+      start: 14
+      end: 27
+    - source: a = malloc(n);
+      style: secondary
+      start: 14
+      end: 28
+    - source: b = malloc(n);
+      style: secondary
+      start: 29
+      end: 43
+    - source: (b == NULL)
+      style: secondary
+      start: 47
+      end: 58
+    - source: return -1;
+      style: secondary
+      start: 59
+      end: 69
+    - source: free
+      style: secondary
+      start: 79
+      end: 83
+    - source: a
+      style: secondary
+      start: 84
+      end: 85
+    - source: a
+      style: secondary
+      start: 84
+      end: 85
+    - source: free(a)
+      style: secondary
+      start: 79
+      end: 86
+    - source: free(a);
+      style: secondary
+      start: 79
+      end: 87
+  "int f(void) { a = malloc(n); buf_t b = make(n); if (NULL == b) return -1; drop(b); free(a); return 0; }":
+    labels:
+    - source: if (NULL == b) return -1;
+      style: primary
+      start: 48
+      end: 73
+    - source: b
+      style: secondary
+      start: 35
+      end: 36
+    - source: b = make(n)
+      style: secondary
+      start: 35
+      end: 46
+    - source: "="
+      style: secondary
+      start: 16
+      end: 17
+    - source: a
+      style: secondary
+      start: 14
+      end: 15
+    - source: malloc
+      style: secondary
+      start: 18
+      end: 24
+    - source: malloc(n)
+      style: secondary
+      start: 18
+      end: 27
+    - source: a = malloc(n)
+      style: secondary
+      start: 14
+      end: 27
+    - source: a = malloc(n);
+      style: secondary
+      start: 14
+      end: 28
+    - source: buf_t b = make(n);
+      style: secondary
+      start: 29
+      end: 47
+    - source: (NULL == b)
+      style: secondary
+      start: 51
+      end: 62
+    - source: return -1;
+      style: secondary
+      start: 63
+      end: 73
+    - source: free
+      style: secondary
+      start: 83
+      end: 87
+    - source: a
+      style: secondary
+      start: 88
+      end: 89
+    - source: a
+      style: secondary
+      start: 88
+      end: 89
+    - source: free(a)
+      style: secondary
+      start: 83
+      end: 90
+    - source: free(a);
+      style: secondary
+      start: 83
+      end: 91
+  "int f(void) { buf = calloc(n, 1); if (bad) return -1; use(buf); }":
+    labels:
+    - source: if (bad) return -1;
+      style: primary
+      start: 34
+      end: 53
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: calloc
+      style: secondary
+      start: 20
+      end: 26
+    - source: calloc(n, 1)
+      style: secondary
+      start: 20
+      end: 32
+    - source: buf = calloc(n, 1)
+      style: secondary
+      start: 14
+      end: 32
+    - source: buf = calloc(n, 1);
+      style: secondary
+      start: 14
+      end: 33
+    - source: return -1;
+      style: secondary
+      start: 43
+      end: 53
+  "int f(void) { buf = emalloc(n); if (bad) RETURN_FALSE; efree(buf); }":
+    labels:
+    - source: if (bad) RETURN_FALSE;
+      style: primary
+      start: 32
+      end: 54
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: emalloc
+      style: secondary
+      start: 20
+      end: 27
+    - source: emalloc(n)
+      style: secondary
+      start: 20
+      end: 30
+    - source: buf = emalloc(n)
+      style: secondary
+      start: 14
+      end: 30
+    - source: buf = emalloc(n);
+      style: secondary
+      start: 14
+      end: 31
+    - source: RETURN_FALSE;
+      style: secondary
+      start: 41
+      end: 54
+    - source: efree
+      style: secondary
+      start: 55
+      end: 60
+    - source: buf
+      style: secondary
+      start: 61
+      end: 64
+    - source: buf
+      style: secondary
+      start: 61
+      end: 64
+    - source: efree(buf)
+      style: secondary
+      start: 55
+      end: 65
+    - source: efree(buf);
+      style: secondary
+      start: 55
+      end: 66
+  "int f(void) { buf = emalloc(n); if (bad) { log_it(); return FAILURE; } use(buf); }":
+    labels:
+    - source: if (bad) { log_it(); return FAILURE; }
+      style: primary
+      start: 32
+      end: 70
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: emalloc
+      style: secondary
+      start: 20
+      end: 27
+    - source: emalloc(n)
+      style: secondary
+      start: 20
+      end: 30
+    - source: buf = emalloc(n)
+      style: secondary
+      start: 14
+      end: 30
+    - source: buf = emalloc(n);
+      style: secondary
+      start: 14
+      end: 31
+    - source: return FAILURE;
+      style: secondary
+      start: 53
+      end: 68
+    - source: "{ log_it(); return FAILURE; }"
+      style: secondary
+      start: 41
+      end: 70
+  "int f(void) { buf = emalloc(n); if (bad) { return FAILURE; } use(buf); }":
+    labels:
+    - source: if (bad) { return FAILURE; }
+      style: primary
+      start: 32
+      end: 60
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: emalloc
+      style: secondary
+      start: 20
+      end: 27
+    - source: emalloc(n)
+      style: secondary
+      start: 20
+      end: 30
+    - source: buf = emalloc(n)
+      style: secondary
+      start: 14
+      end: 30
+    - source: buf = emalloc(n);
+      style: secondary
+      start: 14
+      end: 31
+    - source: return FAILURE;
+      style: secondary
+      start: 43
+      end: 58
+    - source: "{ return FAILURE; }"
+      style: secondary
+      start: 41
+      end: 60
+  "int f(void) { buf = malloc(n); if (bad) { if (x) { return 1; } } use(buf); }":
+    labels:
+    - source: if (bad) { if (x) { return 1; } }
+      style: primary
+      start: 31
+      end: 64
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: malloc
+      style: secondary
+      start: 20
+      end: 26
+    - source: malloc(n)
+      style: secondary
+      start: 20
+      end: 29
+    - source: buf = malloc(n)
+      style: secondary
+      start: 14
+      end: 29
+    - source: buf = malloc(n);
+      style: secondary
+      start: 14
+      end: 30
+    - source: return 1;
+      style: secondary
+      start: 51
+      end: 60
+    - source: "{ if (x) { return 1; } }"
+      style: secondary
+      start: 40
+      end: 64
+  "int f(void) { buf = malloc(n); if (ok) { hits++; } else { return -1; } use(buf); free(buf); return 0; }":
+    labels:
+    - source: if (ok) { hits++; } else { return -1; }
+      style: primary
+      start: 31
+      end: 70
+    - source: "="
+      style: secondary
+      start: 18
+      end: 19
+    - source: buf
+      style: secondary
+      start: 14
+      end: 17
+    - source: malloc
+      style: secondary
+      start: 20
+      end: 26
+    - source: malloc(n)
+      style: secondary
+      start: 20
+      end: 29
+    - source: buf = malloc(n)
+      style: secondary
+      start: 14
+      end: 29
+    - source: buf = malloc(n);
+      style: secondary
+      start: 14
+      end: 30
+    - source: return -1;
       style: secondary
       start: 58
-      end: 79
-  "int f(void) {\n char *b = emalloc(8);\n use(b);\n if (x) {\n log_it();\n return -1;\n }\n return 0;\n}":
-    labels:
-    - source: |-
-        if (x) {
-         log_it();
-         return -1;
-         }
-      style: primary
-      start: 47
-      end: 81
-    - source: char *b = emalloc(8);
+      end: 68
+    - source: else { return -1; }
       style: secondary
-      start: 15
-      end: 36
-    - source: |-
-        {
-         log_it();
-         return -1;
-         }
+      start: 51
+      end: 70
+    - source: free
+      style: secondary
+      start: 81
+      end: 85
+    - source: buf
+      style: secondary
+      start: 86
+      end: 89
+    - source: buf
+      style: secondary
+      start: 86
+      end: 89
+    - source: free(buf)
+      style: secondary
+      start: 81
+      end: 90
+    - source: free(buf);
+      style: secondary
+      start: 81
+      end: 91
+  "int f(void) { buf_t b = emalloc(n); if (bad) return -1; use(b); }":
+    labels:
+    - source: if (bad) return -1;
+      style: primary
+      start: 36
+      end: 55
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(n)
+      style: secondary
+      start: 24
+      end: 34
+    - source: b = emalloc(n)
+      style: secondary
+      start: 20
+      end: 34
+    - source: buf_t b = emalloc(n);
+      style: secondary
+      start: 14
+      end: 35
+    - source: return -1;
+      style: secondary
+      start: 45
+      end: 55
+  "int f(void) { char *a = malloc(n); if (!a) return -1; char *b = malloc(n); if (!b) return -1; use(a, b); free(b); free(a); return 0; }":
+    labels:
+    - source: if (!b) return -1;
+      style: primary
+      start: 75
+      end: 93
+    - source: b
+      style: secondary
+      start: 60
+      end: 61
+    - source: "*b"
+      style: secondary
+      start: 59
+      end: 61
+    - source: "*b = malloc(n)"
+      style: secondary
+      start: 59
+      end: 73
+    - source: a
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*a"
+      style: secondary
+      start: 19
+      end: 21
+    - source: malloc
+      style: secondary
+      start: 24
+      end: 30
+    - source: malloc(n)
+      style: secondary
+      start: 24
+      end: 33
+    - source: "*a = malloc(n)"
+      style: secondary
+      start: 19
+      end: 33
+    - source: char *a = malloc(n);
+      style: secondary
+      start: 14
+      end: 34
+    - source: char *b = malloc(n);
       style: secondary
       start: 54
-      end: 81
-  "zval *z = emalloc(sizeof(zval));\nif (bad) {\n RETURN_NULL();\n}":
+      end: 74
+    - source: (!b)
+      style: secondary
+      start: 78
+      end: 82
+    - source: return -1;
+      style: secondary
+      start: 83
+      end: 93
+    - source: free
+      style: secondary
+      start: 114
+      end: 118
+    - source: a
+      style: secondary
+      start: 119
+      end: 120
+    - source: a
+      style: secondary
+      start: 119
+      end: 120
+    - source: free(a)
+      style: secondary
+      start: 114
+      end: 121
+    - source: free(a);
+      style: secondary
+      start: 114
+      end: 122
+  "int f(void) { char *b = emalloc(len+1); if (len <= 0) { return 0; } use(b); }":
     labels:
-    - source: |-
-        if (bad) {
-         RETURN_NULL();
-        }
+    - source: if (len <= 0) { return 0; }
       style: primary
-      start: 33
-      end: 61
+      start: 40
+      end: 67
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*b"
+      style: secondary
+      start: 19
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(len+1)
+      style: secondary
+      start: 24
+      end: 38
+    - source: "*b = emalloc(len+1)"
+      style: secondary
+      start: 19
+      end: 38
+    - source: char *b = emalloc(len+1);
+      style: secondary
+      start: 14
+      end: 39
+    - source: return 0;
+      style: secondary
+      start: 56
+      end: 65
+    - source: "{ return 0; }"
+      style: secondary
+      start: 54
+      end: 67
+  "int f(void) { char *b = emalloc(n); if (len > max) { efree(c); return -1; } use(b); }":
+    labels:
+    - source: if (len > max) { efree(c); return -1; }
+      style: primary
+      start: 36
+      end: 75
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*b"
+      style: secondary
+      start: 19
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(n)
+      style: secondary
+      start: 24
+      end: 34
+    - source: "*b = emalloc(n)"
+      style: secondary
+      start: 19
+      end: 34
+    - source: char *b = emalloc(n);
+      style: secondary
+      start: 14
+      end: 35
+    - source: return -1;
+      style: secondary
+      start: 63
+      end: 73
+    - source: "{ efree(c); return -1; }"
+      style: secondary
+      start: 51
+      end: 75
+  "int f(void) { char *b = emalloc(n); if (n < 0) { return 0; } return 1; }":
+    labels:
+    - source: if (n < 0) { return 0; }
+      style: primary
+      start: 36
+      end: 60
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*b"
+      style: secondary
+      start: 19
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(n)
+      style: secondary
+      start: 24
+      end: 34
+    - source: "*b = emalloc(n)"
+      style: secondary
+      start: 19
+      end: 34
+    - source: char *b = emalloc(n);
+      style: secondary
+      start: 14
+      end: 35
+    - source: return 0;
+      style: secondary
+      start: 49
+      end: 58
+    - source: "{ return 0; }"
+      style: secondary
+      start: 47
+      end: 60
+  "int f(void) { char *b = emalloc(n); use(b); if (bad) return -1; efree(b); }":
+    labels:
+    - source: if (bad) return -1;
+      style: primary
+      start: 44
+      end: 63
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*b"
+      style: secondary
+      start: 19
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(n)
+      style: secondary
+      start: 24
+      end: 34
+    - source: "*b = emalloc(n)"
+      style: secondary
+      start: 19
+      end: 34
+    - source: char *b = emalloc(n);
+      style: secondary
+      start: 14
+      end: 35
+    - source: return -1;
+      style: secondary
+      start: 53
+      end: 63
+    - source: efree
+      style: secondary
+      start: 64
+      end: 69
+    - source: b
+      style: secondary
+      start: 70
+      end: 71
+    - source: b
+      style: secondary
+      start: 70
+      end: 71
+    - source: efree(b)
+      style: secondary
+      start: 64
+      end: 72
+    - source: efree(b);
+      style: secondary
+      start: 64
+      end: 73
+  "int f(void) { char *b = safe_emalloc(n, 2, 0); if (bad) { RETURN_NULL(); } }":
+    labels:
+    - source: if (bad) { RETURN_NULL(); }
+      style: primary
+      start: 47
+      end: 74
+    - source: b
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*b"
+      style: secondary
+      start: 19
+      end: 21
+    - source: safe_emalloc
+      style: secondary
+      start: 24
+      end: 36
+    - source: safe_emalloc(n, 2, 0)
+      style: secondary
+      start: 24
+      end: 45
+    - source: "*b = safe_emalloc(n, 2, 0)"
+      style: secondary
+      start: 19
+      end: 45
+    - source: char *b = safe_emalloc(n, 2, 0);
+      style: secondary
+      start: 14
+      end: 46
+    - source: RETURN_NULL();
+      style: secondary
+      start: 58
+      end: 72
+    - source: "{ RETURN_NULL(); }"
+      style: secondary
+      start: 56
+      end: 74
+  "int f(void) { char *buf = emalloc(n); if (get_args(ht, buf) == FAILURE) { RETURN_FALSE; } efree(buf); }":
+    labels:
+    - source: if (get_args(ht, buf) == FAILURE) { RETURN_FALSE; }
+      style: primary
+      start: 38
+      end: 89
+    - source: buf
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*buf"
+      style: secondary
+      start: 19
+      end: 23
+    - source: emalloc
+      style: secondary
+      start: 26
+      end: 33
+    - source: emalloc(n)
+      style: secondary
+      start: 26
+      end: 36
+    - source: "*buf = emalloc(n)"
+      style: secondary
+      start: 19
+      end: 36
+    - source: char *buf = emalloc(n);
+      style: secondary
+      start: 14
+      end: 37
+    - source: RETURN_FALSE;
+      style: secondary
+      start: 74
+      end: 87
+    - source: "{ RETURN_FALSE; }"
+      style: secondary
+      start: 72
+      end: 89
+    - source: efree
+      style: secondary
+      start: 90
+      end: 95
+    - source: buf
+      style: secondary
+      start: 96
+      end: 99
+    - source: buf
+      style: secondary
+      start: 96
+      end: 99
+    - source: efree(buf)
+      style: secondary
+      start: 90
+      end: 100
+    - source: efree(buf);
+      style: secondary
+      start: 90
+      end: 101
+  "int f(void) { char *cmd = (char *)malloc(n); if (a) { return 0; } free(cmd); }":
+    labels:
+    - source: if (a) { return 0; }
+      style: primary
+      start: 45
+      end: 65
+    - source: cmd
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*cmd"
+      style: secondary
+      start: 19
+      end: 23
+    - source: malloc
+      style: secondary
+      start: 34
+      end: 40
+    - source: malloc(n)
+      style: secondary
+      start: 34
+      end: 43
+    - source: (char *)malloc(n)
+      style: secondary
+      start: 26
+      end: 43
+    - source: "*cmd = (char *)malloc(n)"
+      style: secondary
+      start: 19
+      end: 43
+    - source: char *cmd = (char *)malloc(n);
+      style: secondary
+      start: 14
+      end: 44
+    - source: return 0;
+      style: secondary
+      start: 54
+      end: 63
+    - source: "{ return 0; }"
+      style: secondary
+      start: 52
+      end: 65
+    - source: free
+      style: secondary
+      start: 66
+      end: 70
+    - source: cmd
+      style: secondary
+      start: 71
+      end: 74
+    - source: cmd
+      style: secondary
+      start: 71
+      end: 74
+    - source: free(cmd)
+      style: secondary
+      start: 66
+      end: 75
+    - source: free(cmd);
+      style: secondary
+      start: 66
+      end: 76
+  "int f(void) { char *cmd = malloc(n); if (!run(cmd)) { log_it(); return NULL; } free(cmd); }":
+    labels:
+    - source: if (!run(cmd)) { log_it(); return NULL; }
+      style: primary
+      start: 37
+      end: 78
+    - source: cmd
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*cmd"
+      style: secondary
+      start: 19
+      end: 23
+    - source: malloc
+      style: secondary
+      start: 26
+      end: 32
+    - source: malloc(n)
+      style: secondary
+      start: 26
+      end: 35
+    - source: "*cmd = malloc(n)"
+      style: secondary
+      start: 19
+      end: 35
+    - source: char *cmd = malloc(n);
+      style: secondary
+      start: 14
+      end: 36
+    - source: return NULL;
+      style: secondary
+      start: 64
+      end: 76
+    - source: "{ log_it(); return NULL; }"
+      style: secondary
+      start: 52
+      end: 78
+    - source: free
+      style: secondary
+      start: 79
+      end: 83
+    - source: cmd
+      style: secondary
+      start: 84
+      end: 87
+    - source: cmd
+      style: secondary
+      start: 84
+      end: 87
+    - source: free(cmd)
+      style: secondary
+      start: 79
+      end: 88
+    - source: free(cmd);
+      style: secondary
+      start: 79
+      end: 89
+  "int f(void) { char *cmd = malloc(n); if (!run(cmd)) { return NULL; } free(cmd); }":
+    labels:
+    - source: if (!run(cmd)) { return NULL; }
+      style: primary
+      start: 37
+      end: 68
+    - source: cmd
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*cmd"
+      style: secondary
+      start: 19
+      end: 23
+    - source: malloc
+      style: secondary
+      start: 26
+      end: 32
+    - source: malloc(n)
+      style: secondary
+      start: 26
+      end: 35
+    - source: "*cmd = malloc(n)"
+      style: secondary
+      start: 19
+      end: 35
+    - source: char *cmd = malloc(n);
+      style: secondary
+      start: 14
+      end: 36
+    - source: return NULL;
+      style: secondary
+      start: 54
+      end: 66
+    - source: "{ return NULL; }"
+      style: secondary
+      start: 52
+      end: 68
+    - source: free
+      style: secondary
+      start: 69
+      end: 73
+    - source: cmd
+      style: secondary
+      start: 74
+      end: 77
+    - source: cmd
+      style: secondary
+      start: 74
+      end: 77
+    - source: free(cmd)
+      style: secondary
+      start: 69
+      end: 78
+    - source: free(cmd);
+      style: secondary
+      start: 69
+      end: 79
+  "int f(void) { char *cmd = malloc(n); if (a) { return 0; } free(cmd); }":
+    labels:
+    - source: if (a) { return 0; }
+      style: primary
+      start: 37
+      end: 57
+    - source: cmd
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*cmd"
+      style: secondary
+      start: 19
+      end: 23
+    - source: malloc
+      style: secondary
+      start: 26
+      end: 32
+    - source: malloc(n)
+      style: secondary
+      start: 26
+      end: 35
+    - source: "*cmd = malloc(n)"
+      style: secondary
+      start: 19
+      end: 35
+    - source: char *cmd = malloc(n);
+      style: secondary
+      start: 14
+      end: 36
+    - source: return 0;
+      style: secondary
+      start: 46
+      end: 55
+    - source: "{ return 0; }"
+      style: secondary
+      start: 44
+      end: 57
+    - source: free
+      style: secondary
+      start: 58
+      end: 62
+    - source: cmd
+      style: secondary
+      start: 63
+      end: 66
+    - source: cmd
+      style: secondary
+      start: 63
+      end: 66
+    - source: free(cmd)
+      style: secondary
+      start: 58
+      end: 67
+    - source: free(cmd);
+      style: secondary
+      start: 58
+      end: 68
+  "int f(void) { char *cmd = strdup(s); if (bad) return NULL; return cmd; }":
+    labels:
+    - source: if (bad) return NULL;
+      style: primary
+      start: 37
+      end: 58
+    - source: cmd
+      style: secondary
+      start: 20
+      end: 23
+    - source: "*cmd"
+      style: secondary
+      start: 19
+      end: 23
+    - source: strdup
+      style: secondary
+      start: 26
+      end: 32
+    - source: strdup(s)
+      style: secondary
+      start: 26
+      end: 35
+    - source: "*cmd = strdup(s)"
+      style: secondary
+      start: 19
+      end: 35
+    - source: char *cmd = strdup(s);
+      style: secondary
+      start: 14
+      end: 36
+    - source: return NULL;
+      style: secondary
+      start: 46
+      end: 58
+    - source: cmd
+      style: secondary
+      start: 66
+      end: 69
+    - source: return cmd;
+      style: secondary
+      start: 59
+      end: 70
+  "int f(void) { p = malloc(n); if (!p) return -1; if (a) { free(p); return -1; } if (b) { return -1; } use(p); free(p); return 0; }":
+    labels:
+    - source: if (b) { return -1; }
+      style: primary
+      start: 79
+      end: 100
+    - source: "="
+      style: secondary
+      start: 16
+      end: 17
+    - source: p
+      style: secondary
+      start: 14
+      end: 15
+    - source: malloc
+      style: secondary
+      start: 18
+      end: 24
+    - source: malloc(n)
+      style: secondary
+      start: 18
+      end: 27
+    - source: p = malloc(n)
+      style: secondary
+      start: 14
+      end: 27
+    - source: p = malloc(n);
+      style: secondary
+      start: 14
+      end: 28
+    - source: return -1;
+      style: secondary
+      start: 88
+      end: 98
+    - source: "{ return -1; }"
+      style: secondary
+      start: 86
+      end: 100
+    - source: free
+      style: secondary
+      start: 109
+      end: 113
+    - source: p
+      style: secondary
+      start: 114
+      end: 115
+    - source: p
+      style: secondary
+      start: 114
+      end: 115
+    - source: free(p)
+      style: secondary
+      start: 109
+      end: 116
+    - source: free(p);
+      style: secondary
+      start: 109
+      end: 117
+  "int f(void) { p = malloc(n); if (a) { free(p); goto out; } if (b) { return -1; } use(p); free(p); return 0; }":
+    labels:
+    - source: if (b) { return -1; }
+      style: primary
+      start: 59
+      end: 80
+    - source: "="
+      style: secondary
+      start: 16
+      end: 17
+    - source: p
+      style: secondary
+      start: 14
+      end: 15
+    - source: malloc
+      style: secondary
+      start: 18
+      end: 24
+    - source: malloc(n)
+      style: secondary
+      start: 18
+      end: 27
+    - source: p = malloc(n)
+      style: secondary
+      start: 14
+      end: 27
+    - source: p = malloc(n);
+      style: secondary
+      start: 14
+      end: 28
+    - source: return -1;
+      style: secondary
+      start: 68
+      end: 78
+    - source: "{ return -1; }"
+      style: secondary
+      start: 66
+      end: 80
+    - source: free
+      style: secondary
+      start: 89
+      end: 93
+    - source: p
+      style: secondary
+      start: 94
+      end: 95
+    - source: p
+      style: secondary
+      start: 94
+      end: 95
+    - source: free(p)
+      style: secondary
+      start: 89
+      end: 96
+    - source: free(p);
+      style: secondary
+      start: 89
+      end: 97
+  "int f(void) { s = estrdup(x); if (!ok) return NULL; use(s); }":
+    labels:
+    - source: if (!ok) return NULL;
+      style: primary
+      start: 30
+      end: 51
+    - source: "="
+      style: secondary
+      start: 16
+      end: 17
+    - source: s
+      style: secondary
+      start: 14
+      end: 15
+    - source: estrdup
+      style: secondary
+      start: 18
+      end: 25
+    - source: estrdup(x)
+      style: secondary
+      start: 18
+      end: 28
+    - source: s = estrdup(x)
+      style: secondary
+      start: 14
+      end: 28
+    - source: s = estrdup(x);
+      style: secondary
+      start: 14
+      end: 29
+    - source: return NULL;
+      style: secondary
+      start: 39
+      end: 51
+  "int f(void) { st.buf = emalloc(n); if (bad) return -1; use(st.buf); }":
+    labels:
+    - source: if (bad) return -1;
+      style: primary
+      start: 35
+      end: 54
+    - source: "="
+      style: secondary
+      start: 21
+      end: 22
+    - source: st.buf
+      style: secondary
+      start: 14
+      end: 20
+    - source: emalloc
+      style: secondary
+      start: 23
+      end: 30
+    - source: emalloc(n)
+      style: secondary
+      start: 23
+      end: 33
+    - source: st.buf = emalloc(n)
+      style: secondary
+      start: 14
+      end: 33
+    - source: st.buf = emalloc(n);
+      style: secondary
+      start: 14
+      end: 34
+    - source: return -1;
+      style: secondary
+      start: 44
+      end: 54
+  "int f(void) { zval *z = emalloc(sizeof(zval)); if (bad) { RETURN_NULL(); } }":
+    labels:
+    - source: if (bad) { RETURN_NULL(); }
+      style: primary
+      start: 47
+      end: 74
+    - source: z
+      style: secondary
+      start: 20
+      end: 21
+    - source: "*z"
+      style: secondary
+      start: 19
+      end: 21
+    - source: emalloc
+      style: secondary
+      start: 24
+      end: 31
+    - source: emalloc(sizeof(zval))
+      style: secondary
+      start: 24
+      end: 45
+    - source: "*z = emalloc(sizeof(zval))"
+      style: secondary
+      start: 19
+      end: 45
     - source: zval *z = emalloc(sizeof(zval));
       style: secondary
-      start: 0
-      end: 32
-    - source: |-
-        {
-         RETURN_NULL();
-        }
+      start: 14
+      end: 46
+    - source: RETURN_NULL();
       style: secondary
-      start: 42
-      end: 61
+      start: 58
+      end: 72
+    - source: "{ RETURN_NULL(); }"
+      style: secondary
+      start: 56
+      end: 74
+  s = estrdup(x); if (!ok) return NULL; use(s);:
+    labels:
+    - source: if (!ok) return NULL;
+      style: primary
+      start: 16
+      end: 37
+    - source: "="
+      style: secondary
+      start: 2
+      end: 3
+    - source: s
+      style: secondary
+      start: 0
+      end: 1
+    - source: estrdup
+      style: secondary
+      start: 4
+      end: 11
+    - source: estrdup(x)
+      style: secondary
+      start: 4
+      end: 14
+    - source: s = estrdup(x)
+      style: secondary
+      start: 0
+      end: 14
+    - source: s = estrdup(x);
+      style: secondary
+      start: 0
+      end: 15
+    - source: return NULL;
+      style: secondary
+      start: 25
+      end: 37

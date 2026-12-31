@@ -4,31 +4,216 @@ id: c-alloc-early-return-without-free
 language: c
 severity: warning
 message: >-
-  An if-block returns after the local was assigned an allocation, without
-  freeing or referencing it.
+  This branch returns while the memory allocated before it is still owned by
+  the function, so the allocation leaks. Free it before the return.
 note: >-
-  Syntactic only; it does not check control flow, aliasing, ownership
-  transfer, or whether the if-block is truly on a path after the allocation.
+  Reports a return, or a RETURN_ macro of PHP, in an if whose branch does
+  not mention the allocated name. Either a later statement frees or returns
+  the memory, or nothing between the allocation and the return names it. If
+  other code named the pointer, even in a NULL test, and no later release is
+  visible, the rule stays silent, because that code may own the memory. It
+  also stays silent in the NULL branch of the name, after a free, even when
+  the name received a new allocation since, after the pointer was copied to
+  another variable or stored through ->, * or [], and for declarations with
+  a cleanup attribute. An allocation inside the condition of an if is not
+  seen. A store in a member such as cache.buf and a callee that takes
+  ownership are not seen either, so those are reported although nothing
+  leaks.
+utils:
+  allocation:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^((safe_)?emalloc|malloc|e?calloc|e?strn?dup)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^((safe_)?emalloc|malloc|e?calloc|e?strn?dup)$'
+  allocates:
+    any:
+      - kind: expression_statement
+        has:
+          kind: assignment_expression
+          all:
+            - has:
+                field: operator
+                regex: '^=$'
+            - has:
+                field: left
+                any:
+                  - kind: identifier
+                    pattern: $V
+                  - kind: field_expression
+                    regex: '^[a-z_A-Z0-9]+[.][a-z_A-Z0-9]+$'
+                    pattern: $V
+            - has:
+                field: right
+                matches: allocation
+      - kind: declaration
+        not:
+          regex: '(?i)^[^=]*(cleanup|auto_?free|static)'
+        has:
+          kind: init_declarator
+          all:
+            - has:
+                field: declarator
+                any:
+                  - kind: identifier
+                    pattern: $V
+                  - kind: pointer_declarator
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $V
+            - has:
+                field: value
+                matches: allocation
+  mentions:
+    any:
+      - pattern: $V
+      - has:
+          stopBy: end
+          pattern: $V
+  releases:
+    any:
+      - matches: release-call
+      - has:
+          stopBy: end
+          matches: release-call
+  returns:
+    any:
+      - kind: return_statement
+      - kind: expression_statement
+        regex: '^RETURN_[A-Z_]+\b'
+  release-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)free'
+      - has:
+          field: arguments
+          has:
+            pattern: $V
 rule:
   kind: if_statement
   all:
-    - follows:
-        pattern: '$V = $F($$$A);'
-        stopBy: end
+    - any:
+        - all:
+            - follows:
+                any:
+                  - kind: expression_statement
+                    has:
+                      kind: assignment_expression
+                      has:
+                        field: left
+                        pattern: $W
+                  - kind: declaration
+                    has:
+                      kind: init_declarator
+                      any:
+                        - has:
+                            field: declarator
+                            pattern: $W
+                            kind: identifier
+                        - has:
+                            kind: pointer_declarator
+                            has:
+                              stopBy: end
+                              kind: identifier
+                              pattern: $W
+                follows:
+                  stopBy: end
+                  matches: allocates
+            - has:
+                field: condition
+                any:
+                  - pattern: '(!$W)'
+                  - pattern: '($W == NULL)'
+                  - pattern: '(NULL == $W)'
+        - follows:
+            stopBy: end
+            matches: allocates
     - has:
-        kind: return_statement
-        stopBy: end
+        not:
+          matches: mentions
+        any:
+          - matches: returns
+          - has:
+              stopBy: end
+              matches: returns
     - not:
         has:
-          pattern: '$V'
+          field: condition
+          has:
+            stopBy: end
+            any:
+              - pattern: '!$V'
+              - pattern: '$V == $_'
+              - pattern: '$_ == $V'
+              - pattern: '$V != $_'
+              - pattern: '$V && $_'
+              - pattern: '($V = $_)'
+    - not:
+        has:
+          field: condition
+          has:
+            pattern: $V
+    - any:
+        - precedes:
+            stopBy: end
+            any:
+              - matches: releases
+              - kind: return_statement
+                has:
+                  stopBy: end
+                  pattern: $V
+        - not:
+            any:
+              - has:
+                  field: condition
+                  matches: mentions
+              - follows:
+                  stopBy: end
+                  matches: mentions
+                  follows:
+                    stopBy: end
+                    matches: allocates
+    - not:
+        follows:
           stopBy: end
-constraints:
-  F:
-    regex: '^(emalloc|malloc|estrdup)$'
+          any:
+            - matches: releases
+              not:
+                kind: if_statement
+                has:
+                  stopBy: end
+                  any:
+                    - matches: returns
+                    - kind: goto_statement
+            - has:
+                stopBy: end
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: right
+                      pattern: $V
+                  - has:
+                      field: left
+                      any:
+                        - kind: identifier
+                        - regex: '->|^[*]|\['
+          follows:
+            stopBy: end
+            matches: allocates
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -36,6 +221,3 @@ metadata:
   cwe: 'CWE-401'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/401.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int f(size_t n, int bad) { char *buf; buf = calloc(n, 1); if (bad) return -1; use(buf); return 0; }"
-    - "int f(size_t n, int bad) { char *buf; buf = emalloc(n); if (bad) { log_it(buf); return FAILURE; } use(buf); return 0; }"

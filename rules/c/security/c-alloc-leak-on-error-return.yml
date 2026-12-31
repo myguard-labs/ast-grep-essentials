@@ -2,35 +2,209 @@
 
 id: c-alloc-leak-on-error-return
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  If-block returns after an emalloc allocation without any efree/free in the
-  block.
+  Deprecated rule ID; use c-alloc-early-return-without-free. It reports a
+  return that leaves an earlier allocation behind.
 note: >-
-  Syntactic only; does not match the freed name to the allocated variable, nor
-  prove reachability, aliasing, or ownership transfer.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-alloc-early-return-without-free and do not emit this
+  rule.
+utils:
+  allocation:
+    any:
+      - kind: call_expression
+        has:
+          field: function
+          regex: '^((safe_)?emalloc|malloc|e?calloc|e?strn?dup)$'
+      - kind: cast_expression
+        has:
+          field: value
+          kind: call_expression
+          has:
+            field: function
+            regex: '^((safe_)?emalloc|malloc|e?calloc|e?strn?dup)$'
+  allocates:
+    any:
+      - kind: expression_statement
+        has:
+          kind: assignment_expression
+          all:
+            - has:
+                field: operator
+                regex: '^=$'
+            - has:
+                field: left
+                any:
+                  - kind: identifier
+                    pattern: $V
+                  - kind: field_expression
+                    regex: '^[a-z_A-Z0-9]+[.][a-z_A-Z0-9]+$'
+                    pattern: $V
+            - has:
+                field: right
+                matches: allocation
+      - kind: declaration
+        not:
+          regex: '(?i)^[^=]*(cleanup|auto_?free|static)'
+        has:
+          kind: init_declarator
+          all:
+            - has:
+                field: declarator
+                any:
+                  - kind: identifier
+                    pattern: $V
+                  - kind: pointer_declarator
+                    has:
+                      stopBy: end
+                      kind: identifier
+                      pattern: $V
+            - has:
+                field: value
+                matches: allocation
+  mentions:
+    any:
+      - pattern: $V
+      - has:
+          stopBy: end
+          pattern: $V
+  releases:
+    any:
+      - matches: release-call
+      - has:
+          stopBy: end
+          matches: release-call
+  returns:
+    any:
+      - kind: return_statement
+      - kind: expression_statement
+        regex: '^RETURN_[A-Z_]+\b'
+  release-call:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '(?i)free'
+      - has:
+          field: arguments
+          has:
+            pattern: $V
 rule:
   kind: if_statement
   all:
-    - follows:
-        stopBy: end
-        kind: declaration
-        regex: 'emalloc\('
+    - any:
+        - all:
+            - follows:
+                any:
+                  - kind: expression_statement
+                    has:
+                      kind: assignment_expression
+                      has:
+                        field: left
+                        pattern: $W
+                  - kind: declaration
+                    has:
+                      kind: init_declarator
+                      any:
+                        - has:
+                            field: declarator
+                            pattern: $W
+                            kind: identifier
+                        - has:
+                            kind: pointer_declarator
+                            has:
+                              stopBy: end
+                              kind: identifier
+                              pattern: $W
+                follows:
+                  stopBy: end
+                  matches: allocates
+            - has:
+                field: condition
+                any:
+                  - pattern: '(!$W)'
+                  - pattern: '($W == NULL)'
+                  - pattern: '(NULL == $W)'
+        - follows:
+            stopBy: end
+            matches: allocates
     - has:
-        field: consequence
-        kind: compound_statement
-        all:
-          - regex: '(return|RETURN_[A-Z_]+)'
-          - not:
-              regex: '(efree|free)\('
+        not:
+          matches: mentions
+        any:
+          - matches: returns
+          - has:
+              stopBy: end
+              matches: returns
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            any:
+              - pattern: '!$V'
+              - pattern: '$V == $_'
+              - pattern: '$_ == $V'
+              - pattern: '$V != $_'
+              - pattern: '$V && $_'
+              - pattern: '($V = $_)'
+    - not:
+        has:
+          field: condition
+          has:
+            pattern: $V
+    - any:
+        - precedes:
+            stopBy: end
+            any:
+              - matches: releases
+              - kind: return_statement
+                has:
+                  stopBy: end
+                  pattern: $V
+        - not:
+            any:
+              - has:
+                  field: condition
+                  matches: mentions
+              - follows:
+                  stopBy: end
+                  matches: mentions
+                  follows:
+                    stopBy: end
+                    matches: allocates
+    - not:
+        follows:
+          stopBy: end
+          any:
+            - matches: releases
+              not:
+                kind: if_statement
+                has:
+                  stopBy: end
+                  any:
+                    - matches: returns
+                    - kind: goto_statement
+            - has:
+                stopBy: end
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: right
+                      pattern: $V
+                  - has:
+                      field: left
+                      any:
+                        - kind: identifier
+                        - regex: '->|^[*]|\['
+          follows:
+            stopBy: end
+            matches: allocates
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-alloc-early-return-without-free
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-401'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/401.html'
-  taxonomy_cited_keys: 'cwe'
