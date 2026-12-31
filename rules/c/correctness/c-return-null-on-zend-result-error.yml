@@ -4,27 +4,35 @@ id: c-return-null-on-zend-result-error
 language: c
 severity: warning
 message: >-
-  An error branch comparing a call result against SUCCESS returns NULL instead
-  of signalling the pending exception.
+  This branch handles a failed call with RETURN_NULL(). When the call has
+  thrown, use RETURN_THROWS(). When it has not, check that the caller can
+  tell the failure from a normal null.
 note: >-
-  Syntactic match only. Matches an if-statement whose condition compares a
-  call result against SUCCESS and whose body is RETURN_NULL(). Does not verify
-  that an exception is pending, that the callee sets one, or that the
-  enclosing function is a PHP extension entry point; those require semantic
-  analysis.
+  Matches an if whose condition compares a call or a variable with !=
+  SUCCESS and whose body holds RETURN_NULL(). Whether the call throws is not
+  looked up. With an exception pending the null result is never seen, so the
+  change is then about clear code and about the check that RETURN_THROWS()
+  does in debug builds. A test with == FAILURE and the order SUCCESS !=
+  call() are not reported.
 rule:
   kind: if_statement
   all:
     - has:
-        pattern: 'RETURN_NULL()'
-        stopBy: end
+        field: condition
+        has:
+          stopBy: end
+          pattern: '$CALL != SUCCESS'
     - has:
-        pattern: '$CALL != SUCCESS'
-        stopBy: end
+        field: consequence
+        any:
+          - pattern: 'RETURN_NULL();'
+          - has:
+              pattern: 'RETURN_NULL()'
+              stopBy: end
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
