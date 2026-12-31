@@ -4,31 +4,250 @@ id: c-null-check-tests-input-not-result
 language: c
 severity: warning
 message: >-
-  This NULL check tests an input argument of the preceding allocator call, not
-  the assigned result.
+  The NULL check directly after this call tests another value, not the
+  stored result, so a failed call or allocation goes unnoticed. Test the
+  variable or member that received the result. If the tested argument itself
+  can be NULL, test it before the call.
 note: >-
-  Syntactic only; allocator is recognised by name (alloc/dup) and no aliasing
-  or type information is resolved.
-rule:
-  all:
-    - any:
-        - pattern: 'if ($X == NULL) $S'
-        - pattern: 'if (NULL == $X) $S'
-        - pattern: 'if (!$X) $S'
-    - follows:
+  Reads the statement directly before the if. It reports a tested argument
+  of that call (any call for == NULL, a call with alloc or dup in its name
+  for !x), and any other tested name after an allocator that can fail, when
+  the branch ends in return, goto, break or continue. It stays silent when a
+  later statement of the same block tests the result and when the call
+  receives the address of the tested name. For other tested names it also
+  skips allocators that never return NULL, such as xmalloc, emalloc and
+  names that start with g_, so g_try_malloc is missed. In a condition with
+  || only the first NULL test is read. It does not resolve types or aliases,
+  so a call that returns a count or a status, an allocator that stores the
+  pointer in a member of its argument, and a union member that shares the
+  storage of the result are reported although the code can be correct.
+utils:
+  null-test:
+    any:
+      - pattern: '$X == NULL'
+      - pattern: 'NULL == $X'
+      - pattern: '!$X'
+  jump:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+  tests-result:
+    any:
+      - pattern: '!$L'
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^([=!]=|[<>]=?|&&|[|][|])$'
         any:
-          - pattern: '$L = $F($$$A, $X, $$$B);'
-          - pattern: '$L = $F($$$A, $X);'
+          - has:
+              field: left
+              pattern: $L
+          - has:
+              field: right
+              pattern: $L
+      - kind: parenthesized_expression
+        has:
+          pattern: $L
+      - kind: conditional_expression
+        has:
+          field: condition
+          pattern: $L
+rule:
+  kind: if_statement
+  all:
+    - follows:
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - kind: expression_statement
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^=$'
+                - has:
+                    field: left
+                    pattern: $L
+                - has:
+                    field: right
+                    any:
+                      - pattern: $CALL
+                        kind: call_expression
+                      - kind: cast_expression
+                        has:
+                          field: value
+                          pattern: $CALL
+                          kind: call_expression
+          - kind: declaration
+            has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    any:
+                      - pattern: $L
+                        kind: identifier
+                      - kind: pointer_declarator
+                        has:
+                          stopBy: end
+                          pattern: $L
+                          kind: identifier
+                - has:
+                    field: value
+                    any:
+                      - pattern: $CALL
+                        kind: call_expression
+                      - kind: cast_expression
+                        has:
+                          field: value
+                          pattern: $CALL
+                          kind: call_expression
+    - has:
+        field: condition
+        has:
+          stopBy: {not: {any: [{kind: parenthesized_expression}, {kind: binary_expression, has: {field: operator, regex: '^[|][|]$'}}]}}
+          matches: null-test
+    - any:
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            has:
+              stopBy: end
+              kind: argument_list
+              has:
+                pattern: $X
+          any:
+            - has:
+                field: condition
+                has:
+                  stopBy: end
+                  any:
+                    - pattern: '$X == NULL'
+                    - pattern: 'NULL == $X'
+            - follows:
+                stopBy:
+                  not:
+                    kind: comment
+                has:
+                  stopBy: end
+                  kind: call_expression
+                  pattern: $CALL
+                  has:
+                    field: function
+                    regex: '(alloc|dup)'
+          not:
+            has:
+              field: condition
+              has:
+                stopBy: end
+                pattern: '!$X'
+                regex: '(?i)(len|length|size|(^|[^cs])count|num|[^a-z]n)$'
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            has:
+              stopBy: end
+              kind: call_expression
+              pattern: $CALL
+              has:
+                field: function
+                regex: '(?i)(alloc|str[a-z]*dup|mem[a-z]*dup|_dup$)'
+                not:
+                  regex: '^(x|e|pe|safe_e)[a-z]*(alloc|dup)|^(g|zend|my|i|p|t|apr|yasm|nasm|gpr)_|^[A-Z0-9_]+$'
+          has:
+            field: consequence
+            any:
+              - matches: jump
+              - kind: compound_statement
+                has:
+                  nthChild:
+                    position: 1
+                    reverse: true
+                    ofRule:
+                      not:
+                        kind: comment
+                  matches: jump
+            not:
+              has:
+                stopBy: end
+                pattern: $L
+                not:
+                  inside:
+                    kind: argument_list
+                    inside:
+                      kind: call_expression
+                      has:
+                        field: function
+                        regex: '(?i)free'
     - not:
         follows:
-          pattern: '$X = $G($$$C);'
+          stopBy:
+            not:
+              kind: comment
+          any:
+            - has:
+                stopBy: end
+                kind: assignment_expression
+                has:
+                  field: left
+                  pattern: $X
+            - has:
+                stopBy: end
+                pattern: '&$X'
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            pattern: $L
+    - not:
+        precedes:
+          stopBy: end
+          has:
+            stopBy: end
+            matches: tests-result
+    - not:
+        has:
+          field: alternative
+          has:
+            stopBy: end
+            matches: tests-result
+    - not:
+        all:
+          - follows:
+              stopBy:
+                not:
+                  kind: comment
+              has:
+                stopBy: end
+                kind: call_expression
+                pattern: $CALL
+                has:
+                  field: function
+                  not:
+                    regex: '(?i)(alloc|dup)'
+          - precedes:
+              stopBy: end
+              kind: return_statement
+              has:
+                pattern: $L
 constraints:
-  F:
-    regex: '(alloc|dup)'
+  X:
+    any:
+      - kind: identifier
+      - kind: field_expression
+      - kind: pointer_expression
+      - kind: subscript_expression
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

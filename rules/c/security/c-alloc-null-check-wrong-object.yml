@@ -2,28 +2,242 @@
 
 id: c-alloc-null-check-wrong-object
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  A pointer field was assigned from an allocator, but the next NULL check
-  tests the enclosing object instead of that field.
+  Deprecated rule ID; use c-null-check-tests-input-not-result. It reports a
+  NULL check after an allocation that tests another object than the stored
+  result.
 note: >-
-  Single-file syntactic match on literal receiver and field names; it does not
-  resolve types, aliasing, or whether the allocator can return NULL.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-null-check-tests-input-not-result and do not emit this
+  rule.
+utils:
+  null-test:
+    any:
+      - pattern: '$X == NULL'
+      - pattern: 'NULL == $X'
+      - pattern: '!$X'
+  jump:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+  tests-result:
+    any:
+      - pattern: '!$L'
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: '^([=!]=|[<>]=?|&&|[|][|])$'
+        any:
+          - has:
+              field: left
+              pattern: $L
+          - has:
+              field: right
+              pattern: $L
+      - kind: parenthesized_expression
+        has:
+          pattern: $L
+      - kind: conditional_expression
+        has:
+          field: condition
+          pattern: $L
 rule:
-  kind: compound_statement
-  has:
-    stopBy: end
-    kind: if_statement
-    pattern: 'if (r == NULL) $$$BODY'
+  kind: if_statement
+  all:
+    - follows:
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - kind: expression_statement
+            has:
+              kind: assignment_expression
+              all:
+                - has:
+                    field: operator
+                    regex: '^=$'
+                - has:
+                    field: left
+                    pattern: $L
+                - has:
+                    field: right
+                    any:
+                      - pattern: $CALL
+                        kind: call_expression
+                      - kind: cast_expression
+                        has:
+                          field: value
+                          pattern: $CALL
+                          kind: call_expression
+          - kind: declaration
+            has:
+              kind: init_declarator
+              all:
+                - has:
+                    field: declarator
+                    any:
+                      - pattern: $L
+                        kind: identifier
+                      - kind: pointer_declarator
+                        has:
+                          stopBy: end
+                          pattern: $L
+                          kind: identifier
+                - has:
+                    field: value
+                    any:
+                      - pattern: $CALL
+                        kind: call_expression
+                      - kind: cast_expression
+                        has:
+                          field: value
+                          pattern: $CALL
+                          kind: call_expression
+    - has:
+        field: condition
+        has:
+          stopBy: {not: {any: [{kind: parenthesized_expression}, {kind: binary_expression, has: {field: operator, regex: '^[|][|]$'}}]}}
+          matches: null-test
+    - any:
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            has:
+              stopBy: end
+              kind: argument_list
+              has:
+                pattern: $X
+          any:
+            - has:
+                field: condition
+                has:
+                  stopBy: end
+                  any:
+                    - pattern: '$X == NULL'
+                    - pattern: 'NULL == $X'
+            - follows:
+                stopBy:
+                  not:
+                    kind: comment
+                has:
+                  stopBy: end
+                  kind: call_expression
+                  pattern: $CALL
+                  has:
+                    field: function
+                    regex: '(alloc|dup)'
+          not:
+            has:
+              field: condition
+              has:
+                stopBy: end
+                pattern: '!$X'
+                regex: '(?i)(len|length|size|(^|[^cs])count|num|[^a-z]n)$'
+        - follows:
+            stopBy:
+              not:
+                kind: comment
+            has:
+              stopBy: end
+              kind: call_expression
+              pattern: $CALL
+              has:
+                field: function
+                regex: '(?i)(alloc|str[a-z]*dup|mem[a-z]*dup|_dup$)'
+                not:
+                  regex: '^(x|e|pe|safe_e)[a-z]*(alloc|dup)|^(g|zend|my|i|p|t|apr|yasm|nasm|gpr)_|^[A-Z0-9_]+$'
+          has:
+            field: consequence
+            any:
+              - matches: jump
+              - kind: compound_statement
+                has:
+                  nthChild:
+                    position: 1
+                    reverse: true
+                    ofRule:
+                      not:
+                        kind: comment
+                  matches: jump
+            not:
+              has:
+                stopBy: end
+                pattern: $L
+                not:
+                  inside:
+                    kind: argument_list
+                    inside:
+                      kind: call_expression
+                      has:
+                        field: function
+                        regex: '(?i)free'
+    - not:
+        follows:
+          stopBy:
+            not:
+              kind: comment
+          any:
+            - has:
+                stopBy: end
+                kind: assignment_expression
+                has:
+                  field: left
+                  pattern: $X
+            - has:
+                stopBy: end
+                pattern: '&$X'
+    - not:
+        has:
+          field: condition
+          has:
+            stopBy: end
+            pattern: $L
+    - not:
+        precedes:
+          stopBy: end
+          has:
+            stopBy: end
+            matches: tests-result
+    - not:
+        has:
+          field: alternative
+          has:
+            stopBy: end
+            matches: tests-result
+    - not:
+        all:
+          - follows:
+              stopBy:
+                not:
+                  kind: comment
+              has:
+                stopBy: end
+                kind: call_expression
+                pattern: $CALL
+                has:
+                  field: function
+                  not:
+                    regex: '(?i)(alloc|dup)'
+          - precedes:
+              stopBy: end
+              kind: return_statement
+              has:
+                pattern: $L
+constraints:
+  X:
+    any:
+      - kind: identifier
+      - kind: field_expression
+      - kind: pointer_expression
+      - kind: subscript_expression
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-null-check-tests-input-not-result
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-476|CWE-690'
-  owasp: 'A10:2025'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/690.html|https://cwe.mitre.org/data/definitions/476.html'
-  taxonomy_cited_keys: 'cwe'
