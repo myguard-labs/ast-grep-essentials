@@ -4,18 +4,114 @@ id: c-cmsg-len-sizeof-buffer
 language: c
 severity: warning
 message: >-
-  cmsg_len is assigned a raw sizeof of a control buffer; compute it with
-  CMSG_LEN(payload) instead.
+  cmsg_len must be the size of the control header plus the data, as
+  CMSG_LEN() computes it. sizeof of the data alone leaves the header out, so
+  sendmsg() rejects the message or drops part of it. sizeof of the whole
+  buffer counts the padding as data. Write CMSG_LEN(size of the data).
 note: >-
-  Purely syntactic match on a literal cmsg.cm.cmsg_len assignment whose
-  right-hand side is a sizeof expression. It does not resolve the struct type,
-  the buffer contents, or whether the value is otherwise correct.
+  Reports sizeof, also n * sizeof, in parentheses or with a cast, that is
+  assigned to a member named cmsg_len or stands in an initializer {
+  .cmsg_len = ... }. sizeof(struct cmsghdr) is reported too, although it is
+  right for a message without data. Silent when the function declares the
+  measured array, also in a local union, with CMSG_LEN() as its size; a
+  union declared outside the function is not looked up. A sum such as
+  sizeof(struct cmsghdr) plus sizeof(int) is not reported, because it equals
+  CMSG_LEN() where the header needs no padding.
+utils:
+  raw-size:
+    any:
+      - kind: sizeof_expression
+      - kind: parenthesized_expression
+        has:
+          matches: raw-size
+      - kind: cast_expression
+        has:
+          field: value
+          matches: raw-size
+      # n * sizeof(int)
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^[*]$'
+          - has:
+              matches: raw-size
+  # char buf[CMSG_LEN(sizeof(int))], as a local or in a local union
+  array-of-cmsg-len:
+    kind: array_declarator
+    all:
+      - has:
+          field: declarator
+          pattern: $B
+      - has:
+          field: size
+          kind: call_expression
+          has:
+            field: function
+            regex: '^CMSG_LEN$'
 rule:
-  pattern: 'cmsg.cm.cmsg_len = sizeof($$$ARGS)'
+  all:
+    - any:
+        - kind: assignment_expression
+          all:
+            - has:
+                field: operator
+                regex: '^=$'
+            - has:
+                field: left
+                kind: field_expression
+                has:
+                  field: field
+                  regex: '^cmsg_len$'
+            - has:
+                field: right
+                matches: raw-size
+        # struct cmsghdr h = { .cmsg_len = sizeof(int) };
+        - kind: initializer_pair
+          all:
+            - has:
+                field: designator
+                has:
+                  kind: field_identifier
+                  regex: '^cmsg_len$'
+            - has:
+                field: value
+                matches: raw-size
+    # sizeof(buf) is the right length for an array of CMSG_LEN() bytes.
+    - not:
+        all:
+          - has:
+              stopBy: end
+              kind: sizeof_expression
+              has:
+                stopBy: end
+                kind: identifier
+                pattern: $B
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: array-of-cmsg-len
+    - not:
+        all:
+          - has:
+              stopBy: end
+              kind: sizeof_expression
+              has:
+                stopBy: end
+                kind: field_identifier
+                pattern: $B
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: array-of-cmsg-len
 metadata:
-  rule_modified_at: '2026-10-16'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-16'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-16'
   source: 'MyGuard'
   modified_by: MyGuard
@@ -23,6 +119,3 @@ metadata:
   cwe: 'CWE-131'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/131.html'
   taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "void f(void) { cmsg.cm.cmsg_len = sizeof cmsg; }"
-    - "void f(void) { cmsg.cm.cmsg_len = sizeof(struct cmsghdr) + sizeof(int); }"

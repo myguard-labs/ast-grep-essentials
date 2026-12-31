@@ -5,8 +5,30 @@ valid:
   - "cmsg.cm.cmsg_len = CMSG_LEN(n);"
   - "cmsg.cm.cmsg_level = SOL_SOCKET;"
   - "void f(struct cmsghdr *cm) { cm->cmsg_len = CMSG_LEN(sizeof(int)); }"
+  - 'void f(struct msghdr *m) { union { struct cmsghdr h; char buf[CMSG_LEN(sizeof(int))]; } u; m->msg_control = u.buf; u.h.cmsg_len = sizeof(u.buf); }'
+  - 'void f(void) { struct cmsghdr h = { .cmsg_len = CMSG_LEN(sizeof(int)), .cmsg_level = SOL_SOCKET }; send_hdr(&h); }'
+  - 'void f(struct cmsghdr *c, int n) { c->cmsg_len = sizeof(*c) + n * sizeof(int); }'
+  - 'void f(struct cmsghdr *c) { c->cmsg_len = CMSG_LEN(sizeof(int)); }'
+  - 'void f(struct msghdr *m, char *b) { m->msg_controllen = sizeof(b); }'
+  - 'void f(struct cmsghdr *c) { char b[CMSG_LEN(sizeof(int))]; c->cmsg_len = sizeof(b); }'
+  - 'void f(struct cmsghdr *c, int n) { c->cmsg_len = CMSG_LEN(n * sizeof(int)); }'
+  - 'int f(struct cmsghdr *c) { return c->cmsg_len == sizeof(int); }'
+  - 'void f(struct cmsghdr *c) { puts("c->cmsg_len = sizeof(fd);"); /* c->cmsg_len = sizeof(fd); */ }'
+  - 'void f(struct cmsghdr *c) { c->cmsg_len = sizeof(struct cmsghdr) + sizeof(int); }'
+  - 'void f(struct cmsghdr *c) { c->cmsg_len += sizeof(int); }'
 invalid:
   - 'cmsg.cm.cmsg_len = sizeof(cmsg);'
   - "cmsg.cm.cmsg_len = sizeof(cmsg.buf);"
   - "void f(void) { cmsg.cm.cmsg_len = sizeof(cmsg.cm); }"
   - "void f(void) { cmsg.cm.cmsg_len = sizeof(ctl); }"
+  - 'void f(struct cmsghdr *c, int nfds) { c->cmsg_len = nfds * sizeof(int); }'
+  - 'void f(void) { struct cmsghdr h = { .cmsg_len = sizeof(int), .cmsg_level = SOL_SOCKET, .cmsg_type = SCM_RIGHTS }; send_hdr(&h); }'
+  - |-
+    void f(struct msghdr *m) { char buf[CMSG_LEN(sizeof(int)) + CMSG_LEN(sizeof(struct ucred))]; m->msg_control = buf; CMSG_FIRSTHDR(m)->cmsg_len = sizeof(buf); }
+  - 'void f(struct msghdr *m) { union { struct cmsghdr h; char buf[CMSG_SPACE(sizeof(int))]; } u; m->msg_control = u.buf; u.h.cmsg_len = sizeof(u.buf); }'
+  - 'void f(void) { cmsg.cm.cmsg_len = sizeof(cmsg); }'
+  - 'void f(struct cmsghdr *c, int fd) { c->cmsg_len = sizeof(fd); }'
+  - 'void f(struct cmsghdr *c) { c->cmsg_len = sizeof(struct ucred); }'
+  - 'void f(struct msghdr *m) { char b[CMSG_SPACE(sizeof(int))]; CMSG_FIRSTHDR(m)->cmsg_len = sizeof(b); }'
+  - 'void f(struct cmsghdr *c, int fd) { c->cmsg_len = (socklen_t)sizeof fd; }'
+  - 'void f(struct cmsghdr *c, int fd) { c->cmsg_len = (sizeof(fd)); }'
