@@ -2,24 +2,40 @@
 
 id: c-include-sys-poll-header
 language: c
-severity: warning
+severity: info
 message: >-
-  Including <sys/poll.h> unconditionally is non-portable; some platforms only
-  provide <poll.h>. Guard the include with a configure feature test.
+  POSIX defines <poll.h>, not <sys/poll.h>. Include <poll.h>; some systems
+  lack the sys/ header, and musl prints a warning for it.
 note: >-
-  Matches the literal system_lib_string path <sys/poll.h> in a preprocessor
-  include. It does not check whether the header exists or whether a configure
-  guard surrounds the include.
+  Matches both the <> and the quoted form. An include inside a conditional
+  that tests for the header, such as HAVE_SYS_POLL_H, HAVE_POLL_H or
+  __has_include, is skipped, its #else branch included. A test on a
+  continued line or in #elifdef is not seen.
 rule:
-  pattern: '#include <sys/poll.h>'
+  kind: preproc_include
+  has:
+    field: path
+    regex: '^[<"]sys/poll\.h[>"]$'
+  not:
+    any:
+      - inside:
+          stopBy: end
+          any:
+            - kind: preproc_ifdef
+            - kind: preproc_if
+            - kind: preproc_elif
+          regex: '(?i)^#[ \t]*(el)?if[^\n]*(have_|has_include)([^\n]*[^a-z\n])?poll[._]h\b'
+      - follows:
+          stopBy:
+            kind: preproc_call
+            regex: '^#[ \t]*endif'
+          kind: ERROR
+          regex: 'has_include([^\n]*[^a-z\n])?poll\b'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`#ifdef HAVE_SYS_POLL_H / #include <sys/poll.h> / #endif` is reported although a feature-test guard surrounds the include'
-  todo_cases:
-    - '#include "sys/poll.h"'

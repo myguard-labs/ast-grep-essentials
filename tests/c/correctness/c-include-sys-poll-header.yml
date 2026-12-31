@@ -6,6 +6,37 @@ valid:
     #ifdef HAVE_POLL_H
     #include <poll.h>
     #endif
+  - |-
+    #ifdef HAVE_SYS_POLL_H
+    #include <sys/poll.h>
+    #endif
+  - |-
+    #if defined(HAVE_POLL_H)
+    #include <poll.h>
+    #else
+    #include <sys/poll.h>
+    #endif
+  - |-
+    #if X
+    #include <poll.h>
+    #elif defined(HAVE_SYS_POLL_H)
+    #include <sys/poll.h>
+    #endif
+  - |-
+    int a;
+    #if __has_include(<sys/poll.h>)
+    #include <sys/poll.h>
+    #endif
+    int b;
+  - |-
+    int a;
+    #if __has_include(<poll.h>)
+    #include <poll.h>
+    #else
+    #include <sys/poll.h>
+    #endif
+    int b;
+  - '#include "my-sys/poll.h"'
 invalid:
   - '#include <sys/poll.h>'
   - |-
@@ -14,3 +45,35 @@ invalid:
     #include <string.h>
   - '# include <sys/poll.h>'
   - '#include <sys/poll.h> /* poll(2) */'
+  - '#include "sys/poll.h"'
+  - |-
+    #ifndef APP_POLL_H
+    #define APP_POLL_H
+    #include <sys/poll.h>
+    #endif
+  - |-
+    #ifdef __linux__
+    #include <sys/poll.h>
+    #endif
+  - |-
+    #ifdef HAVE_SYS_POLL_H
+    #define X 1
+    #endif
+    #include <sys/poll.h>
+  - |-
+    int a;
+    #if __has_include(<sys/poll.h>)
+    #define X 1
+    #endif
+    #include <sys/poll.h>
+    int b;
+  - |-
+    int a;
+    #if __has_include(<sys/event.h>)
+    #include <sys/poll.h>
+    #endif
+    int b;
+  - |-
+    #ifdef HAVE_SYS_EPOLL_H
+    #include <sys/poll.h>
+    #endif
