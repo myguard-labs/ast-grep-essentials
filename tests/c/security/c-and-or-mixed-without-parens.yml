@@ -21,6 +21,14 @@ valid:
   - 'const char *s = "a || b && c";'
   # Negative control: no logical operators at all.
   - 'int f(int a, int b) { return a + b; }'
+  - 'void f(int a, int b) { assert(a || b && "empty buffer"); }'
+  - 'void f(int a, int b) { assert(a || b && "empty " "buffer"); }'
+  - 'void f(int a, int b) { assert("empty buffer" && a || b); }'
+  - |-
+    #if defined(A) || (defined(B) && defined(C))
+    int x;
+    #endif
+  - 'void f(int a, int b, int c) { assert(a || (b && c) && "text"); }'
 invalid:
   # The upstream shape: a version test ORed with a dated AND clause.
   - 'int f(int a, int b, int c) { return a || b && c; }'
@@ -32,3 +40,14 @@ invalid:
   - 'void f(int a, int b, int c) { if (a || b && c) { g(); } }'
   # Calls as operands, the upstream spelling.
   - 'void f(void) { if (ver() < 3 || ver() < 4 && ts() >= 100) { warn(); } }'
+  - 'int f(int ver, long ts) { return ver < 3 /* old */ || ver < 4 && ts >= 100; }'
+  - 'int f(int a, int b, int c) { return a || b /* and */ && c; }'
+  - |-
+    #if defined(A) || defined(B) && defined(C)
+    int x;
+    #endif
+  - 'int f(const char *s) { return s && !strcmp(s, "a") || !s; }'
+  - 'void f(int a, int n, int m) { assert(a || n > 0 && n < m && "bad length"); }'
+  - 'void f(int ready, int forced) { assert(ready && "not ready" || forced); }'
+  - 'void f(int a, int b) { assert(a || "text" && b); }'
+  - 'void f(int a, int b, int c) { assert("text" && a && b || c); }'

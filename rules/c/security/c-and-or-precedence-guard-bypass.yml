@@ -2,24 +2,74 @@
 
 id: c-and-or-precedence-guard-bypass
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Unparenthesized && inside || may bypass the length guard before the array
-  subscript on the right.
+  Deprecated rule ID; use c-and-or-mixed-without-parens. The remaining rule
+  covers every && operand of a ||, with or without an array subscript on the
+  right.
 note: >-
-  Syntactic check only. Matches a || whose left operand is a bare && binary
-  expression and whose right operand contains a subscript expression; it does
-  not prove the index is out of bounds or resolve types or values.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-and-or-mixed-without-parens and do not emit this rule.
+utils:
+  # b && "message" on the right of || means the same with either grouping.
+  right-and:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^&&$'
+      - not:
+          all:
+            - has:
+                field: right
+                any:
+                  - kind: string_literal
+                  - kind: concatenated_string
+            - not:
+                has:
+                  field: left
+                  kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^&&$'
+  # So does "message" && a on its left.
+  left-and:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^&&$'
+      - not:
+          all:
+            - has:
+                field: left
+                any:
+                  - kind: string_literal
+                  - kind: concatenated_string
+            - not:
+                has:
+                  field: right
+                  kind: binary_expression
+                  has:
+                    field: operator
+                    regex: '^&&$'
 rule:
-  pattern: '$A && $B || $C'
+  kind: binary_expression
+  all:
+    - has:
+        field: operator
+        regex: '^[|][|]$'
+    - any:
+        - has:
+            field: right
+            matches: right-and
+        - has:
+            field: left
+            matches: left-and
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-and-or-mixed-without-parens
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_cited_keys: 'cwe'
