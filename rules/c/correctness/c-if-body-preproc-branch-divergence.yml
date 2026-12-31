@@ -4,28 +4,57 @@ id: c-if-body-preproc-branch-divergence
 language: c
 severity: warning
 message: >-
-  Unbraced if body is split by a preprocessor conditional; the controlled
-  statement differs by build configuration.
+  The body of this unbraced if or else is inside a preprocessor conditional
+  without an #else. When that code is not compiled, the next statement
+  becomes the body. Add braces around the conditional.
 note: >-
-  Matches a preprocessor ifdef/ifndef block whose immediately preceding
-  sibling ends in a closing parenthesis, as in an unbraced if condition; it
-  does not evaluate macros or build configurations and may also match other
-  directive placements after parenthesized syntax.
+  Matches #if, #ifdef or #ifndef directly after an if condition or an else,
+  where the statement should be. Skipped when the conditional has an #else,
+  when it holds no statement, such as a guarded #pragma omp line, and when
+  it ends with an else or an open if condition, because the statement after
+  #endif is then meant to be the body. Macros are not evaluated.
+utils:
+  if-without-body:
+    kind: if_statement
+    any:
+      - not:
+          has:
+            field: consequence
+            regex: '\S'
+      - has:
+          field: alternative
+          has:
+            matches: if-without-body
 rule:
-  all:
+  any:
     - kind: preproc_ifdef
+    - kind: preproc_if
+  regex: '\n[ \t]*[^#\s][^\n]*[;}]'
+  all:
     - follows:
-        regex: '\)$'
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - matches: if-without-body
+          - kind: ERROR
+            regex: '^else$'
+    - not:
+        any:
+          - has:
+              stopBy:
+                not:
+                  kind: preproc_elif
+              kind: preproc_else
+          - regex: '(\belse|\))\s*(/\*[^*]*\*/\s*|//[^\n]*\s*)?#[ \t]*endif[^\n]*$'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "void f(int c, int a) { if (c) a = 1; else\n#ifdef X\na = 2;\n#endif\n}"
   cwe: 'CWE-483'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/483.html'
   taxonomy_source_ids: 'CWE-483'

@@ -1,53 +1,5 @@
 id: c-if-body-preproc-branch-divergence
 snapshots:
-  "if (md == NULL)\n#ifndef FIPS\n    md = EVP_sha1();\n#else\n    return 0;\n#endif\n":
-    labels:
-    - source: |-
-        #ifndef FIPS
-            md = EVP_sha1();
-        #else
-            return 0;
-        #endif
-      style: primary
-      start: 16
-      end: 76
-    - source: if (md == NULL)
-      style: secondary
-      start: 0
-      end: 15
-  "int f(const EVP_MD *md) {\n    if (md == NULL)\n#ifdef FIPS\n        return 0;\n#else\n        md = EVP_sha1();\n#endif\n    return md != NULL;\n}":
-    labels:
-    - source: |-
-        #ifdef FIPS
-                return 0;
-        #else
-                md = EVP_sha1();
-        #endif
-      style: primary
-      start: 46
-      end: 113
-    - source: if (md == NULL)
-      style: secondary
-      start: 30
-      end: 45
-  "int f(int a, int b) {\n    if (a)\n        b = 1;\n    else if (b)\n#ifndef NDEBUG\n        b = 2;\n#else\n        b = 3;\n#endif\n    return b;\n}":
-    labels:
-    - source: |-
-        #ifndef NDEBUG
-                b = 2;
-        #else
-                b = 3;
-        #endif
-      style: primary
-      start: 64
-      end: 121
-    - source: |-
-        if (a)
-                b = 1;
-            else if (b)
-      style: secondary
-      start: 26
-      end: 63
   "int f(int rc) {\n    if (rc != 0)\n#ifdef DEBUG\n        log_error(rc);\n#endif\n    return rc;\n}":
     labels:
     - source: |-
@@ -61,3 +13,82 @@ snapshots:
       style: secondary
       start: 20
       end: 32
+  "void f(int a, int b) {\n    if (a) g(a);\n    else if (b) /* debug */\n#ifndef NDEBUG\n        g(b);\n#endif\n    h(b);\n}":
+    labels:
+    - source: |-
+        #ifndef NDEBUG
+                g(b);
+        #endif
+      style: primary
+      start: 68
+      end: 103
+    - source: if (b) /* debug */
+      style: secondary
+      start: 49
+      end: 67
+    - source: if (b) /* debug */
+      style: secondary
+      start: 49
+      end: 67
+    - source: |-
+        if (a) g(a);
+            else if (b) /* debug */
+      style: secondary
+      start: 27
+      end: 67
+  "void f(int c) {\n    if (c)\n#if X > 1\n        g(c);\n#elif X\n        h(c);\n#endif\n    k(c);\n}":
+    labels:
+    - source: |-
+        #if X > 1
+                g(c);
+        #elif X
+                h(c);
+        #endif
+      style: primary
+      start: 27
+      end: 79
+    - source: if (c)
+      style: secondary
+      start: 20
+      end: 26
+  "void f(int c) {\n    if (c) /* only in debug builds */\n#ifdef X\n        g(c);\n#endif\n    h(c);\n}":
+    labels:
+    - source: |-
+        #ifdef X
+                g(c);
+        #endif
+      style: primary
+      start: 54
+      end: 83
+    - source: if (c) /* only in debug builds */
+      style: secondary
+      start: 20
+      end: 53
+  "void f(int c, int a) {\n    if (c) a = 1;\n    else\n#ifdef X\n        a = 2;\n#endif\n    g(a);\n}":
+    labels:
+    - source: |-
+        #ifdef X
+                a = 2;
+        #endif
+      style: primary
+      start: 50
+      end: 80
+    - source: else
+      style: secondary
+      start: 45
+      end: 49
+  "void f(int c, int d) {\n    if (c)\n#ifdef X\n    {\n        if (d) g(c);\n    }\n#endif\n    h(c);\n}":
+    labels:
+    - source: |-
+        #ifdef X
+            {
+                if (d) g(c);
+            }
+        #endif
+      style: primary
+      start: 34
+      end: 82
+    - source: if (c)
+      style: secondary
+      start: 27
+      end: 33

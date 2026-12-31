@@ -39,7 +39,6 @@ valid:
     #endif
         return md != NULL;
     }
-invalid:
   - |
     if (md == NULL)
     #ifndef FIPS
@@ -58,14 +57,6 @@ invalid:
         return md != NULL;
     }
   - |-
-    int f(int rc) {
-        if (rc != 0)
-    #ifdef DEBUG
-            log_error(rc);
-    #endif
-        return rc;
-    }
-  - |-
     int f(int a, int b) {
         if (a)
             b = 1;
@@ -76,4 +67,137 @@ invalid:
             b = 3;
     #endif
         return b;
+    }
+  - |-
+    /* if (a)
+    #ifdef X
+     b();
+    #endif */
+    int n;
+  - |-
+    void f(int a) {
+        if (a) LOG(a)
+    #ifdef X
+        c();
+    #endif
+    }
+  - |-
+    PNG_EXPORT(1, int, f, (void))
+    #ifdef X
+    int g(void);
+    #endif
+  - |-
+    // see (a)
+    #ifdef X
+    int g(void);
+    #endif
+  - |-
+    void f(int a) {
+        if (a) b();
+    #ifdef X
+        c();
+    #endif
+    }
+  - |-
+    void f(int c) {
+        if (c)
+    #if X == 1
+            g(c);
+    #elif X == 2
+            h(c);
+    #else
+            k(c);
+    #endif
+    }
+  - |-
+    void f(int c, int d) {
+        if (c) g(c);
+        else
+    #ifdef X
+        if (d) h(d);
+        else
+    #endif
+        k(c);
+    }
+  - |-
+    void f(int c, int d) {
+        if (c) g(c);
+        else
+    #ifdef X
+        if (d) h(d);
+        else /* fall back */
+    #endif
+        k(c);
+    }
+  - |-
+    void f(int c, int d) {
+        if (c)
+    #ifdef X
+            if (d)
+    #endif
+                g(c);
+    }
+  - |-
+    void f(double *v, int n, int big) {
+        if (big)
+    #ifdef _OPENMP
+    #pragma omp parallel for
+    #endif
+            for (int i = 0; i < n; i++)
+                v[i] *= 2.0;
+    }
+invalid:
+  - |-
+    int f(int rc) {
+        if (rc != 0)
+    #ifdef DEBUG
+            log_error(rc);
+    #endif
+        return rc;
+    }
+  - |-
+    void f(int c, int a) {
+        if (c) a = 1;
+        else
+    #ifdef X
+            a = 2;
+    #endif
+        g(a);
+    }
+  - |-
+    void f(int c) {
+        if (c)
+    #if X > 1
+            g(c);
+    #elif X
+            h(c);
+    #endif
+        k(c);
+    }
+  - |-
+    void f(int c) {
+        if (c) /* only in debug builds */
+    #ifdef X
+            g(c);
+    #endif
+        h(c);
+    }
+  - |-
+    void f(int a, int b) {
+        if (a) g(a);
+        else if (b) /* debug */
+    #ifndef NDEBUG
+            g(b);
+    #endif
+        h(b);
+    }
+  - |-
+    void f(int c, int d) {
+        if (c)
+    #ifdef X
+        {
+            if (d) g(c);
+        }
+    #endif
+        h(c);
     }
