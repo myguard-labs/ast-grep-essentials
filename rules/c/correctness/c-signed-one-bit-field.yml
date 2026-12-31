@@ -4,33 +4,38 @@ id: c-signed-one-bit-field
 language: c
 severity: warning
 message: >-
-  Named bit-field with signed type int and width 1 can only hold 0 and -1;
-  comparisons to 1 are always false.
+  This bit-field is signed and one bit wide, so it holds only 0 and -1. A
+  test such as x == 1 is never true. Declare it unsigned.
 note: >-
-  Matches the literal syntax of a named int bit-field of width 1 inside a
-  struct or union declaration. It does not resolve typedefs, type aliases, or
-  macros, and does not check how the field is used.
+  Matches a named bit-field of width 1 with the type int, signed or signed
+  int. For plain int the compiler decides about the sign; GCC and Clang make
+  it signed unless -funsigned-bitfields is given. Unnamed padding alone is
+  not reported. Typedefs, macros and the use of the field are not checked.
 rule:
   kind: field_declaration
   all:
     - has:
         kind: field_identifier
         field: declarator
+        regex: '.'
     - has:
         kind: bitfield_clause
         pattern: ': 1'
     - has:
-        pattern: int
-        kind: primitive_type
+        field: type
+        any:
+          - kind: primitive_type
+            regex: '^int$'
+          - kind: sized_type_specifier
+            regex: '^(signed|signed\s+int|int\s+signed)$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`struct s { int : 1; };` (unnamed int padding bit-field) is reported although the rule targets named fields only'
   cwe: 'CWE-190'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
   taxonomy_source_ids: 'CWE-190'
