@@ -3,23 +3,26 @@
 id: c-utctime-year-pivot-70
 language: c
 severity: warning
-message: |-
-  A value below 70 is adjusted by 100. If this is a two-digit UTCTime year,
-  the pivot should be 50; review the year window.
-note: |-
-  Matches an if statement that compares an expression with the literal 70
-  using < and adds 100 to that same expression, either as a bare statement or
-  as the only statement in braces. It does not require a digit-pair parse and
-  does not resolve data origin, ASN.1 usage, or whether the value is a UTCTime
-  field; the pivot may be valid in other contexts.
+message: >-
+  If this is a two-digit year, values below 70 are taken as 20xx. X.509
+  UTCTime puts the limit at 50, and POSIX strptime() %y at 69. Check which
+  rule the data follows.
+note: >-
+  Matches if (y < 70) y += 100, with or without braces, but not with a
+  comment inside the braces. For a UTCTime in a certificate, RFC 5280 reads
+  50 to 99 as 1950 to 1999, so with 70 a date from 1950 to 1969 lands a
+  hundred years late. In mail dates RFC 5322 also uses 50. A limit of 70 is
+  fine for data that has no date before 1970, such as file and log times.
+  The check does not look whether the value is a year or where it comes
+  from.
 rule:
   any:
     - pattern: 'if ($I < 70) $I += 100;'
     - pattern: 'if ($I < 70) { $I += 100; }'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
