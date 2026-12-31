@@ -4,20 +4,31 @@ id: c-postfix-increment-assignment-target
 language: c
 severity: warning
 message: >-
-  The left side of this assignment is a postfix increment or decrement, not a
-  dereference. Did you mean to write through the pointer, as in *q++ = value?
+  The left side is a postfix ++ or --, which C cannot assign to. Did you
+  mean to write through the pointer, as in *q++ = value? In a condition, ==
+  may be meant.
 note: >-
-  Syntactic text match only. It flags a block that contains a statement
-  starting with a plain identifier followed by ++ or -- and a single equals
-  sign. It does not check types, macros, or intent, and it ignores member or
-  subscript operands.
+  Matches x++ = value and x-- = value, also for a member, an array element
+  or a name in parentheses. The forms (x++) = value and x++ += value are not
+  matched. A C++ class can define a ++ that gives something to assign to; in
+  a header for such a class the code can be right.
 rule:
-  kind: compound_statement
-  regex: '(^|[;{}]\s*)[A-Za-z_]\w*\s*(\+\+|--)\s*=([^=]|$)'
+  kind: update_expression
+  regex: '(\+\+|--)$'
+  any:
+    - precedes: &eq
+        regex: '^=([^=]|$)'
+    # The parser also puts x++ last in an error node, with the = behind it.
+    - inside:
+        kind: ERROR
+        precedes: *eq
+      nthChild:
+        position: 1
+        reverse: true
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
