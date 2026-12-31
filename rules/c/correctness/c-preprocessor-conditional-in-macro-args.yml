@@ -4,28 +4,35 @@ id: c-preprocessor-conditional-in-macro-args
 language: c
 severity: warning
 message: >-
-  Preprocessor conditional directive inside call or macro arguments is
-  undefined behavior when the callee is a function-like macro (C11 6.10.3p11),
-  and hard to read otherwise; split into separate calls.
+  A preprocessor directive stands inside the arguments of a call. If the
+  called name is a function-like macro, the C standard leaves the result
+  undefined (C11 6.10.3p11). Put the directive around the whole call
+  instead.
 note: >-
-  Textual heuristic over a function body: an open parenthesis preceded by a
-  word character, then text with no semicolon or brace and with every nested
-  parenthesis group closed (up to two levels of nesting; a parenthesis or
-  quote inside a string literal, character literal or comment does not
-  count), then a conditional
-  directive line. The directive must therefore sit inside a parenthesis list
-  that is still open, so `if (x)` followed by `#ifdef` is not reported. Does
-  not confirm the callee is a macro.
+  Text match on a function body: a name, an open parenthesis, then text
+  without a semicolon or brace in which every inner parenthesis is closed
+  (up to two levels deep; parentheses and quotes in strings, character
+  constants and comments do not count), then a line with #if, #ifdef,
+  #ifndef, #else or #elif. A directive in the condition of an if, while,
+  for or switch, in a return, or in the operands of asm, outside any call,
+  is allowed and not reported. Whether the called name is a macro is not
+  checked; for a function the code is valid. Not told apart from calls:
+  _Generic, sizeof, asm goto, asm inline, __asm and __volatile. A
+  directive line inside a comment between the arguments is reported too.
 rule:
   kind: function_definition
-  regex: '\w[ \t]*\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/|\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/|\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)*\))*\))*\n[ \t]*#[ \t]*(if|ifdef|ifndef|else|elif)\b'
+  # The word before the parenthesis is none of: if, for, while, switch, return,
+  # asm, __asm__, volatile, __volatile__.
+  has:
+    field: body
+    regex: '\b(?:[^\W_afirsvw]\w*|_(?:[^\W_]\w*|_(?:[^\Wav]\w*|a(?:[^\Ws]\w*|s(?:[^\Wm]\w*|m(?:[^\W_]\w*|_(?:[^\W_]\w*|_(?:[^\W]\w*))?)?)?)?|v(?:[^\Wo]\w*|o(?:[^\Wl]\w*|l(?:[^\Wa]\w*|a(?:[^\Wt]\w*|t(?:[^\Wi]\w*|i(?:[^\Wl]\w*|l(?:[^\We]\w*|e(?:[^\W_]\w*|_(?:[^\W_]\w*|_(?:[^\W]\w*))?)?)?)?)?)?)?)?)?)?)?|a(?:[^\Ws]\w*|s(?:[^\Wm]\w*|m(?:[^\W]\w*))?)?|f(?:[^\Wo]\w*|o(?:[^\Wr]\w*|r(?:[^\W]\w*))?)?|i(?:[^\Wf]\w*|f(?:[^\W]\w*))?|r(?:[^\We]\w*|e(?:[^\Wt]\w*|t(?:[^\Wu]\w*|u(?:[^\Wr]\w*|r(?:[^\Wn]\w*|n(?:[^\W]\w*))?)?)?)?)?|s(?:[^\Ww]\w*|w(?:[^\Wi]\w*|i(?:[^\Wt]\w*|t(?:[^\Wc]\w*|c(?:[^\Wh]\w*|h(?:[^\W]\w*))?)?)?)?)?|v(?:[^\Wo]\w*|o(?:[^\Wl]\w*|l(?:[^\Wa]\w*|a(?:[^\Wt]\w*|t(?:[^\Wi]\w*|i(?:[^\Wl]\w*|l(?:[^\We]\w*|e(?:[^\W]\w*))?)?)?)?)?)?)?|w(?:[^\Wh]\w*|h(?:[^\Wi]\w*|i(?:[^\Wl]\w*|l(?:[^\We]\w*|e(?:[^\W]\w*))?)?)?)?)[ \t]*\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/|\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/|\((?:[^;{}()"'']|"(?:[^"\\\n]|\\.)*"|''(?:[^''\\\n]|\\.)*''|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)*\))*\))*\n[ \t]*#[ \t]*(if|ifdef|ifndef|else|elif)\b'
 metadata:
   known_false_positives: '`/* see f(x */` or `// see f(x` on the line right before a conditional directive is reported (the opening `word(` anchor is not checked against comments)'
   todo_cases:
     - "void f(void) { f(g(h(i(a))),\n#ifdef X\n 1\n#endif\n); }"
-  rule_modified_at: '2026-11-18'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard

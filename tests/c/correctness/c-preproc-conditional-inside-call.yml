@@ -1,35 +1,6 @@
 id: c-preproc-conditional-inside-call
 valid:
   - |-
-    #ifdef FOO
-    int f(int a, int b) { return g(a, b); }
-    #endif
-  - |-
-    int f(unsigned a)
-    {
-        unsigned r = a;
-    #ifdef FOO
-        r += 1;
-    #endif
-        return (int) r;
-    }
-  - |-
-    int g(int);
-    int h(int);
-    #if defined(FOO)
-    int f(int a) { return g(a); }
-    #else
-    int f(int a) { return h(a); }
-    #endif
-  - |-
-    #define CALL(a, b) ((a) + (b))
-    #ifdef FOO
-    #define EXTRA 1
-    #else
-    #define EXTRA 0
-    #endif
-    int f(int a) { return CALL(a, EXTRA); }
-  - |
     void f(void) {
     #ifdef FOO
      REGISTER_LONG_CONSTANT("X", 1, CONST_CS);
@@ -37,7 +8,7 @@ valid:
      REGISTER_LONG_CONSTANT("X", 0, CONST_CS);
     #endif
     }
-  - |
+  - |-
     #define SUM(a, b) ((a) + (b))
     int g(int x) {
         int r = SUM(x, 1);
@@ -46,7 +17,7 @@ valid:
     #endif
         return r;
     }
-  - |
+  - |-
     #define SUM(a, b) ((a) + (b))
     int g(int x) {
     #ifdef FOO
@@ -57,7 +28,7 @@ valid:
         return SUM(x,
                    v);
     }
-  - |
+  - |-
     int unbraced_if(int x) {
         if (x)
     #ifdef FOO
@@ -65,7 +36,7 @@ valid:
     #endif
         return x;
     }
-  - |
+  - |-
     int unbraced_while(int x) {
         while (x > 0)
     #if defined(FOO)
@@ -75,7 +46,7 @@ valid:
     #endif
         return x;
     }
-  - |
+  - |-
     int double_paren_if(int x) {
         if ((x))
     #if defined(FOO)
@@ -83,7 +54,7 @@ valid:
     #endif
         return x;
     }
-  - |
+  - |-
     int paren_char_if(int c) {
         if (c == '(')
     #ifdef FOO
@@ -91,50 +62,96 @@ valid:
     #endif
         return c;
     }
-invalid:
-  - |-
-    int f(int a, int b) { return g(a,
+  - |
     #ifdef FOO
-     b
+    int f(int a, int b) { return g(a, b); }
     #endif
-     ); }
-  - |-
-    #define CALL(a, b) ((a) + (b))
-    int f(int a)
+  - |
+    int f(unsigned a)
     {
-        return CALL(a,
-    #ifndef FOO
-            1
-    #else
-            2
-    #endif
-        );
-    }
-  - |-
-    #define CALL(a, b) ((a) + (b))
-    int f(int a)
-    {
-        return CALL(a,
-    # if defined(FOO)
-            1
-    # else
-            2
-    # endif
-        );
-    }
-  - |-
-    #define CALL(a, b) ((a) + (b))
-    int f(int a, int b)
-    {
-        return CALL(
+        unsigned r = a;
     #ifdef FOO
-            a,
-    #else
-            0,
+        r += 1;
     #endif
-            b);
+        return (int) r;
     }
   - |
+    int g(int);
+    int h(int);
+    #if defined(FOO)
+    int f(int a) { return g(a); }
+    #else
+    int f(int a) { return h(a); }
+    #endif
+  - |
+    #define CALL(a, b) ((a) + (b))
+    #ifdef FOO
+    #define EXTRA 1
+    #else
+    #define EXTRA 0
+    #endif
+    int f(int a) { return CALL(a, EXTRA); }
+  - |-
+    int f(int a) {
+      if (a == 1
+    #ifdef FOO
+          || a == 2
+    #endif
+      ) { return 1; }
+      return 0;
+    }
+  - |-
+    int f(int a) {
+      while (a > 1
+    #ifdef FOO
+          && a != 9
+    #endif
+      ) { a--; }
+      return a;
+    }
+  - |-
+    int f(int a) {
+      switch (a
+    #ifdef FOO
+          + 1
+    #endif
+      ) { default: return 1; }
+    }
+  - |-
+    int f(int a) {
+      return (a == 1
+    #ifdef FOO
+          || a == 2
+    #endif
+      );
+    }
+  - |-
+    int f(int a,
+    #ifdef FOO
+      int b
+    #else
+      long b
+    #endif
+    ) { return a; }
+  - |-
+    int f(int a) {
+      __asm__ volatile ("nop"
+    #ifdef FOO
+        : "=r"(a)
+    #endif
+      );
+      return a;
+    }
+  - |-
+    int f(int a) {
+      notify(a); /* was:
+    #ifdef FOO
+      */
+      notify("#ifdef");
+      return a;
+    }
+invalid:
+  - |-
     void f(void) { REGISTER_LONG_CONSTANT("X",
     #ifdef FOO
      1
@@ -142,7 +159,7 @@ invalid:
      0
     #endif
     , CONST_CS); }
-  - |
+  - |-
     #define SUM(a, b) ((a) + (b))
     int g(int x) {
         return SUM(x,
@@ -153,7 +170,7 @@ invalid:
     #endif
                    );
     }
-  - |
+  - |-
     #define SUM(a, b) ((a) + (b))
     int g(int x) {
         return SUM(x,
@@ -166,7 +183,7 @@ invalid:
       #  endif
                    );
     }
-  - |
+  - |-
     int add(int a, int b) { return a + b; }
     int neg(int a) { return -a; }
     int nested_arg(int x) {
@@ -178,7 +195,7 @@ invalid:
     #endif
                    );
     }
-  - |
+  - |-
     int add(int a, int b) { return a + b; }
     int else_branch(int x) {
     #ifdef BIG
@@ -188,7 +205,7 @@ invalid:
     #endif
                    2);
     }
-  - |
+  - |-
     int add(int a, int b) { return a + b; }
     int elif_branch(int x) {
     #ifdef BIG
@@ -200,7 +217,7 @@ invalid:
     #endif
                    2);
     }
-  - |
+  - |-
     int add(int a, int b) { return a + b; }
     int clean(int x) {
         if (x)
@@ -218,7 +235,7 @@ invalid:
     #endif
                    );
     }
-  - |
+  - |-
     #include <stdio.h>
     #define LOG(...) printf(__VA_ARGS__)
     void paren_in_string(int x) {
@@ -228,7 +245,7 @@ invalid:
     #endif
             );
     }
-  - |
+  - |-
     #include <stdio.h>
     #define LOG(...) printf(__VA_ARGS__)
     void paren_in_comment(int x) {
@@ -237,4 +254,74 @@ invalid:
             , 1
     #endif
             );
+    }
+  - |
+    int f(int a, int b) { return g(a,
+    #ifdef FOO
+     b
+    #endif
+     ); }
+  - |
+    #define CALL(a, b) ((a) + (b))
+    int f(int a)
+    {
+        return CALL(a,
+    #ifndef FOO
+            1
+    #else
+            2
+    #endif
+        );
+    }
+  - |
+    #define CALL(a, b) ((a) + (b))
+    int f(int a)
+    {
+        return CALL(a,
+    # if defined(FOO)
+            1
+    # else
+            2
+    # endif
+        );
+    }
+  - |
+    #define CALL(a, b) ((a) + (b))
+    int f(int a, int b)
+    {
+        return CALL(
+    #ifdef FOO
+            a,
+    #else
+            0,
+    #endif
+            b);
+    }
+  - |-
+    int f(int a) {
+      if (CHECK(a,
+    #ifdef FOO
+          1
+    #else
+          2
+    #endif
+      )) { return 1; }
+      return 0;
+    }
+  - |-
+    int f(int a) {
+      if (a && notify(a
+    #ifdef FOO
+          , 2
+    #endif
+      )) { return 1; }
+      return 0;
+    }
+  - |-
+    int f(int a) {
+      return iff(a
+    #ifdef FOO
+          , 2
+    #endif
+      );
     }
