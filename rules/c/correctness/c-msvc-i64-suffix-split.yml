@@ -4,18 +4,32 @@ id: c-msvc-i64-suffix-split
 language: c
 severity: error
 message: >-
-  Integer literal suffix appears split by whitespace (for example 1U I64);
-  write it as one token such as UI64.
+  A space splits this integer literal from its I64 suffix, which does not
+  compile. Write it as one token without an L, such as 1UI64.
 note: >-
-  Textual match on a digit/suffix followed by whitespace and an I64-style
-  suffix within the file; it does not check macros or preprocessing.
+  Matches a number directly followed by the separate word i64 or I64 where
+  the parser finds a syntax error, or in a macro body before its first
+  string or comment, except right behind a slash. The text of an #error or
+  #pragma line is read like a macro body.
 rule:
-  kind: translation_unit
-  regex: '[0-9][uUlL]*\s+[iI]64\b'
+  any:
+    # The parser puts the suffix, or the number before it, into an error node.
+    - kind: ERROR
+      all:
+        - any:
+            - regex: '^[iI]64$'
+            - regex: '^-?[0-9][0-9a-fA-FxX]*[uUlL]*$'
+              precedes:
+                regex: '^[iI]64\b'
+        - inside:
+            regex: '\b[0-9][0-9a-fA-FxX]*[uUlL]*\s+[iI]64\b'
+    # The body of a macro is plain text. Look only before the first string or comment.
+    - kind: preproc_arg
+      regex: '^([^"/]|/[^/*])*\b[0-9][0-9a-fA-FxX]*[uUlL]*\s+[iI]64\b'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
