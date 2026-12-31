@@ -2,36 +2,43 @@
 
 id: c-macro-multi-statement-no-do-while
 language: c
-severity: warning
+severity: info
 message: >-
-  This macro body contains a statement-terminating semicolon and is not
-  wrapped in do { ... } while (0), so it may expand to multiple statements.
-note: |-
-  Single-file syntactic match on object-like and function-like macro definitions
-  whose text contains a semicolon, has no do { wrapper, and has a body that does
-  not start with a statement expression. It does not verify macro usage or
-  expansion context, or whether the semicolons are inside nested braces,
-  comments or strings.
+  This macro expands to more than one statement, to a bare { } block or to
+  an if with a block. Without braces around the call, an if or a loop covers
+  only the first statement, and a block followed by a semicolon breaks an
+  else. Wrap the body in do { ... } while (0).
+note: >-
+  A check of the raw macro text. Matches a macro with something after a
+  semicolon, which includes a closing brace. Skipped are bodies with a do
+  block or a statement expression, bodies that start with a loop, a case or
+  a declaration keyword, and semicolons that occur only in strings,
+  character constants or comments. A list of declarations meant for file
+  scope is still reported when it starts with a type name. So are a macro
+  that is only ever used inside braces, a statement expression inside extra
+  parentheses, and a list in braces whose strings hold a semicolon.
 rule:
   any:
     - kind: preproc_def
     - kind: preproc_function_def
-  regex: ';'
-  not:
-    any:
-      - regex: 'do[\s\\]*\{'
-      - regex: '^#\s*define\s+\w+(\([^)]*\))?[\s\\]*(__extension__[\s\\]*)?\([\s\\]*\{'
+  all:
+    # Something other than white space or another semicolon follows a semicolon.
+    - regex: ';[\s\\]*([^\s\\;]|\n[^;]*\S)'
+    - not:
+        any:
+          - regex: 'do[\s\\]*\{'
+          - regex: '^#\s*define\s+\w+(\([^)]*\))?[\s\\]*(__extension__[\s\\]*)?\([\s\\]*\{'
+          - regex: '^#\s*define\s+\w+(\([^)]*\))?[\s\\]*(for|while|switch|case|default|static|extern|typedef|template|class|struct|enum|union|namespace|using|inline|public|private|protected)\b'
+          # At most one semicolon outside strings, character constants and comments, and it comes last.
+          - regex: '^([^;"''/{]|"(\\.|[^"\\])*"|''(\\.|[^''\\])+''|/[^*/;"''{]|/\*([^*]|\*+[^*/])*(\*+/|$)|//.*)*(;([\s\\]|/\*([^*]|\*+[^*/])*(\*+/|$)|//.*)*)?$'
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: >-
-    `#define LIT "a;b"` is reported although the semicolon is inside a string
-    literal
   cwe: 'CWE-483'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/483.html'
   taxonomy_source_ids: 'CWE-483'
