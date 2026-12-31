@@ -2,20 +2,32 @@
 
 id: c-macro-cast-operand-precedence
 language: c
-severity: warning
+severity: info
 message: >-
-  Cast applies to a member access compared with == in a ternary without
-  parenthesizing the cast operand.
+  The cast here applies only to the member, not to the result of the ?:
+  expression. Put parentheses around the conditional if the result should be
+  cast. Keep the cast if it is meant for the comparison.
 note: >-
-  Text-based match on the macro body, which the C grammar keeps as raw text.
-  It does not resolve types or macro usage.
+  A check of the raw macro text. Matches a cast to a named type directly
+  before a parameter member that is compared with == or != in front of a ?.
+  A cast to a number type that is meant for the comparison is reported too,
+  unless it is int, long, unsigned or a similar built-in type; one such cast
+  in front of a compared member makes the rule skip the whole macro. So are
+  a comparison in parentheses of its own and a call through a parenthesized
+  name, such as (lookup) (key)->kind. Pointer casts such as (void *), longer
+  member chains and a parameter without parentheses are not covered.
 rule:
-  kind: preproc_function_def
-  regex: '\(\s*\w+\s*\)\s*\(\s*\w+\s*\)\s*->\s*\w+\s*==[^?]*\?'
+  kind: preproc_arg
+  inside:
+    kind: preproc_function_def
+  all:
+    - regex: '\(\s*\w+\s*\)[\s\\]*\(\s*\w+\s*\)\s*(->|\.)\s*\w+[\s\\]*[=!]=[^?:;,{}]*\?'
+    - not:
+        regex: '\(\s*(int|long|short|char|unsigned|signed|bool|float|double)\s*\)[\s\\]*\(\s*\w+\s*\)\s*(->|\.)\s*\w+[\s\\]*[=!]=[^?:;,{}]*\?'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
