@@ -4,27 +4,226 @@ id: c-pow2-bittrick-missing-zero-guard
 language: c
 severity: warning
 message: >-
-  This power-of-two test x == (x & -x) has no guard excluding zero, so zero
-  passes.
+  x == (x & -x) is also true for 0, and 0 is no power of two. Test for it as
+  well: x != 0 && x == (x & -x).
 note: >-
-  Purely syntactic match on the literal expression x == (x & -x) with no
-  enclosing zero guard checked; it does not verify that zero is invalid for
-  the caller or resolve types, values, or reachability.
+  Matches x == (x & -x) in either order. Skipped when the same && or ||
+  also rules out 0, as x > 1 does but x < 64 does not, in the first branch
+  of an if on x, in a while or for loop on x, and after an earlier if that
+  leaves the function or loop for 0. When x changes between the guard and
+  the test it is reported. An else after if (x == 0) is not looked at.
+  Whether 0 can reach this place is not checked. A lower bound below zero,
+  as in -1 < n, also counts as a guard, and a new value through &n is not
+  seen.
+utils:
+  and:
+    any:
+      - kind: parenthesized_expression
+      - pattern: $_ && $_
+  or:
+    any:
+      - kind: parenthesized_expression
+      - pattern: $_ || $_
+  # false for 0
+  nonzero:
+    any:
+      - pattern: $X
+        inside:
+          any:
+            - kind: binary_expression
+              pattern: $_ && $_
+            - kind: argument_list
+            - kind: parenthesized_expression
+              inside:
+                any:
+                  - kind: if_statement
+                  - kind: while_statement
+      - pattern: $X
+        inside:
+          field: condition
+          any:
+            - kind: conditional_expression
+            - kind: for_statement
+      - pattern: $X != $_
+        has:
+          field: right
+          regex: &nil '^0[uUlL]*$'
+      - pattern: $_ != $X
+        has:
+          field: left
+          regex: *nil
+      - pattern: $X > $_
+        not: &negative
+          has:
+            field: right
+            regex: '^-'
+      - pattern: $_ < $X
+      - pattern: $X >= $_
+        not:
+          has:
+            field: right
+            regex: *nil
+      - pattern: $_ <= $X
+        not:
+          has:
+            field: left
+            regex: *nil
+  # true for 0
+  zero:
+    any:
+      - pattern: '!$X'
+      - pattern: $X == $_
+        has:
+          field: right
+          regex: *nil
+      - pattern: $_ == $X
+        has:
+          field: left
+          regex: *nil
+      - pattern: $X <= $_
+        not: *negative
+      - pattern: $X < $_
+        not:
+          has:
+            field: right
+            regex: '^(0[uUlL]*$|-)'
+  # in the part of an if or loop that only runs when x is not 0
+  guarded:
+    any:
+      - inside:
+          stopBy: end
+          field: consequence
+          any:
+            - kind: if_statement
+            - kind: conditional_expression
+          has: &guard
+            field: condition
+            any:
+              - matches: nonzero
+              - matches: and
+                has:
+                  stopBy: &and
+                    not:
+                      matches: and
+                  matches: nonzero
+      - inside:
+          stopBy: end
+          field: body
+          any:
+            - kind: while_statement
+            - kind: for_statement
+          has: *guard
+  writes:
+    any:
+      - matches: write
+      - has:
+          stopBy: end
+          matches: write
+  write:
+    any:
+      - kind: assignment_expression
+        has:
+          field: left
+          pattern: $X
+      - kind: update_expression
+        has:
+          field: argument
+          pattern: $X
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: continue_statement
+      - kind: break_statement
+      - regex: '^\w*(exit|abort|die|fatal|panic)\w*\s*\('
 rule:
-  pattern: '$X == ($X & -$X)'
+  any:
+    - pattern: '$X == ($X & -$X)'
+    - pattern: '($X & -$X) == $X'
   not:
-    inside:
-      pattern: '$Y != 0 && $$$REST'
-      stopBy: end
+    any:
+      # x != 0 && x == (x & -x)
+      - inside:
+          stopBy: &chain
+            not:
+              any:
+                - kind: parenthesized_expression
+                - kind: binary_expression
+                # n != 0 && !(n == (n & -n))
+                - kind: unary_expression
+          kind: binary_expression
+          pattern: $_ && $_
+          has:
+            stopBy: *and
+            matches: nonzero
+      # !x || x == (x & -x)
+      - inside:
+          stopBy: *chain
+          kind: binary_expression
+          pattern: $_ || $_
+          has:
+            stopBy: &or
+              not:
+                matches: or
+            matches: zero
+      # if (x) { ... }    for (; x; ) { ... }, unless x changes in between
+      - all:
+          - matches: guarded
+          - not:
+              inside:
+                stopBy: end
+                matches: guarded
+                follows:
+                  stopBy: end
+                  matches: writes
+                # n >>= 1 in the head of the for runs before the next test of n
+                not:
+                  inside:
+                    kind: for_statement
+      # if (x == 0) return 0;    assert(x > 0);
+      - inside:
+          stopBy:
+            kind: function_definition
+          follows:
+            stopBy: end
+            not:
+              precedes:
+                stopBy: end
+                matches: writes
+            any:
+              - kind: if_statement
+                all:
+                  - has:
+                      field: condition
+                      has:
+                        stopBy: *or
+                        matches: zero
+                  - has:
+                      field: consequence
+                      any:
+                        - matches: leaves
+                        - has:
+                            matches: leaves
+              - kind: expression_statement
+                has:
+                  kind: call_expression
+                  all:
+                    - has:
+                        field: function
+                        regex: '(?i)assert'
+                    - has:
+                        field: arguments
+                        has:
+                          stopBy: *and
+                          matches: nonzero
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'int f(unsigned n) { return n > 1 && n == (n & -n); } and int f(unsigned n) { return n && n == (n & -n); } are reported although the left operand already excludes zero; only a != 0 left operand counts as a guard; int f(unsigned n) { return n == (n & -n) && n != 0; } is reported: a != 0 guard after the test does not count'
   cwe: 'CWE-754'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/754.html'
   taxonomy_source_ids: 'CWE-754'
