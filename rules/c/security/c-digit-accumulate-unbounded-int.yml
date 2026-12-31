@@ -2,31 +2,364 @@
 
 id: c-digit-accumulate-unbounded-int
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Digit accumulation v = v * 10 + digit - '0' in an unguarded while body;
-  signed overflow is not checked inside the loop.
+  Deprecated rule ID; use c-digit-accumulate-unchecked-overflow. It reports
+  decimal numbers that are built digit by digit without a limit.
 note: >-
-  Syntactic only; matches a while loop whose body is a single unbraced
-  accumulate assignment. It does not check types, signedness, or bounds
-  enforced elsewhere.
-rule:
-  kind: while_statement
-  has:
-    field: body
-    kind: expression_statement
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-digit-accumulate-unchecked-overflow and do not emit
+  this rule.
+utils:
+  any-loop:
+    any:
+      - kind: while_statement
+      - kind: for_statement
+      - kind: do_statement
+  ten:
+    kind: number_literal
+    regex: '^(10|0x0?[aA])[uUlL]*$'
+  times-ten:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[*]$'
+      - has:
+          pattern: $V
+      - has:
+          matches: ten
+  sum-of-ten:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[-+|]$'
+      - has:
+          stopBy: end
+          matches: times-ten
+  fixed-end:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^<=?$'
+      - has:
+          field: left
+          pattern: $I
+      - has:
+          field: right
+          regex: '^[(]?[A-Za-z_][^+]*[+] *([1-9]|1[0-9])[)]?$'
+          not:
+            regex: '(?i)(end|last|lim|max)[a-z]* *[+]'
+      - inside:
+          stopBy: end
+          matches: any-loop
+          has:
+            stopBy: end
+            kind: pointer_expression
+            has:
+              any:
+                - pattern: $I
+                - pattern: $I++
+  distance-tested:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^[<>]=?$'
+      - has:
+          field: left
+          regex: '^[(]?[A-Za-z_][A-Za-z0-9_]* *- *[A-Za-z_][A-Za-z0-9_]*[)]?$'
+      - has:
+          field: right
+          regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+  starts-small:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              pattern: $I
+          - has:
+              field: right
+              regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              pattern: $I
+          - has:
+              field: value
+              regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+  counts-down:
+    matches: any-loop
+    all:
+      - has:
+          stopBy: end
+          any:
+            - pattern: $I--
+            - pattern: --$I
+      - any:
+          - has:
+              field: initializer
+              any:
+                - matches: starts-small
+                - has:
+                    matches: starts-small
+          - follows:
+              stopBy: end
+              any:
+                - kind: expression_statement
+                - kind: declaration
+              has:
+                matches: starts-small
+  value-tested-by-call:
+    kind: if_statement
     has:
-      pattern: '$V = $V * 10 + $A - $B'
+      field: condition
+      has:
+        stopBy: end
+        kind: argument_list
+        has:
+          pattern: $V
+  value-compared:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^([<>]=?|/)$'
+      - has:
+          stopBy: end
+          pattern: $V
+      - not:
+          has:
+            regex: '^[(]?(0|-1)[)]?$'
+  counted-digits:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^([<>]=?|==)$'
+      - has:
+          field: left
+          pattern: $I
+      - has:
+          field: right
+          regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+      - inside:
+          stopBy: end
+          matches: any-loop
+          has:
+            stopBy: end
+            any:
+              - pattern: $I++
+              - pattern: ++$I
+              - pattern: $I += 1
+            not:
+              matches: in-other-branch
+  counted-calls:
+    kind: binary_expression
+    all:
+      - has:
+          field: operator
+          regex: '^([<>]=?|==)$'
+      - has:
+          field: left
+          pattern: $I
+      - has:
+          field: right
+          regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+      - inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            any:
+              - pattern: $I++
+              - pattern: ++$I
+              - pattern: $I += 1
+            not:
+              matches: in-other-branch
+  in-other-branch:
+    inside:
+      stopBy:
+        matches: any-loop
+      any:
+        - kind: else_clause
+        - any:
+            - kind: compound_statement
+            - kind: expression_statement
+          inside:
+            kind: if_statement
+        - kind: case_statement
+      not:
+        has:
+          stopBy: end
+          any:
+            - matches: times-ten
+            - pattern: $V *= $_
+  counts-digits:
+    kind: binary_expression
+    not:
+      matches: in-other-branch
+    all:
+      - has:
+          field: operator
+          regex: '^([<>]=?|==)$'
+      - has:
+          field: left
+          kind: update_expression
+      - has:
+          field: right
+          regex: '^([1-9]|1[0-9]|[A-Z][A-Z0-9_]*)$'
+  floating:
+    any:
+      - kind: declaration
+      - kind: parameter_declaration
+    all:
+      - has:
+          field: type
+          regex: '\b(double|float)\b'
+      - any:
+          - has:
+              pattern: $V
+          - has:
+              kind: init_declarator
+              has:
+                field: declarator
+                pattern: $V
+rule:
+  kind: assignment_expression
+  all:
+    - has:
+        field: left
+        pattern: $V
+    - any:
+        - all:
+            - has:
+                field: operator
+                regex: '^=$'
+            - has:
+                field: right
+                any:
+                  - matches: sum-of-ten
+                  - any:
+                      - kind: parenthesized_expression
+                      - kind: cast_expression
+                    has:
+                      stopBy:
+                        any:
+                          - kind: call_expression
+                          - regex: '%'
+                            kind: binary_expression
+                      matches: sum-of-ten
+        - all:
+            - any:
+                - all:
+                    - has:
+                        field: operator
+                        regex: '^[*]=$'
+                    - has:
+                        field: right
+                        matches: ten
+                - has:
+                    field: right
+                    matches: times-ten
+            - inside:
+                kind: expression_statement
+                precedes:
+                  stopBy: end
+                  kind: expression_statement
+                  has:
+                    any:
+                      - pattern: $V += $_
+                      - pattern: $V -= $_
+                      - pattern: $V = $V + $_
+    - any:
+        - inside:
+            stopBy:
+              matches: any-loop
+            matches: any-loop
+            not:
+              any:
+                - has:
+                    stopBy: end
+                    any:
+                      - matches: value-compared
+                      - matches: value-tested-by-call
+                      - matches: counts-digits
+                      - matches: counted-digits
+                      - matches: distance-tested
+                      - matches: fixed-end
+                - matches: counts-down
+        - all:
+            - has:
+                field: left
+                kind: field_expression
+                has:
+                  field: operator
+                  regex: '^->$'
+            - not:
+                inside:
+                  stopBy: end
+                  matches: any-loop
+            - not:
+                inside:
+                  kind: expression_statement
+                  follows:
+                    stopBy: end
+                    kind: expression_statement
+                    has:
+                      kind: assignment_expression
+                      has:
+                        field: left
+                        pattern: $V
+            - inside:
+                stopBy: end
+                kind: function_definition
+                not:
+                  has:
+                    stopBy: end
+                    any:
+                      - matches: value-compared
+                      - matches: value-tested-by-call
+                      - matches: counts-digits
+                      - matches: counted-calls
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            stopBy: end
+            matches: floating
+    - not:
+        all:
+          - has:
+              field: left
+              kind: pointer_expression
+              has:
+                field: argument
+                pattern: $Q
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                kind: parameter_declaration
+                all:
+                  - has:
+                      field: type
+                      regex: '\b(double|float)\b'
+                  - has:
+                      kind: pointer_declarator
+                      has:
+                        field: declarator
+                        pattern: $Q
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  deprecated_alias_of: c-digit-accumulate-unchecked-overflow
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-190'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/190.html'
-  taxonomy_cited_keys: 'cwe'
-  todo_cases:
-    - "int f(const char *p) { int n = 0; for (; *p > 48; p++) n = n * 10 + *p - 48; return n; }"
