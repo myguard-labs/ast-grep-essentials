@@ -35,6 +35,101 @@ valid:
         pending = 0;
         return 1;
     }
+  - |-
+    void f(void) {
+    #ifdef X
+        load_strings();
+    #endif
+        log("strings_inited = 1;");
+    }
+  - |-
+    void f(void) {
+    #ifdef X
+        unload_strings();
+    #endif
+        strings_inited = 0;
+    }
+  - |-
+    void f(void) {
+        load_defaults();
+    #ifdef X
+        load_strings();
+    #endif
+        strings_inited = 1;
+    }
+  - |-
+    void f(void) {
+        int rc = load_defaults();
+    #ifdef X
+        load_strings();
+    #endif
+        strings_inited = 1;
+    }
+  - |-
+    void f(void) {
+        if (load_defaults()) return;
+    #ifdef X
+        load_strings();
+    #endif
+        strings_inited = 1;
+    }
+  - |-
+    void f(void) {
+    #ifdef X
+        load_strings();
+    #else
+        load_defaults();
+    #endif
+        strings_inited = 1;
+    }
+  - |-
+    int f(void) {
+    #ifdef X
+        load_strings();
+    #else
+        return -1;
+    #endif
+        strings_inited = 1;
+        return 0;
+    }
+  - |-
+    int f(void) {
+    #ifdef X
+        load_strings();
+    #else
+        goto fail;
+    #endif
+        strings_inited = 1;
+    fail:
+        return 0;
+    }
+  - |-
+    void f(int i) {
+    #if A
+        load_a();
+    #elif B
+        load_b();
+    #else
+        load_c();
+    #endif
+        slots_inited = 1;
+    }
+  - |-
+    void f(int i) {
+        for (i = 0; i < 4; i++) slot_init(i);
+    #ifdef X
+        stats_init();
+    #endif
+        slots_inited = 1;
+    }
+  - |-
+    void f(int i) {
+        while (i--) slot_init(i);
+    #ifdef X
+        stats_init();
+    #endif
+        slots_inited = 1;
+    }
 invalid:
   - |-
     static int init_strings(void)
@@ -71,4 +166,39 @@ invalid:
     #endif
         inited = 1;
         return 1;
+    }
+  - |-
+    void f(void) {
+    #ifdef X
+        load_strings();
+    #endif /* X */
+        strings_inited = 1;
+    }
+  - |-
+    void f(void) {
+    #ifdef TLS
+    #ifdef OPENSSL
+        openssl_setup();
+    #else
+        gnutls_setup();
+    #endif
+    #endif
+        tls_inited = 1;
+    }
+  - |-
+    void f(void) {
+    #ifdef X
+        load_strings();
+    #endif
+        strings_inited = 1;
+    }
+  - |-
+    void f(void) {
+        if (initialized) return;
+    #ifndef NO_X
+        load_strings();
+    #else
+        int unused = 0;
+    #endif
+        initialized = true;
     }

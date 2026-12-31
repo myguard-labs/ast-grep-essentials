@@ -4,12 +4,19 @@ id: c-init-flag-set-outside-guard
 language: c
 severity: warning
 message: >-
-  Init flag is set after a preprocessor conditional that wraps the initializer
-  call, outside the conditional. When the guard is off the flag is set without
-  init work.
+  This flag marks the initialization as done, but the only initializer call
+  before it is inside a preprocessor conditional. In a build without that
+  code the flag is set although nothing was initialized. Move the assignment
+  into the conditional.
 note: >-
-  Syntactic match only; it does not check that the flag is the one for the
-  guarded initializer or what the macro evaluates to.
+  Matches a variable whose name contains inited or initialized, set to a
+  nonzero number or true directly after an #if, #ifdef or #ifndef that holds
+  a call. Skipped when the conditional has an #else that calls a function or
+  leaves with return or goto, or when an earlier statement in the same block
+  calls a function. An assignment inside an if after the conditional is not
+  covered, and macros are not evaluated. Initialization by plain assignments
+  or in another conditional is not seen, so check that the conditional
+  really holds the only setup.
 rule:
   kind: expression_statement
   all:
@@ -19,26 +26,53 @@ rule:
           - has:
               field: left
               kind: identifier
-              regex: inited
+              regex: 'inited|initiali[sz]ed'
           - has:
               field: right
-              kind: number_literal
+              regex: '^([1-9]\w*|0[xX]\w+|true|TRUE)$'
     - follows:
-        kind: preproc_if
+        stopBy:
+          not:
+            kind: comment
+        any:
+          - kind: preproc_if
+          - kind: preproc_ifdef
         has:
           stopBy: end
           kind: call_expression
+        not:
+          has:
+            stopBy:
+              not:
+                kind: preproc_elif
+            kind: preproc_else
+            has:
+              stopBy: end
+              any:
+                - kind: call_expression
+                - kind: return_statement
+                - kind: goto_statement
+    - not:
+        follows:
+          stopBy: end
+          any:
+            - kind: expression_statement
+            - kind: declaration
+            - kind: if_statement
+            - kind: for_statement
+            - kind: while_statement
+          has:
+            stopBy: end
+            kind: call_expression
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: '`strings_inited = 0;` clearing the flag after a guarded unload call in a deinit function is reported (the rule accepts any number_literal)'
   todo_cases:
-    - "void f(void) {\n#ifdef X\ninit_strings();\n#endif\nstrings_inited = 1; }"
     - "void g(int rc) {\n#if X\ninit_strings();\n#endif\nif (rc) strings_inited = 1; }"
   cwe: 'CWE-665'
   taxonomy_source: 'https://cwe.mitre.org/data/definitions/665.html'
