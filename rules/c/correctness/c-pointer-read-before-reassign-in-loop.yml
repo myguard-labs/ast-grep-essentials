@@ -4,39 +4,202 @@ id: c-pointer-read-before-reassign-in-loop
 language: c
 severity: warning
 message: >-
-  Pointer member is read before the pointer is reassigned later in the same
-  loop body.
+  p->x is used here before this loop body sets p, and nothing in the
+  function gave p a value before the loop. The first round reads an unset or
+  NULL pointer, and every later round reads the element of the round before.
+  Move the assignment up.
 note: >-
-  Purely syntactic; matches same-named pointer text in sibling statements
-  within a for loop and does not check aliasing, control flow, or intent.
+  Only plain names count as the pointer; a member or an array element, such
+  as ctx->cur, is usually set in another function. Setting p to NULL before
+  the loop does not count as giving it a value, but a test of p before the
+  read, or in the same statement, does; so does an if around the loop, a
+  test in the condition of the for, or an earlier if. A read in one branch
+  of a ? b : c is skipped, since a often tells whether p is set. A call in
+  capitals with p as argument, such as FIRST(p), can be a macro that sets
+  it. A global pointer that another function fills is still reported, and so
+  are sizeof(p->x) and a read behind j == 0 ||.
+utils:
+  sets:
+    any:
+      - pattern: $P = $_
+        not:
+          has:
+            field: right
+            matches: no-value
+      - pattern: '&$P'
+      - kind: init_declarator
+        has:
+          stopBy: end
+          field: declarator
+          pattern: $P
+        not:
+          has:
+            field: value
+            matches: no-value
+      - kind: call_expression
+        all:
+          - has:
+              field: function
+              regex: '^[A-Z_][A-Z0-9_]*$'
+          - has:
+              field: arguments
+              has:
+                pattern: $P
+  no-value:
+    any:
+      - kind: 'null'
+      - kind: number_literal
+        regex: '^0$'
+      # p = q = NULL
+      - kind: assignment_expression
+        has:
+          field: right
+          matches: no-value
+      - kind: cast_expression
+        has:
+          field: value
+          matches: no-value
+  tested:
+    pattern: $P
+    inside:
+      any:
+        - kind: conditional_expression
+        - kind: binary_expression
+          has:
+            field: operator
+            regex: '^(&&|[|][|]|==|!=)$'
+        - kind: unary_expression
+        - kind: parenthesized_expression
+          inside:
+            any:
+              - kind: if_statement
+              - kind: conditional_expression
+  earlier:
+    follows:
+      stopBy: end
+      not:
+        any:
+          - kind: function_definition
+          # The body after PHP_METHOD(a, b) stands loose in the file.
+          - kind: compound_statement
+            inside:
+              kind: translation_unit
+      any:
+        - matches: sets
+        - has:
+            stopBy: end
+            matches: sets
+        # if (cur == NULL) return;
+        - kind: if_statement
+          has:
+            field: condition
+            has:
+              stopBy: end
+              matches: tested
 rule:
   kind: expression_statement
   all:
     - has:
         stopBy: end
-        pattern: '$P->$F'
+        pattern: $P->$F
     - precedes:
         stopBy: end
         all:
-          - pattern: '$P = $V;'
+          - pattern: $P = $V;
           - not:
-              pattern: '$P = $P->$G;'
+              pattern: $P = $P->$G;
           - not:
-              pattern: '$P = $P->$H->$G;'
+              pattern: $P = $P->$H->$G;
           - not:
-              pattern: '$P = ($T *) $P->$G;'
+              pattern: $P = ($T *) $P->$G;
     - inside:
         kind: compound_statement
         inside:
           kind: for_statement
+          # for (p = head; p; p = next) sets p itself.
+          not:
+            has:
+              stopBy:
+                kind: compound_statement
+              matches: sets
+    - not:
+        any:
+          - matches: earlier
+          - inside:
+              stopBy:
+                kind: function_definition
+              not:
+                kind: function_definition
+              matches: earlier
+    # x = p ? p->v : 0;    if (!p) continue;    before the read
+    - not:
+        has:
+          stopBy: end
+          matches: tested
+    - not:
+        follows:
+          stopBy: end
+          kind: if_statement
+          has:
+            field: condition
+            has:
+              stopBy: end
+              matches: tested
+    # if (p) { for (...) { ... } }    for (...; j < n && p; j++)
+    - not:
+        inside:
+          stopBy:
+            kind: function_definition
+          any:
+            - kind: if_statement
+            - kind: for_statement
+            - kind: while_statement
+          has:
+            field: condition
+            any:
+              - pattern: $P
+              - has:
+                  stopBy: end
+                  matches: tested
+    # gap = j > 0 ? start - prev->end : 0;
+    - not:
+        has:
+          stopBy: end
+          kind: field_expression
+          pattern: $P->$_
+          any:
+            - inside:
+                stopBy: end
+                kind: conditional_expression
+                field: consequence
+            - inside:
+                stopBy: end
+                kind: conditional_expression
+                field: alternative
+    # A parameter comes in with a value.
+    - not:
+        inside:
+          stopBy: end
+          kind: function_definition
+          has:
+            field: declarator
+            has:
+              stopBy: end
+              kind: parameter_declaration
+              has:
+                stopBy: end
+                kind: identifier
+                pattern: $P
+constraints:
+  P:
+    kind: identifier
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  known_false_positives: 'an advance through a helper call (`p = next_of(p);`) or a three-deep member chain (`p = p->a->b->c;`) is still reported after a read of p; only `p = p->f;`, `p = p->a->f;` and a pointer cast of `p->f` are treated as cursor advances'
   todo_cases:
     - 'void h(struct n *p) { while (p) { use(p->v); p = p->next; } }'

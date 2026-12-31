@@ -73,6 +73,133 @@ valid:
       }
       return x;
     }
+  - |-
+    void f(int n) {
+      struct seg *prev = NULL;
+      for (int j = 0; j < n; j++) {
+        gap += j > 0 ? start[j] - prev->end : 0;
+        prev = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct seg *prev = NULL;
+      for (int j = 0; j < n; j++) {
+        gap += j == 0 ? 0 : start[j] - prev->end;
+        prev = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      if (cur) {
+        for (int j = 0; j < n; j++) {
+          use(cur->v);
+          cur = tbl[j];
+        }
+      }
+    }
+  - |-
+    void f(int n) {
+      while (n-- && cur != NULL) {
+        for (int j = 0; j < n; j++) {
+          use(cur->v);
+          cur = tbl[j];
+        }
+      }
+    }
+  - |-
+    void f(int n) {
+      for (int j = 0; cur; j++) {
+        use(cur->v);
+        cur = tbl[j];
+      }
+    }
+  - |-
+    static struct s *cur;
+    void f(int n) {
+      if (cur == NULL)
+        return;
+      for (int j = 0; j < n; j++) {
+        use(cur->len);
+        cur = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p = first();
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = next_one(j);
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      open_it(&p);
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      for (int j = 0; j < n; j++) {
+        p = tbl[j];
+        p->used = 1;
+        use(p->v);
+        p = NULL;
+      }
+    }
+  - |-
+    void f(struct s *p, int n) {
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p = NULL;
+      for (int j = 0; j < n; j++) {
+        total += p ? p->v : 0;
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p = 0;
+      for (int j = 0; j < n; j++) {
+        if (!p) { p = tbl[j]; continue; }
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(struct ctx *c, int n) {
+      for (int j = 0; j < n; j++) {
+        use(c->cur->v);
+        c->cur = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      SLIST_FIRST_INTO(p, &head);
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      int j;
+      for (j = 0, p = head; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
 invalid:
   - >-
     void f(void) { for (j = 0; j < n; j++) { total -= ptr->size; ptr = cache[j];
@@ -112,5 +239,60 @@ invalid:
       for (j = 0; j < n; j++) {
         x = p->v;
         p = (node_t *) q->next;
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p, *q;
+      p = q = NULL;
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p = NULL;
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      p = 0;
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void g(int n) { struct s *p = first(); use(p->v); }
+    void f(int n) {
+      struct s *p;
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    PHP_METHOD(A, b) {
+      struct s *p = first(); use(p->v);
+    }
+    PHP_METHOD(A, c) {
+      struct s *p;
+      for (int j = 0; j < n; j++) {
+        use(p->v);
+        p = tbl[j];
+      }
+    }
+  - |-
+    void f(int n) {
+      struct s *p;
+      for (int j = 0; j < n; j++) {
+        if (p->v > 3) { hits++; }
+        use(p->v);
+        p = find_it(p->id);
       }
     }
