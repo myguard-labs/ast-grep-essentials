@@ -34,6 +34,15 @@ valid:
     // int x;
   - |
     static const char *snippet = "#include <assert.h>\n#include <ngx_http.h>\nint x;";
+  - |-
+    #include <assert.h>
+    #include "my_types.h"
+    int main(void) { assert(1); return 0; }
+  - |-
+    /* same check as ngx_http.c */
+    #include <assert.h>
+    #include "parser.h"
+    int x;
 invalid:
   - |-
     #include <assert.h>
@@ -47,6 +56,22 @@ invalid:
     #include <assert.h>
     #include <ngx_event.h>
     int x;
+  - |-
+    #include <assert.h>
+    #include "my_types.h"
+    #include <ngx_core.h>
+    int x;
+  - |-
+    #include <assert.h>
+    #include "my_types.h"
+    ngx_int_t my_init(ngx_log_t *log);
+  - |-
+    #ifndef MY_FILTER_H
+    #define MY_FILTER_H
+    #include <assert.h>
+    #include <ngx_core.h>
+    ngx_int_t my_filter_init(ngx_log_t *log);
+    #endif
 near_miss:
   - |-
     #include <nchan_module.h>
