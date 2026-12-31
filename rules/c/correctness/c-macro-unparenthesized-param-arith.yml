@@ -2,27 +2,37 @@
 
 id: c-macro-unparenthesized-param-arith
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  Macro body uses a bare identifier between arithmetic operators; parenthesize
-  macro parameters.
+  Deprecated rule ID; use c-macro-unparenthesized-param. Covers the same
+  names next to an arithmetic operator.
 note: >-
-  Lexical heuristic on the macro body text; it does not verify the identifier
-  is a macro parameter or resolve any semantics.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-macro-unparenthesized-param and do not emit this rule.
 rule:
-  kind: preproc_arg
-  inside:
-    kind: preproc_function_def
-  regex: '[-+*/]\s*[A-Za-z_]\w*\s*[-+*/]'
+  kind: preproc_function_def
+  all:
+    - has:
+        kind: preproc_params
+        has:
+          kind: identifier
+    - has:
+        kind: preproc_arg
+        all:
+          # One expression or statement: no brace, and a semicolon only at the end, outside strings and comments.
+          - regex: '^([^;{"/]|/[^/*"]|/\*([^*]|\*+[^*/])*\*+/|"(\\.|[^"\\])*"|''\\?.'')*;?[\s\\]*(/[/*].*)?$'
+          # Skip strings, comments, characters and names joined with ##, then find a name that is not part of a member or a longer name.
+          - any:
+              - regex: '^([^"/#'']|''|/[^/*"]|/\*([^*]|\*+[^*/])*\*+/|''["#]''|"(\\.|[^"\\])*"|#+[\s\\]*\w+)*((^|[^\w.>#"]|[^-">]>)(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)([\s\\]*\+[\s\\]*[\w(''&*!~-]|[\s\\]*%[\s\\]*[\w('']|[\s\\]*/[\s\\]*[\w(]|[\s\\]*[-+*/][\s\\]*\.\d|-[\w(*&]|\*[\d(]|[\s\\]*\*[\s\\]*-|-''\S|[\s\\]*-[\s\\]+[\w(''*&!~-]|[\s\\]*\*[\s\\]+(\d|\(|sizeof\b|[A-Z_]{2})|[\s\\]*\*[\s\\]*[\w.]+[\s\\]*\)*[\s\\]*(-[^>]|[+%])|[\s\\]*([!=<>]=|<<|>>)[\s\\]*[\w(!~''*&-]|[\s\\]+[<>][\s\\]*[\w(!~''*&-]|[<>](\d|\w+[\s\\]*([?)]|&&|\|\|))|<\w+$|<\w*\([^<>]*$|<\()|(^|[(?=!&|])[\s\\]*(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)>(\(|\w+$)|([-+/%=]|\breturn\b)[\s\\]*(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)[\s\\]*\*[\s\\]*\w)'
+              # A product without spaces, unless the macro declares a pointer.
+              - all:
+                  - regex: '^([^"/#'']|''|/[^/*"]|/\*([^*]|\*+[^*/])*\*+/|''["#]''|"(\\.|[^"\\])*"|#+[\s\\]*\w+)*(^|[^\w.>#"]|[^-">]>)(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)\*\w|^[\s\\]*\([\s\\]*(_?[A-Z]|[A-Z_]\w*[a-z]\w*|[a-z]\w*)[\s\\]*\*[\s\\]*\w+[\s\\]*\)$'
+                  - not:
+                      regex: '\b(char|short|int|long|float|double|void|bool|unsigned|signed|\w+_t|(const|volatile|static|extern|struct|union|enum)\s+\w+)[\s\\]*\*+[\s\\]*\w'
 metadata:
-  rule_modified_at: '2026-10-20'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-20'
+  deprecated_alias_of: c-macro-unparenthesized-param
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-20'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-783'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/783.html'
-  taxonomy_source_ids: 'CWE-783'
-  taxonomy_cited_keys: 'cwe'
