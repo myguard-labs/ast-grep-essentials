@@ -4,32 +4,71 @@ id: c-same-expr-equal-two-constants-and
 language: c
 severity: warning
 message: >-
-  This && joins two equality tests of the same identifier against different
-  constants, so the condition can never be true.
+  This && needs the same value to be equal to two different constants, so it
+  is never true. Use || or test another value.
 note: >-
-  Purely syntactic check on a single && expression whose operands are equality
-  tests of one identifier against two literal numbers. It does not resolve
-  macros, types, aliasing, or runtime values, and it cannot confirm the
-  variable is unchanged between the tests. Known limitation: constants are
-  compared by spelling, so `x == 1 && x == 0x1` is reported although both tests
-  use the same value (no matcher change; recorded here, not in todo_cases).
+  Matches x == A && x == B, also in parentheses or at the end of a longer &&
+  chain, where x is a name or a member and A and B are numbers or characters
+  that are spelled differently. The same value in two spellings, such as 1
+  and 0x1, is reported too. Macros and enum names are not compared, because
+  they can be equal. An x with a call, ++ or -- is not reported.
+utils:
+  first:
+    any:
+      - pattern: '$X == $A'
+      - pattern: '($X == $A)'
+  second:
+    any:
+      - pattern: '$X == $B'
+      - pattern: '($X == $B)'
+  same:
+    any:
+      - pattern: '$X == $A'
+      - pattern: '($X == $A)'
 rule:
   kind: binary_expression
   all:
-    - pattern: '$X == $A && $X == $B'
+    - has:
+        field: operator
+        regex: '^&&$'
+    - has:
+        field: left
+        any:
+          - matches: first
+          - kind: binary_expression
+            all:
+              - has:
+                  field: operator
+                  regex: '^&&$'
+              - has:
+                  field: right
+                  matches: first
+    - has:
+        field: right
+        matches: second
     - not:
-        pattern: '$X == $A && $X == $A'
+        has:
+          field: right
+          matches: same
 constraints:
   X:
-    kind: identifier
+    any:
+      - kind: identifier
+      - kind: field_expression
+        not:
+          regex: '\(|\+\+|--'
   A:
-    kind: number_literal
+    any:
+      - kind: number_literal
+      - kind: char_literal
   B:
-    kind: number_literal
+    any:
+      - kind: number_literal
+      - kind: char_literal
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
