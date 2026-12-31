@@ -1,5 +1,32 @@
 id: c-multistmt-macro-without-do-while
 snapshots:
+  "#define CHECK(x) \\\n    if (!(x)) { \\\n        fail(#x); \\\n    }":
+    labels:
+    - source: |-
+        #define CHECK(x) \
+            if (!(x)) { \
+                fail(#x); \
+            }
+      style: primary
+      start: 0
+      end: 62
+    - source: |-
+        if (!(x)) { \
+                fail(#x); \
+            }
+      style: secondary
+      start: 23
+      end: 62
+  "#define FREE(p) if (p) free(p)":
+    labels:
+    - source: "#define FREE(p) if (p) free(p)"
+      style: primary
+      start: 0
+      end: 30
+    - source: if (p) free(p)
+      style: secondary
+      start: 16
+      end: 30
   "#define ISINT(val) for (p = val; *p; ++p) if (!apr_isdigit(*p)) return 0":
     labels:
     - source: "#define ISINT(val) for (p = val; *p; ++p) if (!apr_isdigit(*p)) return 0"
@@ -10,24 +37,83 @@ snapshots:
       style: secondary
       start: 19
       end: 72
-  "#define LOOP(n) for (i = 0; i < (n); ++i) work(i)\n":
+  "#define PICK(a, b) if (a) one(); else if (b) two()":
     labels:
-    - source: |
-        #define LOOP(n) for (i = 0; i < (n); ++i) work(i)
+    - source: "#define PICK(a, b) if (a) one(); else if (b) two()"
       style: primary
       start: 0
       end: 50
-    - source: for (i = 0; i < (n); ++i) work(i)
+    - source: if (a) one(); else if (b) two()
       style: secondary
-      start: 16
-      end: 49
-  "#define pfree_sz(p, n) if (n) free(p); else efree_size(p, n)":
+      start: 19
+      end: 50
+  "#define PUT(a, p) if (a) if (p) one(p); else two(p)":
     labels:
-    - source: "#define pfree_sz(p, n) if (n) free(p); else efree_size(p, n)"
+    - source: "#define PUT(a, p) if (a) if (p) one(p); else two(p)"
       style: primary
       start: 0
-      end: 60
-    - source: if (n) free(p); else efree_size(p, n)
+      end: 51
+    - source: if (a) if (p) one(p); else two(p)
+      style: secondary
+      start: 18
+      end: 51
+  "#define SET(p, v) if (p) { *(p) = (v); } else { lost++; }":
+    labels:
+    - source: "#define SET(p, v) if (p) { *(p) = (v); } else { lost++; }"
+      style: primary
+      start: 0
+      end: 57
+    - source: if (p) { *(p) = (v); } else { lost++; }
+      style: secondary
+      start: 18
+      end: 57
+  "#define SKIP(p) for (; isspace(*(p)); (p)++); /* spaces */":
+    labels:
+    - source: "#define SKIP(p) for (; isspace(*(p)); (p)++); /* spaces */"
+      style: primary
+      start: 0
+      end: 58
+    - source: "for (; isspace(*(p)); (p)++); "
+      style: secondary
+      start: 16
+      end: 46
+  "#define SKIP(p) while (*(p)) if (*(p)++ == 10) break":
+    labels:
+    - source: "#define SKIP(p) while (*(p)) if (*(p)++ == 10) break"
+      style: primary
+      start: 0
+      end: 52
+    - source: while (*(p)) if (*(p)++ == 10) break
+      style: secondary
+      start: 16
+      end: 52
+  "#define SKIP(p) while (isspace(*(p))) (p)++;":
+    labels:
+    - source: "#define SKIP(p) while (isspace(*(p))) (p)++;"
+      style: primary
+      start: 0
+      end: 44
+    - source: while (isspace(*(p))) (p)++;
+      style: secondary
+      start: 16
+      end: 44
+  "#define SW(a, n) for (i = 0; i < (n); i++) /* x */ { f(i); g(i); }":
+    labels:
+    - source: "#define SW(a, n) for (i = 0; i < (n); i++) /* x */"
+      style: primary
+      start: 0
+      end: 50
+    - source: "for (i = 0; i < (n); i++) "
+      style: secondary
+      start: 17
+      end: 43
+  "#define SWAP_ALL(a, n) for (i = 0; i < (n); i++) { t = a[i]; a[i] = b[i]; b[i] = t; }":
+    labels:
+    - source: "#define SWAP_ALL(a, n) for (i = 0; i < (n); i++) { t = a[i]; a[i] = b[i]; b[i] = t; }"
+      style: primary
+      start: 0
+      end: 85
+    - source: for (i = 0; i < (n); i++) { t = a[i]; a[i] = b[i]; b[i] = t; }
       style: secondary
       start: 23
-      end: 60
+      end: 85

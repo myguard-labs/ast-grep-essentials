@@ -15,7 +15,19 @@ rule:
   kind: preproc_function_def
   has:
     kind: preproc_arg
-    regex: '^\s*(for|if|while)\b'
+    regex: '^[\s\\]*(for|if|while)\b'
+  # Safe behind an if: loop heads, then if parts that each have their own
+  # else, then one plain statement without a semicolon of its own.
+  #   for (...; ...; ...)      for (...) work(i)      if (n) free(p); else keep(p)
+  not:
+    all:
+      # The parser ends the body at the first comment; what follows is not known.
+      - not:
+          has:
+            kind: comment
+      - has:
+          kind: preproc_arg
+          regex: '^[\s\\]*(?:(?:for|while)[\s\\]*\((?:[^()]|\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\))*\)[\s\\]*)*(?:if[\s\\]*\((?:[^()]|\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\))*\)[\s\\]*(?:(?:\b(?:[^\Wi]\w*|i|i[^\Wf]\w*|if\w+)\b|[^\w{};])*;|\{(?:[^{}]|\{[^{}]*\})*\})[\s\\]*else\b[\s\\]*)*(?:\b(?:[^\Wi]\w*|i|i[^\Wf]\w*|if\w+)\b|[^\w{};])*(?://.*)?[\s\\]*$'
 metadata:
   deprecated_alias_of: c-multistmt-macro-without-do-while
   rule_modified_at: '2026-11-15'
