@@ -4,32 +4,135 @@ id: c-compare-callback-assignment-return
 language: c
 severity: warning
 message: >-
-  Comparator returns an assignment between member accesses; '==' was likely
-  intended.
+  This comparison function returns an assignment. It writes the second value
+  into the first object and then returns that value, so the two are never
+  compared and the data is changed. Write == to test for equality, or a
+  comparison that gives -1, 0 or 1 for sorting.
 note: >-
-  Syntactic match only; the function name suffix is checked textually and no
-  types or intent are resolved.
-rule:
-  all:
-    - pattern: 'return $L = $R;'
-    - inside:
-        kind: function_definition
-        stopBy: end
-        has:
-          field: declarator
-          has:
+  Reports return a->x = b->x, also for *a and a[i], for two parameters, and
+  as part of a && or || chain or a condition ? :, in a function whose name
+  ends in _compare, or has two or more parameters and holds cmp, compare,
+  comparator, equal, equals or eq as a word. Names with swap, xchg or
+  exchange are left out. The right side must be a member, *p or element too,
+  so storing the result of a call or an address is not reported. An
+  assignment in an if of such a function is not reported.
+utils:
+  compares:
+    kind: function_definition
+    has:
+      stopBy:
+        kind: compound_statement
+      kind: function_declarator
+      any:
+        - has:
+            field: declarator
             kind: identifier
             regex: '_compare$'
-            stopBy: end
-constraints:
-  L:
-    kind: field_expression
-  R:
-    kind: field_expression
+        # eq_update(struct eq *eq) is about an event queue, icmp_reply() about ICMP
+        - all:
+            - has:
+                field: declarator
+                kind: identifier
+                regex: '(?i:(^|_)((i[a-z]{1,3}|[a-hj-z][a-z]{0,3})?cmp|compare|comparator|equals?|eq)[0-9]*($|_))|(Cmp|Compare|Comparator|Equals?)($|[A-Z])|(^|_)(cmp|compare|equals?)[A-Z]'
+                not:
+                  regex: '(?i)swap|xchg|exchange'
+            - has:
+                field: parameters
+                has:
+                  kind: parameter_declaration
+                  nthChild: 2
+  assigns:
+    any:
+      - kind: assignment_expression
+        all:
+          - has:
+              field: operator
+              regex: '^=$'
+          - any:
+              - all:
+                  - has:
+                      field: left
+                      matches: element
+                  - has:
+                      field: right
+                      matches: compared
+              # int eq(int a, int b) { return a = b; }
+              - all:
+                  - has:
+                      field: left
+                      kind: identifier
+                      pattern: $L
+                  - has:
+                      field: right
+                      kind: identifier
+                      pattern: $R
+                  - inside:
+                      stopBy: end
+                      kind: function_definition
+                      all:
+                        - has:
+                            stopBy: end
+                            kind: parameter_declaration
+                            has:
+                              stopBy: end
+                              kind: identifier
+                              pattern: $L
+                        - has:
+                            stopBy: end
+                            kind: parameter_declaration
+                            has:
+                              stopBy: end
+                              kind: identifier
+                              pattern: $R
+      - kind: parenthesized_expression
+        has:
+          matches: assigns
+      # (a->x = b->x) && a->y == b->y
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^(&&|[|][|])$'
+          - has:
+              matches: assigns
+      - kind: conditional_expression
+        has:
+          field: condition
+          matches: assigns
+  # a->x = b->x && a->y == b->y stores the result of &&.
+  compared:
+    any:
+      - matches: element
+      - kind: parenthesized_expression
+        has:
+          matches: compared
+      - kind: binary_expression
+        all:
+          - has:
+              field: operator
+              regex: '^(&&|[|][|])$'
+          - has:
+              field: left
+              matches: compared
+  element:
+    any:
+      - kind: field_expression
+      # *p, not &x
+      - kind: pointer_expression
+        regex: '^[*]'
+      - kind: subscript_expression
+rule:
+  kind: return_statement
+  all:
+    - has:
+        matches: assigns
+    - inside:
+        stopBy: end
+        matches: compares
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard

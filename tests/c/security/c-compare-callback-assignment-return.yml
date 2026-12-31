@@ -6,6 +6,21 @@ valid:
   - "static int _session_compare(void *a, void *b) { return sess1->num < sess2->num ? -1 : sess1->num > sess2->num; }"
   - "static int _session_compare(void *a, void *b) { return strcmp(sess1->name, sess2->name); }"
   - "static int _session_copy(void *a, void *b) { return sess1->num = sess2->num; }"
+  - 'static uint16_t icmp_copy_id(struct icmp_hdr *rep, const struct icmp_hdr *req) { return rep->id = req->id; }'
+  - 'static struct node *tree_find_eq(struct tree *t, size_t i) { return t->last = &t->nodes[i]; }'
+  - 'static u32 eq_sync_index(struct my_eq *eq) { return eq->cons_index = eq->hw->cons_index; }'
+  - 'int compare_and_swap(int *p, int *q) { return *p = *q; }'
+  - 'int cmp(struct s *a, struct s *b) { return a->x == b->x && a->y == b->y; }'
+  - 'int cmp(struct s *a, struct s *b) { return (a->n = len(a)) > (b->n = len(b)); }'
+  - 'static int node_copy(struct s *a, struct s *b) { return a->id = b->id; }'
+  - 'static int node_compare(struct s *a, struct s *b) { return a->id == b->id; }'
+  - 'static int node_compare(struct s *a, struct s *b) { return a->id - b->id; }'
+  - 'static int seq_next(struct s *a, struct s *b) { return a->id = b->id; }'
+  - 'static int cmp(struct ctx *c, int v) { return c->last = lookup(v); }'
+  - 'static int cmp(struct ctx *c, int v) { int r; return r = v; }'
+  - 'int request_uri(struct s *a, struct s *b) { return a->id = b->id; }'
+  - 'void f(void) { puts("return a->x = b->x;"); /* int cmp(..) { return a->x = b->x; } */ }'
+  - 'static int cmp(struct s *a, struct s *b) { return a->n += b->n; }'
 invalid:
   - >-
     static int _session_compare(void *a, void *b) { return sess1->num =
@@ -14,3 +29,20 @@ invalid:
   - "static int node_compare(void *a, void *b) { if (n1->t) { return n1->key = n2->key; } return 0; }"
   - "int entry_compare(void *a, void *b) { return e1.key = e2.key; }"
   - "static int _entry_compare(const void *a, const void *b) { return left->v = right->v; }"
+  - 'static int compareNodes(struct node *a, struct node *b) { return a->id = b->id; }'
+  - 'int cmp(struct s *a, struct s *b) { return a->x = (b->x && b->y); }'
+  - 'int cmp(struct s *a, struct s *b) { return a->x = (b->x); }'
+  - 'int id_compare(CMP_ARGS) { return a->x = b->x; }'
+  - 'int intcmp(int *a, int *b) { return a[0] = b[0]; }'
+  - 'int cmp(struct s *a, struct s *b) { return a->x = b->x && a->y == b->y; }'
+  - 'static bool s_equal(struct s *a, struct s *b) { return (a->x = b->x) && (a->y == b->y); }'
+  - 'int id_cmp(const void *a, const void *b) { return ((struct s *)a)->id = ((struct s *)b)->id; }'
+  - 'static int cmp_id(struct s *a, struct s *b) { return a->id = b->id; }'
+  - 'bool str_eq(struct s *a, struct s *b) { return (a->len = b->len); }'
+  - 'int eq(int a, int b) { return a = b; }'
+  - 'int intcmp(int *a, int *b) { return *a = *b; }'
+  - 'static bool pointEquals(struct p *a, struct p *b) { return a->x = b->x; }'
+  - 'static int *node_compare(void *a, void *b) { return n1->key = n2->key; }'
+  - 'static int cmp(struct s *a, struct s *b) { return (a->id = b->id) ? 0 : 1; }'
+  - 'static int cmp2(int *a, int *b) { return a[0] = b[0]; }'
+  - 'static int nodeCompare(struct s *a, struct s *b) { return a->id = b->id; }'
