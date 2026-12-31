@@ -33,6 +33,30 @@ valid:
     }
   - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); /* Stop now. */ return; }'
   - 'const char *example(void) { return "zend_throw_error(NULL, message);"; }'
+  - >-
+    PHP_METHOD(Foo, bar) { if (!ok) { zend_throw_error(NULL, "x"); }
+    RETURN_NULL(); }
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); }'
+  - >-
+    PHP_FUNCTION(f) { if (ok) { RETURN_THROWS(); } zend_throw_error(NULL, "x");
+    }
+  - 'PHP_FUNCTION(f) { return; zend_throw_error(NULL, "x"); }'
+  - 'PHP_FUNCTION(f) { RETURN_THROWS(); zend_throw_error(NULL, "x"); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } return; }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); ok = 0; goto out; } do_more(); out: return; }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); UNDEF_RESULT(); HANDLE_EXCEPTION(); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); zval_ptr_dtor(&v); RETURN_THROWS(); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } if (EG(exception)) { RETURN_THROWS(); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); if (p) { free(p); } return; } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); if (p) { free(p); } RETURN_THROWS(); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); if (p) { free(p); } goto out; } do_more(); out: return; }'
+  - 'PHP_FUNCTION(f) { while (n--) { if (bad) { zend_throw_error(NULL, "x"); if (p) { free(p); } break; } do_more(); } }'
+  - 'PHP_FUNCTION(f) { while (n--) { if (bad) { zend_throw_error(NULL, "x"); if (p) { free(p); } continue; } do_more(); } }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } else { do_more(); } }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); variable_ptr = &EG(error_zval); } }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } efree(p); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } return php_error_result(v); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } RETURN_LONG(n); }'
 invalid:
   - |-
     PHP_FUNCTION(f) {
@@ -41,10 +65,6 @@ invalid:
       do_more();
       return;
     }
-  - >-
-    PHP_METHOD(Foo, bar) { if (!ok) { zend_throw_error(NULL, "x"); }
-    RETURN_NULL(); }
-  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); }'
   - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do_more(); RETURN_NULL(); }'
   - |-
     PHP_FUNCTION(f) {
@@ -57,9 +77,26 @@ invalid:
       RETURN_NULL();
     }
   - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do_more(); RETURN_THROWS(); }'
-  - >-
-    PHP_FUNCTION(f) { if (ok) { RETURN_THROWS(); } zend_throw_error(NULL, "x");
-    }
-  - 'PHP_FUNCTION(f) { return; zend_throw_error(NULL, "x"); }'
-  - 'PHP_FUNCTION(f) { RETURN_THROWS(); zend_throw_error(NULL, "x"); }'
-  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } return; }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); do_more(); } return; }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); int n = count(v); g(n); }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); while (n--) { g(n); } }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) zend_throw_error(NULL, "x"); do_more(); }'
+  - 'PHP_FUNCTION(f) { if (a) { g(); } else zend_throw_error(NULL, "x"); do_more(); }'
+  - 'PHP_FUNCTION(f) { if (a) { g(); } else if (bad) { zend_throw_error(NULL, "x"); } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (a) { if (bad) { zend_throw_error(NULL, "x"); } } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); /* stop */ } do_more(); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } n = count(v); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } if (n) { g(n); } }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } int m = 1; g(m); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } RETURN_LONG(count(v)); }'
+  - 'PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); } return count(v); }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); for (;;) { g(n); } }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); do { g(n); } while (n); }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); switch (n) { case 1: g(n); } }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); { g(n); } }'
+  - 'PHP_FUNCTION(f) { zend_throw_error(NULL, "x"); if (n) { g(n); } }'
+  - |-
+    PHP_FUNCTION(f) { if (bad) { zend_throw_error(NULL, "x"); }
+    /* go on */
+    do_more(); }

@@ -4,26 +4,143 @@ id: c-zend-throw-without-return-throws
 language: c
 severity: warning
 message: >-
-  Review control flow after this zend_throw_error call. No return or
-  RETURN_THROWS() is the next statement in the same block.
+  The code goes on after zend_throw_error(). The exception only takes effect
+  when the function returns, so the statements behind it still run, often
+  with the value that was just rejected. Leave with RETURN_THROWS(), return
+  or goto.
 note: >-
-  Matches literal call statements and ignores comments before the next
-  statement. A shared cleanup path or later return can be intentional.
-rule:
-  all:
-    - pattern: 'zend_throw_error($$$ARGS);'
-    - not:
-        precedes:
-          any:
-            - pattern: 'RETURN_THROWS();'
-            - kind: return_statement
+  Matches a throw that is followed by a call, a loop, an if or a
+  declaration, in the same block or behind the if in which the throw is the
+  last statement. Not reported are a throw after which nothing more runs, an
+  assignment without a call such as ok = 0, macros in capitals such as
+  UNDEF_RESULT() and HANDLE_EXCEPTION(), calls that clean up by their name,
+  such as zval_ptr_dtor(), a check of EG(exception), and an if that is
+  itself followed by a return or goto. Not found are a cleanup call that is
+  followed by more work, a loop or declaration with a later return in the
+  same block, a call whose name only contains a cleanup word, such as
+  model_update(), code after a loop in which the throw is the last
+  statement, and a preprocessor line between the throw and the code. Wrongly
+  reported are a cleanup call whose name does not say so, a cleanup behind
+  an if of its own, and a plain assignment behind the if.
+utils:
+  real-call:
+    kind: call_expression
+    has:
+      field: function
+      regex: '[a-z]'
+  control:
+    any:
+      - kind: if_statement
+      - kind: for_statement
+      - kind: while_statement
+      - kind: do_statement
+      - kind: switch_statement
+      - kind: compound_statement
+  leaves:
+    any:
+      - kind: return_statement
+      - kind: goto_statement
+      - kind: break_statement
+      - kind: continue_statement
+      - regex: '^(RETURN_|HANDLE_EXCEPTION)'
+  last-in-block:
+    all:
+      - not:
+          precedes:
+            stopBy:
+              not:
+                kind: comment
+            regex: '[^}]'
+            not:
+              kind: comment
+      - inside:
+          kind: compound_statement
+          matches: falls-out
+  falls-out:
+    inside:
+      any:
+        - kind: if_statement
+          matches: goes-on
+        - kind: else_clause
+          inside:
+            kind: if_statement
+            matches: goes-on
+  goes-on:
+    any:
+      - precedes:
           stopBy:
             not:
               kind: comment
+          any:
+            - all:
+                - any:
+                    - kind: expression_statement
+                    - matches: control
+                    - kind: declaration
+                - not:
+                    matches: leaves-or-cleans
+            # return compute(x); and RETURN_LONG(compute(x));
+            - all:
+                - any:
+                    - kind: return_statement
+                    - regex: '^RET(URN|VAL)_\w+\s*\('
+                - has:
+                    stopBy: end
+                    all:
+                      - matches: real-call
+                      - not:
+                          regex: '(?i)^\w*(error|exception|fail|throw)'
+      # if (a) { } else if (bad) { throw; } do_more();
+      - inside:
+          kind: else_clause
+          inside:
+            kind: if_statement
+            matches: goes-on
+      # if (a) { if (bad) { throw; } } do_more();
+      - matches: last-in-block
+  leaves-or-cleans:
+    any:
+      # RETURN_THROWS(), HANDLE_EXCEPTION(), UNDEF_RESULT(), ZVAL_UNDEF(x)
+      - regex: '^[A-Z][A-Z0-9_]*\s*(\(|;)'
+      - regex: '^[\w>.-]*(free|dtor|release|del|delete|destroy|close|discard|clean|cleanup|clear|rollback|unlock|restore|reset|error|exception|bailout|exit|abort)\w*\s*\('
+      - kind: if_statement
+        has:
+          field: condition
+          regex: 'exception'
+rule:
+  all:
+    - pattern: 'zend_throw_error($$$ARGS);'
+    - any:
+        # throw; do_more();
+        - precedes:
+            stopBy:
+              not:
+                kind: comment
+            any:
+              # an assignment without a call, as in ok = 0, only marks the failure
+              - kind: expression_statement
+                has:
+                  stopBy: end
+                  matches: real-call
+              - all:
+                  - any:
+                      - matches: control
+                      - kind: declaration
+                  # throw; if (p) free(p); return;
+                  - not:
+                      precedes:
+                        stopBy: end
+                        matches: leaves
+            not:
+              matches: leaves-or-cleans
+        # if (bad) throw; do_more();
+        - matches: falls-out
+        # if (bad) { throw; } do_more();
+        - matches: last-in-block
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: MyGuard
   modified_by: MyGuard
