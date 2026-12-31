@@ -2,16 +2,19 @@
 
 id: c-zend-try-without-zend-catch
 language: c
-severity: warning
+severity: info
 message: >-
-  This Zend try block closes without a zend_catch. Check whether a bailout
-  needs cleanup or another response.
+  This Zend try block has no zend_catch, so a bailout inside it is swallowed
+  and execution continues after zend_end_try(). Check whether the bailout
+  needs cleanup or must be passed on.
 note: >-
-  Checks adjacent Zend macro tokens in a function, including the C parser's
+  The C parser does not expand these macros, so many blocks are missed,
+  among them a second try block in the same function. Often intended: PHP
+  itself does this in shutdown code, where every step must run. Checks
+  adjacent Zend macro tokens in a function, including the C parser's
   recovered inner block for some nested try sequences. It skips comments
-  between siblings and empty parser-recovery nodes after the opener.
-  A comment can also be part of a recovered zend_first_try opener.
-  Bailout behavior and cleanup requirements need separate review.
+  between siblings and empty parser-recovery nodes after the opener. A
+  comment can also be part of a recovered zend_first_try opener.
 rule:
   inside:
     kind: function_definition
@@ -71,9 +74,9 @@ utils:
       - not:
           kind: comment
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
