@@ -2,33 +2,46 @@
 
 id: c-void-return-followed-by-dead-code
 language: c
-severity: warning
+severity: 'off'
 message: >-
-  A bare return statement is followed by another statement in the same block,
-  so the following statements are unreachable.
+  Deprecated rule ID; use c-unreachable-code-after-return. It reports the
+  statement that never runs, instead of the return in front of it, and
+  covers a return with a value too.
 note: >-
-  Matches only a bare return statement that has a following sibling statement
-  in the same block. It does not resolve control flow across labels, gotos, or
-  nested blocks and does not check the function return type.
+  Compatibility alias for consumers that explicitly promote the former ID.
+  Normal scans use c-unreachable-code-after-return and do not emit this
+  rule.
 rule:
-  pattern: 'return;'
+  any:
+    - kind: expression_statement
+      regex: '[^;]'
+    - kind: return_statement
+    - kind: goto_statement
+    - kind: if_statement
+    - kind: for_statement
+    - kind: while_statement
+    - kind: do_statement
+    - kind: switch_statement
+    - kind: compound_statement
+    - kind: declaration
+  # a macro head such as CASE (OP): breaks the statement
+  not:
+    has:
+      kind: ERROR
   inside:
     kind: compound_statement
-    stopBy: end
-    has:
-      kind: expression_statement
-      follows:
-        kind: return_statement
-        pattern: 'return;'
+  follows:
+    kind: return_statement
+    # C++ that the C parser cuts short has no semicolon
+    regex: ';$'
+    not:
+      has:
+        stopBy: end
+        kind: ERROR
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  deprecated_alias_of: c-unreachable-code-after-return
+  rule_modified_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  cwe: 'CWE-561'
-  taxonomy_source: 'https://cwe.mitre.org/data/definitions/561.html'
-  taxonomy_source_ids: 'CWE-561'
-  taxonomy_cited_keys: 'cwe'

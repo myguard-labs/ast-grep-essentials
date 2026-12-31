@@ -1,17 +1,33 @@
 id: c-void-return-followed-by-dead-code
 valid:
-  - 'void f(int *p) { *p = 1; return; }'
+  - 'int f(int x) { if (x) { return 0; } return 1; }'
+  - 'int f(int x) { if (x) { return 0; } cleanup(); return 1; }'
+  - 'int f(int x) { return x; out: cleanup(); return 1; }'
+  - 'int f(void) { return 1; /* done */ }'
+  - 'int f(int x) { switch (x) { case 0: return 1; case 1: return 2; } return 3; }'
+  - 'int f(int x) { switch (x) { return 0; case 1: x++; } return x; }'
+  - 'int f(void) { return NULL;; }'
+  - 'int f(int a) { while (1) { return a; break; } }'
   - |-
-    void f(int *p) { if (!p) { return; } *p = 1; }
+    int f(void) {
+      return 1;
+    #endif
+    }
   - |-
-    void f(int *p) { if (!p) return; *p = 1; }
-  - |-
-    int f(int *p) { *p = 1; return 0; }
+    int f(void) {
+      return 1;
+    #define X 2
+    }
 invalid:
-  - 'void f(int *p) { return; *p = 1; }'
-  - |-
-    void f(int *p) { if (!p) { return; *p = 0; } }
-  - |-
-    void f(int *p) { return; free(p); }
-  - |-
-    void f(int *p) { *p = 0; return; *p = 1; }
+  - 'int f(int x) { if (x) { return 0; return 1; } return 2; }'
+  - 'int f(void) { return 1; cleanup(); }'
+  - 'void f(int x) { if (x) { return; int y = x; (void)y; } }'
+  - 'int f(int a) { return a; return 0; }'
+  - 'int f(void) { return 1; goto out; out: return 0; }'
+  - 'int f(int a) { return a; if (a) g(); }'
+  - 'int f(int a) { return a; for (;;) g(); }'
+  - 'int f(int a) { return a; while (a) g(); }'
+  - 'int f(int a) { return a; do g(); while (a); }'
+  - 'int f(int a) { return a; switch (a) { case 1: g(); } }'
+  - 'int f(int a) { return a; { g(); } }'
+  - 'int f(int a) { return a; int b = a; g(b); }'
