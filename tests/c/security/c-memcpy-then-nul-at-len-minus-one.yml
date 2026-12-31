@@ -20,16 +20,6 @@ valid:
     buf[n - 1] = '\0';
   - |-
     void f(char *buf, char *src, int n) { memcpy(buf, src, n - 1); buf[n - 1] = '\0'; }
-invalid:
-  - |-
-    memcpy(buf, src, n);
-    buf[n - 1] = '\0';
-  - |-
-    void f(struct s *p, char *src, int len) { memcpy(p->name, src, len); p->name[len - 1] = '\0'; }
-  - |-
-    void f(char *out, char *src, int off, int len) { memcpy(&out[off], src, len); out[off + len - 1] = '\0'; }
-  - |-
-    void f(char *buf, char *src, int n) { memcpy(buf, src, n); if (n > 0) { buf[n - 1] = '\0'; } }
   - |-
     memcpy(other, src, n - 1);
     buf[n - 1] = '\0';
@@ -43,7 +33,55 @@ invalid:
   - |-
     memcpy(buf, src, m - 1);
     buf[n - 1] = '\0';
+  - 'void f(void) { n = strlen(s) + 1; memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { size_t n = strlen(s) + 1; memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { n = sizeof(buf); memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { n = len < max ? len : max; memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { size_t n = len < max ? len : max; memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { n = strlen(s); n++; memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { buf[strlen(buf) - 1] = 0; }'
+  - 'void f(void) { n = read(fd, buf, 64); buf[n - 1] = 0; }'
+  - 'void f(void) { memcpy(other, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { memcpy(buf, s, m); buf[n - 1] = 0; }'
+  - 'void f(void) { memcpy(buf + off, s, n); buf[off + m - 1] = 0; }'
+  - 'void f(void) { memcpy(buf, s, n); buf[n - 1] = 1; }'
+  - |-
+    void f(void) { memcpy(np->name, s, (sizeof np->name)); np->name[(sizeof np->name) - 1] = '\0'; }
+  - |-
+    void f(void) { memcpy(buf, s, sizeof(buf)); buf[sizeof(buf) - 1] = '\0'; }
+  - |-
+    void put(char *buf, const char *src, size_t n) { memcpy(buf, src, n); } void chop(char *buf, size_t n) { buf[n - 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s) { size_t n = strlen(s); n += 1; memcpy(buf, s, n); buf[n - 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s) { size_t n = strlen(s); ++n; memcpy(buf, s, n); buf[n - 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s) { size_t n = 1 + strlen(s); memcpy(buf, s, n); buf[n - 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s, size_t len, size_t size) { size_t n = (len < size) ? len : size; memcpy(buf, s, n); buf[n - 1] = '\0'; }
+  - |-
+    void f(char *buf, const char *s, size_t len, size_t size) { size_t n; n = len > size ? size : len; memcpy(buf, s, n); buf[n - 1] = '\0'; }
+invalid:
+  - |-
+    memcpy(buf, src, n);
+    buf[n - 1] = '\0';
+  - |-
+    void f(struct s *p, char *src, int len) { memcpy(p->name, src, len); p->name[len - 1] = '\0'; }
+  - |-
+    void f(char *out, char *src, int off, int len) { memcpy(&out[off], src, len); out[off + len - 1] = '\0'; }
+  - |-
+    void f(char *buf, char *src, int n) { memcpy(buf, src, n); if (n > 0) { buf[n - 1] = '\0'; } }
   - |-
     memcpy(buf, src, n);
     f();
     buf[n - 1] = '\0';
+  - 'void f(void) { memcpy(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { n = strlen(s); memmove(buf, s, n); buf[n - 1] = 0; }'
+  - 'void f(void) { ngx_memcpy(p->data, s, p->len); p->data[p->len - 1] = 0; }'
+  - 'void f(void) { memcpy(buf + off, s, len); buf[off + len - 1] = 0; }'
+  - 'void f(void) { if (ok) { memcpy(buf, s, n); buf[n - 1] = 0; } }'
+  - 'void f(void) { memcpy(buf, s, strlen(s)); buf[strlen(s) - 1] = 0; }'
+  - |-
+    void f(u_char *buf, ngx_str_t *s) { size_t n = s->len; ngx_memcpy(buf, s->data, n); buf[n - 1] = '\0'; }
+  - |-
+    void a(const char *s) { size_t n = strlen(s) + 1; use(n); } void f(char *buf, const char *s, size_t n) { memcpy(buf, s, n); buf[n - 1] = '\0'; }

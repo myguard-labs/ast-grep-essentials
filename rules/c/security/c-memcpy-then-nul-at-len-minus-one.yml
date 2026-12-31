@@ -4,26 +4,153 @@ id: c-memcpy-then-nul-at-len-minus-one
 language: c
 severity: warning
 message: >-
-  This NUL terminator is written at index N - 1 right after memcpy copied N
-  bytes, so it overwrites the last copied byte.
+  The copy writes n bytes, and the NUL is then stored at index n - 1, so it
+  replaces the last copied byte. Unless n already counts a terminator, the
+  string loses its last character. Reserve n + 1 bytes and store the NUL at
+  index n.
 note: >-
-  Purely syntactic single-statement match on the literal pattern buf[n - 1] =
-  '\0'; it does not verify that the preceding memcpy used the same N, that buf
-  is the memcpy destination, or any aliasing, types, or reachability.
+  Reports buf[n - 1] = '\0' or 0 after memcpy, memmove, mempcpy or an nginx,
+  PHP or APR counterpart that copied n bytes to buf, or n bytes to &buf[off]
+  or buf + off with the NUL at off + n - 1. The copy must be an earlier
+  statement of the same or an enclosing block. It stays silent when an
+  earlier statement sets n from sizeof, from a sum with + 1 or by a ?: that
+  picks the smaller of two values, because n then counts the terminator or
+  is a limit; an index with sizeof is not reported either. If n is a
+  parameter that counts the NUL, the store is harmless.
+utils:
+  copies-length:
+    has:
+      stopBy: end
+      kind: call_expression
+      all:
+        - has:
+            field: function
+            regex: '^(memcpy|memmove|mempcpy|(ngx_|php_|apr_)?mem(cpy|move)|ngx_(cpymem|copy))$'
+        - has:
+            field: arguments
+            all:
+              - has:
+                  nthChild: 1
+                  pattern: $DST
+              - has:
+                  nthChild: 3
+                  pattern: $N
+  copies-at-offset:
+    has:
+      stopBy: end
+      kind: call_expression
+      all:
+        - has:
+            field: function
+            regex: '^(memcpy|memmove|mempcpy|(ngx_|php_|apr_)?mem(cpy|move)|ngx_(cpymem|copy))$'
+        - has:
+            field: arguments
+            all:
+              - has:
+                  nthChild: 1
+                  any:
+                    - pattern: '&$DST[$O]'
+                    - pattern: '$DST + $O'
+              - has:
+                  nthChild: 3
+                  pattern: $N
+  takes-smaller:
+    kind: conditional_expression
+    has:
+      field: condition
+      any:
+        - kind: binary_expression
+          has:
+            field: operator
+            regex: '^[<>]=?$'
+        - has:
+            stopBy: end
+            kind: binary_expression
+            has:
+              field: operator
+              regex: '^[<>]=?$'
+  counts-nul:
+    has:
+      stopBy: end
+      any:
+        - kind: assignment_expression
+          all:
+            - has:
+                field: left
+                pattern: $N
+            - has:
+                field: right
+                any:
+                  - regex: 'sizeof|[+] *1\b|\b1 *[+]'
+                  - matches: takes-smaller
+                  - has:
+                      stopBy: end
+                      matches: takes-smaller
+        - kind: init_declarator
+          all:
+            - has:
+                field: declarator
+                pattern: $N
+            - has:
+                field: value
+                any:
+                  - regex: 'sizeof|[+] *1\b|\b1 *[+]'
+                  - matches: takes-smaller
+                  - has:
+                      stopBy: end
+                      matches: takes-smaller
+        - pattern: '$N++'
+        - pattern: '++$N'
+        - pattern: '$N += 1'
 rule:
   all:
-    - pattern: '$DST[$N - 1] = ''\0'';'
+    - any:
+        - all:
+            - any:
+                - pattern: "$DST[$N - 1] = '\\0'"
+                - pattern: '$DST[$N - 1] = 0'
+            - inside:
+                stopBy: end
+                not:
+                  kind: function_definition
+                follows:
+                  stopBy: end
+                  not:
+                    kind: function_definition
+                  matches: copies-length
+        - all:
+            - any:
+                - pattern: "$DST[$O + $N - 1] = '\\0'"
+                - pattern: '$DST[$O + $N - 1] = 0'
+            - inside:
+                stopBy: end
+                not:
+                  kind: function_definition
+                follows:
+                  stopBy: end
+                  not:
+                    kind: function_definition
+                  matches: copies-at-offset
     - not:
-        any:
-          - pattern: '$DST[sizeof($DST) - 1] = ''\0'';'
-          - pattern: '$DST[sizeof $DST - 1] = ''\0'';'
+        has:
+          field: left
+          has:
+            field: index
+            regex: 'sizeof'
     - not:
-        follows:
-          pattern: 'memcpy($DST, $_, $N - 1);'
+        inside:
+          stopBy: end
+          not:
+            kind: function_definition
+          follows:
+            stopBy: end
+            not:
+              kind: function_definition
+            matches: counts-nul
 metadata:
-  rule_modified_at: '2026-10-15'
-  ast_grep_tested_version: 0.50.0
-  validated_at: '2026-10-15'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-15'
   source: 'MyGuard'
   modified_by: MyGuard
