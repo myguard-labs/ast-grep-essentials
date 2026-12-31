@@ -8,6 +8,10 @@ valid:
       Z_ADDREF_P(v);
       RETVAL_ZVAL(v, 0, 0);
   - 'void f(void) { log_msg("Z_ADDREF_P(v); RETVAL_ZVAL(v, 1, 0);"); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); RETVAL_ZVAL(v, 1, 1); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); RETURN_COPY_VALUE(v); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); zend_hash_update(ht, key, v); RETVAL_ZVAL(v, 1, 0); }'
+  - 'void f(zval *return_value, zval *v) { RETVAL_ZVAL(v, 1, 0); Z_ADDREF_P(v); }'
 invalid:
   - |-
     Z_ADDREF_P(value_out);
@@ -20,3 +24,8 @@ invalid:
        Z_ADDREF_P(obj);
        RETVAL_ZVAL(obj, 1, 0);
       }
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); RETURN_ZVAL(v, 1, 0); }'
+  - 'void f(zval *return_value, zval *v) { Z_TRY_ADDREF_P(v); RETVAL_ZVAL(v, 1, 0); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); RETVAL_COPY(v); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); RETURN_COPY(v); }'
+  - 'void f(zval *return_value, zval *v) { Z_ADDREF_P(v); /* for the caller */ RETVAL_ZVAL(v, 1, 0); }'

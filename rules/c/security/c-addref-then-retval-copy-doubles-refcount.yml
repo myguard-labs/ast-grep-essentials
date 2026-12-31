@@ -4,19 +4,37 @@ id: c-addref-then-retval-copy-doubles-refcount
 language: c
 severity: warning
 message: >-
-  Z_ADDREF_P on a value immediately before RETVAL_ZVAL(value, 1, 0) adds a
-  second reference, because RETVAL_ZVAL with copy=1 already adds one.
+  The reference count of the value is raised here and then raised again by
+  the return macro: RETVAL_ZVAL(value, 1, 0), RETVAL_COPY and their RETURN_
+  forms already add a reference. If no other owner needs the first one, the
+  value is never freed. In that case remove the explicit Z_ADDREF_P.
 note: >-
-  Matches only adjacent statements with the same literal argument text. It
-  does not resolve macros, aliases, or control flow.
+  Matches Z_ADDREF_P(v) or Z_TRY_ADDREF_P(v) directly followed by
+  RETVAL_ZVAL(v, 1, 0), RETURN_ZVAL(v, 1, 0), RETVAL_COPY(v) or
+  RETURN_COPY(v) with the same argument text; only comments may stand
+  between. The first reference can belong to another owner, for example a
+  cache that just stored the value, or can be released later with
+  zval_ptr_dtor(v), and then the code is correct. It does not look for such
+  an owner or release, and does not resolve macros or aliases. Z_ADDREF(v)
+  with &v and the COPY_DEREF macros are not matched. With a third argument
+  of 1 the macro takes over a reference, so that form is left out.
 rule:
-  pattern: 'RETVAL_ZVAL($V, 1, 0);'
+  any:
+    - pattern: 'RETVAL_ZVAL($V, 1, 0);'
+    - pattern: 'RETURN_ZVAL($V, 1, 0);'
+    - pattern: 'RETVAL_COPY($V);'
+    - pattern: 'RETURN_COPY($V);'
   follows:
-    pattern: 'Z_ADDREF_P($V);'
+    stopBy:
+      not:
+        kind: comment
+    any:
+      - pattern: 'Z_ADDREF_P($V);'
+      - pattern: 'Z_TRY_ADDREF_P($V);'
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
