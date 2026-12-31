@@ -9,6 +9,41 @@ valid:
   - 'static void f(zval *func) { zval retval; if (call_user_function(NULL, NULL, func, &retval, 0, NULL) != SUCCESS) { return; } zval_dtor(&retval); }'
   - 'static void f(zval *func) { zval retval; zval_dtor(&retval); }'
   - 'static void f(zval *func) { zval retval; if (call_user_function(NULL, NULL, func, &retval, 0, NULL) == SUCCESS) { use(&retval); zval_ptr_dtor(&retval); } }'
+  - |-
+    static void f(HashTable *h, zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_hash_add(h, "k", 2, &rv, sizeof(zval), NULL); }
+  - |-
+    static void f(HashTable *h, zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_hash_str_update_ptr(h, "k", 1, Z_STR(rv)); }
+  - 'static void f(zval *func) { zval rv, *p; call_user_function(NULL, NULL, func, &rv, 0, NULL); p = &rv; zval_ptr_dtor(p); }'
+  - 'static void f(zval *func, struct o *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zval *p = &rv; o->p = p; }'
+  - 'static void f(zval *func, zval *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zval *p = &rv; add_next_index_zval(o, p); }'
+  - 'static void f(HashTable *out, zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_hash_str_update(out, "k", 1, &rv); }'
+  - 'static void f(zval *func, zval *return_value) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_ZVAL(&rv, 1, 1); }'
+  - |-
+    static zend_string *f(zval *func) { zval rv; ZVAL_UNDEF(&rv); int r = call_user_function(NULL, NULL, func, &rv, 0, NULL); return r == SUCCESS ? Z_STR(rv) : NULL; }
+  - 'static zend_string *f(zval *func) { zval rv; zend_string *s; call_user_function(NULL, NULL, func, &rv, 0, NULL); s = Z_STR(rv); return s; }'
+  - 'static void f(zval *func, struct o *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); o->s = Z_STR(rv); }'
+  - 'static void f(zval *func, zval *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); add_assoc_str(o, "x", Z_STR(rv)); }'
+  - 'static zend_string *f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); return Z_STR(rv); }'
+  - 'static void f(zval *func, zval *out) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); ZVAL_STR(out, Z_STR(rv)); }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_string *s = Z_STR(rv); use(s); zend_string_release(s); }'
+  - 'static void f(zval *func) { zval rv, *p = &rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zval_ptr_dtor(p); }'
+  - 'static void f(zval *func, zval *a) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_STR(Z_STR(rv)); }'
+  - |-
+    static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); if (Z_TYPE(rv) == IS_STRING) { RETVAL_COPY_VALUE(&rv); } else { zval_ptr_dtor(&rv); } }
+  - 'static int f(struct c *c, zval *fn) { return call_user_function(NULL, NULL, fn, &c->rv, 0, NULL); }'
+  - 'static int f(zval *fn) { zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); convert_to_boolean(&rv); return Z_TYPE(rv) == IS_TRUE; }'
+  - 'static int f(zval *fn) { zval rv; if (call_user_function(NULL, NULL, fn, &rv, 0, NULL) == FAILURE) { return 0; } zval_ptr_dtor(&rv); return 1; }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zval_ptr_dtor(&rv); }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_ZVAL(&rv, 0, 0); }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zval_ptr_dtor_nogc(&rv); }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_string_release(Z_STR(rv)); }'
+  - 'static void f(zval *func, zval *return_value) { call_user_function(NULL, NULL, func, return_value, 0, NULL); }'
+  - 'static void f(zval *func, zval *a) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); add_next_index_zval(a, &rv); }'
+  - 'static void f(zval *fn) { zval rv; puts("call_user_function(NULL, NULL, fn, &rv, 0, NULL)"); /* call_user_function(NULL, NULL, fn, &rv, 0, NULL); */ }'
+  - 'static void f(zval *fn, zval *o) { zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); *o = rv; }'
+  - 'static zval f(zval *fn) { zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); return rv; }'
+  - 'static void f(zval *fn, zval *o) { zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); ZVAL_COPY_VALUE(o, &rv); }'
+  - 'static void f(zval *fn) { static zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); }'
 invalid:
   - >-
     static void f(zval *func, zval **params) { zval retval; if
@@ -19,3 +54,26 @@ invalid:
   - 'static void f(zval *func) { zval retval, other; call_user_function(NULL, NULL, func, &retval, 0, NULL); zval_dtor(&other); }'
   - 'static int f(zval *func) { zval retval; int r = call_user_function(NULL, NULL, func, &retval, 0, NULL); return r; }'
   - 'static void f(zval *func) { zval retval; if (call_user_function(NULL, NULL, func, &retval, 0, NULL) == SUCCESS) { use(&retval); } }'
+  - 'static void f(zval *func, zval *return_value) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_STR(zval_get_string(&rv)); }'
+  - |-
+    static void f(HashTable *out, zval *func, zval *item) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_symtable_update(out, Z_STR(rv), item); }
+  - 'static void f(zval *func, zval *return_value) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_ZVAL(&rv, 1, 0); }'
+  - |-
+    static int f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); HashTable *ht = Z_ARRVAL(rv); int n = zend_hash_num_elements(ht); return n; }
+  - |-
+    static int f(zval *func) { zval rv; HashTable *ht; call_user_function(NULL, NULL, func, &rv, 0, NULL); ht = Z_ARRVAL(rv); return zend_hash_num_elements(ht); }
+  - 'static int f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); char *s = Z_STRVAL(rv); return strlen(s); }'
+  - 'static void f(zval *func, struct o *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); o->n = Z_LVAL(rv); }'
+  - |-
+    static void f(zval *func, zval *return_value) { zval retval; if (call_user_function(NULL, NULL, func, &retval, 0, NULL) == FAILURE) { RETURN_FALSE; } RETURN_BOOL(zend_is_true(&retval)); }
+  - 'static void f(zval *func, zval *return_value) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETVAL_LONG(Z_LVAL(rv)); }'
+  - 'static void f(zval *func, zval *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); zend_update_property(ce, o, "r", 1, &rv); }'
+  - 'static void f(zval *func, zval *o) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); add_property_zval(o, "r", &rv); }'
+  - |-
+    static void f(zval *a, zval *func) { zval one, rv; call_user_function(NULL, NULL, a, &one, 0, NULL); zval_ptr_dtor(&one); call_user_function(NULL, NULL, func, &rv, 0, NULL); php_printf("%d", Z_TYPE(rv)); }
+  - 'static void f(zval *func, zval *a) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); add_assoc_string(a, "x", Z_STRVAL(rv)); }'
+  - 'static void f(zval *func) { zval rv; call_user_function(NULL, NULL, func, &rv, 0, NULL); RETURN_STRING(Z_STRVAL(rv)); }'
+  - 'static int f(zval *fn) { zval rv; call_user_function(NULL, NULL, fn, &rv, 0, NULL); return zval_is_true(&rv); }'
+  - 'static void f(zval *func) { zval ret; if (call_user_function(NULL, NULL, func, &ret, 0, NULL) == SUCCESS) { use(&ret); } }'
+  - 'static int f(zval *func) { zval rv; int r = call_user_function_ex(CG(function_table), NULL, func, &rv, 1, args, 0, NULL); return r; }'
+  - 'static int f(void) { zval fn, rv; ZVAL_STRING(&fn, "x"); call_user_function(NULL, NULL, &fn, &rv, 0, NULL); zval_ptr_dtor(&fn); return Z_LVAL(rv); }'

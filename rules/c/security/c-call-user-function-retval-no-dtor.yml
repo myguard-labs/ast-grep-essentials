@@ -4,30 +4,216 @@ id: c-call-user-function-retval-no-dtor
 language: c
 severity: warning
 message: >-
-  Local return zval passed to call_user_function is never destroyed with
-  zval_dtor.
+  The PHP engine puts the result of the called function in this zval and
+  leaves it to the caller to free it. When the function gives back a string,
+  an array or an object, that memory leaks. Call zval_ptr_dtor() on it when
+  it is no longer needed.
 note: >-
-  Syntactic check only. It matches the literal local name retval and does not
-  track aliases or control flow; zval_dtor or zval_ptr_dtor of &retval
-  anywhere in the function counts as destruction.
+  Reports call_user_function() or call_user_function_ex() with &x, where x
+  is a zval declared in the same function, when nothing in that function
+  frees x, returns it or hands it over, also through a local pointer.
+  RETURN_ZVAL, ZVAL_COPY_VALUE, ZVAL_STR, add_next_index_zval and a
+  zend_hash update hand it over; zend_update_property(),
+  add_property_zval(), RETURN_ZVAL(&x, 1, 0) and the use of x as a hash key
+  do not, so x must still be freed. One such call anywhere in the function
+  is enough, so a path that misses it is not seen. convert_to_long(),
+  _double(), _boolean() and _null() free the value too. A zval in a struct,
+  a static one and zend_call_function() are not covered. No leak when the
+  called function always returns a number, true, false or null.
+utils:
+  # The string, array or object in the zval, not a copy of its text or number
+  inner:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^Z_(STR|ARR|ARRVAL|OBJ|COUNTED)$'
+      - has:
+          field: arguments
+          has:
+            kind: identifier
+            pattern: $R
+  value:
+    any:
+      - kind: identifier
+        pattern: $R
+      - kind: pointer_expression
+        pattern: '&$R'
+      - matches: inner
+  frees:
+    kind: call_expression
+    has:
+      field: function
+      regex: '(?i:dtor|release|free|destroy)|^_?convert_to_(long|double|boolean|null)'
+  moves:
+    kind: call_expression
+    all:
+      - has:
+          field: function
+          regex: '^(RETURN|RETVAL|ZVAL)_(ZVAL|COPY_VALUE|(NEW_)?STR|ARR|OBJ)$|^add_(next_index|index|assoc)_(zval|str|array|object)(_ex)?$|^_?zend_(symtable|hash).*(add|update|insert)'
+      # RETURN_ZVAL(&x, 1, 0) copies and leaves the value in x.
+      - not:
+          has:
+            field: arguments
+            regex: ',\s*1\s*,\s*0\s*\)$'
+  # p = Z_STR(x) or zval *p = &x, where p is freed or handed over
+  through-local:
+    any:
+      - kind: init_declarator
+        all:
+          - has:
+              field: declarator
+              any:
+                - kind: identifier
+                  pattern: $V
+                - has:
+                    stopBy: end
+                    kind: identifier
+                    pattern: $V
+          - has:
+              field: value
+              matches: value
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: ends-v
+      - kind: assignment_expression
+        all:
+          - has:
+              field: left
+              kind: identifier
+              pattern: $V
+          - has:
+              field: right
+              matches: value
+          - inside:
+              stopBy: end
+              kind: function_definition
+              has:
+                stopBy: end
+                matches: ends-v
+  ends-v:
+    any:
+      - all:
+          - any:
+              - matches: frees
+              - matches: moves
+          - has:
+              field: arguments
+              has:
+                stopBy: end
+                kind: identifier
+                pattern: $V
+      - kind: return_statement
+        has:
+          stopBy:
+            kind: call_expression
+          kind: identifier
+          pattern: $V
+      - kind: assignment_expression
+        has:
+          field: right
+          kind: identifier
+          pattern: $V
 rule:
-  kind: function_definition
+  kind: call_expression
   all:
-    - has:
+    - any:
+        - pattern: call_user_function($A1, $A2, $A3, &$R, $$$A4)
+        - pattern: call_user_function_ex($A1, $A2, $A3, &$R, $$$A4)
+    - inside:
         stopBy: end
-        pattern: 'call_user_function($$$A, &retval, $$$B)'
-    - not:
-        has:
-          stopBy: end
-          pattern: 'zval_dtor(&retval)'
-    - not:
-        has:
-          stopBy: end
-          pattern: 'zval_ptr_dtor(&retval)'
+        kind: function_definition
+        all:
+          # A zval of the function itself; one in a struct is freed elsewhere.
+          - has:
+              stopBy: end
+              kind: declaration
+              all:
+                - has:
+                    field: type
+                    regex: '^zval$'
+                - has:
+                    stopBy: end
+                    kind: identifier
+                    pattern: $R
+                - not:
+                    has:
+                      kind: storage_class_specifier
+                      regex: '^static$'
+          - not:
+              has:
+                stopBy: end
+                matches: frees
+                has:
+                  field: arguments
+                  has:
+                    stopBy: end
+                    kind: identifier
+                    pattern: $R
+          # zend_hash_update(ht, Z_STR(x), v) uses x as the key only.
+          - not:
+              has:
+                stopBy: end
+                matches: moves
+                has:
+                  field: arguments
+                  has:
+                    matches: value
+                    any:
+                      - not:
+                          matches: inner
+                      - nthChild:
+                          position: 1
+                          reverse: true
+          # *o = x; o->s = Z_STR(x);
+          - not:
+              has:
+                stopBy: end
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: left
+                      not:
+                        kind: identifier
+                  - has:
+                      field: right
+                      not:
+                        kind: call_expression
+                      has:
+                        stopBy:
+                          kind: call_expression
+                        matches: value
+          - not:
+              has:
+                stopBy: end
+                kind: assignment_expression
+                all:
+                  - has:
+                      field: left
+                      not:
+                        kind: identifier
+                  - has:
+                      field: right
+                      matches: value
+          - not:
+              has:
+                stopBy: end
+                matches: through-local
+          - not:
+              has:
+                stopBy: end
+                kind: return_statement
+                has:
+                  stopBy:
+                    kind: call_expression
+                  matches: value
 metadata:
-  rule_modified_at: '2026-10-19'
-  ast_grep_tested_version: 0.51.0
-  validated_at: '2026-10-19'
+  rule_modified_at: '2026-12-31'
+  ast_grep_tested_version: 0.51.4
+  validated_at: '2026-12-31'
   created_at: '2026-10-19'
   source: 'MyGuard'
   modified_by: MyGuard
