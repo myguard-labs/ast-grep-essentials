@@ -3,25 +3,39 @@
 id: wp-regex-rewrite-rendered-html-attr
 language: php
 severity: warning
-message: >-
-  This preg_replace call has a literal pattern naming an HTML attribute, so it
-  may rewrite markup already produced by a render function; pass the option to
-  that function instead.
-note: >-
-  Syntactic match only: flags preg_replace calls whose literal pattern string
-  contains the src= fragment. It does not verify that the subject is
-  WordPress-rendered output or resolve types, imports, or aliases.
+message: |-
+  This regex replacement has a literal pattern containing src=, so it may rewrite
+  markup already produced by a render function; if so, change the attribute
+  through that function's options or filters instead.
+note: |-
+  Syntactic match only: flags preg_replace and preg_replace_callback calls whose
+  first argument is a quoted string literal containing src=. Concatenated,
+  variable, heredoc and nowdoc patterns are not checked. It does not verify that
+  the subject is WordPress-rendered output or resolve imports or aliases.
 rule:
-  pattern: 'preg_replace(''/src=[^ ]+/'', $REPL, $SUBJ)'
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?i)^\\?preg_replace(_callback)?$'
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            any:
+              - kind: string
+              - kind: encapsed_string
+            regex: 'src='
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - "<?php preg_replace( '/src=[^ ]+/', 'x', $html, 1 );"
-    - "<?php preg_replace( \"/src=[^ ]+/\", 'x', $html );"
-    - "<?php preg_replace_callback( '/src=[^ ]+/', $cb, $html );"
