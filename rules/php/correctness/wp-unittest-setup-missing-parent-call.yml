@@ -7,27 +7,35 @@ message: >-
   This setUp method in a WP_UnitTestCase subclass does not call
   parent::setUp().
 note: |-
-  Single-file syntactic check. It matches a literal setUp method declared
-  directly in a named class that extends WP_UnitTestCase or \WP_UnitTestCase
-  and whose body has no parent::setUp() call; it does not resolve inheritance,
-  aliases, or runtime behavior.
+  Single-file syntactic check. It matches a setUp method declared directly in
+  a named class that extends WP_UnitTestCase or \WP_UnitTestCase and whose
+  body has no parent::setUp() call. These names are compared without regard to
+  case, as PHP does. It does not resolve inheritance, aliases, or runtime
+  behavior.
 rule:
   all:
     - kind: method_declaration
     - has:
         field: name
-        regex: '^setUp$'
+        regex: '(?i)^setUp$'
     - inside:
         kind: declaration_list
         inside:
           kind: class_declaration
           has:
             kind: base_clause
-            regex: '^extends\s+\\?WP_UnitTestCase$'
+            regex: '(?i)^extends\s+\\?WP_UnitTestCase$'
     - not:
         has:
-          pattern: 'parent::setUp()'
+          kind: scoped_call_expression
           stopBy: end
+          all:
+            - has:
+                field: scope
+                regex: '(?i)^parent$'
+            - has:
+                field: name
+                regex: '(?i)^setUp$'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
