@@ -3,33 +3,36 @@
 id: wp-test-setup-writes-before-parent-setup
 language: php
 severity: warning
-message: >-
-  Option write in setUp() appears before parent::setUp(), so it may run
-  outside the test transaction.
+message: |-
+  Option write in setUp() or set_up() appears before the parent setup call, so
+  it may run outside the test transaction.
 note: |-
-  Syntactic ordering check only. In a method named setUp, it flags an
-  update_option() statement when a parent::setUp(); statement comes later at
-  the same or an enclosing block level. It does not resolve types,
-  inheritance, control flow, or runtime transaction behavior.
+  Syntactic ordering check only. In a method named setUp or set_up, it flags an
+  update_option() or \update_option() statement when a parent::setUp(); or
+  parent::set_up(); statement comes later at the same or an enclosing block
+  level. It does not resolve types, inheritance, control flow, or runtime
+  transaction behavior.
 rule:
-  pattern: 'update_option($$$ARGS);'
   all:
+    - any:
+        - pattern: 'update_option($$$ARGS);'
+        - pattern: '\update_option($$$ARGS);'
     - inside:
         kind: method_declaration
         stopBy: end
         has:
           field: name
-          regex: '^setUp$'
+          regex: '^(setUp|set_up)$'
     - any:
         - precedes:
-            pattern: 'parent::setUp();'
+            matches: parent-setup
             stopBy: end
         - inside:
             stopBy:
               has:
                 kind: formal_parameters
             precedes:
-              pattern: 'parent::setUp();'
+              matches: parent-setup
               stopBy: end
 metadata:
   rule_modified_at: '2026-10-17'
@@ -39,7 +42,8 @@ metadata:
   source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
-  todo_cases:
-    - >-
-      <?php class T extends WP_UnitTestCase { public function set_up() {
-      update_option( 'a', 1 ); parent::set_up(); } }
+utils:
+  parent-setup:
+    any:
+      - pattern: 'parent::setUp();'
+      - pattern: 'parent::set_up();'
