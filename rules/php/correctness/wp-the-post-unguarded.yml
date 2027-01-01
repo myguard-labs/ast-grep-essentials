@@ -12,27 +12,45 @@ note: >-
   verify that a guard exists elsewhere or that posts are present.
 rule:
   all:
-    - pattern: 'the_post();'
+    - any:
+        - pattern: 'the_post();'
+        - pattern: '\the_post();'
     - not:
         inside:
           kind: if_statement
     - not:
         inside:
+          kind: else_if_clause
+    - not:
+        inside:
+          kind: else_clause
+    - not:
+        inside:
           kind: while_statement
+    - not:
+        inside:
+          kind: do_statement
+    - not:
+        inside:
+          kind: for_statement
     - not:
         inside:
           kind: foreach_statement
     - not:
         inside:
           kind: compound_statement
+    - not:
+        inside:
+          kind: colon_block
 metadata:
-  known_false_positives: '''<?php while ( have_posts() ) : the_post(); the_content(); endwhile;'' is reported although the_post() sits in an alternative-syntax while loop (also ''<?php if ( have_posts() ) : the_post(); endif;'')'
-  todo_cases:
-    - "<?php \\the_post();"
+  known_false_positives: >-
+    '<?php while ( have_posts() ) : the_post(); the_content(); endwhile;' is
+    reported although the_post() sits in an alternative-syntax while loop (also
+    '<?php if ( have_posts() ) : the_post(); endif;')
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
