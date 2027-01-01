@@ -7,25 +7,29 @@ message: >-
   This sprintf format string is a bare string literal with a % specifier and
   is not wrapped in a translation call; consider wrapping it in __().
 note: |-
-  Syntactic check only. Matches a direct sprintf call whose first argument is
-  a single-quoted string literal with a % that is not part of a %% escape.
-  Formats produced by a call, such as __(), esc_html__() or _n(), are not
-  reported, and translation calls in later arguments do not exempt a literal
+  Syntactic check only. Matches a direct sprintf or \sprintf call whose first
+  argument is a single-quoted string literal with a % that is not part of a %%
+  escape. Formats produced by a call, such as __(), esc_html__() or _n(), are
+  not reported, and translation calls in later arguments do not exempt a literal
   format. Double-quoted and heredoc formats are not checked. It does not know
   whether the output is user-visible or translated elsewhere.
 rule:
-  pattern: 'sprintf($FMT, $$$ARGS)'
-  has:
-    kind: arguments
-    has:
-      kind: argument
-      nthChild:
-        position: 1
-        ofRule:
+  kind: function_call_expression
+  all:
+    - has:
+        field: function
+        regex: '^\\?sprintf$'
+    - has:
+        kind: arguments
+        has:
           kind: argument
-      has:
-        kind: string
-        regex: '^[bB]?''(?:[^%]|%%)*%[^%'']'
+          nthChild:
+            position: 1
+            ofRule:
+              kind: argument
+          has:
+            kind: string
+            regex: '^[bB]?''(?:[^%]|%%)*%[^%'']'
 metadata:
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
