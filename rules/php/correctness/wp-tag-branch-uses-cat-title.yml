@@ -6,23 +6,46 @@ severity: warning
 message: >-
   Tag-archive branch calls the category-specific title helper
   single_cat_title().
-note: >-
-  Purely syntactic match on a direct is_tag() guard whose body calls
-  single_cat_title(); it does not resolve WordPress runtime state, template
-  context, or whether the branch is reachable.
+note: |-
+  Syntactic match on an if or elseif guarded by exactly is_tag() whose body has
+  single_cat_title() as a direct bare or echoed call statement. Calls nested in
+  further blocks or inside other expressions are not reported. WordPress runtime
+  state, template context and reachability are not resolved.
 rule:
-  pattern: |
-    if (is_tag()) { single_cat_title(); }
+  any:
+    - kind: if_statement
+    - kind: else_if_clause
+  all:
+    - has:
+        field: condition
+        has:
+          pattern: 'is_tag()'
+    - has:
+        field: body
+        any:
+          - matches: cat-title-statement
+          - any:
+              - kind: compound_statement
+              - kind: colon_block
+            has:
+              matches: cat-title-statement
 metadata:
-  todo_cases:
-    - "<?php if ( is_tag() ) single_cat_title();"
-    - "<?php if ( is_tag() ) { single_cat_title( '', false ); }"
-    - "<?php if ( is_tag() ) { echo single_cat_title(); }"
-    - "<?php if ( is_tag() ) { prep(); single_cat_title(); }"
   rule_modified_at: '2026-10-15'
   ast_grep_tested_version: 0.50.0
   validated_at: '2026-10-15'
   created_at: '2026-10-15'
-  source: 'MyGuard'
+  source: MyGuard
   modified_by: MyGuard
   license: MyGuard Internal Use License 1.0
+utils:
+  cat-title-call:
+    kind: function_call_expression
+    has:
+      field: function
+      regex: '^single_cat_title$'
+  cat-title-statement:
+    any:
+      - kind: expression_statement
+      - kind: echo_statement
+    has:
+      matches: cat-title-call
