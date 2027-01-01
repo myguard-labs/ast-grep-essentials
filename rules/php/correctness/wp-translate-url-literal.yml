@@ -4,20 +4,24 @@ id: wp-translate-url-literal
 language: php
 severity: warning
 message: >-
-  Avoid wrapping a URL string literal in a translation call; translators may
-  alter or break the link.
+  A URL literal is passed to a translation call, so translators can change the
+  link. Keep the URL outside the call unless each locale is meant to supply
+  its own destination.
 note: >-
-  This is a single-file syntactic match on a literal call to __() whose first
-  argument is a string literal beginning with http:// or https://. It does not
-  resolve whether the function is WordPress's translation function or whether
-  the string is later used as a link.
+  This is a single-file syntactic match on a call written as __() or \__()
+  whose first argument is a string literal beginning with http:// or https://.
+  It does not resolve whether the function is WordPress's translation function
+  or whether the string is later used as a link. Translating a URL can be
+  intentional, for example to point to a localized help page.
 rule:
   kind: function_call_expression
   all:
     - has:
         field: function
-        kind: name
-        regex: '^__$'
+        any:
+          - kind: name
+          - kind: qualified_name
+        regex: '^\\?__$'
     - has:
         field: arguments
         has:
