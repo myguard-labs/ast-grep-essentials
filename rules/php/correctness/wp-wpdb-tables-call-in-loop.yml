@@ -8,11 +8,12 @@ message: |-
   blog context does not change, call it once before the loop and reuse the result.
 note: |-
   Syntactic check only. It matches $wpdb->tables() with a single string literal
-  in a foreach or for body, or anywhere in a while or do-while loop. A foreach
-  iterable and a for initializer run once and are not reported unless an outer
-  loop repeats them. It does not verify the receiver type or that the result is
-  unchanged across iterations. Keep the call in the loop if the loop changes the
-  blog context, for example with switch_to_blog().
+  in a foreach body, in a for body, condition or update expression, or anywhere
+  in a while or do-while loop. A foreach iterable and a for initializer run once
+  and are not reported unless an outer loop repeats them. It does not verify the
+  receiver type or that the result is unchanged across iterations. Keep the call
+  in the loop if the loop changes the blog context, for example with
+  switch_to_blog().
 rule:
   pattern: '$wpdb->tables($ARG)'
   any:
@@ -23,6 +24,14 @@ rule:
     - inside:
         kind: for_statement
         field: body
+        stopBy: end
+    - inside:
+        kind: for_statement
+        field: condition
+        stopBy: end
+    - inside:
+        kind: for_statement
+        field: update
         stopBy: end
     - inside:
         kind: while_statement
